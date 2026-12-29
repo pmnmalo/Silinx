@@ -104,7 +104,11 @@ A JSON object, version 7. Coordinates are on a grid of 10.
 - A constant's value is decimal, `0x…`, `0b…` or an HDL literal, cut or filled with zeros to its width. A value of 0s and 1s
   with no prefix is decimal; when binary was a likely meaning, a warning says so.
 - An HDL block holds VHDL or Verilog text and the pins the user gives it, each with its width. It makes HDL of its own
-  language only.
+  language only. In VHDL, where something else on the sheet reads an output port the block drives, or the block reads one
+  something else drives, the port goes through a signal, `q_int`, as any output that is read, and the block's text names
+  `q_int` where it named the port, its lines kept (#11588). A text that reads the output it drives itself, or that has a
+  name of its own like the port's, is left as written: VHDL-93 refuses the read. A port nobody else reads and an `inout`
+  one are left as written too.
 - Symbol Info is each symbol's datasheet: its pins, parameters and HDL, its truth or mode table when it has one, and, in a
   project with an FPGA, its Xilinx equivalents.
 - The arithmetic symbols, multiplexers, DEMUX, DECODER and ENCODER have a composition: read-only drawings of how they are

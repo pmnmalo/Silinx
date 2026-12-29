@@ -10,7 +10,7 @@ import { arrayOf, copyName, sliceOf } from './sch-array.js';
 export function mountSymbolCasesMore(ctx) {
   const {
     INN, OUTN, assign, blockLang, body, ci, clsOf, declared, diags, extra, fresh, inNet, init, lang, modules, name, netName,
-    isolated, netType, nk, nl, outRead, used, vtype, wrapV
+    blockText, isolated, netType, nk, nl, outRead, used, vtype, wrapV
   } = ctx;
 
   const symbolCasesMore = (s, def, p, S, cmt) => {
@@ -244,7 +244,7 @@ export function mountSymbolCasesMore(ctx) {
         break;
       }
       case 'hdlblock': {
-        const code = String(s.hdl || '').replace(/\s+$/, '');
+        const code = (blockText.get(s.id) ?? '').replace(/\s+$/, '');
         // alias pins whose net name differs from the pin name
         const pre = [], post = [];
         for (const q of def.pins) {
@@ -260,7 +260,9 @@ export function mountSymbolCasesMore(ctx) {
             pre.push(ci ? `${hdlName(q.name, lang)} <= ${k};` : `assign ${hdlName(q.name, lang)} = ${k};`);
             continue;
           }
-          const nn = q.dir !== 'out' && outRead.has(n) ? outRead.get(n) : netName(n);
+          // (the pin of the port's own name: its text names the port's copy, #11588)
+          if (outRead.has(n) && nk(q.name) === nk(netName(n))) continue;
+          const nn = outRead.get(n) || netName(n);
           if (nk(nn) === nk(hdlName(q.name, lang))) continue;
           if (!used.has(nk(q.name)) || declared.has(nk(q.name))) {
             if (!declared.has(nk(q.name))) { used.add(nk(q.name)); extra.push({ name: q.name, width: q.width, type: ci ? vtype(q.width) : null, reg: q.reg }); }

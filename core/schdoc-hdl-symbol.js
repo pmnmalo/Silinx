@@ -12,7 +12,7 @@ import { vhdlType } from './hdl-emit.js';
 export function mountSymbolHdl(ctx) {
   const {
     INN, OUTN, PW, assign, blockLang, body, ci, clsOf, declared, defs, diags, doc, extra, fresh, inNet, init, isBlock,
-    isolated, lang, modules, name, netName, netType, nk, nl, outRead, tie, used, vtype, warnOpen, wrapV, zero, setUnisim, addComponent
+    blockText, isolated, lang, modules, name, netName, netType, nk, nl, outRead, tie, used, vtype, warnOpen, wrapV, zero, setUnisim, addComponent
   } = ctx;
 
   // the blocks' own entities: one per kind and parameters (and the pins it uses)
@@ -105,7 +105,7 @@ export function mountSymbolHdl(ctx) {
   // the HDL of one symbol (#405): a block, a device primitive, a gate, a flip-flop, the other kinds by cases
   // (symbolCases, symbolCasesMore); a symbol skipped returns
   const { symbolCasesMore } = mountSymbolCasesMore({
-    INN, OUTN, assign, blockLang, body, ci, clsOf, declared, diags, extra, fresh, inNet, init, isolated, lang, modules, name,
+    INN, OUTN, assign, blockLang, body, ci, clsOf, declared, diags, extra, fresh, inNet, init, blockText, isolated, lang, modules, name,
     netName, netType, nk, nl, outRead, used, vtype, wrapV
   });
 
