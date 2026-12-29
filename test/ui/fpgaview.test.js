@@ -288,7 +288,7 @@ uiTest('#8601 FPGA view: the out-of-date notice at the toolbar\'s right end, no 
       note: note && { text: note.textContent, cls: note.className, gap: Math.round(right - note.getBoundingClientRect().right),
         after: [...bar.children].filter((c) => c !== note && shown(c) && c.getBoundingClientRect().left >= note.getBoundingClientRect().left - 1).map((c) => c.className) },
       fields: bar.querySelectorAll('select, input').length,
-      tools: [...bar.querySelectorAll(':scope > [data-act]')].map((b) => `${b.dataset.act}${b.querySelector('svg') ? ' (icon)' : ''}`),
+      tools: [...bar.querySelectorAll(':scope > [data-act]')].map((b) => `${b.dataset.act}${b.querySelector('svg') ? ` ${Math.round(b.querySelector('svg').getBoundingClientRect().width)}×${Math.round(b.querySelector('svg').getBoundingClientRect().height)}` : ''}`),
       more: [...bar.querySelectorAll('.tb-more-menu > *')].map((e) => `${e.getAttribute('aria-checked') === 'true' ? '✓ ' : ''}${e.textContent.replace(/^✓/, '')}`),
       last: fv.lastElementChild.classList.contains('doc-status'),
     };
@@ -297,7 +297,8 @@ uiTest('#8601 FPGA view: the out-of-date notice at the toolbar\'s right end, no 
   assert.deepEqual(L, {
     children: ['doc-toolbar', 'fv-main', 'doc-status'],
     note: { text: 'Not in sync with the sources', cls: 'gen-banner out-of-sync fv-stale', gap: 0, after: [] },
-    fields: 0, tools: ['zin (icon)', 'zout (icon)', 'fit (icon)'], more: ['Colour by', '✓ Top-level modules'], last: true,
+    // (the icons at the other editors' size, #11649)
+    fields: 0, tools: ['zin 16×16', 'zout 16×16', 'fit 16×16'], more: ['Colour by', '✓ Top-level modules'], last: true,
   });
   // the ⋮ menu's Colour by: the module colours kept, the choice checked
   await page.click(`${V} .fv-bar .tb-more-btn`);

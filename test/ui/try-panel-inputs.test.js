@@ -115,7 +115,7 @@ uiTest('#8214 the circuit\'s and the part\'s inputs changed in Try it\'s panel: 
     await page.waitFor((p) => !document.querySelector(p).hidden && !!document.querySelector(`${p} .fsm-bit[data-input=sw]`), [P], { what: 'the circuit\'s Try it' });
     const ins = await inputs(page, P);
     assert.deepEqual(ins, { sw: ['sw = 0', false, false], go: ['go = 0', false, false] });
-    assert.deepEqual(await page.eval((p) => { const r = document.querySelector(`${p} .circ-try-clocks`).parentElement; return [r.hidden, r.querySelector('b').textContent, r.querySelector('.circ-try-clocks').textContent]; }, P), [false, lang ? 'Relógios:' : 'Clocks:', 'ck 1 Hz']);
+    assert.deepEqual(await page.eval((p) => { const r = document.querySelector(`${p} .circ-try-clocks`).parentElement; return [r.getClientRects().length > 0, r.querySelector('b').textContent, r.querySelector('.circ-try-clocks').textContent]; }, P), [true, lang ? 'Relógios:' : 'Clocks:', 'ck 1 Hz']);
     assert.deepEqual(await titles(page, P), lang ? ['Clique para trocar a entrada', 'Carregue e mantenha para carregar no botão']
       : ['Click to toggle the input', 'Press and hold to press the button']);
     await page.click(`${P} .fsm-bit[data-input=sw]`);
@@ -183,4 +183,32 @@ uiTest('#8214 the state diagram\'s, the ASM chart\'s and the Petri net\'s inputs
   }
   await pt(page, false);
   assert.deepEqual(await messages(page), before0);
+}, { timeout: 120000 });
+
+uiTest('#11648 the circuit\'s Try it: a circuit with no clock source has no Clocks row drawn, one with a clock source has it; Portuguese', E, async (page) => {
+  await page.setViewport(1600, 900);
+  const none = { ...CIRC, name: 'n', parts: CIRC.parts.filter((p) => p.type !== 'clock') };
+  await makeProject(env, { name: 'TryNoClock', top: '', files: { 'src/n.circ.json': JSON.stringify(none), 'src/k.circ.json': FILES['src/k.circ.json'] } });
+  await page.openProject('TryNoClock');
+  const before0 = await messages(page);
+  const C = `${DOC} .circuit-editor`, P = `${C} .circ-simbar`;
+  // (each row drawn, by its heading, not by its attribute)
+  const rows = () => page.eval((p) => [...document.querySelectorAll(`${p} .try-row`)].filter((r) => r.getClientRects().length).map((r) => r.querySelector('b').textContent), P);
+  for (const lang of [false, true]) {
+    await pt(page, lang);
+    for (const [file, clocks] of [['src/n.circ.json', []], ['src/k.circ.json', [lang ? 'Relógios:' : 'Clocks:']], ['src/n.circ.json', []]]) {
+      await open(page, file, '.circuit-editor .circ-canvas [data-id=S1]');
+      await page.click(`${C} .circ-sim-btn`);
+      await page.waitFor((p) => !document.querySelector(p).hidden && !!document.querySelector(`${p} .fsm-bit[data-input=sw]`), [P], { what: `${file}: Try it` });
+      assert.deepEqual(await rows(), [...clocks, ...(lang ? ['Entradas:', 'Sem saídas'] : ['Inputs:', 'No outputs'])], file);
+      await page.click(`${P} .try-close`);
+      await page.waitFor((p) => document.querySelector(p).hidden, [P], { what: 'ended' });
+    }
+  }
+  await pt(page, false);
+  // (its parts wired to nothing, said once each, and nothing else)
+  const alone = (f, ...parts) => parts.map((x) => `WARNING:Circuit - "src/${f}.circ.json": ${x} joins nothing`);
+  const PARTS = ['P1 (Power supply (+5 V, GND))', 'S1 (Logic switch)', 'B1 (Push button (momentary, normally open))'];
+  assert.deepEqual(before0, [[], []]);
+  assert.deepEqual(await messages(page), [[], [...alone('n', ...PARTS), ...alone('k', ...PARTS, 'K1 (Clock source)')]]);
 }, { timeout: 120000 });

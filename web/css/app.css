@@ -1,4 +1,6 @@
 /* Silinx Project Navigator layout (ISE look) */
+/* (an element set hidden is never drawn, whatever display its class gives it, #11648) */
+[hidden] { display: none !important; }
 #app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 
 #titlebar {

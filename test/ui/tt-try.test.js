@@ -22,7 +22,7 @@ const open = async (page, path) => {
 const look = (page) => page.eval((ed, p) => {
   const q = (s) => document.querySelector(`${p} ${s}`), dc = q('.tt-try-dc');
   return { ins: [...document.querySelectorAll(`${p} .fsm-bit`)].map((b) => `${b.textContent}${b.classList.contains('on') ? ' on' : ''}`), outs: q('.tt-try-outs').textContent, row: q('.tt-try-n').textContent,
-    dc: dc.parentElement.hidden ? null : dc.textContent, marked: [...document.querySelectorAll(`${ed} tr.tt-now`)].map((r) => r.dataset.r) };
+    dc: dc.parentElement.getClientRects().length ? dc.textContent : null, marked: [...document.querySelectorAll(`${ed} tr.tt-now`)].map((r) => r.dataset.r) };
 }, ED, P);
 const shown = (page) => page.eval((ed, p) => [!document.querySelector(p).hidden, document.querySelector(`${ed} .tt-try`).classList.contains('active'), document.querySelectorAll(`${ed} tr.tt-now`).length], ED, P);
 const bit = (page, name) => page.click(`${P} .fsm-bit[data-input="${name}"]`);
