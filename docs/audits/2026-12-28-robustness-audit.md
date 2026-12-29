@@ -6,7 +6,7 @@ an issue and a correction, merged after 16.1.0 was published: 16.1.0 itself has 
 the corrections.
 
 On 29 December the trials went on, on `main` at `03925128bd` with #11549: a power cut, imitated; WebKit and Firefox; a tablet, imitated. Their corrections
-(#11549, #11555, #11579 and #11610) are the last of the table below; #11556 lets the stops' tests run on Windows.
+(#11549, #11555, #11579, #11610 and #11626) are the last of the table below; #11556 lets the stops' tests run on Windows.
 
 Contents:
 
@@ -56,6 +56,7 @@ were not tried, and the stops were not run on Windows yet ([section 7](#7-not-tr
 | A console with thousands of lines | each new line lays them all out again: 1.1 ms a line at 5000 | #11484 | #11485 |
 | Rename Module interrupted in the middle | the project left half changed: some of its instances with each name | #11544 | #11549 |
 | Move to Library interrupted in the middle | the module's files moved, the rest not done: its device does not list it | #11608 | #11610 |
+| Make Local Copy, or a move to another device or the bench, interrupted in the middle | the copy made and the Library's module still listed; the module moved, its test bench not | #11619 | #11626 |
 | A power cut at the end of a new project, a clone, a project's rename or deletion, or a change of the settings | every project untrusted, the new one's files empty, the settings at their defaults | #11552 | #11555 |
 | A tablet that ends the page left behind another app | what was typed in the last 0.8 s lost, nothing said | #11575 | #11579 |
 
@@ -219,6 +220,6 @@ commands that hold, stopped at each point, about 11 s). Two more come with the c
 Each correction has its own test too. The three proposals of this report's first version (a project made aside then moved into place, a rename noted before
 it is done, a limit on a Boolean drawing's tables) are done: #11429, #11430 and #11428.
 
-The proposal that was left, **a command of several requests noted before its first one**, is done for Rename Module (#11549) and for Move to Library
-(#11610). Make Local Copy, and a move to another device or to the bench, are still made step by step: one that fails is taken back, one that a stop
-cuts short is not.
+The proposal that was left, **a command of several requests noted before its first one**, is done for Rename Module (#11549), for Move to Library
+(#11610), and for Make Local Copy and a move or a copy to another device or to the bench (#11626). Implement in…, and Remove of a used Library module with
+local copies, are still made step by step: one that fails is taken back, one that a stop cuts short is not.
