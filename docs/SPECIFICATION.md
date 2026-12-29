@@ -5365,7 +5365,9 @@ shows the bench's tree where it said "No top module is set":
   (`capture`: probes, clock, depth, pre, trigger), so they follow the device when it is renamed or taken off; its build alone has its core, and is
   out of date when they change (`its logic analyzer changed since its last build`); its capture is read from its own board, the one
   its USB id or its serial number says, never another of its kind taken silently, and is kept in `build/nodes/<id>/capture.json`
-  through its next builds. When its trigger does not come in time the capture stays armed on the board: the next Analyze Design Using
+  through its next builds. When the devices' names changed outside Silinx (#11362) its board is asked for again: the local server
+  refuses the capture and says why, the browser edition asks for it in the browser's list. A capture left armed is its device's,
+  under its new name too, and never another's given the name it had. When its trigger does not come in time the capture stays armed on the board: the next Analyze Design Using
   the Logic Analyzer with the same settings asks, **Wait Again** (nothing armed anew) or **Arm a New Capture** (#11360); the MCP's
   `capture` takes `arm: false`. A board programmed since has none armed, and it says so. A device alone keeps its settings the same way, its capture in `build/capture.json`. A project of
   before with `capture` in its `silinx.json` has it put on its device's part as it opens, its version before kept and a line said; of

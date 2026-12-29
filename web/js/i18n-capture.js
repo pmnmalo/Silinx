@@ -18,6 +18,7 @@ export const CAPTURE_PT = {
   'The last capture is still armed on the board: wait for its trigger again, or arm a new capture?': 'A última captura continua armada na placa: esperar de novo pelo seu disparo, ou armar uma nova captura?',
   'Wait Again': 'Esperar de Novo',
   'Arm a New Capture': 'Armar uma Nova Captura',
+  'Choose the Board…': 'Escolher a Placa…',
   'Logic Analyzer Settings': 'Definições do Analisador Lógico',
   'View the Last Capture': 'Ver a Última Captura',
   'Signals to watch:': 'Sinais a observar:',
@@ -33,6 +34,8 @@ export const CAPTURE_PT = {
 };
 export const CAPTURE_PT_PATTERNS = [
   [/^Logic Analyzer Settings \((\S+)\)$/, 'Definições do Analisador Lógico ($1)'],
+  // (its board asked for again, #11362)
+  [/^(\S+): which board is its own is not known any more: choose it in the browser's list\.$/, '$1: já não se sabe qual é a sua placa: escolha-a na lista do navegador.'],
   // (the board's oscillator as the capture's clock, #3481)
   [/^the board's clock (\S+) \(([^,]+), ([\d.]+) ns\)$/, 'o relógio da placa $1 ($2, $3 ns)'],
   [/^(\d+) bits × (\d+) samples on (.+), (\d+) before the trigger$/, (m, w, d, c, n) => `${w} bits × ${d} amostras em ${c.replace(/^the board's clock (\S+) \(([^,]+), ([\d.]+) ns\)$/, 'o relógio da placa $1 ($2, $3 ns)')}, ${n} antes do disparo`],

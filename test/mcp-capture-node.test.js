@@ -86,3 +86,24 @@ test('#11281 capture with node: its own board by its USB serial number, its own 
   connect(0);
   assert.match((await call('capture', { project: 'cap', node: 'aa' })).text, /^capture: aa: no board connected for it /);
 });
+
+test('#11281 a capture is never read from another device\'s board: renamed, its own board by its new name; the names exchanged outside Silinx, refused', { skip, timeout: 600000 }, async () => {
+  await two('ren');
+  const { setLocalSerial } = await import('../server/board-serials.js'), pj = await P.readProject('ren'), was = await partsOf('ren'), dir = P.projectDir('ren');
+  for (const node of ['aa', 'bb']) { await ok('capture_settings', { project: 'ren', node, ...CAP }); await setLocalSerial(pj, 'ren', node, SERIAL[node], was[node].id); }
+  connect(2);
+  process.env.SILINX_ILA_STUB = JSON.stringify({ boards: 2, cores: [core(5, 1), core(4, 0)] });
+  // the bench with the parts of aa and bb under other names, their folders with them
+  const named = async (to) => JSON.stringify({ ...JSON.parse(await P.readFile('ren', BENCH)), parts: JSON.parse(await P.readFile('ren', BENCH)).parts.map((p) => (to[p.id] ? { ...JSON.parse(JSON.stringify(p).replaceAll(`"${p.label}/`, `"${to[p.id]}/`)), label: to[p.id] } : p)) });
+  const width = (r) => r.data.probes[0].width;
+  await ok('edit_circuit', { project: 'ren', path: BENCH, operations: [{ op: 'set', id: was.aa.id, label: 'left' }] });
+  assert.equal(width(await ok('capture', { project: 'ren', node: 'left', timeout_s: 5 })), 4);
+  assert.match((await call('capture', { project: 'ren', node: 'aa' })).text, /^capture: .*aa/);
+  // (as a pull writes it: Silinx is not told)
+  fs.writeFileSync(path.join(dir, BENCH), await named({ [was.aa.id]: 'bb', [was.bb.id]: 'left' }));
+  for (const [a, b] of [['left', 'x'], ['bb', 'left'], ['x', 'bb']]) fs.renameSync(path.join(dir, a), path.join(dir, b));
+  for (const node of ['left', 'bb']) {
+    const r = await call('capture', { project: 'ren', node });
+    assert.match(r.text, new RegExp(`^capture: ${node}: the bench's devices were renamed since its board was stored \\(connected: .*\\): identify it, or give its board's serial number again$`));
+  }
+});
