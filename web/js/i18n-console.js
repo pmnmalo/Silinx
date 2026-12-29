@@ -190,6 +190,11 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): its program (\S+) was built for the (\S+): build it again for the (\S+)$/, '$1: o seu programa $2 foi construído para o $3: construa-o de novo para o $4'],
   [/^(\S+): its program in (.+) does not run on the (.+) \((.+)\): a board of its type, (.+) \((.+)\)(, or a MicroPython program on another type)?$/,
     (m, id, l, b, ty, own, list, other) => `${id}: o seu programa em ${l} não corre na ${b} (${ty}): uma placa do seu tipo, ${own} (${list})${other ? ', ou um programa MicroPython noutro tipo' : ''}`],
+  // (a device copied, its files its own, #11299: core/device-copy.js; its command's name)
+  [/^Paste (\w+(?:, \w+)*)$/, 'Colar $1'],
+  [/^(Paste: )?(\S+): a copy of (\S+), its files its own: (.+?)(\.?)$/, (m, p, id, from, files, dot) => `${p ? 'Colar: ' : ''}${id}: uma cópia de ${from}, com os seus próprios ficheiros: ${files}${dot}`],
+  [/^(Paste: )?(\S+): a copy of (\S+), which has no files(\.?)$/, (m, p, id, from, dot) => `${p ? 'Colar: ' : ''}${id}: uma cópia de ${from}, que não tem ficheiros${dot}`],
+  [/^(\S+): its top module (\S+) is not copied: (\S+) is out of (\S+)'s folder(\.?)$/, "$1: o seu módulo de topo $2 não é copiado: $3 está fora da pasta de $4$5"],
   // (a device deleted from the bench, its sources out of the project; placed again, back, #7570: core/device-remove.js)
   [/^(Delete: )?(\S+): its sources (.+) leave the project; its folder (\S+) stays on the disk and in the Files view \(Add to Project, or a device named (\S+) placed again, brings them back\)(\.?)$/,
     (m, p, id, files, dir, again, dot) => `${p ? 'Apagar: ' : ''}${id}: as suas fontes ${files} saem do projeto; a sua pasta ${dir} fica no disco e na vista Ficheiros (Adicionar ao Projeto, ou um dispositivo chamado ${again} colocado de novo, trá-las de volta)${dot}`],

@@ -228,7 +228,7 @@ async function apply(E, m, op, sys = null) {
       const clip = op.ids != null ? (await G()).copyItems(m, op.ids) : E.copyParts(m, op.id);
       if (clip.error) return clip;
       const r = E.pasteParts(m, clip, op.by ?? [2, 2]);
-      return r.error ? r : { model: r.model, line: `${named(op)} copied: ${r.ids.join(', ')}` };
+      return r.error ? r : { model: r.model, line: `${named(op)} copied: ${r.ids.join(', ')}`, pasted: { parts: clip.parts, ids: r.ids } };
     }
     case 'delete': { const r = op.ids != null ? (await G()).deleteItems(m, op.ids) : E.deleteItem(m, op.id); return r.error ? r : { model: r.model, line: `${named(op)} deleted` }; }
     // (in the circuit's style, as the editor draws it, #4083: routed when orthogonal, its route said)
@@ -370,7 +370,7 @@ export const CIRCUIT_TOOLS = [
       const lines = [], relanguaged = new Set();
       // (the project's System, a cable's ends its nodes' interfaces, #6328; a bench's board added its node, its System
       // written with the circuit)
-      let S = operations.some((op) => ['cable', 'add', 'set', 'delete'].includes(op?.op)) ? await projectSystemOf(name) : null;
+      let S = operations.some((op) => ['cable', 'add', 'set', 'delete', 'copy'].includes(op?.op)) ? await projectSystemOf(name) : null;
       const fresh = !S && rel === 'bench.circ.json' ? (S = await freshSystem(m, operations)) : null;
       let sys = S?.system ?? null;
       const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
@@ -388,6 +388,7 @@ export const CIRCUIT_TOOLS = [
       // (a single device's renamed: its folder with it, #7529, as a node's)
       let singleMove = null;
       const named = [];   // (the devices placed with a label: their names, #11289)
+      const copied = [];   // (the devices copied: their files with them once the bench is written, #11299)
       for (const [k, op] of operations.entries()) {
         // (a bench-only project's System its bench's as edited so far: an interface added or a node renamed by an operation
         // before, a cable's end, #6590)
@@ -449,6 +450,11 @@ export const CIRCUIT_TOOLS = [
         m = r.model;
         lines.push(r.line);
         if (op.op === 'add' && op.label) named.push(...m.parts.filter((x) => !had.has(x.id)).map((x) => x.id));
+        if (r.pasted && inBench && !inLibrary(rel)) {
+          const c = (await import('../core/device-copy.js')).copiedDevices(m, r.pasted.parts, r.pasted.ids, { files: await P.fileTree(name), names: (S?.system?.nodes ?? []).map((n) => n.id).filter((n) => !m.parts.some((p) => (p.label || p.id) === n)) });
+          m = C.normalizeCircuit(c.model);
+          copied.push(...c.copies.map((x) => ({ ...x, of: r.pasted.parts.find((p) => String(p.label || p.id) === x.from)?.id })));
+        }
         for (const p of bench && op.op === 'add' ? m.parts.filter((x) => !had.has(x.id)) : []) {
           // (the one device placed on a bench that had no System: labelled by its folder, as the interface's, #7925; several
           // at once named as a System's nodes, fpga, fpga2)
@@ -492,12 +498,18 @@ export const CIRCUIT_TOOLS = [
         const { renameEntries } = await import('../core/project-entries.js'), { from: a, to: b } = singleMove;
         await P.updateProject(name, (pj) => ({ ...renameEntries(pj, a, b), ...(String(pj.ps ?? '').startsWith(`${a}/`) ? { ps: b + pj.ps.slice(a.length) } : {}) }));
       }
-      await P.writeFile(name, rel, JSON.stringify(m, null, 2));
+      // (a device copied: its files its own, #11299; its name and the original's as the operations after it left them)
+      if (copied.length) {
+        const now = (id) => { const p = m.parts.find((x) => x.id === id); return p ? String(p.label || p.id) : null; };
+        for (const c of copied) c.now = now(c.id);   // (its sources in the project as the original's: not placed back)
+        const own = copied.filter((c) => now(c.id)).map((c) => ({ ...c, from: now(c.of) ?? c.from, to: now(c.id), extra: c.extra.map((x) => ({ ...x, to: now(c.id) + x.to.slice(c.to.length) })) }));
+        try { lines.push(...await (await import('../core/device-copy.js')).copyDeviceFiles(P, name, own, { path: rel, text: JSON.stringify(m, null, 2) })); } catch (e) { throw toolError(`${benchNotWritten(e)}`); }
+      } else await P.writeFile(name, rel, JSON.stringify(m, null, 2));
       if (shape) lines.push(...await applyShape(P, name, shape));
       // (a single device's, or one a circuit's device placed again made: its folder's sources back, #7570, #7925)
       if (rel === D.BENCH_PATH && !benchOnly && (!shape || shape.to === 'single')) lines.push(...await singleBench(P, name, text, shape?.plan.write ? JSON.parse(shape.plan.write.text) : m, !!shape));
       // (a device placed again in a folder of its name: its sources back, its top its folder's one root, #7570)
-      if (benchOnly) lines.push(...await placedBack(P, name, D.readBenchModel(text, { path: rel }).system, D.readBenchModel(JSON.stringify(m), { path: rel }).system, renames));
+      if (benchOnly) lines.push(...await placedBack(P, name, D.readBenchModel(text, { path: rel }).system, D.readBenchModel(JSON.stringify(m), { path: rel }).system, [...renames, ...copied.map((c) => ({ to: c.now }))]));
       // (a Zynq node's PS program named and not in the project: its starter, as the bench's save writes it, #6674, #6590)
       if (bench) {
         const now = benchOnly ? D.readBenchModel(JSON.stringify(m), { path: rel }).system : sys;

@@ -3,12 +3,14 @@
 // clipboard (web/js/clipboard.js, kind 'circuit'), pasted 2 steps right and down, again further each time, new ids
 // given; another circuit's copy pasted where it was there.
 import { copyParts, pasteParts, deleteItem } from '/core/circuit-edit.js';
+import { holdsDevice } from '/core/device-copy.js';
 import { copyItems } from '/core/circuit-group.js';
 import { writeClip, readClip, hasClip, pasteFromKey } from './clipboard.js';
 
 /** { copy(cut), paste(clip), pasteKey(), has() } of mountCircuitEditor (M(), sel(), items(): its current values, its
- *  selection's first item and all of them, #7518; select(first, rest)). */
-export function mountCircuitClip({ M, sel, items = () => (sel() ? [sel()] : []), select, readOnly, applyEdit, refusal = () => null }) {
+ *  selection's first item and all of them, #7518; select(first, rest); project(): the open project's name; pasteDevices(M, clip, by): the
+ *  bench's paste, web/js/device-copy-ui.js, null in a circuit that holds no device). */
+export function mountCircuitClip({ M, sel, items = () => (sel() ? [sel()] : []), select, readOnly, applyEdit, refusal = () => null, project = () => null, pasteDevices = null }) {
   let pasteN = 0, pasteText = null;
   function copy(cut = false) {
     const s = sel(), all = items();
@@ -16,7 +18,7 @@ export function mountCircuitClip({ M, sel, items = () => (sel() ? [sel()] : []),
     if (all.length < 2 && s?.kind !== 'part') return;
     const c = all.length > 1 ? copyItems(M(), all.map((x) => x.id)) : copyParts(M(), s.id);
     if (c.error) return;
-    const data = { from: M().name, parts: c.parts, wires: c.wires, ...(all.length > 1 ? { group: true } : {}) };
+    const data = { from: M().name, project: project(), parts: c.parts, wires: c.wires, ...(all.length > 1 ? { group: true } : {}) };
     writeClip('circuit', data);
     pasteText = JSON.stringify(data); pasteN = 0;
     if (!cut || readOnly) return;
@@ -36,11 +38,13 @@ export function mountCircuitClip({ M, sel, items = () => (sel() ? [sel()] : []),
     const t = JSON.stringify(clip);
     if (t !== pasteText) { pasteText = t; pasteN = clip.from === M().name ? 0 : -1; }
     const d = 2 * ++pasteN;
-    const r = pasteParts(M(), clip, [d, d]);
+    // (on the bench, a device pasted with its own copies of its original's files, #11299: written as a command, `done`)
+    const r = pasteDevices && holdsDevice(clip.parts) ? await pasteDevices(M, clip, [d, d]) : pasteParts(M(), clip, [d, d]);
+    if (!r) return;
     // (its first part selected; a selection's copy, #7518: all it pasted, its parts and its wires, dragged on together)
     const got = [...(r.ids ?? []).map((id) => ({ kind: 'part', id })), ...(r.wireIds ?? []).map((id) => ({ kind: 'wire', id }))].slice(0, clip.group ? undefined : 1);
     if (!r.error && got.length) select(got[0], got.slice(1));
-    applyEdit(r, null);
+    if (!r.done) applyEdit(r, null);
   }
   return { copy, paste, pasteKey: () => pasteFromKey('circuit', paste), has: () => hasClip('circuit') };
 }

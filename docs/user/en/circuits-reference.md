@@ -56,7 +56,10 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   said in the console. The part's menu has Rotate, Rotate Left, Mirror Horizontal and Mirror Vertical; its Properties its
   Rotation (0°, 90°, 180°, 270°) and Mirrored, each changed as those commands do. One Undo each. **Cut, Copy and Paste** (#4066) copy the
   selected part (a breadboard with the parts on it and the wires between them), pasted 2 steps right and down, new ids
-  given, a label another part has left out.
+  given, a label another part has left out. On the bench, a **board pasted** is a device of its own (#11299): its name the
+  original's with the next number (`basys2_2`), its folder with its own copies of the original's sources, constraints and
+  program, so that a change in one is not the other's; the Library's modules stay shared, and what was built is built again. The console names
+  the files copied, and one Undo takes them away with the board.
 - **A selection of several items** (#7518, as the schematic's): with the Select tool a box dragged on the empty canvas
   selects every part and wire all within it (the view panned by Space, the middle button, two fingers or the trackpad);
   Shift, Ctrl or Cmd + click adds or takes off one item, a click on one of them selects it alone. Dragged by any of its
