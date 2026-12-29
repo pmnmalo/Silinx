@@ -38,26 +38,52 @@ test('#1019 wcfg: written and read back the same', () => {
   assert.match(writeWcfg(odd), /<obj_property name="label">&lt;x&gt; &amp; &quot;y&quot; &apos;z&apos;<\/obj_property>/);
 });
 
-test('#11361 wcfg: one\'s complement, no radix of ISim\'s, in an XML comment of its wave; a file without it as before', () => {
-  const OWN = '<!-- Silinx radix: c1dec -->', HEX = '<obj_property name="Radix">HEXRADIX</obj_property>';
+test('#11361, #11557 wcfg: one\'s complement, no radix of ISim\'s, in a property of Silinx\'s own; a file without it as before', () => {
+  const OWN = '<obj_property name="SilinxRadix">c1dec</obj_property>', WAS = '<!-- Silinx radix: c1dec -->', HEX = '<obj_property name="Radix">HEXRADIX</obj_property>';
   const radixOf = (inside, around = '') => readWcfg(`<wave_config>${around}<wvobject type="array" fp_name="/t/x"><obj_property name="ElementShortName">x</obj_property>${inside}</wvobject>${around}</wave_config>`).rows[0].radix;
-  const text = writeWcfg({ tops: ['t'], rows: [{ kind: 'sig', path: '/t/x', name: 'x', type: 'array', radix: 'c1dec' }] });
-  assert.match(text, /<obj_property name="ObjectShortName">x<\/obj_property>\n {6}<!-- Silinx radix: c1dec -->\n {3}<\/wvobject>/);
-  // but for its comment, the file of the wave in the default radix: nothing in it that ISim does not know
-  const plain = (radix) => writeWcfg({ tops: ['t'], rows: [{ kind: 'sig', path: '/t/x', name: 'x', type: 'array', radix }] });
-  assert.equal(text.replace(`      ${OWN}\n`, ''), plain('default'));
-  // the radixes ISim has, and one that is none: no comment
-  for (const radix of ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'ascii', 'constructor']) assert.doesNotMatch(plain(radix), /<!--/, radix);
+  const one = (radix) => writeWcfg({ tops: ['t'], rows: [{ kind: 'sig', path: '/t/x', name: 'x', type: 'array', radix }] });
+  const text = one('c1dec');
+  assert.match(text, /<obj_property name="ObjectShortName">x<\/obj_property>\n {6}<obj_property name="SilinxRadix">c1dec<\/obj_property>\n {3}<\/wvobject>/);
+  // but for it, the file of the wave in the default radix
+  assert.equal(text.replace(`      ${OWN}\n`, ''), one('default'));
+  // the radixes ISim has, and one that is none: no such property; no comment in any
+  for (const radix of ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'ascii', 'constructor']) assert.doesNotMatch(one(radix), /SilinxRadix/, radix);
+  assert.doesNotMatch(text, /<!--/);
   // a file without it reads as before; ISim's Radix, set there since, over it, whichever is first
   assert.deepEqual([radixOf(''), radixOf(HEX), radixOf('<obj_property name="Radix">NORADIX</obj_property>')], ['default', 'hex', 'default']);
   assert.deepEqual([radixOf(OWN), radixOf(HEX + OWN), radixOf(OWN + HEX)], ['c1dec', 'hex', 'hex']);
-  // only in that exact form, and just inside the wave
+  // another value of it: ignored
+  for (const v of ['', 'hex', 'C1DEC', 'constructor', 'c1dec2']) assert.equal(radixOf(`<obj_property name="SilinxRadix">${v}</obj_property>`), 'default', v);
+  // the comment that said it before (#11361): read still, under a Radix, only in that exact form and just inside the wave
+  assert.deepEqual([radixOf(WAS), radixOf(HEX + WAS), radixOf(WAS + HEX)], ['c1dec', 'hex', 'hex']);
   for (const c of ['<!--Silinx radix: c1dec-->', '<!-- silinx radix: c1dec -->', '<!-- Silinx radix: c1dec  -->', '<!-- Silinx radix: hex -->', '<!-- Silinx radix: constructor -->', '<!-- c1dec -->',
-    `<![CDATA[${OWN}]]>`, `<obj_property name="label">${OWN}</obj_property>`]) assert.equal(radixOf(c), 'default', c);
-  assert.equal(radixOf('', OWN), 'default');
-  // each wave its own; a group's comment is not its waves'
-  const g = readWcfg(`<wave_config><wvobject type="group" fp_name="group1">${OWN}<wvobject type="array" fp_name="/t/x"/><wvobject type="array" fp_name="/t/y">${OWN}</wvobject></wvobject></wave_config>`);
-  assert.deepEqual(g.rows[0].rows.map((r) => r.radix), ['default', 'c1dec']);
+    `<![CDATA[${WAS}]]>`, `<obj_property name="label">${WAS}</obj_property>`]) assert.equal(radixOf(c), 'default', c);
+  assert.equal(radixOf('', WAS), 'default');
+  // each wave its own; a group's is not its waves'
+  for (const own of [OWN, WAS]) {
+    const g = readWcfg(`<wave_config><wvobject type="group" fp_name="group1">${own}<wvobject type="array" fp_name="/t/x"/><wvobject type="array" fp_name="/t/y">${own}</wvobject></wvobject></wave_config>`);
+    assert.deepEqual(g.rows[0].rows.map((r) => r.radix), ['default', 'c1dec']);
+  }
+});
+
+test('#11557 wcfg: a file ISim 14.7 saved keeps the one\'s complement radix', () => {
+  // (the waves as ISim's `wcfg save` wrote them, after its `wcfg open` of a file of Silinx's)
+  const saved = `<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <WVObjectSize size="2" />
+   <wvobject fp_name="/tb/a" type="array" db_ref_id="1">
+      <obj_property name="ElementShortName">a[7:0]</obj_property>
+      <obj_property name="ObjectShortName">a[7:0]</obj_property>
+      <obj_property name="SilinxRadix">c1dec</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/b" type="array" db_ref_id="1">
+      <obj_property name="ElementShortName">b[7:0]</obj_property>
+      <obj_property name="ObjectShortName">b[7:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+</wave_config>
+`;
+  assert.deepEqual(readWcfg(saved).rows.map((r) => [r.path, r.radix]), [['/tb/a', 'c1dec'], ['/tb/b', 'hex']]);
 });
 
 test('#1019 wcfg: the text is ISim\'s .wcfg', () => {

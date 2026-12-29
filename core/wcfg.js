@@ -8,7 +8,7 @@
 // rows: { kind: 'sig', path: '/tb_top/uut/cnt', name: 'cnt', type: 'logic' | 'array' | 'other', radix, expanded }
 //       { kind: 'div', name }       { kind: 'group', name, expanded, rows: [ …its signals and dividers ] }
 // radix: 'default' | 'bin' | 'hex' | 'oct' | 'udec' | 'sdec' | 'c1dec' | 'ascii' (the simulator's; c1dec, one's complement, no radix of
-// ISim's, is written in an XML comment of its <wvobject>, with no Radix: ISim's default there, #11361); markers: times in ps.
+// ISim's, is written as a property of Silinx's own, SilinxRadix, with no Radix: ISim's default there, #11361, #11557); markers: times in ps.
 // wcfgPath and wcfgList: the configurations' files in a project (web/js/sim-wcfg.js). wcfgSignal and placeWcfg: a
 // configuration's rows from and onto an elaborated design's signals, the wave window's (web/js/isim-wcfg.js) and the
 // MCP's (server/mcp-wcfg.js, #2839).
@@ -16,9 +16,10 @@ import { escXmlApos } from './escape.js';
 
 const RADIX = { bin: 'BINARYRADIX', hex: 'HEXRADIX', oct: 'OCTALRADIX', udec: 'UNSIGNEDDECRADIX', sdec: 'SIGNEDDECRADIX', ascii: 'ASCIIRADIX' };
 const RADIX_OF = Object.fromEntries(Object.entries(RADIX).map(([k, v]) => [v, k]));
-// the radixes ISim lacks, each in the comment that says it, read in that exact form only
-const OWN_RADIX = { c1dec: '<!-- Silinx radix: c1dec -->' };
-const OWN_RADIX_OF = new Map(Object.entries(OWN_RADIX).map(([k, v]) => [v, k]));
+// the radixes ISim lacks, in the property SilinxRadix, which ISim keeps when it saves the file (#11557); and the comment that
+// said one before, which ISim drops, still read, in that exact form only
+const OWN_RADIX = ['c1dec'];
+const OWN_COMMENT = new Map(OWN_RADIX.map(r => [`<!-- Silinx radix: ${r} -->`, r]));
 
 const esc = escXmlApos;
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -51,7 +52,7 @@ export function writeWcfg({ tops = [], rows = [], markers = [] } = {}) {
       const name = r.name ?? String(r.path).split('/').pop();
       prop(ind, 'ElementShortName', name); prop(ind, 'ObjectShortName', name);
       if (RADIX[r.radix]) prop(ind, 'Radix', RADIX[r.radix]);
-      else if (Object.hasOwn(OWN_RADIX, r.radix)) out.push(`${ind}   ${OWN_RADIX[r.radix]}`);
+      else if (OWN_RADIX.includes(r.radix)) prop(ind, 'SilinxRadix', r.radix);
       if (r.expanded) prop(ind, 'isExpanded', 'true');
     }
     out.push(`${ind}</wvobject>`);
@@ -88,7 +89,7 @@ function parseXml(text) {
       if (e < 0) throw near(i);
       if (skip[0] === '<![CDATA[') raw += esc(src.slice(i + 9, e));
       i = e + skip[1].length;
-      const own = skip[0] === '<!--' && OWN_RADIX_OF.get(src.slice(lt, i));
+      const own = skip[0] === '<!--' && OWN_COMMENT.get(src.slice(lt, i));
       if (own) stack[stack.length - 1].ownRadix = own;
       continue;
     }
@@ -159,8 +160,8 @@ export function readWcfg(text) {
     if (type === 'divider') return { kind: 'div', name: p.label ?? '' };
     if (type === 'group') return { kind: 'group', name: p.label ?? '', expanded: p.isExpanded !== 'false', rows: el.children.filter(c => c.name === 'wvobject').map(row) };
     const path = el.attrs.fp_name || '';
-    // (a Radix, one ISim set since, over the comment's)
-    const radix = p.Radix ? RADIX_OF[p.Radix] : el.ownRadix;
+    // (a Radix, one ISim set since, over Silinx's own)
+    const radix = p.Radix ? RADIX_OF[p.Radix] : OWN_RADIX.includes(p.SilinxRadix) ? p.SilinxRadix : el.ownRadix;
     return { kind: 'sig', path, name: p.ElementShortName || path.split('/').pop(), type: type || 'logic', radix: radix || 'default', expanded: p.isExpanded === 'true' };
   };
   return {
