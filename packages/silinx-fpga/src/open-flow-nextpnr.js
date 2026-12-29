@@ -11,6 +11,7 @@ import { portAssignments, ucfPattern } from './ucf.js';
 export { engineOf } from './open-steps.js';
 import { parseXdl, writeXdl } from './xdl.js';
 import { loadChipdb } from './nextpnr-io.js';
+import { portIndex } from './nextpnr-ports.js';
 import { usedOfPrimitives, overResources, overMessage } from './resource-check.js';
 import { checkRouting } from './fpga/route-check.js';
 import { dcmClockWarnings } from './fpga/clock-reach.js';
@@ -76,7 +77,7 @@ export function nextpnrNetlist(text, top, ucf, device = null) {
   const asked = (kind, name) => { let v; for (const [k, re, x] of iobAsked) if (k === kind && re.test(name)) v = x; return v; };
   for (const [n, c] of Object.entries(mod.cells)) { const a = asked('INST', n); if (a) c.attributes = { ...c.attributes, IOB: a }; }
   // the constraints of each port bit, a NET name with wildcards on every bit it matches, as Silinx's packer reads them
-  const bitName = (p, d, i) => (d.bits.length > 1 ? `${p}<${i}>` : p);
+  const bitName = (p, d, i) => (d.bits.length > 1 || d.offset ? `${p}<${portIndex(d, i)}>` : p);   // (its own index, #11628)
   const names = Object.entries(mod.ports).flatMap(([p, d]) => d.bits.map((_, i) => bitName(p, d, i)));
   const cons = portAssignments(parsed, names).assignments;
   const consOf = n => cons[n] || Object.entries(cons).find(([k]) => k.toLowerCase() === n.toLowerCase())?.[1];

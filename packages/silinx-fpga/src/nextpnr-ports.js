@@ -2,12 +2,55 @@
 // PCF, #2295; the 7-series' XDC, #3146), and the attributes given to a whole bus or a pattern of them, each bit's (#9384).
 import { byName, setByName, ucfPattern } from './ucf.js';
 
+/** The index that a port of a Yosys netlist declares for its bit i, bits[0] its least significant: from its offset up, or down to it when it is
+ *  declared [0:3] or (0 to 3), its upto (#11628). */
+export const portIndex = (p, i) => (p.offset || 0) + (p.upto ? p.bits.length - 1 - i : i);
+
+/** That bit's name as nextpnr has it: q[2], clk (a port of one bit, but one declared from another index than 0: q[3]). */
+export const portBitName = (name, p, i) => (p.bits.length > 1 || p.offset ? `${name}[${portIndex(p, i)}]` : name);
+
 /** A port's bits as nextpnr names them: q[0], q[1]… (a bus), clk (a bit); a vector of one bit too: btn, not btn[0] (#2518). */
 export function portBits(netlistText, top) {
   const mods = JSON.parse(netlistText).modules || {};
   const mod = mods[top] || Object.values(mods).find(m => m.attributes?.top) || {};
-  return Object.entries(mod.ports || {}).flatMap(([name, p]) => (p.bits.length > 1 ? p.bits.map((_, i) => `${name}[${(p.offset || 0) + i}]`)
-    : [{ name, bit: `${name}[${p.offset || 0}]` }])).map(b => (typeof b === 'string' ? { name: b } : b));
+  return Object.entries(mod.ports || {}).flatMap(([name, p]) => p.bits.map((_, i) => ({ name: portBitName(name, p, i), ...(p.bits.length === 1 && !p.offset && { bit: `${name}[0]` }) })));
+}
+
+/** (#11628) The netlist (its JSON's text) with its top's ports, and their nets, of the ranges that the design declares: ranges, { port: { left,
+ *  right } }, of the flat Verilog's, whose vectors are all [n-1:0]. The bits stay where they are, only their names change. */
+export function withPortRanges(json, top, ranges) {
+  const given = Object.entries(ranges || {});
+  if (!json || !given.length) return json;
+  const j = JSON.parse(json), m = j.modules?.[top];
+  for (const [name, { left, right }] of given) {
+    // (a name that starts with a digit keeps its escape in Yosys's JSON)
+    for (const x of [m?.ports, m?.netnames].map(o => o?.[name] ?? o?.[`\\${name}`])) {
+      if (!x || x.bits.length !== Math.abs(left - right) + 1) continue;
+      delete x.offset;
+      delete x.upto;
+      Object.assign(x, Math.min(left, right) && { offset: Math.min(left, right) }, left < right && { upto: 1 });
+    }
+  }
+  return JSON.stringify(j, null, 2);
+}
+
+/** A synthesis's result (r) with its netlist's ports of the ranges that its input says (input.ranges): what every back end reads. */
+export function declaredPorts(r, input) {
+  const file = `${r.top}.json`;
+  return input.ranges && r.files?.[file] ? { ...r, files: { ...r.files, [file]: withPortRanges(r.files[file], r.top, input.ranges) } } : r;
+}
+
+/** (#11628) nextpnr's routed design (its JSON) with its top's ports as the netlist given to it declares them: nextpnr writes a port [0:3] as
+ *  [3:0], its bit 0 the least significant, and what is connected to the whole port would be turned round. */
+export function routedPortsAs(routedJson, netlistText, top) {
+  const mods = JSON.parse(netlistText).modules || {}, mod = mods[top] || Object.values(mods).find(m => m.attributes?.top) || {};
+  const up = Object.entries(mod.ports || {}).filter(([, p]) => p.upto && p.bits.length > 1).map(([n]) => n);
+  if (!up.length) return routedJson;
+  const j = JSON.parse(typeof routedJson === 'string' ? routedJson : new TextDecoder().decode(routedJson));
+  for (const m of Object.values(j.modules || {})) {
+    for (const x of up.flatMap(n => [m.ports?.[n], m.netnames?.[n]])) if (x && !x.upto) { x.bits.reverse(); x.upto = 1; }
+  }
+  return JSON.stringify(j);
 }
 
 // the pad's pin of the pad cells that nextpnr builds on a free pin when no port is on it (ECP5's and MachXO2's; the iCE40's)

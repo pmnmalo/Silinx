@@ -6,6 +6,7 @@ import { cellCounts, outputs } from './synth-open.js';
 import { asText } from './synth-open-yosys.js';
 import { scriptTopError } from './top-name.js';
 import { padsScripted } from './pad-readers.js';
+import { declaredPorts } from './nextpnr-ports.js';
 
 /** Yosys's generic cells counted as the Design Summary's resources: its LUTs ($lut), flip-flops, latches and the rest. */
 export function genericUtilization(counts) {
@@ -35,6 +36,6 @@ export function scriptSynthesis({ script, files = {}, utilization = genericUtili
       top, cells, util: utilization(cells), log, warnings: [...warnings, ...log.filter(l => /^Warning:/.test(l))],
       files: { [`${top}_syn.v`]: text, [`${top}.json`]: json, [`${top}_yosys.v`]: asText(out[`${top}_yosys.v`]), [`${top}_stat.txt`]: asText(out[`${top}_stat.txt`]) },
     };
-    return pads ? padsScripted(r, input, opts, pads, utilization) : r;
+    return declaredPorts(pads ? await padsScripted(r, input, opts, pads, utilization) : r, input);
   };
 }

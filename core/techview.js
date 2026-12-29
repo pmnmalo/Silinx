@@ -70,12 +70,16 @@ function instanceAliases(netnames, groupOf) {
 }
 
 /** A port of the netlist (readYosysJson's) as a model's entity declares it: { bus, msb, lsb, bits: each with its index, null
- *  in a scalar }; a vector of one element, whose bit has the port's own name, is a vector too (#10888). */
+ *  in a scalar }; a vector of one element, whose bit has the port's own name, is a vector too (#10888). msb and lsb: its most and
+ *  its least significant bits' indexes, the msb the smaller in a port declared (0 to 3) (#11628). */
 export function portRange(p) {
   const bits = p.bits.map(b => { const m = /<(-?\d+)>$/.exec(b.name); return { ...b, index: m ? +m[1] : p.oneBitBus ? 0 : null }; });
   const bus = bits.some(b => b.index !== null), idx = bits.map(b => b.index);
-  return { bus, msb: bus ? Math.max(...idx) : null, lsb: bus ? Math.min(...idx) : null, bits };
+  return { bus, msb: bus ? idx.at(-1) : null, lsb: bus ? idx[0] : null, bits };
 }
+
+/** That port's type in VHDL: STD_LOGIC_VECTOR ( 3 downto 0 ), ( 0 to 3 ), STD_LOGIC. */
+export const portType = p => (p.bus ? `STD_LOGIC_VECTOR ( ${p.msb} ${p.msb < p.lsb ? 'to' : 'downto'} ${p.lsb} )` : 'STD_LOGIC');
 
 /**
  * The netlist of the open synthesis as a schematic model and as structural VHDL.
@@ -179,8 +183,7 @@ export function technologyNetlist(json, { top, groups } = {}) {
       // an output bus: its bits as signals of their own (the schematic draws the buffers driving
       // them, then the bus), assigned to the port at once
       for (const b of p.bits) if (expr[b.net] === null) { expr[b.net] = uniq(vhdlName(b.name)); signals.push({ net: b.net, name: expr[b.net] }); }
-      const order = [...p.bits].sort((x, y) => y.index - x.index);
-      assigns.push(`${p.ident} <= ${order.map(b => expr[b.net]).join(' & ')};`);
+      assigns.push(`${p.ident} <= ${[...p.bits].reverse().map(b => expr[b.net]).join(' & ')};`);
       continue;
     }
     for (const b of p.bits) {
@@ -235,7 +238,7 @@ export function technologyNetlist(json, { top, groups } = {}) {
   });
   const lib = 'library IEEE;\nuse IEEE.STD_LOGIC_1164.ALL;\nlibrary UNISIM;\nuse UNISIM.VCOMPONENTS.ALL;\n';
   const entity = vhdlName(nl.name);
-  const portDecl = p => `    ${p.ident} : ${p.dir === 'in' ? 'in' : p.dir === 'out' ? 'out' : 'inout'} ${p.bus ? `STD_LOGIC_VECTOR ( ${p.msb} downto ${p.lsb} )` : 'STD_LOGIC'}`;
+  const portDecl = p => `    ${p.ident} : ${p.dir === 'in' ? 'in' : p.dir === 'out' ? 'out' : 'inout'} ${portType(p)}`;
   const flat = `-- Technology netlist of '${nl.name}' (Silinx toolchain: the open synthesis, Yosys), written by Silinx
 ${[...stubs.values()].join('\n')}${lib}
 entity ${entity} is

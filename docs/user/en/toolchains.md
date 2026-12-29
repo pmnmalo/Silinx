@@ -100,6 +100,9 @@ slice of a bus (`pad u (d, en, io[0]);`), an `IOBUF`'s `IO` too: *expression 're
 Connect it to a whole bus or to a one-bit port, or write the tri-state in the language, bit by bit, in a generate loop too:
 `assign io[i] = en ? q[i] : 1'bz;`. On the Spartan-6 none of these routes (above).
 
+A bit of a port in the constraints file is the one with that index in your source, whatever range the port is declared of:
+`led<0>` is `led(0)` of a `std_logic_vector(0 to 7)` too, and a port `(7 downto 4)` has `led<4>` to `led<7>`.
+
 With nextpnr (every family here but the Spartans), the timing report judges each clock against its own constraint: the one of
 your constraints file, or, for a PLL's or an oscillator's output, its own frequency; two clocks of different periods, each at its
 own. A clock you give no constraint shows its
