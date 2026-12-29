@@ -1,0 +1,26 @@
+{
+  "name": "@silinx/mips-gcc",
+  "version": "0.1.0",
+  "description": "GCC 16.2.0 and GNU binutils 2.45 for the PIC32MX360F512L (MIPS32 release 2) compiled to WebAssembly, with picolibc, libgcc and Silinx's own headers, linker script and start-up code for the chip: a C program built to its .hex in the browser or in Node",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pmnmalo/Silinx.git",
+    "directory": "packages/silinx-mips-gcc"
+  },
+  "license": "AGPL-3.0-only AND GPL-3.0-or-later AND LGPL-3.0-or-later AND BSD-3-Clause AND BSD-2-Clause AND MIT",
+  "author": "Pedro Maló"
+}

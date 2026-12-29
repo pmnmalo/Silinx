@@ -230,6 +230,8 @@ test('check-pins: the pins declared in the repository, each read with what its k
     // (@silinx/avr-gcc's sources, #5934: packages/silinx-avr-gcc/build/build.sh)
     'gcc-7.3.0.tar.xz', 'atmel-patches-gcc.7.3.0-arduino2.patch', 'avr-binutils.tar.bz2', '00-binutils-data_region_length.patch',
     'avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2', 'avr-1.8.8.tar.bz2',
+    // (@silinx/mips-gcc's sources, #11103: packages/silinx-mips-gcc/build/sources.sh, the GNU Project's)
+    'gcc-16.2.0.tar.xz', 'binutils-2.45.tar.xz', 'gmp-6.3.0.tar.xz', 'mpfr-4.2.2.tar.xz', 'mpc-1.4.1.tar.xz',
     // (@silinx/msp430-gcc's sources, #6648: packages/silinx-msp430-gcc/build/build.sh, TI's MSP430-GCC 9.3.1.2)
     'msp430-gcc-9.3.1.11-source-full.tar.bz2', 'msp430-gcc-9.3.1.11-source-patches.tar.bz2', 'msp430-gcc-9.3.1.11_linux64.tar.bz2', 'msp430-gcc-support-files-1.212.zip',
     // (@silinx/xc16's source, #7812: packages/silinx-xc16/build/build.sh, Microchip's GPL source of XC16 v2.10)

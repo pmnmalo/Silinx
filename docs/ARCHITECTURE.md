@@ -42,6 +42,7 @@ WebAssembly tools into the single file; `scripts/pwa.mjs` adds the site's servic
  The compiler     packages/silinx-avr-gcc  avr-gcc in WebAssembly, an Arduino sketch's build (#5934)
  The compiler     packages/silinx-msp430-gcc  TI's msp430-gcc in WebAssembly, a LaunchPad's C build (#6648; not used yet)
  The compiler     packages/silinx-xc16  XC16 in WebAssembly from its GPL source, a PIC24's C build on Silinx's runtime (#7812; not used yet)
+ The compiler     packages/silinx-mips-gcc  GCC for the PIC32MX360F512L in WebAssembly, on Silinx's own runtime and picolibc (#11103; not used yet)
  The relay        packages/silinx-relay-cloudflare  live sharing's relay on Cloudflare
                      │
  Outside tools    Yosys and nextpnr (WebAssembly, npm) │ AMD Vivado, Intel Quartus Prime (the user's) │ programmers (openFPGALoader…)

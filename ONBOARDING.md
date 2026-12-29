@@ -150,6 +150,7 @@ packages/silinx-msp430/ the MSP430's emulator (MIT; the TI LaunchPads', #6648)
 packages/silinx-riscv/ the RISC-V emulator (MIT; for the ESP32-C3's programs in C, no board uses it yet, #9232)
 packages/silinx-avr-gcc/ avr-gcc in WebAssembly, an Arduino sketch's build (@silinx/avr-gcc on npm)
 packages/silinx-msp430-gcc/ TI's msp430-gcc in WebAssembly, a LaunchPad's C build (@silinx/msp430-gcc, #6648)
+packages/silinx-mips-gcc/ GCC for the PIC32MX360F512L in WebAssembly, on Silinx's own runtime and picolibc (@silinx/mips-gcc, #11103)
 packages/silinx-xc16/ XC16 in WebAssembly from its GPL source, a PIC24's C build on Silinx's own runtime (@silinx/xc16, #7812)
 packages/silinx-relay-cloudflare/ live sharing's relay on Cloudflare (its core/ copies kept in sync by a script)
 web/js/        the Project Navigator: app.js (the shell, Design pane, processes, documents), editor.js
