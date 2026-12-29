@@ -267,6 +267,44 @@ test('a rename taken back, stopped between its trust record and its folder: the 
   assert.deepEqual([trust.hasKey(note.key), trust.hasKey(there)], [false, true]);
 });
 
+test('a rename stopped before its trust record was moved, another project put at the old name since: the record is with the rename\'s own folder, or gone; the other\'s never', async () => {
+  const id = '55555555-0000-4000-8000-000000000001', another = '55555555-0000-4000-8000-000000000002';
+  let i = 0;
+  for (const own of [null, id]) for (const other of [another, null]) for (const trusted of [true, false]) for (const hidden of [false, true]) {
+    const from = `Left${++i}`, to = `Right${i}`, what = JSON.stringify({ own, other, trusted, hidden }), at = n => path.join(ws(), n), file = path.join(at(from), 'silinx.json');
+    await P.createProject({ name: from, template: 'gates-fpga' });
+    if (own) fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), id: own }));
+    await P.readProject(from);
+    const note = await halfway(from, to), via = hidden ? `.rename-${to}-${Date.now()}` : null;
+    await N.forgetRename(note);
+    await N.noteRename({ ...note, via, trusted });   // (not trusted: a record there that is none of its own)
+    if (hidden) fs.renameSync(at(to), at(via));
+    fs.mkdirSync(at(from));
+    fs.writeFileSync(file, JSON.stringify({ format: 6, name: from, files: [], ...(other && { id: other }) }));
+    await P.settleRenames();
+    assert.equal((await P.readProject(from)).trusted, false, `${what}: the other project, at the old name`);
+    if (!hidden) assert.equal((await P.readProject(to)).trusted !== false, trusted, `${what}: its own, at the new one`);
+    assert.equal(N.notedRenames(trust.folderKey(ws())).length, 0, what);
+  }
+});
+
+test('Rename Project whose folder cannot be put back: its trust record is with the folder, at the new name, not at the old one', async () => {
+  // (failed before the record was moved, and after)
+  for (const failAt of ['json', null]) {
+    const from = failAt ? 'Early' : 'Late', to = `${from}2`, { rename } = fsp;
+    await P.createProject({ name: from, template: 'gates-fpga' });
+    const key = trust.folderKey(path.join(ws(), from));
+    if (!failAt) await (await import('../server/backup-store.js')).record(path.join(ws(), from), 'export');   // (its back-ups' record, moved last: refused)
+    fsp.rename = async (a, b) => { if (path.basename(String(a)) === to || (!failAt && path.basename(String(b)) === 'backups.json')) throw Object.assign(new Error('busy'), { code: 'EBUSY' }); return rename(a, b); };
+    P.RENAME_TESTING.failAt = failAt;
+    try { await assert.rejects(P.renameProject(from, to), /putting it back failed too/, from); } finally { P.RENAME_TESTING.failAt = null; fsp.rename = rename; }
+    assert.deepEqual([fs.existsSync(path.join(ws(), from)), fs.existsSync(path.join(ws(), to))], [false, true], from);
+    assert.deepEqual([trust.hasKey(key), trust.hasKey(trust.folderKey(path.join(ws(), to)))], [false, true], from);
+    assert.equal(await open(to), `Project "${to}": its rename from "${from}", stopped halfway, was finished.`);
+    assert.equal((await P.readProject(to)).trusted !== false, true, from);
+  }
+});
+
 test('#10853 GitHub\'s record that cannot be moved at the settling: the rename finished, the warning said as the project opens, the record left whole', async () => {
   const { metaFile } = await import('../server/git-github.js');
   await P.createProject({ name: 'Hub', template: 'gates-fpga' });
