@@ -1,8 +1,9 @@
-// The moves and copies of a module between a project's places, and Implement in… (#11672), tried stopped halfway (#11619: test/module-moves-noted.test.js,
+// The moves and copies of a module between a project's places, Implement in… and Remove with local copies (#11672), tried stopped halfway (#11619: test/module-moves-noted.test.js,
 // test/change-note.test.js's server): each its project (`make`), the command on a store (`run`) and what the console says of it.
 import { moveModule, copyModule } from '../../core/module-moves.js';
 import { makeLocalCopy, moveToLibrary } from '../../core/library-moves.js';
 import { implementIn } from '../../core/implement-in-apply.js';
+import { removeCopied } from '../../core/remove-copied.js';
 import { useProjectParts } from '../../core/circuit-kicad.js';
 import { normalizeCircuit } from '../../core/circuit.js';
 import { addPart, addWire } from '../../core/circuit-edit.js';
@@ -38,6 +39,13 @@ const chipOf = (mod, make, chips = 1, wires = [['a', 'JA1'], ['y', 'JA2']]) => a
 };
 const invAt = file => async (P, name) => { await threeDevices(P, name, 'gates-fpga'); await P.writeFile(name, file, 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n'); };
 const what = 'the implementation of the module inv in basys2', issue = 11672;
+// (a used Library module removed, a local copy at each place first; where its files went in the trash left out)
+const removed = (file, hdl, more = {}) => async (P, n) => {
+  const { trashed, ...r } = await removeCopied(P, n, { used: [file], items: [{ file, hdl }], jobs: [[file.split('/').pop().replace(/\..*$/, ''), null, false, file]], ...more });   // eslint-disable-line no-unused-vars
+  return r;
+};
+const usedTwice = async (P, n) => { await inLibrary('pong-fpga', 'debounce', [])(P, n); await onBench(P, n, m => m.parts.push({ id: 'U9', type: 'module:debounce', x: 0, y: 400 })); };
+const removal = m => `the removal of ${m}, with local copies`;
 
 export const CASES = {
   'a drawing to another device': { make: gates, run: (P, n) => moveModule(P, n, 'gates', 'two', {}), what: 'the move of the module gates to two' },
@@ -54,5 +62,9 @@ export const CASES = {
   'Implement in, a Library module': { issue, make: chipOf('inv', invAt('lib/inv.v')), run: (P, n) => implementIn(P, n, 'CHIP1', 'basys2'), what },
   'Implement in, a copy for the device': { issue, make: chipOf('inv', invAt('src/inv.v'), 2), run: (P, n) => implementIn(P, n, 'CHIP1', 'basys2', { keep: 'copy' }), what },
   'Implement in, a drawing to a microcontroller': { issue, make: chipOf('traffic', async (P, n) => { await traffic(['basys2/src/top.vhd'])(P, n); await moveModule(P, n, 'traffic', 'bench', {}); }, 1, []), run: (P, n) => implementIn(P, n, 'CHIP1', 'uno'), what: 'the implementation of the module traffic in uno' },
+  'Remove with local copies, the files kept': { issue, make: usedTwice, run: removed('lib/debounce.v', null), what: removal('debounce') },
+  'Remove with local copies, the files deleted': { issue, make: usedTwice, run: removed('lib/debounce.v', null, { del: true }), what: removal('debounce') },
+  'Remove with local copies, a drawing kept': { issue, make: inLibrary('traffic-fpga', 'traffic', []), run: removed('lib/traffic.fsm.json', 'lib/traffic.vhd'), what: removal('traffic') },
+  'Remove with local copies, a drawing deleted': { issue, make: inLibrary('traffic-fpga', 'traffic', []), run: removed('lib/traffic.fsm.json', 'lib/traffic.vhd', { del: true }), what: removal('traffic') },
   'Make Local Copy of a drawing': { make: inLibrary('traffic-fpga', 'traffic', []), run: (P, n) => makeLocalCopy(P, n, 'traffic', 'basys2'), what: 'the copy of the module traffic to basys2' },
 };

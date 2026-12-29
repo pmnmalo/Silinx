@@ -151,26 +151,28 @@ export async function removeSources(sources, how = null, inUse = null) {
     await closeDoc(d);
   }
   return serialOp(async () => {
-    // (its local copies first, #8231: core/library-moves.js localCopies, the project read again after them)
-    if (inUse === 'copy') {
-      const [{ localCopies }, { pageStore, serialDrawings }] = await Promise.all([import('/core/library-moves.js'), import('./page-store.js')]);
-      const single = singleDevice();
-      try {
-        for (const [f] of libUsed) for (const l of (await serialDrawings(() => localCopies(pageStore(), S.project.name, f, { single }))).lines) appLog(l, 'ok');
-      } catch (e) { commandError('Remove', e.message); await reloadProject(); return; }
+    const pj = S.project, failed = new Set(), missing = new Set();   // (missing: not there any more, #9761)
+    // (its local copies first, #8231: the whole removal one change, #11672, core/remove-copied.js)
+    const copied = inUse === 'copy' && libUsed.length > 0;
+    let used;
+    if (copied) {
+      const [{ removeCopied }, { pageStore, serialDrawings }, { BENCH_PATH }] = await Promise.all([import('/core/remove-copied.js'), import('./page-store.js'), import('/core/bench-doc.js')]);
+      let r;
+      try { r = await serialDrawings(() => removeCopied(pageStore(), pj.name, { used: libUsed.map(([f]) => f), items, jobs, del, pins })); } catch (e) { commandError('Remove', e.message); await reloadProject(); return; }
+      for (const l of r.copies) appLog(l, 'ok');
+      used = r.uses;
+      if (del) for (const p of [...paths, ...pins].filter(x => !r.deleted.includes(x))) { failed.add(p); missing.add(p); uiLog(`ERROR: cannot delete ${p}: no such file`, 'err'); }
       await reloadProject(false);
-    }
-    const pj = S.project;
+      await (await import('./bench-doc-open.js')).reopenSystemDoc(BENCH_PATH);
     // (a Library module's uses on the bench first, #7625: at its place, or everywhere when it leaves the project)
-    const used = jobs.length ? await benchUsesRemoved(jobs) : [];
+    } else used = jobs.length ? await benchUsesRemoved(jobs) : [];
     if (!used) return;
-    if (items.length) {
+    if (items.length && !copied) {
       removeFromProject(pj, paths);   // (core/project-entries.js, as the MCP's remove_from_project, #4733)
       if (del) for (const p of paths) deleteEntries(pj, p);
       await saveProjectJson();
     }
-    const failed = new Set(), missing = new Set();   // (missing: not there any more, #9761)
-    if (del) {
+    if (del && !copied) {
       for (const p of paths) {
         try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); if (e.status === 404) missing.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
       }

@@ -7,6 +7,7 @@ import { toolError } from './mcp-util.js';
 import { systemOnBench } from '../core/project-devices.js';
 import { deviceDir } from '../core/import-source.js';
 import { BENCH_PATH } from '../core/bench-doc.js';
+import { inBench, inLibrary } from '../core/bench-layout.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { usesOf } from '../core/module-names.js';
 import { projectModules } from '../core/rename-module.js';
@@ -59,21 +60,32 @@ async function libraryWarning(name, file) {
 }
 
 /** The used Library modules of `files` asked about (#8231): `inUse` 'remove' (as before: its uses removed, its instances
- *  missing) or 'copy' (a local copy at each place using it, core/library-moves.js localCopies); none refused, their uses
- *  named. Returns the copies' lines. */
+ *  missing) or 'copy' (a local copy at each place using it, core/remove-copied.js); none refused, their uses named. Returns
+ *  the files to copy so ([]: none). */
 export async function inUseChoice(name, files, inUse) {
   if (inUse != null && !['remove', 'copy'].includes(inUse)) throw toolError('in_use: one of remove, copy');
-  const { inUseQuestion, localCopies } = await import('../core/library-moves.js');
+  const { inUseQuestion } = await import('../core/library-moves.js');
   const used = [];
   for (const f of files) { const w = await libraryWarning(name, f); if (w) used.push([f, w]); }
   if (used.length && inUse == null) throw toolError(`${used.map(([f, w]) => inUseQuestion(libraryModuleOf(f), w)).join('\n')} (in_use remove or copy)`);
-  if (inUse !== 'copy') return [];
-  const lines = [];
-  for (const [f] of used) {
-    const { single } = await benchOf(name);
-    try { lines.push(...(await localCopies(P, name, f, { single })).lines); } catch (e) { throw toolError(e.message); }
+  return inUse === 'copy' ? used.map(([f]) => f) : [];
+}
+
+/** The sources `items` ([{ file, hdl }]) removed, the used Library modules `used` among them given their local copies first
+ *  (#8231), as one noted change (#11672): core/remove-copied.js removeCopied's. `del`: their files deleted, with those of `pins`. */
+export async function removeWithCopies(name, used, items, { del = false, pins = [] } = {}) {
+  const { removeCopied } = await import('../core/remove-copied.js');
+  const { noted } = await import('./mcp-library-moves.js');
+  const jobs = items.filter((x) => inLibrary(x.file) || inBench(x.file)).map((x) => [libraryModuleOf(x.file), null, false, x.file]);
+  let r;
+  try { r = await removeCopied(await noted(), name, { used, items, jobs, del, pins }); } catch (e) { throw toolError(e.message); }
+  // (the uses that no copy took, its instances in another Library module, missing now: named, as Remove does)
+  const warnings = [];
+  for (const [module, , , file] of jobs) {
+    const { m, single } = await benchOf(name);
+    warnings.push(usesWarning(module, leavingUses(file, await (await import('./mcp-projects.js')).moduleUsesOf(name, module), m, { single, mine: await mineOf(name, module, file) })));
   }
-  return lines;
+  return { ...r, warning: warnings.filter(Boolean).join('\n') };
 }
 
 /** The references of the missing module `module` (#7940: its source gone) removed, at `place` (a device's id, a chip's

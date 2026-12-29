@@ -1,4 +1,4 @@
-// UI: a module's moves and copies, and Implement in… (#11672), as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
+// UI: a module's moves and copies, Implement in… and Remove with local copies (#11672), as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
 // drawing moved to the bench and Make Local Copy each ask for their writes in one request, one step of Undo and Redo, the test bench
 // that leaves the project's list back in it; a move that a stop left halfway finished as the project opens, said, in Portuguese
 // too. (Each stop: test/module-moves-noted.test.js, test/change-note.test.js.)
@@ -133,5 +133,54 @@ uiTest('#11672 Implement in… that a stop left with the chip gone and nothing e
   assert.deepEqual([await chips('HalfIn'), await page.eval(() => window.Silinx.fileTree.filter((f) => /inv\.v$/.test(f))), /NET "a"\s+LOC = "B2"/.test(await readWs(env, 'HalfIn', UCF))], [[], ['basys2/src/inv.v'], true]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [IMPLEMENTED.pt], { what: IMPLEMENTED.pt });
+  assert.deepEqual(await problems(page), []);
+});
+
+const LIB = 'lib/debounce.v', COPY = 'basys2/src/debounce_basys2.v';
+uiTest('#11672 Remove and Delete File of a used Library module with Make Local Copies: one request, one step of Undo and Redo', E, async (page) => {
+  await CASES['Remove with local copies, the files deleted'].make(P, 'Remove');
+  await page.openProject('Remove');
+  const row = '#hier .row[data-key="library"] + ul .row[data-module="debounce"] .lbl', asked = (text) => page.waitFor((t) => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].some((b) => b.textContent === t), [text], { what: text });
+  await page.waitFor((r) => document.querySelector(r), [row], { what: 'the Library\'s row' });
+  await count(page);
+  const files = ['basys2/src/pong.v', BENCH], was = await Promise.all(files.map((f) => readWs(env, 'Remove', f))), from = (await page.consoleText()).length;
+  await page.rightClick(row);
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await asked('Make Local Copies');
+  await page.dialogButton('Make Local Copies');
+  await asked('Remove and Delete File');
+  await page.dialogButton('Remove and Delete File');
+  await page.waitConsole(/^Make Local Copy: debounce copied into basys2 as debounce_basys2 /m);
+  await settled(page, LIB, false);
+  assert.deepEqual(await sent(page), ['POST /change']);
+  const now = await Promise.all(files.map((f) => readWs(env, 'Remove', f)));
+  assert.match(now[0], /\bdebounce_basys2 /);
+  assert.doesNotMatch(now[1], /"module:debounce"/);
+  await page.eval(() => window.SilinxApp.history.undo());
+  await settled(page, LIB, true);
+  assert.deepEqual([await Promise.all(files.map((f) => readWs(env, 'Remove', f))), await page.eval((f) => window.Silinx.fileTree.includes(f), COPY)], [was, false]);
+  await page.eval(() => window.SilinxApp.history.redo());
+  await settled(page, LIB, false);
+  assert.deepEqual([await Promise.all(files.map((f) => readWs(env, 'Remove', f))), await page.eval((f) => window.Silinx.fileTree.includes(f), COPY)], [now, true]);
+  assert.deepEqual(await problems(page, from), []);
+});
+
+const REMOVED = { en: 'Project "HalfOut": the removal of debounce, with local copies, stopped halfway, was finished.', pt: 'Projeto "HalfOut": a remoção de debounce, com cópias locais, parada a meio, foi terminada.' };
+uiTest('#11672 a removal that a stop left with its copy made and nothing else: finished as the project opens, said once, in Portuguese too', E, async (page) => {
+  const c = CASES['Remove with local copies, the files deleted'], { noteText } = await import('../../server/change-note.js');
+  await c.make(P, 'HalfOut');
+  let change = null;
+  await c.run({ ...P, commitChange: async (n, x) => { change = x; } }, 'HalfOut');
+  const dir = path.join(env.server.workspace, 'HalfOut');
+  await fs.mkdir(path.join(dir, '.silinx'), { recursive: true });
+  await fs.writeFile(path.join(dir, '.silinx', 'command.json'), await noteText('HalfOut', { change }, '.silinx/command.json'));
+  await fs.writeFile(path.join(dir, COPY), change.writes.find((w) => w.path === COPY).text);
+  await page.openProject('HalfOut');
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [REMOVED.en], { what: REMOVED.en });
+  assert.equal((await page.consoleText()).split(REMOVED.en).length, 2, 'said once');
+  assert.match(await readWs(env, 'HalfOut', 'basys2/src/pong.v'), /\bdebounce_basys2 /);
+  assert.deepEqual(await page.eval(() => window.Silinx.fileTree.filter((f) => /debounce/.test(f)).sort()), change.writes.filter((w) => w.was === null).map((w) => w.path).sort());
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [REMOVED.pt], { what: REMOVED.pt });
   assert.deepEqual(await problems(page), []);
 });
