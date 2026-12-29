@@ -920,7 +920,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "ws",
-    "version": "8.23.3",
+    "version": "8.23.4",
     "license": "MIT",
     "url": "https://github.com/websockets/ws",
     "standalone": false
