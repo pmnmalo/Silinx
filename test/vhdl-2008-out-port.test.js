@@ -47,7 +47,7 @@ begin
 end rtl;
 `;
 const src = (path = 't.vhd') => ({ path, lang: 'vhdl', text: TEXT });
-const REFUSED = [[17, 'q'], [18, 'c'], [21, 'q'], [21, 'c']].map(([line, p]) => `error ${line} Object <${p}> of mode OUT can not be read.`).sort();
+const REFUSED = [[17, 'q'], [18, 'c'], [21, 'q'], [21, 'c'], [22, 'q']].map(([line, p]) => `error ${line} Object <${p}> of mode OUT can not be read.`).sort();
 const said = l => l.map(d => `${d.severity} ${d.line} ${d.message}`).sort();
 const checks = sources => { const lib = compile(sources), d = elaborate(lib, 't'); return [...lib.errors, ...d.diags, ...designChecks(lib, d, { sources })]; };
 
@@ -87,7 +87,7 @@ test('#9742 the check as one types, the grading and the labs read the standard t
   assert.deepEqual([good.verdict, good.messages, good.warnings], [null, [], []]);
   const bad = graded({});
   assert.equal(bad.verdict, 'CE');
-  assert.deepEqual(bad.messages.sort(), [[17, 'q'], [18, 'c'], [21, 'q'], [21, 'c']].map(([l, p]) => `"t.vhd" Line ${l}: Object <${p}> of mode OUT can not be read.`).sort());
+  assert.deepEqual(bad.messages.sort(), [[17, 'q'], [18, 'c'], [21, 'q'], [21, 'c'], [22, 'q']].map(([l, p]) => `"t.vhd" Line ${l}: Object <${p}> of mode OUT can not be read.`).sort());
   const lab = pj => CHECKS.syntax.run({ check: 'syntax', top: 't' }, { project: async () => pj, sources: async () => withStandards(pj, [src()]) });
   assert.deepEqual(await lab({ top: 't', vhdlStandard: '2008' }), []);
   assert.match((await lab({ top: 't' })).join('\n'), /Object <q> of mode OUT can not be read\./);
