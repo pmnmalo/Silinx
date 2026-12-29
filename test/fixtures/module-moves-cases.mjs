@@ -1,7 +1,11 @@
-// The moves and copies of a module between a project's places tried stopped halfway (#11619: test/module-moves-noted.test.js,
+// The moves and copies of a module between a project's places, and Implement in… (#11672), tried stopped halfway (#11619: test/module-moves-noted.test.js,
 // test/change-note.test.js's server): each its project (`make`), the command on a store (`run`) and what the console says of it.
 import { moveModule, copyModule } from '../../core/module-moves.js';
 import { makeLocalCopy, moveToLibrary } from '../../core/library-moves.js';
+import { implementIn } from '../../core/implement-in-apply.js';
+import { useProjectParts } from '../../core/circuit-kicad.js';
+import { normalizeCircuit } from '../../core/circuit.js';
+import { addPart, addWire } from '../../core/circuit-edit.js';
 
 const BENCH = 'bench.circ.json';
 /** The bench of the project `name` changed by `fn(model)`. */
@@ -22,6 +26,18 @@ export async function threeDevices(P, name, template, gone = []) {
 const gates = async (P, name) => { await threeDevices(P, name, 'gates-fpga'); await P.updateProject(name, pj => ({ ...pj, simTop: 'tb_gates' })); };
 const traffic = gone => (P, name) => threeDevices(P, name, 'traffic-fpga', gone);
 const inLibrary = (template, mod, gone) => async (P, name) => { await threeDevices(P, name, template, gone); await moveToLibrary(P, name, mod, { submodules: false }); };
+// (#11672: chips of the module `mod` on the bench, the first one's pins `wires` on the FPGA's: `chips` how many)
+const chipOf = (mod, make, chips = 1, wires = [['a', 'JA1'], ['y', 'JA2']]) => async (P, name) => {
+  await make(P, name);
+  await useProjectParts(P, name);
+  let m = normalizeCircuit(JSON.parse(await P.readFile(name, BENCH)));
+  const board = m.parts.find(p => p.label === 'basys2').id, take = r => { if (r.error) throw new Error(r.error); m = r.model; };
+  for (let k = 1; k <= chips; k++) take(addPart(m, { type: `module:${mod}`, at: [120 * k, 260], id: `CHIP${k}` }));
+  for (const [from, to] of wires) take(addWire(m, { from: `CHIP1.${from}`, to: `${board}.${to}` }));
+  await P.writeFile(name, BENCH, JSON.stringify(m, null, 2));
+};
+const invAt = file => async (P, name) => { await threeDevices(P, name, 'gates-fpga'); await P.writeFile(name, file, 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n'); };
+const what = 'the implementation of the module inv in basys2', issue = 11672;
 
 export const CASES = {
   'a drawing to another device': { make: gates, run: (P, n) => moveModule(P, n, 'gates', 'two', {}), what: 'the move of the module gates to two' },
@@ -33,5 +49,10 @@ export const CASES = {
   'a row dragged, duplicated on the bench': { make: traffic([]), run: (P, n) => copyModule(P, n, 'traffic', 'bench', { as: 'duplicate' }), what: 'the copy of the module traffic to the bench' },
   'a row dragged, made a Library module': { make: traffic([]), run: (P, n) => copyModule(P, n, 'traffic', 'two', { as: 'library', submodules: false }), what: 'the move of the module traffic to the Library' },
   'Make Local Copy': { make: inLibrary('pong-fpga', 'debounce', []), run: (P, n) => makeLocalCopy(P, n, 'debounce', 'basys2'), what: 'the copy of the module debounce to basys2' },
+  'Implement in, the bench\'s module': { issue, make: chipOf('inv', invAt('src/inv.v')), run: (P, n) => implementIn(P, n, 'CHIP1', 'basys2'), what },
+  'Implement in, the device\'s own module': { issue, make: chipOf('inv', invAt('basys2/src/inv.v')), run: (P, n) => implementIn(P, n, 'CHIP1', 'basys2'), what },
+  'Implement in, a Library module': { issue, make: chipOf('inv', invAt('lib/inv.v')), run: (P, n) => implementIn(P, n, 'CHIP1', 'basys2'), what },
+  'Implement in, a copy for the device': { issue, make: chipOf('inv', invAt('src/inv.v'), 2), run: (P, n) => implementIn(P, n, 'CHIP1', 'basys2', { keep: 'copy' }), what },
+  'Implement in, a drawing to a microcontroller': { issue, make: chipOf('traffic', async (P, n) => { await traffic(['basys2/src/top.vhd'])(P, n); await moveModule(P, n, 'traffic', 'bench', {}); }, 1, []), run: (P, n) => implementIn(P, n, 'CHIP1', 'uno'), what: 'the implementation of the module traffic in uno' },
   'Make Local Copy of a drawing': { make: inLibrary('traffic-fpga', 'traffic', []), run: (P, n) => makeLocalCopy(P, n, 'traffic', 'basys2'), what: 'the copy of the module traffic to basys2' },
 };

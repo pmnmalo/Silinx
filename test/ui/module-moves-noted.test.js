@@ -1,4 +1,4 @@
-// UI: a module's moves and copies as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
+// UI: a module's moves and copies, and Implement in… (#11672), as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
 // drawing moved to the bench and Make Local Copy each ask for their writes in one request, one step of Undo and Redo, the test bench
 // that leaves the project's list back in it; a move that a stop left halfway finished as the project opens, said, in Portuguese
 // too. (Each stop: test/module-moves-noted.test.js, test/change-note.test.js.)
@@ -93,5 +93,45 @@ uiTest('#11619 a move that a stop left halfway: finished as the project opens, s
   assert.equal((await page.consoleText()).split(LINES.en).length, 2, 'said once');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [LINES.pt], { what: LINES.pt });
+  assert.deepEqual(await problems(page), []);
+});
+
+const BENCH = 'bench.circ.json', UCF = 'basys2/constraints/gates.ucf', ED = '.doc:not([hidden]) .circuit-editor';
+const chips = async (name) => JSON.parse(await readWs(env, name, BENCH)).parts.filter((p) => p.type === 'module:inv').map((p) => p.id);
+uiTest('#11672 Implement in…: one request for the chip off the bench, its module in the device and its pins', E, async (page) => {
+  await CASES['Implement in, the bench\'s module'].make(P, 'Implement');
+  await page.openProject('Implement');
+  await page.eval((f) => window.SilinxApp.openFile(f), BENCH);
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=CHIP1]`), [ED], { what: 'the chip drawn' });
+  const from = (await page.consoleText()).length;
+  await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'CHIP1' }));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-implement-in`), [ED], { what: 'its Implement in' });
+  await page.eval((ed) => { const s = document.querySelector(`${ed} .circ-implement-in`); s.value = 'basys2'; s.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
+  await count(page);
+  await page.click(`${ED} .circ-implement-go`);
+  await page.waitConsole(/^basys2\/constraints\/gates\.ucf: a on B2, y on A3$/m);
+  assert.deepEqual(await sent(page), ['POST /change']);
+  await settled(page, 'basys2/src/inv.v', true);
+  assert.deepEqual([await chips('Implement'), /NET "a"\s+LOC = "B2"/.test(await readWs(env, 'Implement', UCF))], [[], true]);
+  assert.equal(await page.eval(() => window.Silinx.fileTree.includes('src/inv.v')), false);
+  assert.deepEqual(await problems(page, from), []);
+});
+
+const IMPLEMENTED = { en: 'Project "HalfIn": the implementation of the module inv in basys2, stopped halfway, was finished.', pt: 'Projeto "HalfIn": a implementação do módulo inv em basys2, parada a meio, foi terminada.' };
+uiTest('#11672 Implement in… that a stop left with the chip gone and nothing else: finished as the project opens, said once, in Portuguese too', E, async (page) => {
+  const c = CASES['Implement in, the bench\'s module'], { noteText } = await import('../../server/change-note.js');
+  await c.make(P, 'HalfIn');
+  let change = null;
+  await c.run({ ...P, commitChange: async (n, x) => { change = x; } }, 'HalfIn');
+  const dir = path.join(env.server.workspace, 'HalfIn');
+  await fs.mkdir(path.join(dir, '.silinx'), { recursive: true });
+  await fs.writeFile(path.join(dir, '.silinx', 'command.json'), await noteText('HalfIn', { change }, '.silinx/command.json'));
+  await fs.writeFile(path.join(dir, BENCH), change.writes.find((w) => w.path === BENCH).text);
+  await page.openProject('HalfIn');
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [IMPLEMENTED.en], { what: IMPLEMENTED.en });
+  assert.equal((await page.consoleText()).split(IMPLEMENTED.en).length, 2, 'said once');
+  assert.deepEqual([await chips('HalfIn'), await page.eval(() => window.Silinx.fileTree.filter((f) => /inv\.v$/.test(f))), /NET "a"\s+LOC = "B2"/.test(await readWs(env, 'HalfIn', UCF))], [[], ['basys2/src/inv.v'], true]);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [IMPLEMENTED.pt], { what: IMPLEMENTED.pt });
   assert.deepEqual(await problems(page), []);
 });

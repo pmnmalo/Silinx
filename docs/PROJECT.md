@@ -1633,8 +1633,15 @@ kept, is in the note's `left` (its path, language and role: 1000 at most, the pr
 and the console says "Project "A": the move of the module debounce to the Library, stopped halfway, was finished.", or "the copy of the module debounce to
 basys2". A module moved keeps its name, so a file that another program changed since is told by the paths it has: a drawing that names its HDL file where
 it was, or not yet where it goes, has the move taken back; any other is left as it is and the move finished. A copy is told as a rename is, by the name
-that its place's files instantiate. A Library module only given to a device or the bench by reference is one file's write, not noted. Implement in… and a
-used Library module's Remove with local copies are still made step by step: one that a stop cuts short is not put right.
+that its place's files instantiate. A Library module only given to a device or the bench by reference is one file's write, not noted. A used
+Library module's Remove with local copies is still made step by step: one that a stop cuts short is not put right.
+
+**Implement in…** (#11672, `core/implement-in-apply.js`), a chip of the bench into a device of it, and the MCP's `implement_in`, is one noted change in the
+same way: the bench without the chip, the module's files moved, copied or listed, its code made in the device's language and the constraints file with its
+pins, asked for in one request. Its note is `{ "op": "implement", "from": <the module>, "to": <the device's name>, … }`. It is settled as above, and the
+console says "Project "A": the implementation of the module inv in basys2, stopped halfway, was finished." A bench that another program changed since is
+told by the chip: on it still, the change is taken back; gone, it is finished. A constraints file changed since is told by the pins' lines: one without
+them has the change taken back. Neither is written over. In a project shared live it is made step by step, not noted.
 
 A file that another program changed is never written over: not at the settling, nor by a rename or a move whose files change while it is worked out, which is
 refused with nothing done. In a project shared live the rename, the move or the copy is made step by step, into the shared document, and is not noted; nor is one of

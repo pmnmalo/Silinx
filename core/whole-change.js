@@ -1,12 +1,14 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A command of several writes made as one change (#11544: Rename Module's, core/rename-module.js; #11608, #11619: a module's
-// moves and copies between the project's places, core/library-moves.js, core/module-moves.js): worked out first on a copy
+// moves and copies between the project's places, core/library-moves.js, core/module-moves.js; #11672: Implement in…,
+// core/implement-in-apply.js): worked out first on a copy
 // of the project in memory, then written at once by the project's place (the local server, server/change-note.js; the browser
 // edition, web/js/project-store.js), which notes it before its first step and removes the note after its last. A stop in
 // between (the server's, the browser's) leaves the note, and the change is finished, or taken back, the next time the
 // project opens. The page asks for it in one request: a tab closed meanwhile stops nothing.
 //   A change: { op: 'module', from, to } (a module's rename) or { op: 'move', from, to } (the module `from` moved to the
-//     place `to`, core/module-places.js, a device's id, 'bench' or 'lib'; with no file moved, copied there, named <from>_<to>), with
+//     place `to`, core/module-places.js, a device's id, 'bench' or 'lib'; with no file moved, copied there, named <from>_<to>) or { op: 'implement',
+//     from, to } (a chip of the module `from` on the bench implemented in the device `to`), with
 //     { moves: [[from, to]], writes: [{ path, was, text }], removes: [{ path, was }], left: [{ path, lang, role }],
 //     settings: { key: { was, now } } }: the files moved, then the texts written at their new paths (`was`: before it, null:
 //     a new file), the files removed, the sources out of the project's list with their files kept, and the description's fields
@@ -15,7 +17,7 @@ import { allOrNothing } from './take-back.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { changeFinished, changeTakenBack, changeUnsettled } from './change-note.js';
 import { deleteEntries, registerWritten, renameEntries } from './project-entries.js';
-import { hdlLangOf } from './file-kinds.js';
+import { hdlLangOf, isConstraintsFile } from './file-kinds.js';
 import { normalizePath } from './import-gate.js';
 import { foldsToProjectFile } from './fold-name.js';
 import { sourcesOf } from './project-read.js';
@@ -104,7 +106,7 @@ const MOST_LEFT = 1000;
 /** The change `c`, from a request or a note, or null when it is none. */
 export function readChange(c) {
   if (c?.op === 'library' && c.to === 'lib') c = { ...c, op: 'move' };   // (Move to Library's note as #11608 first wrote it)
-  const ok = c && (c.op === 'module' || (c.op === 'move' && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to
+  const ok = c && (c.op === 'module' || (['move', 'implement'].includes(c.op) && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to
     && list(c.moves, m => list(m, ownPath) && m.length === 2) && list(c.writes, w => w && ownPath(w.path) && isText(w.text) && (w.was === null || isText(w.was)))
     && list(c.removes, r => r && ownPath(r.path) && isText(r.was)) && (c.left === undefined || (list(c.left, isEntry) && c.left.length <= MOST_LEFT)) && c.settings && typeof c.settings === 'object' && !Array.isArray(c.settings)
     && Object.entries(c.settings).every(([k, s]) => s && typeof s === 'object' && FIELDS.get(k)?.(s.was) && FIELDS.get(k)(s.now));
@@ -124,7 +126,7 @@ const sameText = (a, b) => (a === null || b === null ? a === b : withoutMark(a) 
 export async function applyChange(P, name, c) {
   const read = reader(P, name), tree = await P.fileTree(name), before = new Map(c.moves.map(([a, b]) => [b, a]));
   for (const f of [...c.writes.map(w => ({ path: before.get(w.path) ?? w.path, was: w.was })), ...c.removes]) {
-    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was ${c.op === 'module' ? 'renamed' : c.moves.length ? 'moved' : 'copied'}; try again`), { status: 409 });
+    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was ${c.op === 'module' ? 'renamed' : c.op === 'implement' ? 'implemented' : c.moves.length ? 'moved' : 'copied'}; try again`), { status: 409 });
   }
   const bench = tree.includes(BENCH_PATH) ? await read(BENCH_PATH) : null;
   await allOrNothing(P, name, async W => {
@@ -156,10 +158,22 @@ function names(path, text, { from, to }) {
   };
   return { old: has(from, to), now: has(to, from) };
 }
+// Implement in…'s bench and constraints file, which name no path of the module: the bench by the chip that leaves it, the
+// constraints by the lines they get
+function implementedSide(w, text) {
+  if (w.path === BENCH_PATH) {
+    const parts = t => { try { return JSON.parse(t)?.parts ?? []; } catch { return []; } }, then = new Set(parts(w.text).map(p => p.id));
+    const chips = parts(w.was).filter(p => !then.has(p.id));
+    return parts(text).some(p => chips.some(x => x.id === p.id && x.type === p.type)) ? 'old' : 'now';
+  }
+  const lines = t => (t ?? '').split(/\r?\n/).map(l => l.trim()).filter(Boolean), was = new Set(lines(w.was)), has = new Set(lines(text));
+  return lines(w.text).every(l => was.has(l) || has.has(l)) ? 'now' : 'old';
+}
 // which side a file that another program changed since is on: 'old', 'now', or null (it names the module on neither). A text
 // of the change may keep the old name, another device's module of that name: told by the new one then
 function sideOf(w, text, c) {
-  if (c.op === 'move' && c.moves.length) {
+  if (c.op === 'implement' && (w.path === BENCH_PATH || isConstraintsFile(w.path))) return implementedSide(w, text);
+  if (c.op === 'implement' || (c.op === 'move' && c.moves.length)) {
     // (a module moved keeps its name: told by the files' paths the text has, a drawing's link to its HDL file, the one it had
     // or the one it gets)
     const has = (t, p) => (t ?? '').includes(JSON.stringify(p));
