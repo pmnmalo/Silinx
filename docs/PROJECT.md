@@ -912,6 +912,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `IBUF`'s line, as they stop Map (Pack:1107): "Port <io>: its two buffers are one pad, placed on two pins: M5 (x) and N5 (y) (line 3)".
   An `OBUF` and an `IBUF` on one pin are built so too, as an `IOBUF` that is always on (#11002). An `IBUF` beside an `IOBUF`, which has an input buffer of its own, stops
   the synthesis, as it stops Map (LIT:118): "Port <io>: the IBUF y is beside an IOBUF, x, which has an input buffer of its own: read the O of x (line 3)".
+  When several ports of the design are the pad's net (`output r, output io`, the `OBUFT` on `io`, `assign r = io`), the pin is the port that the source connects the
+  pad to, whatever the ports' order, and the others are copies (#11529).
+  The iCE40, the ECP5, the MachXO2, the MachXO3, the CrossLink-NX, the Certus-NX, Gowin's, the GateMate and the 7-series do the same (#10899, #10787), each with its own cells: `SB_IO`; `OBZ`, `BB`,
+  `IB` and `TRELLIS_IO`; `TBUF`, `IOBUF`, `IBUF`; `CC_TOBUF`, `CC_IOBUF`, `CC_IBUF`; `OBUFT`, `IOBUF`, `IBUF`. The messages name the design's cell and
+  the output to read. An iCE40's `SB_IO` is a whole pad: two on one pin are two drivers, an error of Check Syntax; one whose own input goes through a register or a latch
+  (`PIN_TYPE`), its pin read directly too, stops the synthesis: "Port <io> is read directly beside x (SB_IO), whose own input has a register or a latch (PIN_TYPE): read
+  the pin through x alone (line 2)". On the ECP5 and the MachXO2 a `TRELLIS_IO` can be instantiated itself (#10788); its `IOLDO` and `IOLTO` are the routed design's
+  alone and stay open.
 * **A pad's settings** (#10901), on the Spartan-3E and the Spartan-6 with the Silinx toolchain: `LOC`, `IOSTANDARD`, `DRIVE`, `SLEW` and a pull (`PULLUP`,
   `PULLDOWN`, `KEEPER`) reach the pad from every place that ISE takes them from: the attributes of a port of the top (`(* DRIVE = "8" *) output io`, `attribute
   drive of io : signal is "8"`), an I/O buffer's parameters or generics, its attributes (`attribute drive of x : label is "8"`), the UCF's `INST` and the UCF's

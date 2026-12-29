@@ -8,6 +8,7 @@ import { primitiveSources, UNISIM_SOURCE } from '../core/unisim.js';
 import { flowFrontEnd, synthesisInput, synthesizeOpen } from '../core/synth-front.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { readThroughPads } from '../packages/silinx-fpga/src/pad-readers.js';
+import { padPort } from '../packages/silinx-fpga/src/pad-port.js';
 import { frontEnd, runSilinx, compareRuns, rng } from './diff-synth.js';
 
 const sources = text => [{ path: 't', lang: /^library/.test(text) ? 'vhdl' : 'verilog', text }];
@@ -110,6 +111,40 @@ test('#10882 a top with an escaped name has its pin read through the pad too; an
   assert.equal(readThroughPads({ modules: {} }, 't'), null);
   const e = await synthesizeOpen(elaborate(compile([{ path: 'e.v', lang: 'verilog', text: 'module e(output o);\nendmodule' }]), 'e'), { run: yosysNode });
   assert.equal(e.util.cells, 0);
+});
+
+// The pin and its copies are one net of the netlist: the design's text says which port the pad is on (#11529).
+for (const [name, text, port, sim = true] of [
+  ['written after its copy', mod('input a, t, output r, output io', `${X()}\nassign r = io;`), 'io'],
+  ['in a module of its own, after its copy', `module d(input a, t, output p, q);\nOBUFT x (.I(a), .T(t), .O(p));\nassign q = p;\nendmodule\n${mod('input a, t, output r, output io', 'd k (a, t, io, r);')}`, 'io'],
+  ['an output, an inout its copy', mod('input a, t, output io, inout r', `${X()}\nassign r = io;`), 'io'],
+  ['two copies of a net of the pad, neither nearer: the first', mod('input a, t, output io, r', 'wire n;\nOBUFT x (.I(a), .T(t), .O(n));\nassign r = n;\nassign io = n;'), 'io', false],
+]) {
+  test(`#11529 the pin of an OBUFT, ${name}: the pad is on it`, { timeout: 300000 }, async () => {
+    const r = await synth(text);
+    assert.deepEqual(r.said, []);
+    assert.deepEqual([r.pads.map(p => p.port), r.outputs ?? null], [[port], null]);
+    const pad = Object.values(r.top.cells).find(c => c.type === 'IOBUF');
+    assert.deepEqual(pad.connections.IO, r.top.ports[port].bits);
+    if (sim) assert.equal(differ(text, r.files['t_yosys.v'], {}), null);   // (else each is a copy of the net alone: the pin driven against the pad differs)
+  });
+}
+
+test('#11529 the port a pad is on: by name, by bits, through copies; several with none known, refused', () => {
+  const ports = [{ port: 'r', k: 0 }, { port: 'io', k: 1 }], of = text => padPort(text, 'x', 'O', ports)?.port ?? null;
+  assert.equal(of('OBUFT x (\n .I(a),\n .O(io[1])\n);\nassign r = io[1];'), 'io');
+  assert.equal(of('  io[1] = \\k.p ;\n  r = io[1];\n OBUFT #(\n .DRIVE(8)\n ) x (\n .O(\\k.p )\n );'), 'io');
+  assert.equal(of('  io = n;\n  m <= n[1];\n  r = m;\n OBUFT x (.O(n[1]));'), 'io');
+  assert.equal(of('  r = io[1];\n OBUFT x (.O(r));'), 'r');
+  // (another bit of the bus; a loop of copies; a pin on an expression; no such cell)
+  assert.equal(of('  io[0] = n;\n OBUFT x (.O(n));'), null);
+  assert.equal(of('  m = n;\n  n = m;\n OBUFT x (.O(n));'), null);
+  assert.equal(of(' OBUFT x (.O({n, m}));'), null);
+  assert.equal(of(' OBUFT y (.O(io[1]));'), null);
+  const net = { modules: { t: { ports: { r: { direction: 'output', bits: [2] }, io: { direction: 'output', bits: [2] } }, netnames: {}, cells: {
+    x: { type: 'OBUFT', port_directions: { I: 'input', T: 'input', O: 'output' }, connections: { I: [3], T: [4], O: [2] } } } } } };
+  assert.throws(() => readThroughPads(net, 't', () => ({ file: 't', line: 2 }), undefined, undefined, () => null),
+    { message: 'Ports <r>, <io> are one net, that of x (OBUFT): connect x to the port that is its pin, by name (line 2)', file: 't' });
 });
 
 // An OBUFT and an input buffer on one pin are the two halves of a bidirectional pad: one IOBUF, as ISE's Map makes them (#10900).

@@ -5,6 +5,7 @@
 // (nextpnr-machxo2-io.js: YoWASP's package, @yowasp/nextpnr-machxo2), the same for both families (io.nextpnr.machxo3 the
 // browser's flow worker's, by the project's family).
 import { scriptSynthesis } from './synth-script.js';
+import { PAD_CELLS } from './pad-cells.js';
 import { LPF } from './lpf.js';
 import { portBits, padsOfNoPort, bitConstraints } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
@@ -96,7 +97,7 @@ function mountMachxo2(ctx, id, parts) {
 
 const backEnd = (id, parts, family) => ({
   id, mount: ctx => mountMachxo2(ctx, id, parts), steps: MACHXO2_STEPS, constraints: LPF,
-  synth: scriptSynthesis({ script: top => `synth_lattice -family ${family} -top ${top}`, utilization: machxo2Utilization }),
+  synth: scriptSynthesis({ script: top => `synth_lattice -family ${family} -top ${top}`, utilization: machxo2Utilization, pads: PAD_CELLS.trellis }),
   synthName: (rid, resource) => resource?.report || NAMES[rid] || rid,
 });
 export const MACHXO2 = backEnd('machxo2', MACHXO2_PARTS, 'xo2');

@@ -164,6 +164,19 @@ test('#10900 two buffers of one pad that do not agree, in Portuguese with their 
     'Porto <io[2]>: os seus dois buffers são um só pad, com duas normas de E/S: fica LVCMOS33 (u_x), não LVTTL (u_y), a não ser que o UCF dê uma (linha 3)');
 });
 
+test('#10899 the other families\' messages of a pin read beside its pad cell, in Portuguese with their line', () => {
+  for (const [en, pt] of [
+    ['Port <io>: the CC_IBUF u_y is beside a CC_IOBUF, u_x, which has an input buffer of its own: read the Y of u_x (line 3)', 'Porto <io>: o CC_IBUF u_y está ao lado de um CC_IOBUF, u_x, que tem o seu próprio buffer de entrada: leia o Y de u_x (linha 3)'],
+    ['Port <io>: the IBUF u_y is beside an IOBUF, u_x, which has an input buffer of its own: read the O of u_x (line 3)', 'Porto <io>: o IBUF u_y está ao lado de um IOBUF, u_x, que tem o seu próprio buffer de entrada: leia o O de u_x (linha 3)'],
+    ['Port <io> is read directly beside x (SB_IO), whose own input has a register or a latch (PIN_TYPE): read the pin through x alone (line 2)',
+      'O porto <io> é lido diretamente ao lado de x (SB_IO), cuja entrada tem um registo ou um latch (PIN_TYPE): leia o pino só através de x (linha 2)'],
+    ['Ports <r>, <io[1]> are one net, that of x (OBUFT): connect x to the port that is its pin, by name (line 2)', 'Os portos <r>, <io[1]> são uma só ligação, a de x (OBUFT): ligue x, pelo nome, ao porto que é o seu pino (linha 2)'],
+  ]) assert.equal(t(`synthesis failed: ${en}`), `a síntese falhou: ${pt}`);
+  const two = f => `Port <io>: its two buffers are one pad, with two I/O standards: LVCMOS33 (x) is kept, LVTTL (y) is not, unless ${f} one (line 3)`;
+  const pt = f => `Porto <io>: os seus dois buffers são um só pad, com duas normas de E/S: fica LVCMOS33 (x), não LVTTL (y), a não ser que ${f} uma (linha 3)`;
+  assert.deepEqual([t(two('the XDC gives')), t(two('the constraints give'))], [pt('o XDC dê'), pt('as restrições deem')]);
+});
+
 test('#10757 the messages of an instantiated pull, in Portuguese with their line', () => {
   assert.equal(t('synthesis failed: Port <y<1>>: it has both a PULLUP (u.p) and a PULLDOWN (d) (line 3)'), 'a síntese falhou: Porto <y<1>>: tem ao mesmo tempo um PULLUP (u.p) e um PULLDOWN (d) (linha 3)');
   assert.equal(t('u.p: a PULLDOWN on a net inside the device, which has no pull: the net is 1 when nothing drives it, not 0 (line 5)'),

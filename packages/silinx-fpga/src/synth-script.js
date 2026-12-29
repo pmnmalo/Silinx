@@ -5,6 +5,7 @@
 import { cellCounts, outputs } from './synth-open.js';
 import { asText } from './synth-open-yosys.js';
 import { scriptTopError } from './top-name.js';
+import { padsScripted } from './pad-readers.js';
 
 /** Yosys's generic cells counted as the Design Summary's resources: its LUTs ($lut), flip-flops, latches and the rest. */
 export function genericUtilization(counts) {
@@ -15,10 +16,11 @@ export function genericUtilization(counts) {
 /**
  * The synthesis of a script: script(top, opts) -> the Yosys commands after the flat module is read (e.g. `synth -flatten -top
  * ${top}`; opts: the synthesis's options, and text: the flat Verilog); files: what the script reads besides ({ name: text }); utilization(counts): the resources of the netlist's
- * cells (genericUtilization); quiet: the RegExps of Yosys's messages that say nothing about the design. Returns
+ * cells (genericUtilization); quiet: the RegExps of Yosys's messages that say nothing about the design; pads: the family's pad cells (pad-cells.js), what
+ * reads a pin beside its pad cell read through it (#10899). Returns
  * async (input, { run, onLine }) -> { top, files, cells, util, warnings, log }.
  */
-export function scriptSynthesis({ script, files = {}, utilization = genericUtilization, quiet = [] }) {
+export function scriptSynthesis({ script, files = {}, utilization = genericUtilization, quiet = [], pads = null }) {
   if (typeof script !== 'function') throw new Error('a synthesis script needs script(top)');
   return async (input, opts = {}) => {
     const { run, onLine = () => {} } = opts;
@@ -29,9 +31,10 @@ export function scriptSynthesis({ script, files = {}, utilization = genericUtili
       l => { if (!quiet.some(re => re.test(l))) { log.push(l); onLine(l); } });
     const json = asText(out[`${top}.json`]);
     const cells = cellCounts(json, top);
-    return {
+    const r = {
       top, cells, util: utilization(cells), log, warnings: [...warnings, ...log.filter(l => /^Warning:/.test(l))],
       files: { [`${top}_syn.v`]: text, [`${top}.json`]: json, [`${top}_yosys.v`]: asText(out[`${top}_yosys.v`]), [`${top}_stat.txt`]: asText(out[`${top}_stat.txt`]) },
     };
+    return pads ? padsScripted(r, input, opts, pads, utilization) : r;
   };
 }

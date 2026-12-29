@@ -3,6 +3,7 @@
 // no Xilinx header); the constraints are LPF (lpf.js). nextpnr and ecppack come through io.nextpnr.ecp5 { run(args, files,
 // onLine) -> files, pack(config) -> bytes } (nextpnr-ecp5-io.js: YoWASP's package, @yowasp/nextpnr-ecp5).
 import { scriptSynthesis } from './synth-script.js';
+import { PAD_CELLS } from './pad-cells.js';
 import { LPF } from './lpf.js';
 import { portBits, padsOfNoPort, bitConstraints } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
@@ -100,6 +101,6 @@ function mountEcp5(ctx) {
 
 export const ECP5 = {
   id: 'ecp5', mount: mountEcp5, steps: ECP5_STEPS, constraints: LPF,
-  synth: scriptSynthesis({ script: top => `synth_ecp5 -top ${top}`, utilization: ecp5Utilization }),
+  synth: scriptSynthesis({ script: top => `synth_ecp5 -top ${top}`, utilization: ecp5Utilization, pads: PAD_CELLS.trellis }),
   synthName: (id, resource) => resource?.report || NAMES[id] || id,
 };
