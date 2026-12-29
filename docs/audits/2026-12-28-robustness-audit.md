@@ -2,7 +2,7 @@
 
 What Silinx does when things go wrong (#11260): files damaged, cut, empty or very large, the local server stopped in the middle of a command, a full
 disk, a page closed, cut off or slowed. Tried on a Mac, on `main` at `e591a04ac6` (16.1.0's notes) in Node and at `813ab2c49d` in Chrome. Each fault has
-an issue and a correction, a draft until 16.1.0 is published.
+an issue and a correction.
 
 Contents:
 
@@ -42,6 +42,7 @@ while the local server is started again, and a tab closed in the middle of a com
 | The local server started again, a page left open | its unsaved changes are never saved, though it says they will be | #11445 | #11448 |
 | A tab closed in the middle of Rename Module or Move to Library | the project left half changed, no question asked | #11446 | #11449 |
 | New Project with the server stopped, or the storage refused | `Next >` does nothing that is seen | #11465 | #11471 |
+| A console with thousands of lines | each new line lays them all out again: 1.1 ms a line at 5000 | #11484 | #11485 |
 
 The most useful to students are #11414's: they are mistakes made in class, not damaged files.
 
@@ -127,7 +128,9 @@ project, far more than a person makes. No error and no warning. The memory was r
 | 130 | 53.6 | 17,883 | 1,101 |
 
 The page holds: it grows until the console has its 5000 lines, then by 0.8 MB in the last hour; its listeners and its two workers do not change. An
-edit and its save take 0.84 s from the first to the last; a simulation goes from 0.11 s to about 0.2 s in the first half hour and stays there. The
+edit and its save take 0.84 s from the first to the last; a simulation goes from 0.11 s to about 0.2 s in the first half hour and stays there:
+the console was then full (59 ms on an empty one, 109 on one of 5000 lines), and each line written laid all of it out again (#11484). The
+correction takes that away, and a part of the simulation's slowdown with it, not all. The
 process keeps memory that the browser gives back when it is asked to: in a second trial, of 20 minutes, it went from 696 to 795 MB, and back to 686.
 That was not asked at the end of the two hours, whose process was larger.
 
