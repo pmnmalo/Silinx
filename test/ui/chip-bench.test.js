@@ -106,12 +106,12 @@ uiTest('#11163 clock-fpga on a bare chip in Try it: its digits, its clock source
   assert.deepEqual([o.digit0_g, o.digit3_f], ['0', '1']);
   // (its colon, digit 2's point, on and off: a second's half each)
   for (const v of ['1', '0', '1']) await page.waitFor((p, x) => document.querySelector(`${p} .circ-try-outs`).textContent.includes(`digit2_dp=${x}`), [P, v], { what: `the colon ${v}`, timeout: 60000 });
-  const clocks = () => page.eval((p) => { const r = document.querySelector(`${p} .circ-try-clocks`).parentElement; return [r.hidden, r.querySelector('b').textContent, r.querySelector('.circ-try-clocks').textContent]; }, P);
-  assert.deepEqual(await clocks(), [false, 'Clocks:', 'clk 50 MHz']);
+  const clocks = () => page.eval((p) => { const r = document.querySelector(`${p} .circ-try-clocks`).parentElement; return [r.getClientRects().length > 0, r.querySelector('b').textContent, r.querySelector('.circ-try-clocks').textContent]; }, P);
+  assert.deepEqual(await clocks(), [true, 'Clocks:', 'clk 50 MHz']);
   assert.deepEqual(await page.eval((p) => [...document.querySelectorAll(`${p} [data-input]`)].map((b) => b.dataset.input).filter((x) => !/^(btn|sw)\[/.test(x)), P), []);
   await page.waitFor((ed) => /^1 device: emulation at /.test(document.querySelector(`${ed} .doc-status .circ-load`)?.textContent ?? ''), [ED], { what: 'one device', timeout: 30000 });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  assert.deepEqual(await clocks(), [false, 'Relógios:', 'clk 50 MHz']);
+  assert.deepEqual(await clocks(), [true, 'Relógios:', 'clk 50 MHz']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual((await problems(page)).filter((l) => !/slowed down to keep up/.test(l)), []);
   await page.click(`${P} .circ-stop`);

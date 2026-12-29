@@ -620,6 +620,8 @@ and their places (`test/ui/emu-boards.test.js`).
 
 ## Everywhere
 
+- **What is hidden is not drawn** (#11648): an element set `hidden` is never drawn, whatever display its class gives it (one
+  rule of `web/css/app.css` for the whole interface); a row with nothing to say (Try it's Clocks with no clock source) is hidden, its heading too.
 - **Every interface** (the Silinx one: the ISE style one was retired, #6331), **light and dark themes**, **narrow screens** (a tablet in portrait)
   and **touch** (a long press is the right click).
 - **A skin** (View ▸ Skin, #6347: `web/css/skins.css`, `core/skins.js`) changes the frame only: the accent of the top

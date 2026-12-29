@@ -53,13 +53,14 @@ uiTest('#8372 the debugger on the bench\'s Try it: Pause stops the processor, it
   await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause', [BAR], { what: 'running' });
   // no steps nor panels while it runs
   assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-step, ${b} .sys-step-over, ${b} .sys-step-out, ${b} .sys-run-cursor`)].map((x) => x.hidden), BAR), [true, true, true, true]);
-  assert.equal(await page.eval((b) => document.querySelector(`${b} .circ-run-panels .sysemu-dbg-cap`).hidden, BAR), true);
+  // (nor its heading: what is drawn, not its attribute, #11648)
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .circ-run-panels .sysemu-dbg-cap`).getClientRects().length, BAR), 0);
   // Pause: stopped where it runs, said; its steps on the bar, after the run's controls; its panels in the body
   const n = (await stacks(page)).length;
   await page.click(`${BAR} .sysemu-run`);
   await stopAfter(page, n, 'stopped by Pause');
   assert.match((await lines(page)).find((l) => /^Try it: uno: uno stopped at /.test(l)), /^Try it: uno: uno stopped at uno\/blink\.asm:(11|12|13|14|15|16|17|18|19|20), at .+\.$/);
-  await page.waitFor((b) => !document.querySelector(`${b} .circ-run-panels .sysemu-dbg-cap`).hidden && !!document.querySelector(`${b} .circ-run-panels .sys-frame`) && !document.querySelector(`${b} .sys-step`).hidden, [BAR], { what: 'its panels and steps' });
+  await page.waitFor((b) => document.querySelector(`${b} .circ-run-panels .sysemu-dbg-cap`).getClientRects().length > 0 && !!document.querySelector(`${b} .circ-run-panels .sys-frame`) && !document.querySelector(`${b} .sys-step`).hidden, [BAR], { what: 'its panels and steps' });
   // (its ⋮ by its name, When hidden's, #8476, #8521)
   assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .try-bar button`)].filter((x) => x.getClientRects().length).map((x) => x.textContent.trim() || `[${x.getAttribute('aria-label')}]`), BAR),
     ['▶ Run', '⏭ Step', '⟲ Power cycle', 'Step Into', 'Step Over', 'Step Out', 'Run to Cursor', '[When hidden]', '⇆', '✕']);
