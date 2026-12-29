@@ -76,6 +76,14 @@ function clockParts({ decls, isMem, place, sigName, uniq }) {
   };
 }
 
+// (#11628) { ranges: { port: { left, right } } } of the top's vectors declared of another range than (n-1 downto 0), by their names in the
+// netlist: the text's are all [n-1:0]; {} when there is none
+function declaredRanges(ports, sigName) {
+  const own = ports.filter(({ sig: { t } }) => t.kind === 'logic' && !t.scalar && Number.isInteger(t.left) && Number.isInteger(t.right)
+    && Math.abs(t.left - t.right) + 1 === t.w && (t.left !== t.w - 1 || t.right !== 0));
+  return own.length ? { ranges: Object.fromEntries(own.map(({ sig }) => [sigName.get(sig).trim().replace(/^\\/, ''), { left: sig.t.left, right: sig.t.right }])) } : {};
+}
+
 /** The module's text and what the synthesis needs to know of it (toVerilog's result); setShiftMems: the shift-chain
  *  arrays found, for the translator's values. */
 export function writeModule(ctx) {
@@ -376,5 +384,5 @@ export function writeModule(ctx) {
   // the shift-chain arrays read at a variable tap (#5), and those a port of the other direction is copied
   // to, element by element (#10268): their names as Yosys writes them (\name)
   const shiftArrays = [...tapWires.keys(), ...[...sigName.keys()].filter(sg => sg.turned && isMem(sg.t))].map(sg => { const n = sigName.get(sg); return n.startsWith('\\') ? n.trim() : `\\${n}`; });
-  return { text, top: mod.trim(), warnings, recursive, shiftArrays, instances, primitives: [...new Set(prims.map(pr => (cellOf(pr.inst)?.name || pr.inst.module.toUpperCase())))] };
+  return { text, top: mod.trim(), warnings, recursive, shiftArrays, instances, ...declaredRanges(top.ports, sigName), primitives: [...new Set(prims.map(pr => (cellOf(pr.inst)?.name || pr.inst.module.toUpperCase())))] };
 }

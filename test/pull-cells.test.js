@@ -48,7 +48,7 @@ test('#10757 on a pin: the pad\'s pull, its cell gone, nothing said', { timeout:
     [`module m(inout z, output r);\nPULLUP p (.O(z));\nassign r = z;\nendmodule\n${T('input a, inout [1:0] y, output q', 'wire r;\nm u (.z(y[1]), .r(r));\nassign q = r ^ y[0] ^ a;')}`, { 'y<1>': 'up' }],
     [T('input a, t, output io', "wire w;\nassign w = t ? 1'bz : a;\nassign io = w;\nPULLUP p (.O(w));"), { io: 'up' }],
     [`library ieee; use ieee.std_logic_1164.all; library unisim; use unisim.vcomponents.all;\nentity t is port (a, e : in std_logic; y : inout std_logic_vector(3 downto 2); q : out std_logic); end;
-architecture r of t is begin\n  p : PULLUP port map (O => y(3));\n  k : KEEPER port map (O => y(2));\n  y(3) <= a when e = '1' else 'Z';\n  q <= y(3) xor y(2);\nend;`, { 'y<1>': 'up', 'y<0>': 'keeper' }],
+architecture r of t is begin\n  p : PULLUP port map (O => y(3));\n  k : KEEPER port map (O => y(2));\n  y(3) <= a when e = '1' else 'Z';\n  q <= y(3) xor y(2);\nend;`, { 'y<3>': 'up', 'y<2>': 'keeper' }],
   ]) { const r = await synth(text); assert.deepEqual([r.pulls, r.said], [want, []], text); }
 });
 

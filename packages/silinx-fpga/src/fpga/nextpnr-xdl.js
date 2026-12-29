@@ -3,6 +3,7 @@
 // XDL design the rest of the flow reads (the timing, the pins, the bitstream). Moved from
 // packages/silinx-fpga/research/nextpnr-s3e/lib.mjs, which re-exports it.
 import { writeXdl } from '../xdl.js';
+import { portIndex } from '../nextpnr-ports.js';
 import { initToEquation } from './lut.js';
 import { paramBits } from './netlist.js';
 import { BRAM_WIDTH } from './pack.js';
@@ -273,7 +274,7 @@ function instanceCfg(inst, mod, part) {
     // the IOB's name: its port bit, as the UCF names it (led<3>: nextpnr writes a bus's bits as one port again)
     const pad = portNet(c.IOB, 'PAD');
     const [port, d] = Object.entries(mod.ports).find(([, p]) => p.bits.includes(pad)) || [c.IOB.name, null];
-    inst.name = d && d.bits.length > 1 ? `${port}<${d.bits.indexOf(pad)}>` : port.replace(/\[(\d+)\]$/, '<$1>');
+    inst.name = d && (d.bits.length > 1 || d.offset) ? `${port}<${portIndex(d, d.bits.indexOf(pad))}>` : port.replace(/\[(\d+)\]$/, '<$1>');
     const io = iobSettings(c, esc(inst.name), mod, part);
     inst.type = io.type;
     for (const [attr, n, value] of io.cfg) add(attr, n, value);

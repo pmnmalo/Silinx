@@ -12,7 +12,7 @@
 //     last run's, in build/open) and this run's routed design (or the last run's, build/open/routed.json);
 //   - the board's model beside one made with the test bench's generics (#622): the design's own, for the Board Emulator;
 //   - build/netgen/synthesis/<top>_synthesis.v and build/netgen/par/<top>_timesim.v (Verilog only: Yosys writes no VHDL).
-import { StepError } from '../packages/silinx-fpga/src/index.js';
+import { StepError, routedPortsAs } from '../packages/silinx-fpga/src/index.js';
 import { compile, elaborate } from './compile.js';
 import { flowFrontEnd } from './synth-front.js';
 import { dutGenerics } from './sim-model.js';
@@ -110,12 +110,19 @@ export function mountNextpnrModels(ctx) {
     return Object.keys((mods.find((m) => m.attributes?.top) || mods[0])?.cells || {}).length;
   };
 
+  // the synthesis's netlist in Verilog: Yosys's, whose vectors are all [n-1:0], or, with a port of another range in the design, written again from the
+  // netlist that has its range (#11628)
+  const synthesisVerilog = (s) => {
+    const json = s.files[`${s.top}.json`], ports = Object.values(JSON.parse(json).modules?.[s.top]?.ports ?? {});
+    return ports.some((p) => p.offset || p.upto) ? routedVerilog(json, io.yosys, s.top) : s.files[`${s.top}_yosys.v`];
+  };
+
   // Generate Post-Synthesis Simulation Model: the synthesis's netlist
   async function runPostSynth() {
     const d = await design();
     const own = d.own ? await ownSynth() : null;
-    const verilog = withParameters(d.synth.files[`${d.synth.top}_yosys.v`], d.generics);
-    writeModel('postsynth', 'synthesis', 'synthesis', 'Post-Synthesis', d, verilog, own && own.files[`${own.top}_yosys.v`],
+    const verilog = withParameters(await synthesisVerilog(d.synth), d.generics);
+    writeModel('postsynth', 'synthesis', 'synthesis', 'Post-Synthesis', d, verilog, own && await synthesisVerilog(own),
       `${cellCount(d.synth.files[`${d.synth.top}.json`])} cells`);
   }
 
@@ -131,17 +138,17 @@ export function mountNextpnrModels(ctx) {
       throw new StepError(`${what} could not be placed and routed: ${e.message}`, e.list || [], e.hint);
     }
   }
-  const modelOf = (routed, name, g = {}) => routedModel(routed, { family: spec.family, run: io.yosys, name, generics: g });
+  const modelOf = (routed, s, g = {}) => routedModel(routedPortsAs(routed, s.files[`${s.top}.json`], s.top), { family: spec.family, run: io.yosys, name: s.top, generics: g });
 
   // Generate Post-Place & Route Simulation Model: nextpnr's routed design
   async function runPostPar() {
     const d = await design();
     const routed = await routedOf(d.synth, !d.own, d.own ? 'the design synthesized with the test bench\'s generics' : 'the design');
-    const verilog = await modelOf(routed, d.synth.top, d.generics);
+    const verilog = await modelOf(routed, d.synth, d.generics);
     let board = null;
     if (d.own) {
       const s = await ownSynth();
-      board = await modelOf(await routedOf(s, true, 'the design with its own generics'), s.top);
+      board = await modelOf(await routedOf(s, true, 'the design with its own generics'), s);
     }
     writeModel('postpar', 'par', 'timesim', 'Post-Place & Route', d, verilog, board, `${cellCount(routed)} cells`);
   }

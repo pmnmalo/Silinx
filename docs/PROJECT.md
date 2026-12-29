@@ -194,6 +194,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   followed project's) says its refusal alone (#11687, `core/device-change-apply.js`); New Project names it `top` before any top, renamed after the
   first (above). The guided labs' texts name a project's file after its top (the stopwatch's
   `constraints/stopwatch.ucf`).
+* **A port's bit in the constraints is the design's own index** (#11628): of a top port declared `(0 to 7)`, `(7 downto 4)` or
+  `[0:7]`, `led<0>`, `led<4>` name the bits `led(0)`, `led(4)` that the source names, in every constraints format, with the
+  Silinx toolchain as with ISE; so do its messages, its reports and the ports of its simulation models. The flat Verilog
+  that it synthesizes has every vector `[n-1:0]`: the netlist's ports take the declared ranges after the synthesis.
 * **A port on a part of its kind, or on none** (#8356): a top port named after a kind of the boards' parts (`clk`, `led`,
   `sw`, `btn`, `seg`, `dp`, `an`, `rx`, `tx`, `vga_red`…`vga_vsync`) goes to a part of the board of its kind (its
   resources, `core/boards.js`, by their names: `led`, `led_n`, `rgb_n` are LEDs, `btn_east` a button, `rs232_dce_rxd` a serial

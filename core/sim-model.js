@@ -10,7 +10,7 @@
 // generics (a clock divider of 2 instead of 50 000 000, to simulate quickly) would test another
 // design. As ISE's model, this one has no generics; it is synthesized with the generics the test bench
 // gives its instance of the top (dutGenerics), and says so in its header.
-import { portRange, technologyNetlist, vhdlName } from './fpga/techview.js';
+import { portRange, portType, technologyNetlist, vhdlName } from './fpga/techview.js';
 import { paramBits, paramInt, SPEED_4, instArcs, padDelays, asText } from '../packages/silinx-fpga/src/index.js';
 import { primitiveInterface } from './netlist-hier.js';
 import { validIdent } from './schdoc.js';
@@ -254,7 +254,7 @@ class Structure {
     for (const it of this.insts) for (const pin of it.pins) if (Array.isArray(pin[1])) pin[1] = pin[1].map((r, k) => r || this.signal(`NLW_${it.name}_${pin[0]}_${k}`));
     const R = r => this.ref(r, lang);
     if (lang === 'vhdl') {
-      const portDecl = p => `    ${p.ident} : ${p.dir === 'in' ? 'in' : p.dir === 'out' ? 'out' : 'inout'} ${p.bus ? `STD_LOGIC_VECTOR ( ${p.msb} downto ${p.lsb} )` : 'STD_LOGIC'}`;
+      const portDecl = p => `    ${p.ident} : ${p.dir === 'in' ? 'in' : p.dir === 'out' ? 'out' : 'inout'} ${portType(p)}`;
       const body = this.insts.map(it => {
         const pins = it.pins.flatMap(([f, r]) => (Array.isArray(r) ? r.map((x, k) => [`${f}(${k})`, x]).reverse() : [[f, r]])).map(([f, r]) => `      ${f} => ${R(r)}`);
         const g = it.generics.length ? `    generic map (\n${it.generics.map(([k, v]) => `      ${k} => ${Structure.value(v, 'vhdl')}`).join(',\n')}\n    )\n` : '';

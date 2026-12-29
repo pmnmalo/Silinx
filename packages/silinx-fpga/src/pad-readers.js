@@ -12,6 +12,7 @@ import { asText } from './synth-open-yosys.js';
 import { RESYNTH_FILE, SRL_CELLS, SRL_CELLS_FILE, cellCounts, outputs, resynthCommands, utilization } from './synth-open.js';
 import { PAD_CELLS } from './pad-cells.js';
 import { padPort } from './pad-port.js';
+import { portBitName } from './nextpnr-ports.js';
 
 /** The error `text`, at the line of the design that `at` ({ file, line }) says. */
 const refuse = (text, at) => { throw Object.assign(new Error(text + (at?.line ? ` (line ${at.line})` : '')), { loc: at, file: at?.file }); };
@@ -36,7 +37,7 @@ const twoStandards = file => (port, out, a, input, b) => `Port <${port}>: its tw
  *  net (`assign r = io;`) in `copies`: [{ port, k, bit, name }]. */
 function pinsOf(m) {
   const pins = new Map(), copies = [];
-  const all = Object.entries(m.ports).flatMap(([port, p]) => p.bits.map((bit, k) => ({ port, k, bit, dir: p.direction, name: p.bits.length > 1 ? `${port}[${k + (p.offset || 0)}]` : port })))
+  const all = Object.entries(m.ports).flatMap(([port, p]) => p.bits.map((bit, k) => ({ port, k, bit, dir: p.direction, name: portBitName(port, p, k) })))
     .filter(x => typeof x.bit === 'number');
   // (the pad's own port first: an inout, then an output)
   for (const x of all.sort((a, b) => (a.dir === 'output') - (b.dir === 'output'))) {

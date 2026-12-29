@@ -4,6 +4,8 @@
 // e50f) eight of every one; and a pin reaches some PLLs only. Quartus Prime takes nine (the ninth, and more from the other pins,
 // on regional clocks and on links nextpnr-mistral has not). Measured, a design built from each pin with the outputs below and with
 // one more (nextpnr-mistral 0.2.0, the last two parts 0.4.0); a part or a pin not here is left to nextpnr-mistral to judge.
+import { portBitName } from './nextpnr-ports.js';
+
 const PIN_OUTPUTS = {
   '5CSEBA6U23I7': { V11: 4, V12: 4, E11: 4, D12: 4, Y13: 8, Y15: 8, W21: 8, Y24: 8 },
   '5CSEMA5F31C6': { AF14: 4, K14: 4, AA16: 8, Y26: 8 },
@@ -28,7 +30,7 @@ export function pllOutputErrors(netlist, top, model, pins) {
   const plls = cells.filter(([, c]) => c.type === 'altera_pll');
   if (!plls.length) return out;
   const ports = new Map(), through = new Map(), used = new Set();
-  for (const [n, p] of Object.entries(m.ports || {})) p.bits.forEach((b, i) => { if (p.direction === 'output') used.add(b); else ports.set(b, p.bits.length > 1 ? `${n}[${i + (p.offset || 0)}]` : n); });
+  for (const [n, p] of Object.entries(m.ports || {})) p.bits.forEach((b, i) => { if (p.direction === 'output') used.add(b); else ports.set(b, portBitName(n, p, i)); });
   for (const [, c] of cells) {
     const { PAD, O, A, Q } = c.connections || {};
     if (c.type === 'MISTRAL_IB') through.set(O?.[0], PAD?.[0]);

@@ -1,7 +1,8 @@
 // #10888: the VHDL simulation models of the Silinx toolchain (core/sim-model.js) declare a vector of one element of the top as
 // a vector, not as a bit, so that the test bench's port map is right on the model as on the design: the entity's ports in the
 // Post-Synthesis, Post-Translate and Post-Map models, the design checks of the test bench on each with no error, and each
-// model, in VHDL and in Verilog, simulated as the design is.
+// model, in VHDL and in Verilog, simulated as the design is. #11628: each vector of the range that the design declares, so that a port map
+// bit by bit is right too.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, elaborate } from '../core/compile.js';
@@ -37,11 +38,13 @@ begin
     report "end"; wait;
   end process;
 end;`);
-const PORTS = ['a : in STD_LOGIC_VECTOR ( 0 downto 0 )', 'u : in STD_LOGIC_VECTOR ( 3 downto 0 )', 'h : in STD_LOGIC_VECTOR ( 0 downto 0 )', 's : in STD_LOGIC',
-  'ya : out STD_LOGIC_VECTOR ( 0 downto 0 )', 'yu : out STD_LOGIC_VECTOR ( 3 downto 0 )', 'yb : out STD_LOGIC_VECTOR ( 0 downto 0 )', 'ys : out STD_LOGIC', 'io : inout STD_LOGIC_VECTOR ( 0 downto 0 )'];
+// the ports associated bit by bit, by the design's own indexes
+const TB_BITS = vhdl('tb.vhd', TB.text.replace('u => u, h => h,', 'u(0) => u(0), u(1) => u(1), u(2) => u(2), u(3) => u(3), h(5) => h(0),').replace('yu => yu,', 'yu(0) => yu(0), yu(1) => yu(1), yu(2) => yu(2), yu(3) => yu(3),'));
+const PORTS = ['a : in STD_LOGIC_VECTOR ( 0 downto 0 )', 'u : in STD_LOGIC_VECTOR ( 0 to 3 )', 'h : in STD_LOGIC_VECTOR ( 5 downto 5 )', 's : in STD_LOGIC',
+  'ya : out STD_LOGIC_VECTOR ( 0 downto 0 )', 'yu : out STD_LOGIC_VECTOR ( 0 to 3 )', 'yb : out STD_LOGIC_VECTOR ( 0 downto 0 )', 'ys : out STD_LOGIC', 'io : inout STD_LOGIC_VECTOR ( 0 downto 0 )'];
 
-function bench(file) {
-  const sources = [...primitiveSources([TB, file]), TB, file], lib = compile(sources), design = elaborate(lib, 'tb');
+function bench(file, tb = TB) {
+  const sources = [...primitiveSources([tb, file]), tb, file], lib = compile(sources), design = elaborate(lib, 'tb');
   assert.deepEqual([...lib.errors, ...design.diags], [], file.path);
   const s = new Simulator(design);
   s.run(2e5);
@@ -56,14 +59,14 @@ before(async () => {
 });
 
 test('#10888 the test bench on the design itself: no error, every value right', () => {
-  assert.deepEqual(bench(DUT), { said: ['end'], errors: [] });
+  for (const tb of [TB, TB_BITS]) assert.deepEqual(bench(DUT, tb), { said: ['end'], errors: [] });
 });
 
 for (const kind of ['synthesis', 'translate', 'map']) {
   test(`#10888 the ${kind} model: a vector of one element is a vector in its entity, and the test bench is right on it, in VHDL and in Verilog`, () => {
     const m = models[kind], entity = /^entity m is\s+port \(\n([\s\S]*?)\n {2}\);\nend m;$/m.exec(m.vhdl)[1];
     assert.deepEqual(entity.split(';\n').map(l => l.trim()), PORTS);
-    assert.deepEqual(bench(vhdl('model.vhd', m.vhdl)), { said: ['end'], errors: [] });
+    for (const tb of [TB, TB_BITS]) assert.deepEqual(bench(vhdl('model.vhd', m.vhdl), tb), { said: ['end'], errors: [] });
     assert.deepEqual(bench(vhdl('model.vhd', scalarizeNetlist(m.vhdl))).said, ['end']);
     assert.deepEqual(bench({ path: 'model.v', lang: 'verilog', text: m.verilog }), { said: ['end'], errors: [] });
   });
