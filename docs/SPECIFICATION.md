@@ -3558,7 +3558,9 @@ including file's messages name the including file.
     Spartan-3E differs for a literal alone: `not "0011"` is 0 to 3 there, and `"0011" and z` has z's own bounds. GHDL's
     `std_logic_1164` gives 1 to n, so a slice `x(1 downto 0)` of a parameter given `not s`, s (3 downto 0), runs here and in ISE and is
     refused by GHDL;
-  - `numeric_std`'s operators and functions: n - 1 downto 0; `std_logic_unsigned`'s `v + 1`: v's;
+  - `numeric_std`'s operators and functions: n - 1 downto 0; `std_logic_unsigned`'s `v + 1`: v's, a literal's and a concatenation's
+    (from 0 up) too, as XST for the Spartan-6 and GHDL have them; XST for the Spartan-3E gives n - 1 downto 0 for a concatenation and
+    for a v whose range ascends;
   - a function's result: the returned value's. Where a function's `return`s have different bounds, n - 1 downto 0.
 
   XST numbers a literal, a concatenation and an aggregate n - 1 downto 0 on the Spartan-3E and the standard's way on the Spartan-6;

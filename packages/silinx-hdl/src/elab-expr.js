@@ -240,7 +240,7 @@ function bindExpr0(E, e, expect, loc) {
       return fold({ k: 'repl', count: { k: 'c', val: V.fromInt(n), t: INT }, a, t: vecT(n * a.t.w), ...(E.lang === 'verilog' ? { vl: true } : {}) });
     }
     case 'unary': {
-      const v = bindExpr(E, e.a, expect, loc), a = e.o === 'abs' ? slvNum(E, v) : v;
+      const v = asOperand(E, bindExpr(E, e.a, expect, loc)), a = e.o === 'abs' ? slvNum(E, v) : v;
       let t;
       if (e.o === '+' && E.lang === 'vhdl') return a;
       if (a.t.kind === 'real' && (e.o === '-' || e.o === 'abs')) return fold({ k: 'un', o: e.o, a, t: REAL, fp: true });
@@ -548,6 +548,9 @@ export function strAsLogic(n, other) {
 // A literal of std_logic characters where VHDL has a string ("X1", "10" beside or for one): bound again, as its text (#9637)
 export const asText = (E, n, e, loc) => (E.lang === 'vhdl' && n.k === 'c' && n.t.kind === 'logic' ? bindExpr(E, e, STR, loc) : n);
 
+// An operand of VHDL's arithmetic or logic: a string has neither, so a literal kept as text (a report's) is its bits (#11618, #11624)
+const asOperand = (E, n, beside) => (E.lang === 'vhdl' ? strAsLogic(n, beside?.t.kind === 'logic' ? beside : { t: vecT(1) }) : n);
+
 // std_logic_signed: std_logic_vector operands of arithmetic and comparisons are signed
 export function slvNum(E, n, beside) {
   if (E.slvArith !== 'signed' || n.t.kind !== 'logic' || n.t.mark !== 'std_logic_vector' || n.t.s || (n.t.moving && !hasLength(n)) || (n.t.made && beside?.t.moving && !hasLength(beside))) return n;
@@ -628,7 +631,7 @@ function bindBinary1(E, e, expect, loc, a) {
   if (E.lang === 'vhdl' && isText(e.b, a.t)) b = bindExpr(E, e.b, openText(a.t), loc);   // (m = "01", of any length)
   else if (E.lang === 'vhdl' && isText(e.a, b.t)) a = bindExpr(E, e.a, openText(b.t), loc);
   if (CMP.has(o)) { if (a.t.kind === 'str') b = asText(E, b, e.b, loc); else if (b.t.kind === 'str') a = asText(E, a, e.a, loc); }
-  if (E.lang === 'vhdl' && (BITWISE.has(o) || ARITH.has(o))) { a = strAsLogic(a, b); b = strAsLogic(b, a); }
+  if (E.lang === 'vhdl' && (BITWISE.has(o) || ARITH.has(o))) { a = asOperand(E, a, b); b = asOperand(E, b, a); }
   // (SystemVerilog's string variable compared, #8782: as text, a literal one too)
   if (E.lang === 'verilog' && (svString(E, a) || svString(E, b))) { const c = compareStrings(o, a, b); if (c) return c; }
   if (E.lang === 'verilog' && (a.t.w === 0 || b.t.w === 0) && (a.t.kind === 'class' || a.t.kind === 'null' || b.t.kind === 'class' || b.t.kind === 'null' || a.t.kind === 'vif' || b.t.kind === 'vif')) return svClasses(ElabError, loc).compareHandles(o, a, b, loc);   // (#8804)
