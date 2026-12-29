@@ -75,7 +75,9 @@ export const record = (dir, id = null) => change(s => { const key = folderKey(di
 export const forget = key => (!hasRecords() ? Promise.resolve() : change(s => { s.projects = s.projects.filter(r => r.dir !== key); }));
 
 /** A project's record moved with its folder (renamed): from its old folder's key to its new folder. */
-export const move = (fromKey, toDir) => (!hasRecords() ? Promise.resolve() : change(s => { const r = s.projects.find(x => x.dir === fromKey); if (r) r.dir = folderKey(toDir); }));
+export const move = (fromKey, toDir) => moveKey(fromKey, folderKey(toDir));
+/** The same, to a folder by its key: one that is not back at its place yet. */
+export const moveKey = (fromKey, toKey) => (!hasRecords() ? Promise.resolve() : change(s => { const r = s.projects.find(x => x.dir === fromKey); if (r) r.dir = toKey; }));
 
 /** The migration (once, when there are no records): the folders given (the workspace's projects trusted until now)
  *  recorded. -> how many. */

@@ -562,11 +562,11 @@ async function moveProject({ from, to, via, key, trusted }, at) {
   const failAt = at => { if (RENAME_TESTING.failAt === at) throw new Error('rename failed (test)'); };
   try {
     if (at === 'moved') {
-      // (its trust record already moved: back with its folder, whatever fails next, never left for another project put at the new
+      undone(dir, dst);
+      // (its trust record already moved: back before its folder, whatever fails next, never left for another project put at the new
       // name; one there that is not its own, the project having had none: gone, no trust given by it)
       const there = trustStore.folderKey(dst);
-      if (!trustStore.hasKey(key) && trustStore.hasKey(there)) undo.push({ what: `${from}'s trust record`, run: () => (trusted ? trustStore.move(there, dir) : trustStore.forget(there)) });
-      undone(dir, dst);
+      if (!trustStore.hasKey(key) && trustStore.hasKey(there)) undo.unshift({ what: `${from}'s trust record`, run: () => (trusted ? trustStore.moveKey(there, key) : trustStore.forget(there)) });
     }
     else if (at === 'hidden') { undone(dir, tmp); await move(tmp, dst); }
     else if (tmp) { await move(dir, tmp); await move(tmp, dst); } else await move(dir, dst);
@@ -592,7 +592,8 @@ async function moveProject({ from, to, via, key, trusted }, at) {
       await trustStore.move(key, dst);
       did = true;
       const now = trustStore.folderKey(dst);
-      undo.push({ what: `${from}'s trust record`, run: () => trustStore.move(now, dir) });   // (last: its folder back)
+      // (before its folder: a stop between the two leaves what one within the rename does, finished at the next opening)
+      undo.unshift({ what: `${from}'s trust record`, run: () => trustStore.moveKey(now, key) });
     }
     await backupStore.move(key, dst);   // (#4971)
     return did;
