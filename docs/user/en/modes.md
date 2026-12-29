@@ -47,7 +47,7 @@ the project holds. There is no menu to change it.
   the potentiometer R6), in C (each its program and the board's helpers, `explorer.c` and `explorer.h`: the LCD, the
   buttons, the 1 ms tick), built by Silinx's XC16 when it first runs; the buttons S3..S6 stand for the FPGA boards' buttons and
   switches, each program's first lines say which. The Explorer 16/32 (dsPIC33EP512MU810) has the same five, **blinky-dspic33** …
-  **lock-dspic33**. The Raspberry Pi Pico has **blinky-pico**, **traffic-pico**,
+  **lock-dspic33**, and the Explorer 16/32 (PIC32MX360F512L) too, **blinky-pic32** … **lock-pic32**. The Raspberry Pi Pico has **blinky-pico**, **traffic-pico**,
   **stopwatch-pico**, **clock-pico**, **lock-pico** and **uart-pico** (its console the terminal), in MicroPython, on a
   shield with the FPGA boards' parts: LEDs LD0..LD7, buttons BTN0..BTN3, switches SW0..SW3 and a 16x2 LCD for their
   display, the same names and the same behaviour. With only the board, its switches and buttons read off, **blinky** blinks
