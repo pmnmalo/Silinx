@@ -122,19 +122,20 @@ for (const [command, names, line, opts = {}, dir = command] of [
 
 const ws = () => process.env.SILINX_WORKSPACE;
 const noteOf = name => path.join(ws(), name, '.silinx', 'change.json');
-const put = (name, note) => { fs.mkdirSync(path.dirname(noteOf(name)), { recursive: true }); fs.writeFileSync(noteOf(name), typeof note === 'string' ? note : JSON.stringify(note)); };
+// (a note as this computer writes it, signed; a text as it is)
+const put = async (name, note) => { const { version, ...n } = note; fs.mkdirSync(path.dirname(noteOf(name)), { recursive: true }); fs.writeFileSync(noteOf(name), typeof note === 'string' ? note : await N.noteText(name, { ...n, ...(version === 1 ? {} : { version }) })); };
 
 test('#11406 a note deletes nothing and reaches no other file: one that says so by hand, damaged, of what is still there', async () => {
   await P.createProject({ name: 'Hand', template: 'gates-fpga' });
   fs.writeFileSync(path.join(ws(), 'outside.txt'), 'x');
   const files = () => fs.readdirSync(ws(), { recursive: true }).map(String).filter(f => !f.endsWith('change.json')).sort(), pj = await P.readProject('Hand'), first = pj.files[0].path;
-  put('Hand', 'x');
+  await put('Hand', 'x');
   await open('Hand');
   const was = files(), text = fs.readFileSync(path.join(ws(), 'Hand', 'silinx.json'), 'utf8');
   for (const note of ['{', 'null', '[]', {}, { version: 2, op: 'delete', path: first }, { version: 1, op: 'delete', path: first }, { version: 1, op: 'delete', path: '../outside.txt' }, { version: 1, op: 'delete', path: 'silinx.json' },
     { version: 1, op: 'add', path: first }, { version: 1, op: 'add', path: 'src/gone.vhd' }, { version: 1, op: 'add', path: '../outside.txt' }, { version: 1, op: 'add', path: 'silinx.json' }, { version: 1, op: 'add' },
     { version: 1, op: 'rename', from: '../gone', to: '../outside.txt' }, { version: 1, op: 'rename', from: first, to: '.silinx/change.json' }, { version: 1, op: 'rename', from: first, to: 7 }]) {
-    put('Hand', note);
+    await put('Hand', note);
     assert.equal(await open('Hand'), null, JSON.stringify(note));
     assert.deepEqual([files(), fs.readFileSync(path.join(ws(), 'Hand', 'silinx.json'), 'utf8'), fs.existsSync(noteOf('Hand'))], [was, text, false], JSON.stringify(note));
   }
@@ -164,7 +165,7 @@ test('#11406 a rename whose description cannot be saved at the opening: moved ba
   assert.equal(fs.existsSync(noteOf('Back')), false);
   await P.renameFile('Back', to, from);
   fs.renameSync(at(from), at(to));
-  put('Back', { version: 1, op: 'rename', from, to });
+  await put('Back', { version: 1, op: 'rename', from, to });
   const text = fs.readFileSync(at('silinx.json'), 'utf8');
   fs.writeFileSync(at('silinx.json'), '<<<<<<< a conflict');   // (no description: nothing is saved over it)
   const line = (await N.settleOnOpen('Back')).join('\n');
