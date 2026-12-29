@@ -95,7 +95,7 @@ test('#1019 wcfg: the text is ISim\'s .wcfg', () => {
   assert.match(text, /<wvobject fp_name="divider2" type="divider">\n {6}<obj_property name="label">Counter<\/obj_property>\n {6}<obj_property name="DisplayName">label<\/obj_property>\n {3}<\/wvobject>/);
   // a group's members inside it
   assert.match(text, /<wvobject fp_name="group4" type="group">[\s\S]*?<wvobject fp_name="\/tb_top\/led" type="array">[\s\S]*?<\/wvobject>[\s\S]*?<\/wvobject>\n {3}<\/wvobject>/);
-  assert.match(text, /<wave_markers>\n {6}<marker time="100000" label="" \/>\n {6}<marker time="2500000" label="" \/>\n {3}<\/wave_markers>\n<\/wave_config>\n$/);
+  assert.match(text, /<wave_markers>\n {6}<marker time="100000000fs" label="" \/>\n {6}<marker time="2500000000fs" label="" \/>\n {3}<\/wave_markers>\n<\/wave_config>\n$/);
   // the default radix is not written; no markers, no <wave_markers>
   assert.doesNotMatch(writeWcfg({ rows: [{ kind: 'sig', path: '/t/x', radix: 'default' }] }), /Radix|wave_markers/);
 });
@@ -137,7 +137,7 @@ test('#1019 wcfg: a file written by ISim (its other elements and properties igno
       <obj_property name="label">My &amp; divider</obj_property>
       <obj_property name="DisplayName">label</obj_property>
    </wvobject>
-   <marker time="500000" label="" />
+   <marker time="500000000" label="" />
 </wave_config>
 `;
   assert.deepEqual(readWcfg(isim), {
@@ -149,6 +149,62 @@ test('#1019 wcfg: a file written by ISim (its other elements and properties igno
     ],
     markers: [500000],
   });
+});
+
+// a file with a marker at 15 ns: its `<wave_markers>` and its signals as each program writes them
+const SIGNAL = (ref = '') => `   <wvobject fp_name="/tb/a" type="array"${ref}>
+      <obj_property name="ElementShortName">a[7:0]</obj_property>
+      <obj_property name="ObjectShortName">a[7:0]</obj_property>
+   </wvobject>
+`;
+const MARKERS = (...times) => `   <wave_markers>
+${times.map((t) => `      <marker time="${t}" label="" />\n`).join('')}   </wave_markers>
+`;
+const FILE = (...parts) => `<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="./isim.wdb" id="1" type="auto">
+         <top_modules>
+            <top_module name="tb" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <WVObjectSize size="1" />
+${parts.join('')}</wave_config>
+`;
+const ISIM_SIGNAL = SIGNAL(' db_ref_id="1"');
+
+test('#11681 wcfg: the markers are written in femtoseconds, as ISim has them, with their unit', () => {
+  const text = writeWcfg({ tops: ['tb'], rows: [{ kind: 'sig', path: '/tb/a', name: 'a[7:0]', type: 'array' }], markers: [0, 15000, 30000.4] });
+  assert.equal(text, FILE(SIGNAL(), MARKERS('0fs', '15000000fs', '30000000fs')));
+  assert.deepEqual(readWcfg(text).markers, [0, 15000, 30000]);
+  // past 2^53 fs (9 s): every digit
+  const late = writeWcfg({ markers: [9007199254741] });
+  assert.match(late, /<marker time="9007199254741000fs"/);
+  assert.deepEqual(readWcfg(late).markers, [9007199254741]);
+});
+
+test('#11681 wcfg: a file of ISim\'s has its markers in femtoseconds, one Silinx wrote with no unit in picoseconds', () => {
+  const at = (...parts) => readWcfg(FILE(...parts)).markers;
+  // ISim's own: the markers before the signals, which have their database's number
+  assert.deepEqual(at(MARKERS(20000000), ISIM_SIGNAL), [20000]);
+  // Silinx's, to 16.1.0: the markers last
+  assert.deepEqual(at(SIGNAL(), MARKERS(15000, 400500)), [15000, 400500]);
+  assert.deepEqual(at(SIGNAL().replace('   </wvobject>', '      <!-- Silinx radix: c1dec -->\n   </wvobject>'), MARKERS(15000)), [15000]);
+  // that file saved again by ISim, which had shown its marker at 15 ps, with one of ISim's own at 30 ns
+  assert.deepEqual(at(MARKERS(15000, 30000000), ISIM_SIGNAL), [15, 30000]);
+  // a new one saved again by ISim, which drops the unit
+  assert.deepEqual(at(MARKERS(15000000), ISIM_SIGNAL), [15000]);
+  // dividers alone (no database's number on them): still by where the markers are
+  const divider = '   <wvobject fp_name="divider1" type="divider">\n      <obj_property name="label">D</obj_property>\n   </wvobject>\n';
+  assert.deepEqual([at(MARKERS(15000000), divider), at(divider, MARKERS(15000))], [[15000], [15000]]);
+  // the markers last, but with what Silinx never wrote (a group's signal with its database's number, a zoom): not Silinx's
+  assert.deepEqual(at(`   <wvobject fp_name="group1" type="group">\n${ISIM_SIGNAL}   </wvobject>\n`, MARKERS(15000000)), [15000]);
+  assert.deepEqual(at('   <zoom_setting>\n   </zoom_setting>\n', SIGNAL(), MARKERS(15000000)), [15000]);
+  // no signal at all: both programs write the same text, read as Silinx's, as before
+  assert.deepEqual(at(MARKERS(15000)), [15000]);
 });
 
 test('#9136 ownWcfgPath: a simulated module\'s own wave configuration, next to its file', () => {
@@ -185,8 +241,8 @@ test('#1019 wcfg: what is not a wave configuration is refused', () => {
   assert.throws(() => readWcfg('<wave_config><wvobject type="logic" fp_name="/a"></wave_config>'), /malformed XML: <\/wave_config> closes <wvobject>/);
   assert.throws(() => readWcfg('<wave_config><wvobject type="logic" fp_name="/a">'), /malformed XML: <wvobject> not closed/);
   assert.throws(() => readWcfg('<wave_config>< wvobject></wave_config>'), /malformed XML near/);
-  // a marker with no time, or a negative one: left out
-  assert.deepEqual(readWcfg('<wave_config><marker label="" /><marker time="-5" /><marker time="7" /></wave_config>').markers, [7]);
+  // a marker with no time, a negative one or one in another unit: left out
+  assert.deepEqual(readWcfg('<wave_config><marker label="" /><marker time="-5" /><marker time="7ns" /><marker time="7000" /></wave_config>').markers, [7]);
 });
 
 // a design of its own, in each language: a clock, a bus, an integer, an instance's signal

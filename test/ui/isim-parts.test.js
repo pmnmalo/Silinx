@@ -144,7 +144,7 @@ uiTest('#405 ISim window parts: the toolbar, the view, the status, the API, the 
   assert.match(out.saved, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<wave_config>/);
   assert.match(out.saved, /<top_module name="tb" \/>/);
   assert.match(out.saved, /<wvobject fp_name="\/tb\/q" type="array">[\s\S]*?<obj_property name="Radix">UNSIGNEDDECRADIX<\/obj_property>/);
-  assert.match(out.saved, /<marker time="10000" label="" \/>\n {6}<marker time="30000" label="" \/>/);
+  assert.match(out.saved, /<marker time="10000000fs" label="" \/>\n {6}<marker time="30000000fs" label="" \/>/);
   assert.deepEqual(out.loaded, [cfg, [10000, 30000], 30000]);
   assert.deepEqual(out.other, cfg.filter(([, n]) => n !== 'clk'));
   assert.deepEqual(out.bad, out.other, 'not a configuration: the window as it was');

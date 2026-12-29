@@ -61,7 +61,7 @@ test('wcfg: dividers, a group, a radix, a bus expanded and markers; the top\'s o
   const text = file('basys2/sim/tb_top.wcfg');
   assert.match(text, /<obj_property name="label">Board<\/obj_property>/);
   assert.match(text, /<obj_property name="Radix">HEXRADIX<\/obj_property>/);
-  assert.match(text, /<marker time="100000" label="" \/>\n {6}<marker time="400500" label="" \/>/);
+  assert.match(text, /<marker time="100000000fs" label="" \/>\n {6}<marker time="400500000fs" label="" \/>/);
   const l = await ok('load_wave_config', { project: 'b', file: 'basys2/sim/tb_top' });
   assert.equal(l.text, 'Wave configuration basys2/sim/tb_top.wcfg loaded: 4 signals, 2 markers');
   assert.deepEqual(l.data.rows, [{ divider: 'Board' },
@@ -71,6 +71,24 @@ test('wcfg: dividers, a group, a radix, a bus expanded and markers; the top\'s o
     { group: 'Inside', expanded: false, rows: [{ signal: 'uut/tick', path: '/tb_top/uut/tick', radix: 'bin', expanded: false }, { divider: 'Display' },
       { signal: 'an', path: '/tb_top/an', radix: 'udec', expanded: false }] }]);
   assert.deepEqual(l.data.markers_ns, [100, 400.5]);
+});
+
+test('#11681 wcfg: a marker ISim saved at 30 ns is loaded at 30 ns', async () => {
+  fs.writeFileSync(path.join(P.projectDir('b'), 'basys2/sim/isim.wcfg'), `<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <WVObjectSize size="1" />
+   <wave_markers>
+      <marker time="30000000" label="" />
+   </wave_markers>
+   <wvobject fp_name="/tb_top/clk" type="logic" db_ref_id="1">
+      <obj_property name="ElementShortName">clk</obj_property>
+      <obj_property name="ObjectShortName">clk</obj_property>
+   </wvobject>
+</wave_config>
+`);
+  const l = await ok('load_wave_config', { project: 'b', file: 'basys2/sim/isim.wcfg' });
+  assert.deepEqual([l.data.signals, l.data.markers_ns, l.data.warnings], [['clk'], [30], []]);
+  fs.rmSync(path.join(P.projectDir('b'), 'basys2/sim/isim.wcfg'));
 });
 
 test('wcfg: simulate returns the saved waves\' signals by default, as the wave window opens with them (#9136)', async () => {
