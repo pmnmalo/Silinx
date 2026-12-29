@@ -86,5 +86,5 @@ test('#11511 a process under way keeps to its device: renamed, exchanged with an
   globalThis.localStorage = { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} };
   const { t, lateDictionaries } = await import('../web/js/i18n.js');
   await lateDictionaries;
-  assert.equal(t(said), 'Processo "Implement Design (aa)" parado: aa já não está na bancada.');
+  assert.equal(t(said), 'Processo "Implementar Projeto (aa)" parado: aa já não está na bancada.');
 });
