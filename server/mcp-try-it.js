@@ -19,6 +19,7 @@ import { TRY_PY_MS } from '../core/try-python.js';
 import { systemOnBench, noDevice } from '../core/project-devices.js';
 import { BENCH_PATH, benchFileOf, isNodePart } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
+import { isFpga } from '../core/bench-constraints.js';
 import { MODEL_NAMES, nodeModels } from '../core/bench-models.js';
 import { bareChipRefusal } from '../core/project-bench-model.js';
 import { hdlLangOf } from '../core/file-kinds.js';
@@ -106,7 +107,11 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
     if (s.own && !own) throw toolError(bareChipRefusal(device));
     return simulateSystem(name, s.own ? BENCH_PATH : s.file, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, ...(own ? { system: { file: BENCH_PATH, system: own }, models: await ownModelsOf(name, own, model) } : { models: model == null ? null : model === 'rtl' ? {} : { [device]: model } }) });
   }
-  if (s.own) return simulateSystem(name, `${s.file}#${device}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, system: { file: s.file, system: s.model }, models: await ownModelsOf(name, s.model, model) });
+  if (s.own) {
+    // (on its bench, with the parts there, as the page's Try it, #11629; its project with no bench: its board alone)
+    const own = await singleBench(name), sys = own ?? s.model, file = own ? BENCH_PATH : s.file;
+    return simulateSystem(name, `${file}#${own?.nodes.find(isFpga).id ?? device}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, system: { file, system: sys }, models: await ownModelsOf(name, sys, model) });
+  }
   // (a processor board's with its bench, as the interface's: core/processor-shield.js)
   const { withShield } = await import('../core/processor-shield.js');
   return simulateSystem(name, `${s.file}#${withShield(s.model, device).join(',')}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, scopes, as, models: model == null ? null : model === 'rtl' ? {} : { [device]: model } });
