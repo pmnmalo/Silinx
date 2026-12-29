@@ -310,7 +310,8 @@ read that user's files has the server too.
   unit parts, by a tag `v*` or `main`'s scheduled run, and the probe `ci.yml` starts on `main`: a hook refuses every other
   job before its first step, a pull request's too, whatever its own copy of a workflow says (`test/ci-mac.test.js`,
   `test/workflows.test.js`). Each job has a virtual machine of its own, cloned from a clean image and deleted after it, with
-  nothing of the Mac's shared. The job's user there has no administrator's rights and no password, and the machine's packet
+  nothing of the Mac's shared; the hook refuses a second job in the same machine, by a mark the job's user cannot take away.
+  The job's user there has no administrator's rights and no password, and the machine's packet
   filter, which that user cannot change, lets it reach the Internet but not the network the Mac is on, nor the Mac but for its
   DNS. What a job can read of the project's: its runner's configuration, which only takes jobs of that label, and the job's
   read-only token. The Mac keeps no other credential of GitHub's. A flaw of macOS that gives a job the machine's
