@@ -25,6 +25,13 @@ export function keptCaptures() {
   return {
     keep(project, file, text) { if (!kept.has(project)) kept.set(project, new Map()); kept.get(project).set(file, text); },
     read: (project, file) => kept.get(project)?.get(file) ?? null,
+    /** The devices' changed by `change` ({ device: text } => the same, as they are renamed or taken off: core/bench-device-moves.js movedByName). */
+    move(project, change) {
+      const of = (f) => /^build\/nodes\/([^/]+)\/capture\.json$/.exec(f)?.[1], own = [...kept.get(project) ?? []];
+      if (!own.length) return;
+      const devices = change(Object.fromEntries(own.filter(([f]) => of(f)).map(([f, t]) => [of(f), t])));
+      kept.set(project, new Map([...own.filter(([f]) => !of(f)), ...Object.entries(devices).map(([n, t]) => [`build/nodes/${n}/capture.json`, t])]));
+    },
     rename(project, to) { const v = kept.get(project); if (v) { kept.delete(project); kept.set(to, v); } },
   };
 }
