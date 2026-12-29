@@ -22,7 +22,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const lines = (t) => t.split('\n').filter((l) => !/^\[End of untrusted/.test(l) && l);
 const BOARD = 'nodemcu-v1';
-const HELD = "E1's GPIO0 (pin 12) is held at 0 by GND: the NodeMCU DevKit v1.0 reads it as it starts, and runs its program only if it is 1";
+const HELD = "nodemcu's GPIO0 (pin 12) is held at 0 by GND: the NodeMCU DevKit v1.0 reads it as it starts, and runs its program only if it is 1";
 
 test('#10123 list_devices and circuit_parts: the NodeMCU DevKit v1.0, of the type esp32, its 30 pins', async () => {
   const d = await ok('list_devices', {});

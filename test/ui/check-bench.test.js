@@ -15,7 +15,7 @@ const HOT = 'serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 
 // (the other way, #5498: the example's cable here through no level shifter)
 const LOW = 'serial: fpga\'s tx (pin A3), a 3.3 V output, drives uno\'s D0, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter';
 const LEVEL = [HOT, LOW].map((x) => `WARNING:Bench - "${BENCH}": ${x}`);
-const ALONE = [`WARNING:Circuit - "${BENCH}": M1 (Arduino Uno) joins nothing`, `WARNING:Circuit - "${BENCH}": F1 (Digilent Basys2) joins nothing`];
+const ALONE = [`WARNING:Circuit - "${BENCH}": uno (Arduino Uno) joins nothing`, `WARNING:Circuit - "${BENCH}": fpga (Digilent Basys2) joins nothing`];
 // the Errors and the Warnings tabs' entries
 const listed = (page) => page.eval(() => ['errors', 'warnings'].map((k) => [...document.querySelectorAll(`#console-${k} .diag`)].map((r) => [...r.querySelectorAll(':scope > span:not(.hint-toggle)')].map((x) => x.textContent).join('').trim())));
 // Check Bench run, `cut` the cable deleted just before it (no time for the autosave): the console's lines it wrote
@@ -52,7 +52,7 @@ uiTest('#9258 #9259 #9260 Check Bench: its warnings in the Warnings tab; an edit
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     assert.deepEqual((await check(page)).filter((l) => l.startsWith('WARNING')), ['uno', 'fpga'].map((id) => `WARNING: ${id} não se junta a nada: nenhuma ligação chega a ele`));
-    assert.deepEqual((await listed(page))[1].map((l) => l.replace(/^.*: /, '')), ['M1 (Arduino Uno) não liga a nada', 'F1 (Digilent Basys2) não liga a nada']);
+    assert.deepEqual((await listed(page))[1].map((l) => l.replace(/^.*: /, '')), ['uno (Arduino Uno) não liga a nada', 'fpga (Digilent Basys2) não liga a nada']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

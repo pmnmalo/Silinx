@@ -45,8 +45,8 @@ uiTest('#10124 the Circuit editor: the Uno R4 Minima drawn beside an Uno, each p
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].map((b) => b.textContent.trim()), ED), ['+ GPIO', '+ SPI', '+ I²C']);
   // (neither wired: the Check's two warnings, no other)
   await page.click(`${ED} .circ-check`);
-  await page.waitConsole(/A1 \(Arduino Uno R4 Minima\) joins nothing/);
-  assert.deepEqual([await warnings(page), problems(page)], [['WARNING: A2 (Arduino Uno) joins nothing', 'WARNING: A1 (Arduino Uno R4 Minima) joins nothing'], []]);
+  await page.waitConsole(/unor4 \(Arduino Uno R4 Minima\) joins nothing/);
+  assert.deepEqual([await warnings(page), problems(page)], [['WARNING: uno (Arduino Uno) joins nothing', 'WARNING: unor4 (Arduino Uno R4 Minima) joins nothing'], []]);
 });
 
 uiTest('#10124 Try it: the starter on the board\'s drawing, D13 (its LED L) up and down', E, async (page) => {
