@@ -230,6 +230,17 @@ docs/          the user's guide (user/en, English only since #6132; its images/)
     against ISE (docs/QUALITY.md) and the 7-series' examples against Vivado (docs/TOOLCHAIN.md's table, #3834).
   - GitHub starts scheduled runs hours late (the nightly's 21:17 UTC has started at 23:37 and at 08:13):
     look for the night's results in the morning, not at the cron's time.
+- **CI's macOS unit parts on a Mac of the project's own** (#11442, `scripts/ci-mac/`; not the ISE machine):
+  - The repository's variable `CI_MAC_PARTS` (Settings ▸ Secrets and variables ▸ Actions ▸ Variables) says how many of the
+    parts go there, the first ones; empty, none, and that is how it is turned off: no commit, from the next run.
+  - On the Mac, `mac.sh` keeps two virtual machines waiting, each for one job, then deleted and cloned anew: `mac.sh status`
+    says what runs, `stop` ends it, `install` starts it again, at each login too. After a change of `guest.sh` or
+    `job-started.sh`, copy the folder there and run `mac.sh image`.
+  - GitHub gives no job to a runner about a month behind its latest: `pins.yml`'s issue says when `guest.sh`'s is. Until it
+    is updated CI runs on GitHub's machines, with a warning in the `parts` job.
+  - When the Mac stops in the middle of a part, GitHub fails that part some minutes later; the parts it had not taken are
+    cancelled with the run once the rest is over (`mac-watch`). Re-run failed jobs then runs them on GitHub: only a
+    run's first attempt uses the Mac.
 - **The workflows' building blocks:** `.github/actions/setup` (Node.js 22 and `npm ci`, after the job's
   checkout), `scheduled-changes.yml` (whether main changed since a scheduled workflow's last successful
   run) and `failure-report.yml` (a scheduled job's failure as an issue), called by the nightly, ISE and

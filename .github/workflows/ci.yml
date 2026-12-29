@@ -44,16 +44,22 @@ jobs:
     with:
       workflow: ci.yml
 
-  # how many parts the unit tests have on each system, by the one place that says it: UNIT_PARTS in scripts/test-shard.mjs (#11452)
+  # how many parts the unit tests have on each system, by the one place that says it: UNIT_PARTS in scripts/test-shard.mjs (#11452);
+  # and which of macOS's run on the project's own Mac (#11442): as many as the repository's variable CI_MAC_PARTS says (none when
+  # it is empty), only for a tag v* and main's scheduled run, and only when the Mac takes a probe in three minutes; else all on GitHub
   parts:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:   # (the Mac's probe started, and cancelled when nobody takes it)
+      actions: write
+      contents: read
     outputs:
       parts: ${{ steps.parts.outputs.parts }}
       shards: ${{ steps.parts.outputs.shards }}
       exclude: ${{ steps.parts.outputs.exclude }}
+      mac: ${{ steps.mac.outputs.mac }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,6 +69,14 @@ jobs:
           node-version: 22
       - id: parts
         run: node scripts/test-shard.mjs --matrix >> "$GITHUB_OUTPUT"
+      - id: mac
+        if: vars.CI_MAC_PARTS != '' && github.run_attempt == 1 && github.repository_id == '1407836659' && (github.event_name == 'schedule' && github.ref == 'refs/heads/main' || github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+        continue-on-error: true   # (whatever happens to it, the parts run: on GitHub)
+        run: node scripts/ci-mac/choose.mjs parts
+        timeout-minutes: 6
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CI_MAC_PARTS: ${{ vars.CI_MAC_PARTS }}
 
   # the unit tests, in parts at once of about the same time (scripts/test-shard.mjs, by each file's time in
   # test/timings.json, #573), as many on each system as UNIT_PARTS there says (#11452): on Linux all of them, on macOS and
@@ -84,7 +98,8 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         shard: ${{ fromJSON(needs.parts.outputs.shards || '[1]') }}
         exclude: ${{ fromJSON(needs.parts.outputs.exclude || '[]') }}   # (the parts past a system's own number)
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-latest' && github.run_attempt == 1 && contains(fromJSON(needs.parts.outputs.mac || '[]'), matrix.shard) && 'ci-mac' || matrix.os }}
+    # (macOS's parts chosen above on the project's own Mac, #11442; run again, on GitHub: the Mac may be what failed them)
     # (the limit about half as much again as a part on the slowest runner: a part that nears it asks for one more in UNIT_PARTS,
     # or for the timings refreshed, never for a longer limit: Linux's second of nine and Windows's first of eight were cancelled
     # at it on 2026-12-28, their runners 1.4 and 2 times slower than the recorded times, #11452; before, #1582, #2665, #5314,
@@ -131,6 +146,30 @@ jobs:
           path: test-times.json
           retention-days: 30
           if-no-files-found: ignore
+
+  # the Mac gone after it was chosen (#11442): the parts it has not taken would wait for it a day. Once they are all that is left
+  # and it takes none for ten minutes, the run is cancelled: Re-run failed jobs runs them on GitHub. Only with parts on the
+  # Mac, from the UI tests' end (their machines are the scarce ones); never the run's verdict
+  mac-watch:
+    needs: [parts, ui]
+    if: always() && needs.parts.outputs.mac != '' && needs.parts.outputs.mac != '[]' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    continue-on-error: true
+    permissions:   # (the run cancelled)
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node scripts/ci-mac/choose.mjs watch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SELF: mac-watch
 
   # the UI tests in headless Chrome, with each interface (alongside the unit tests), in ten parts of about
   # the same time, one file at a time (scripts/test-shard.mjs --ui, by test/timings.json's test/ui/ files,
