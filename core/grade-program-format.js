@@ -17,12 +17,12 @@
 import { MCU_BOARDS, mcuBoard, nodeMcuBoard, benchFileOf, readBenchModel } from './bench-doc.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { usbSerialOf } from './bench-usb-serial.js';
-import { BUILDS, mcuKind, compiles, runsPython } from './device-classes.js';
+import { mcuKind, compiles, runsPython } from './device-classes.js';
 
 // (a kind whose program Silinx makes, by a compiler or as MicroPython)
 const made = (kind) => runsPython(kind) || compiles(kind, 'c');
 /** The boards whose programs are graded. */
-export const GRADE_BOARDS = MCU_BOARDS.filter(b => made(mcuKind(b.arch, b.chip)) && !BUILDS[b.build]?.ungraded).map(b => b.id);
+export const GRADE_BOARDS = MCU_BOARDS.filter(b => made(mcuKind(b.arch, b.chip))).map(b => b.id);
 /** The languages of a program (allow.languages): a sketch's .ino is C or C++, whichever is allowed. */
 export const PROGRAM_LANGUAGES = ['cpp', 'c', 'asm', 'micropython'];
 // (the processors whose assembly Silinx assembles: an Arduino's and a PIC24's)

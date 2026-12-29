@@ -15,6 +15,7 @@ import { CONSOLE_PT_PATTERNS } from '../web/js/i18n-console.js';
 import { expectedOf } from '../server/grade.js';
 import { avrGccDir } from '../server/avr-gcc.js';
 import { msp430GccDir } from '../server/msp430-gcc.js';
+import { mipsGccDir } from '../server/mips-gcc.js';
 import { xc16OpenDir } from '../server/xc16-open.js';
 import { clangArmDir, clangArmPin } from '../server/clang-arm.js';
 
@@ -67,7 +68,7 @@ test('#7894 filled in a grading process of its own, as the MCP does: the same', 
 
 test('#7894 the Classroom\'s workflow keeps what a program\'s grading downloads, by its release and board; a module\'s keeps nothing', () => {
   // (each compiler's own folder, by the server's module that gets it)
-  const dirs = { avr: avrGccDir(), msp430: msp430GccDir(), pic24: xc16OpenDir(), dspic33: xc16OpenDir(), stm32: clangArmDir(clangArmPin()), ra4m1: clangArmDir(clangArmPin()), rp2040: clangArmDir(clangArmPin()),
+  const dirs = { avr: avrGccDir(), msp430: msp430GccDir(), pic32: mipsGccDir(), pic24: xc16OpenDir(), dspic33: xc16OpenDir(), stm32: clangArmDir(clangArmPin()), ra4m1: clangArmDir(clangArmPin()), rp2040: clangArmDir(clangArmPin()),
     esp32c3: path.join('clang-riscv', 'its version') };   // (#9232)
   const folderOf = d => path.basename(path.dirname(d));
   for (const board of GRADE_BOARDS) {

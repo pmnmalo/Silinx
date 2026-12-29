@@ -164,8 +164,7 @@ export const PLACES = {
 
 /** What makes a device's image, by its id (a build plan's `build`, core/bench-plan.js): `said`, as the console says it;
  *  `firmware`: a microcontroller's firmware, made before it runs when it is out of date (#7787);
- *  `noLines`: its C's lines and variables not shown by the debugger yet (#10325, #11103);
- *  `ungraded`: its programs not graded yet, so no exercise is offered its boards. */
+ *  `noLines`: its C's lines and variables not shown by the debugger yet (#10325, #11103). */
 export const BUILDS = {
   silinx: { said: 'built by the Silinx toolchain' },
   'avr-gcc': { said: 'compiled by Silinx\'s avr-gcc', firmware: true },
@@ -178,7 +177,7 @@ export const BUILDS = {
   rp2040: { said: 'compiled by Silinx\'s clang', firmware: true },
   esp32c3: { said: 'compiled by Silinx\'s clang', firmware: true },
   pic16: { said: 'compiled by Silinx\'s PIC16 C compiler', firmware: true, noLines: true },
-  pic32: { said: 'compiled by Silinx\'s mipsel-elf-gcc', firmware: true, noLines: true, ungraded: true },
+  pic32: { said: 'compiled by Silinx\'s mipsel-elf-gcc', firmware: true, noLines: true },
   ra4m1: { said: 'compiled by Silinx\'s clang', firmware: true },
   'microbit-hex': { said: 'made of its program and MicroPython\'s firmware' },
 };

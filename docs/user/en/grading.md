@@ -135,6 +135,7 @@ An exercise can grade a processor board's program in place of a module (#7894). 
 | Arduino Uno R4 Minima | `uno-r4-minima` | `c` | SCI2 (D1, D0), with a baud |
 | Arduino Uno R4 WiFi | `uno-r4-wifi` | `c` | SCI9 (its USB), with a baud |
 | Explorer 16/32 (PIC24) | `explorer-1632` | `c`, `asm` | its USB-UART (RF5, RF4), with a baud |
+| Explorer 16/32 (PIC32MX360F512L) | `explorer-1632-pic32` | `c` | its USB-UART (RF5, RF4), with a baud |
 | PICDEM 2 Plus, PICDEM 4 (PIC16; the PICDEM 4 with its PIC16F628A alone) | `picdem2plus`, `picdem4` | `c` | none: only its pins are graded |
 | Nucleo-F401RE, Nucleo-F446RE, Blue Pill, Black Pill (STM32) | `nucleo-f401re`, `nucleo-f446re`, `bluepill`, `blackpill` | `c` | USART2, USART2, USART1, USART1, with a baud |
 | MSP-EXP430G2ET, MSP-EXP430FR2433 | `msp-exp430g2et`, `msp-exp430fr2433` | `c` | UCA0, with a baud |
@@ -148,8 +149,6 @@ An exercise can grade a processor board's program in place of a module (#7894). 
 | Arduino Nano ESP32 | `nano-esp32` | `micropython` | MicroPython's console |
 | Arduino Nano 33 BLE Rev2 | `nano-33-ble` | `micropython` | MicroPython's console |
 | BBC micro:bit v2 | `microbit-v2` | `micropython` | MicroPython's console |
-
-The Explorer 16/32 (PIC32MX360F512L) is not graded yet.
 
 - `allow.drawings`: `asm`, `fsm`, `tt`, `pn`, the drawings whose code a processor takes. The grader makes a drawing's code
   again from the drawing, so a change made by hand in that code does not count.

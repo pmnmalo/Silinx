@@ -1910,8 +1910,9 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
     registry by the first build, its SHA-512 checked, and kept (the local server's in `~/.silinx/mips-gcc/`, the browser's in Cache
     Storage). When it is not kept and cannot be downloaded, Build fails with an ERROR line that says so, and the next build tries
     again.
-  - **Not yet**: its drawings make no code, an assembly file is not built, the debugger shows no line nor variable of its C, Try
-    it calls none of its functions alone, and its program is not graded.
+  - Its program is graded, on its pins and its USB-UART's text.
+  - **Not yet**: its drawings make no code, an assembly file is not built, the debugger shows no line nor variable of its C, and Try
+    it calls none of its functions alone.
 - **Programmed by hand:** Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
   register sets (DS61108E), the memories, the instructions' names and effects and the divider's latencies (DS61143H; the manual's
