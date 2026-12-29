@@ -6269,7 +6269,11 @@ MicroPython, with a warning.
   cable too, as a DevKitC's USB port sends them. The console says it.
 - **Its flash image** is one file of 2, 4, 8 or 16 MB, of the project or of the user's images' folder. The user's `main.py`
   is not run: MicroPython's firmware runs what its own image holds.
-- **The ESP32 alone**: not its S3 nor its C3. Not tried with the real QEMU yet.
+- **The ESP32 alone**: not its S3 nor its C3.
+- **What it receives while it boots can crash it**: MicroPython 1.29's firmware, in Espressif's QEMU 9.2.2, panics and
+  restarts again and again when a byte reaches its UART0 in its first second, before it reads it (the same without
+  Silinx). So a stimulus types to it once it has booted (`at_ns`), not `simulate`'s `type`, which types at the start; and a
+  device that echoes what it receives, as `uart-fpga-esp32`'s FPGA does, sends its boot messages back to it.
 
 What it is for, and what is planned:
 
