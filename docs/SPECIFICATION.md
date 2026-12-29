@@ -3061,7 +3061,7 @@ in ISim's format (`core/wcfg.js`, `web/js/isim-wcfg.js`, `web/js/sim-wcfg.js`). 
 - **What it keeps:** the signals shown, in their order, each by its path (`/tb_clock/uut/sec`) with its radix (binary,
   hexadecimal, octal, unsigned, two's complement, ASCII) and whether a bus is expanded; the dividers; the groups, open or
   closed; the markers' times, in whole picoseconds. It keeps no value, no zoom and no cursor.
-- **One's complement**, a radix ISim lacks, is kept too, in an XML comment in the signal's element:
+- **One's complement**, a radix ISim lacks, is kept too, in a property of Silinx's own, which ISim keeps:
   [PROJECT.md](PROJECT.md), *A radix ISim lacks*.
 - **When a change is saved:** 0.3 s after the last one, so a marker dragged is written once, and at once when the window
   closes. A save that fails is an `ERROR` line; the next change saves again.

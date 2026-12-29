@@ -1080,10 +1080,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   no Undo of them. The MCP's `simulate` returns, by default, the signals of the top's own wave configuration (`waves`: its
   file), else the top's; `save_wave_config` replaces the top's own without `overwrite`. Stimuli drawn on a test bench are
   still not kept (#1380).
-* **A radix ISim lacks** (#11361): ISim has no one's complement radix. A bus shown so in SSim is saved in the `.wcfg` with no
-  `Radix`, for which ISim shows its default, and with an XML comment in its element, `<!-- Silinx radix: c1dec -->`, which an
-  XML reader passes over and which SSim and the MCP's `load_wave_config` read back, in that exact form only. A `Radix` in the
-  file is used over it. A file without it, ISim's or an earlier Silinx's, reads as before.
+* **A radix ISim lacks** (#11361, #11557): ISim has no one's complement radix. A bus shown so in SSim is saved in the `.wcfg`
+  with no `Radix`, for which ISim shows its default, and with a property of Silinx's own, `SilinxRadix`, whose value is `c1dec`.
+  ISim opens the file with no message and keeps the property when it saves it. SSim and the MCP's `load_wave_config` read it
+  back; any other value of it is ignored. A `Radix` in the file is used over it. The XML comment that said it before,
+  `<!-- Silinx radix: c1dec -->`, which ISim drops, is still read, in that exact form. A file with neither reads as before.
 * **Program asks which device** (#7925, the maintainer's decisions): on a bench of devices each in its folder, Program with
   no device chosen (the toolbar's and the menu's Configure Target Device, the MCP's `program_board` with no `device`)
   programs the device alone on the bench; with several it asks which (a dialog: each device, or every one, Program All;
