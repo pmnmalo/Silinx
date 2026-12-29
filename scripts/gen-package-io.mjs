@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Writes core/package-io.js (#8049): the bonded user I/O pins of each package Silinx ships a device description of
-// (packages/silinx-fpga/devices/<part><package><speed>.json.gz, built from ISE's xdl report), so that New Project can give
-// an example's ports free pins on a bare chip with no loading of a routing graph. Each package's pins: those that are
+// (packages/silinx-fpga/devices/<part><package><speed>.json.gz, the release zip's .json.br, built from ISE's xdl report),
+// so that New Project can give an example's ports free pins on a bare chip with no loading of a routing graph. Each package's pins: those that are
 // inputs and outputs (an IOB, a differential pair's either pad: S3E's IOB, DIFFM, DIFFS; S6's IOBM, IOBS) and the
 // input-only ones (S3E's IBUF, DIFFMI, DIFFSI), bonded, in their natural order (A1, A2… A10; P1, P2…).
 //
 //   node scripts/gen-package-io.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadDeviceCache } from '../packages/silinx-fpga/src/node.js';
+import { loadDeviceCache, shippedDevicePath } from '../packages/silinx-fpga/src/node.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const DIR = path.join(ROOT, 'packages/silinx-fpga/devices');
@@ -18,11 +18,16 @@ const IO = /^(IOB|IOBM|IOBS|DIFFM|DIFFS)$/, INPUT = /^(IBUF|DIFFMI|DIFFSI)$/;
 const key = (p) => { const m = /^([A-Z]*)(\d+)$/.exec(p); return m ? [m[1].length, m[1], Number(m[2])] : [9, p, 0]; };
 const natural = (a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0) || x[2] - y[2]; };
 
+// (in gzip, or in the release zip's Brotli, #11248: a part that has both, one release unpacked over another, read once)
+const files = fs.existsSync(DIR) ? fs.readdirSync(DIR) : [];
+const parts = [...new Set(files.filter((f) => /\.json\.(gz|br)$/.test(f)).map((f) => f.replace(/\.json\.\w+$/, '')))].sort();
+if (!parts.length) { console.error(`no device description (.json.gz, .json.br) in ${DIR}: core/package-io.js not written`); process.exit(1); }
+
 const out = {};
-for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json.gz')).sort()) {
-  const m = /^(xc\w+?)((?:cp|fg|csg|tqg|cpg|ftg|pq|tq|vq)\d+)-\d+\.json\.gz$/.exec(f);
-  if (!m) throw new Error(`${f}: not <part><package>-<speed>.json.gz`);
-  const d = loadDeviceCache(path.join(DIR, f)), io = [], input = [];
+for (const part of parts) {
+  const m = /^(xc\w+?)((?:cp|fg|csg|tqg|cpg|ftg|pq|tq|vq)\d+)-\d+$/.exec(part);
+  if (!m) throw new Error(`${part}: not <part><package>-<speed>`);
+  const d = loadDeviceCache(shippedDevicePath(part)), io = [], input = [];
   for (const [site, [t, k]] of d.siteIndex) {
     if (d.tileSites[t][k][1] !== 1) continue;   // (not bonded)
     const type = d.templates[d.tileTemplate[t]].sites[k].type;

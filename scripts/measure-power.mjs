@@ -167,16 +167,15 @@ export function fit(runs) {
  * top, text (build/<top>.pwr) }.
  */
 export async function silinxEstimate(example, target, { placements } = {}) {
-  const zlib = await import('node:zlib');
   const { exampleProject } = await import('./example-project.mjs');
   const { runOpenFlow } = await import('../core/flow-ide.js');
-  const { loadDevice, dbFileNames, dbFilesFrom, makeBitDb, yosysNode, nextpnrNode, shippedDevicePath, estimatePower, parseXdl, parseUcf } = await import('../packages/silinx-fpga/src/node.js');
+  const { loadDeviceCache, dbFileNames, dbFilesFrom, makeBitDb, yosysNode, nextpnrNode, shippedDevicePath, estimatePower, parseXdl, parseUcf } = await import('../packages/silinx-fpga/src/node.js');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-estimate-'));
   try {
     const { dir, project } = exampleProject(example, target, tmp);
     const d = project.device, part = `${d.part}${d.package}${d.speed}`;
     const spec = { top: project.top, part, device: d.part, pkg: d.package, family: 'spartan3e', graph: shippedDevicePath(part), steps: ['synth', 'translate', 'map', 'par', 'trce', 'xpwr'], seed: 1, effort: 1, synthEffort: 'normal', ...(placements && { placements }) };
-    const device = loadDevice(JSON.parse(zlib.gunzipSync(fs.readFileSync(spec.graph)).toString('utf8')));
+    const device = loadDeviceCache(spec.graph);
     const dbDir = path.join(ROOT, 'packages/silinx-fpga/bitdb'), json = {};
     for (const [k, f] of Object.entries(dbFileNames(spec.device, spec.pkg))) { const p = path.join(dbDir, f); json[k] = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; }
     const db = makeBitDb(dbFilesFrom(json, spec.pkg), device, part);
