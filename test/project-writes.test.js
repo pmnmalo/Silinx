@@ -1,5 +1,5 @@
 // Project writes (#4758): every write of a project's file whole or not at all and on the disk before it is renamed in
-// (writeAtomic, its temporary file flushed: fsync); an import that fails halfway leaves no project (the import done
+// (writeAtomic, its temporary file flushed: fsync), its folder flushed after it (#11552; none on Windows); an import that fails halfway leaves no project (the import done
 // again, no 409); the .trash emptied of what was deleted more than TRASH_DAYS days ago (the server's and the browser
 // edition's folder store), a deleted project's build/ not kept, a rename's folder a crash left moved into it.
 import { test, before, after } from 'node:test';
@@ -19,17 +19,19 @@ const DAY = 24 * 60 * 60 * 1000;
 const has = async p => fs.access(p).then(() => true, () => false);
 const enc = s => new TextEncoder().encode(s);
 
-// the file handles flushed while fn runs (FileHandle.prototype.sync counted)
+// the files and the folders flushed while fn runs (FileHandle.prototype.sync counted): { files, folders }
 async function syncs(fn) {
   const fh = await fs.open(path.join(tmp, 'probe'), 'w');
   const proto = Object.getPrototypeOf(fh);
   await fh.close();
   const real = proto.sync;
-  let n = 0;
-  proto.sync = function (...a) { n++; return real.apply(this, a); };
+  const n = { files: 0, folders: 0 };
+  proto.sync = async function (...a) { n[(await this.stat()).isDirectory() ? 'folders' : 'files']++; return real.apply(this, a); };
   try { await fn(); } finally { proto.sync = real; }
   return n;
 }
+// `files` files flushed, and `folders` folders: none on Windows, which flushes no folder
+const flushes = (files, folders) => ({ files, folders: process.platform === 'win32' ? 0 : folders });
 const tempsIn = async dir => (await fs.readdir(dir, { recursive: true })).filter(f => /\.tmp$/.test(f));
 
 test('trash: the time in an entry\'s name; older than TRASH_DAYS, emptied; a name of no time, never', () => {
@@ -53,14 +55,19 @@ test('trash: the time in an entry\'s name; older than TRASH_DAYS, emptied; a nam
 test('#4758 a file, the description, the merge\'s backup, an import\'s files: flushed to the disk, no temporary file left', async () => {
   await P.createProject({ name: 'Synced' });
   const dir = P.projectDir('Synced');
-  assert.ok(await syncs(() => P.writeFile('Synced', 'src/a.vhd', 'entity a is end;\n')) >= 2, 'the file and the description');
-  assert.equal(await syncs(() => P.writeAtomic(path.join(dir, 'notes.txt'), 'x')), 1);
-  assert.equal(await syncs(() => P.updateProject('Synced', pj => ({ ...pj, top: 'a' }))), 2, 'its top on its bench\'s part (#7191), then the description');
+  const { files: written, folders: held } = await syncs(() => P.writeFile('Synced', 'src/a.vhd', 'entity a is end;\n'));
+  assert.ok(written >= 2, 'the file and the description');
+  assert.equal(held, flushes(written, written).folders, 'the folder of each');
+  assert.deepEqual(await syncs(() => P.writeAtomic(path.join(dir, 'notes.txt'), 'x')), flushes(1, 1));
+  assert.deepEqual(await syncs(() => P.updateProject('Synced', pj => ({ ...pj, top: 'a' }))), flushes(2, 2), 'its top on its bench\'s part (#7191), then the description');
   const { mergeStorage } = await import('../server/merge-projects.js');
-  assert.equal(await syncs(() => mergeStorage(P).backup.set('Synced', { files: {} })), 1);
+  assert.deepEqual(await syncs(() => mergeStorage(P).backup.set('Synced', { files: {} })), flushes(1, 1));
   const { importProjectEntries } = await import('../server/project-zip.js');
   const files = [['silinx.json', JSON.stringify({ name: 'x', files: [{ path: 'src/b.vhd', lang: 'vhdl' }] })], ['src/b.vhd', 'entity b is end;\n'], ['doc/n.txt', 'n']];
-  assert.ok(await syncs(() => importProjectEntries(P, 'SyncedZip', gateEntries(files.map(([p, t]) => ({ path: p, data: enc(t) }))), m => new Error(m))) >= 4);
+  const zip = await syncs(() => importProjectEntries(P, 'SyncedZip', gateEntries(files.map(([p, t]) => ({ path: p, data: enc(t) }))), m => new Error(m)));
+  assert.ok(zip.files >= 4);
+  // (its own folders, src/ and doc/ with it, then the workspace it is moved into: together, not after each file)
+  if (process.platform === 'win32') assert.equal(zip.folders, 0); else assert.ok(zip.folders >= 4, `${zip.folders} folders`);
   assert.deepEqual(await tempsIn(dir), []);
   assert.deepEqual(await tempsIn(P.projectDir('SyncedZip')), []);
 });
