@@ -327,3 +327,14 @@ test('#11301 a device placed on the bench again, others having modules of its na
     assert.deepEqual(Object.fromEntries(parts().map((p) => [p.label, p.module])), { fa: 'top', fb: 'top', fc: 'top' }, d);
   }
 });
+
+test('#11684 a device whose own top module is gone, another device\'s of its name left: check_syntax says it, not elaborated; the other\'s own passes', async () => {
+  const name = 'same_gone';
+  await bench(name, { 'fa/top.v': HDL.v('top', 'led', 0, 1), 'fb/top.v': HDL.v('top', 'led', 1, 1) });
+  await ok('delete_file', { project: name, path: 'fb/top.v' });
+  const r = await ok('check_syntax', { project: name, top: 'top', node: 'fb' });
+  assert.deepEqual([r.data.ok, r.data.errors.map((d) => d.message), r.data.warnings], [false, ["fb: its top module 'top' is in fa/top.v, neither in its folder nor in the Library"], []]);
+  assert.match(r.text, /^Process "Check Syntax" of <top> failed \(1 error\(s\), 0 warning\(s\)\)\.$/m);
+  const own = await ok('check_syntax', { project: name, top: 'top', node: 'fa' });
+  assert.deepEqual([own.data.ok, own.data.errors, own.data.warnings], [true, [], []]);
+});

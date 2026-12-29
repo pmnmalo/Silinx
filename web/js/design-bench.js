@@ -21,6 +21,7 @@ import { loadedFor } from './project-gate.js';
 import { cpuCode, isCpuDrawing } from './design-cpu.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { psOfBoard, isPsPath, psNodeRoot } from '/core/zynq-ps.js';
+import { ofAnother } from '/core/device-sources.js';
 import { deviceDir } from '/core/import-source.js';
 import { onLanguageChange, treeName } from './i18n.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
@@ -354,7 +355,9 @@ function systemRow(treeItem, select, project = null) {
       // (a Library module its top, #8298: its row the device's own, `<device>:<module>` as its listings' (design.js
       // libraryUses), the same top under two devices two rows)
       const pathOf = m => (rootsOf ? `${n.id}:${m}` : m);
-      if (n.module) addModule(it.ul, n.module, null, 0, rootsOf || inLibrary(moduleFile(n.module)) ? `${n.id}:${n.module}` : n.module);
+      // (another device's module of its top's name, its own gone, #11684: the device's too, its row a missing module's)
+      const topFile = n.module ? moduleFile(n.module) : null;
+      if (n.module) addModule(it.ul, n.module, null, 0, rootsOf || inLibrary(topFile) || ofAnother(topFile, n.id, ids) ? `${n.id}:${n.module}` : n.module);
       // (a Zynq board's processing system, its program's files, #4686)
       const ps = n.kind === 'fpga' ? psBranch(treeItem, fileRow, n, select) : null;
       if (ps) it.ul.append(ps.li);

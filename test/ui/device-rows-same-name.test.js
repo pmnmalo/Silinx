@@ -329,3 +329,24 @@ uiTest('#11301 drawings and C functions of one name: each device\'s row its own,
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row[data-key^="dup:"]')].map((r) => r.dataset.key)), []);
   assert.deepEqual(await tagged(page), []);
 }, { timeout: 240000 });
+
+uiTest('#11684 a device whose own top module is gone does not show another device\'s: its row a missing module\'s, no Open, Rename nor file; its Check Syntax says it', E, async (page) => {
+  await open(page, 'RowsGone', ['aa', 'cc']);
+  await env.server.api('DELETE', '/api/projects/RowsGone/file?path=cc%2Fsrc%2Ftop.v');
+  await page.openProject('RowsGone');
+  const row = await at(page, 'cc', 'top');
+  const said = await page.eval((i) => { const r = document.querySelectorAll('#hier .row')[i]; return [r.dataset.key, r.title.includes('aa/'), [...r.querySelectorAll('.lbl')].map((l) => l.textContent.trim())]; }, row);
+  assert.deepEqual([said[0], said[1]], ['m:cc:top', false]);
+  await page.click('#hier .row > .lbl', { index: row, button: 'right' });
+  await page.waitForSelector('body > .menu-popup');
+  const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((m) => m.textContent.trim()));
+  assert.deepEqual(items.filter((x) => /^(Open|Rename|Duplicate|Move|Check|Edit)/.test(x)), [], items.join(', '));
+  await page.closeMenus();
+  // (the other device's row its own)
+  assert.equal(await page.eval((i) => document.querySelectorAll('#hier .row')[i].title.includes('aa/src/top.v'), await at(page, 'aa', 'top')), true);
+  const dev = await page.waitFor(() => { const i = [...document.querySelectorAll('#hier .row')].findIndex((r) => r.dataset.key?.startsWith('node:') && r.dataset.key.endsWith(':cc')); return i < 0 ? null : { i }; }, [], { what: 'cc\'s row' });
+  await page.click('#hier .row > .lbl', { index: dev.i, button: 'right' });
+  await page.click('body > .menu-popup .mi', { text: 'Check Syntax' });
+  await page.waitConsole(/^Process "Check Syntax" failed/m);
+  assert.deepEqual(await tagged(page), [`ERROR:Silinx - "aa/src/top.v" Line 1: cc: its top module 'top' is in aa/src/top.v, neither in its folder nor in the Library`]);
+});

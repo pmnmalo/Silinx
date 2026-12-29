@@ -45,8 +45,8 @@ import { openToolReport } from './bench-device-reports.js';
 import { systemTop, shownSystem } from './design-bench.js';
 import { everyModule, moduleKey, placeOf, placeRoots, twinPlace } from './place-modules.js';
 import { inLibrary, relInNode } from '/core/bench-layout.js';
-import { inBuildOf } from '/core/device-sources.js';
-import { quietTwins, topSources } from './top-sources.js';
+import { inBuildOf, topElsewhereDiag } from '/core/device-sources.js';
+import { benchDevices, quietTwins, topSources } from './top-sources.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 import { throughGate } from './project-gate.js';
@@ -418,7 +418,9 @@ async function checkSyntaxInner(mod, sim, id, hierarchy, device, own) {
   // (a drawing whose module cannot be made, #3934: its errors on it, the design needing it; its module, the top, then not
   // elaborated either)
   const cTop = cFailed.some(([, c]) => String(c.module || '').toLowerCase() === String(mod).toLowerCase()) || failedModule(drawn, mod);
-  const design = cTop ? null : elaborate(lib, mod);
+  // (another device's module, the device's own gone, #11684: said, not elaborated)
+  const away = topElsewhereDiag(benchDevices(), device, mod, lib);
+  const design = cTop || away ? null : elaborate(lib, mod);
   // (an HDL file its drawing could not generate again, #303: an error of the file, the drawing's errors in it)
   const stale = srcs.filter(s => syncState.staleHdl?.[s.path]).map(s => {
     const { from, why, notLoaded } = syncState.staleHdl[s.path];
@@ -426,7 +428,7 @@ async function checkSyntaxInner(mod, sim, id, hierarchy, device, own) {
   });
   // (+ the modules named with a reserved word, #679)
   // (a design project's: its drawings named, #3891)
-  const all = withDrawingErrors(diagsFor(lib, design, [...(design ? designDiags(lib, design, withBadgeStandards(srcs)) : []), ...stale, ...cErrs, ...reservedNameDiags().filter(d => its(d.file)), ...svInVerilogFiles(lib)]), drawn, { top: mod });   // + design checks (core/lint.js)
+  const all = withDrawingErrors(diagsFor(lib, design, [...(design ? designDiags(lib, design, withBadgeStandards(srcs)) : []), ...stale, ...(away ? [away] : []), ...cErrs, ...reservedNameDiags().filter(d => its(d.file)), ...svInVerilogFiles(lib)]), drawn, { top: mod });   // + design checks (core/lint.js)
   const owners = cFailed.map(([file, c]) => ({ file, module: c.module }));
   const diags = (hierarchy ? hierarchyDiags(all, lib, mod, owners) : all);
   const { ne, nw } = checkedLines(R, diags, 'Check Syntax', () => [`Elaborating top module <${mod}>: ${designSize(design)}.`]);

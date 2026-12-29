@@ -341,16 +341,18 @@ export async function elaborateView(name, { top, sim = false, lint = true, hiera
   const cPaths = hls ? tree.filter(p => /\.(c|cpp|cc|cxx)$/i.test(p) && !(project.excluded || []).includes(p) && !/^build\//.test(p)) : [];
   const cTexts = Object.fromEntries(await Promise.all(cPaths.map(async p => [p, await P.readFile(name, p).catch(() => '')])));
   const bbWarn = undeclaredBlackboxes(hls, cTexts).map(d => ({ ...d, tool: 'SilinxC' }));
-  let design = null, extra = [];
+  // (another device's module, the device's own gone, #11684: said; elaborated for Check Bench's ports alone, its checks not run)
+  const away = D.topElsewhereDiag(ids, device, mod, lib);
+  let design = null, extra = away ? [away] : [];
   if (!cTop) { try { design = elaborate(lib, mod); } catch (e) { extra = [{ severity: 'error', file: srcs[0]?.path || '', line: 1, col: 1, message: e.message }]; } }
-  if (design) { try { extra = designChecks(lib, design, { lint, sources: srcs }); } catch { /* no checks */ } }
+  if (design && !away) { try { extra = designChecks(lib, design, { lint, sources: srcs }); } catch { /* no checks */ } }
   // (an HDL file its drawing cannot make again, #303: an error of the file, the drawing's errors in it, as Check Syntax's)
   const { staleDrawings } = await import('./drawing-sync.js');
   const inView = new Set(srcs.map(s => s.path));
   const stale = (await staleDrawings(P, name, sources.filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog')))).filter(s => inView.has(s.target)).map(({ target, from, why }) => ({ severity: 'error', file: target, line: 1, col: 1, tool: 'Silinx',
     message: `${target} is not up to date: ${from} cannot generate it, ${why}. Fix ${from} (its HDL is then generated again).` }));
   const seen = new Set();
-  const diags = withDrawingErrors([...lib.errors, ...(design?.diags || []), ...extra, ...stale, ...cErrs, ...bbWarn]
+  const diags = withDrawingErrors([...lib.errors, ...((!away && design?.diags) || []), ...extra, ...stale, ...cErrs, ...bbWarn]
     .filter(d => { const k = `${d.file}:${d.line}:${d.message}`; if (seen.has(k)) return false; seen.add(k); return true; }), failed.filter(v => !isC(v)), { top: mod })
     .map(d => ({ ...d, tool: d.tool || 'HDLCompiler' }));
   if (!hierarchy) return { project, srcs, lib, design, top: mod, diags };

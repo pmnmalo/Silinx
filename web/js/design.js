@@ -128,7 +128,7 @@ export function renderHierarchy() {
   const twins = hasTwins(), everyMod = everyModule(), drawnRows = new Set();
   const placeAt = (path, inLib) => rowDevice(path) ?? (/^(bench|chip):/.test(path) ? BENCH : inLib ? LIBRARY : lone);
   const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = [], inLib = false, tags = [], arch = null) => {
-    const info = twins ? moduleAt(modName, placeAt(String(path), inLib)) : moduleInfo(modName);
+    const info = moduleAt(modName, placeAt(String(path), inLib));
     if (twins && info) for (const f of [info.file, info.mod.file]) drawnRows.add(`${f}:${info.name}`);
     // a device primitive (#4188): the device's, a leaf, not a module missing from the project
     const families = info ? null : familiesOf(String(path)), own = families && familyPrims?.familyPrimitive(modName, families);
