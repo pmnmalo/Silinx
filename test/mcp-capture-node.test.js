@@ -53,7 +53,7 @@ test('#11281 capture_settings with node: each device its own, on the bench; show
   await ok('capture_settings', { project: 'set', node: 'aa', clear: true });
   parts = await partsOf('set');
   assert.deepEqual(['capture' in parts.aa, parts.bb.capture.depth], [false, 16]);
-  assert.match((await call('capture_settings', { project: 'set', node: 'zz' })).text, /zz/);
+  for (const tool of ['capture_settings', 'capture']) assert.equal((await call(tool, { project: 'set', node: 'zz' })).text, `${tool}: node: no device 'zz' on the bench (aa, bb)`);
   assert.equal((await call('capture', { project: 'set', node: 'aa' })).text, 'capture: the device aa has no capture (capture_settings sets one, then Implement and program the board)');
 });
 
@@ -124,4 +124,35 @@ test('#11281 a capture is never read from another device\'s board: renamed, its 
     const r = await call('capture', { project: 'ren', node });
     assert.match(r.text, new RegExp(`^capture: ${node}: the bench's devices were renamed since its board was stored \\(connected: .*\\): identify it, or give its board's serial number again$`));
   }
+});
+
+test('#11290 an FPGA alone on its bench by its own name: its capture is the project\'s, as with none; another name refused, nothing written', { skip }, async () => {
+  const project = 'alone', node = 'basys2', no = (tool) => `${tool}: node: no device 'zz' on the bench (basys2)`;
+  await ok('new_project', { name: project, board: 'basys2' });
+  await ok('write_file', { project, path: 'basys2/constraints/top.ucf', text: UCF });
+  await ok('write_file', { project, path: 'basys2/src/top.v', text: top(4) });
+  await ok('set_top', { project, top: 'top' });
+  await P.trustProject(project);
+  const same = async (tool, args = {}) => {
+    const [a, b] = [await call(tool, { project, ...args }), await call(tool, { project, ...args, node })];
+    assert.deepEqual([b.isError, b.text], [a.isError, a.text], tool);
+    return b;
+  };
+  assert.equal((await same('capture_settings')).text, 'alone: no capture (capture_settings with probes, clock and depth adds one).');
+  // (in another case: the same device)
+  assert.equal((await ok('capture_settings', { project, node: 'BASYS2', ...CAP })).data.width, 4);
+  const kept = (await P.readProject(project)).capture;
+  assert.deepEqual([kept.probes, kept.depth], [['count'], 16], 'the project\'s own');
+  assert.match((await same('capture_settings')).text, /^Capture: count \(4 bits\); 4 bits x 16 samples on clk, 2 before the trigger: the first sample\.$/m);
+  for (const [tool, args] of [['capture_settings', { clear: true }], ['capture', {}]]) assert.equal((await call(tool, { project, node: 'zz', ...args })).text, no(tool));
+  assert.deepEqual((await P.readProject(project)).capture, kept, 'not cleared');
+  // (the board: a stand-in)
+  connect(1);
+  process.env.SILINX_ILA_STUB = JSON.stringify({ boards: 1, cores: [core(4, 3)] });
+  const r = await same('capture', { timeout_s: 5 });
+  assert.equal(r.isError ?? false, false, r.text);
+  assert.match(r.text, /Saved in build\/capture\.json\./);
+  assert.equal(fs.existsSync(path.join(P.projectDir(project), 'build', 'nodes')), false);
+  assert.equal((await ok('capture_settings', { project, node, clear: true })).text, 'alone: no capture (Implement adds no logic analyzer).');
+  assert.equal((await P.readProject(project)).capture ?? null, null);
 });
