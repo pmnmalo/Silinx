@@ -27,6 +27,10 @@ import { moduleAt } from './place-modules.js';
 import { cProcesses, isC } from './c-source.js';
 import { inLibrary, relInNode } from '/core/bench-layout.js';
 import { psAloneName, psTopName } from '/core/project-devices.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
+import { movedByName } from '/core/bench-device-moves.js';
+import { followDocs, followHeld, movedMarks, watchNames } from './device-follow.js';
+import { docsState } from './state-docs.js';
 
 const program = node => async () => (await import('./bench-program-ui.js')).runProgramNodes(node);
 const build = async () => (await import('./bench-build-ui.js'));
@@ -40,8 +44,9 @@ let plan = { project: null, nodes: null }, asking = null;
  *  `draw`: the tree drawn again now, then once it is). */
 export function planChanged({ draw = false } = {}) { plan = { project: null, nodes: null }; asking = null; if (draw) app.renderProcesses(); }
 // (drawn again when it was drawn with its plan: the page draws the tree before it says the change, #7988)
-addEventListener('silinx:design-changed', () => planChanged({ draw: !!(plan.project || asking) }));
+addEventListener('silinx:design-changed', () => { followNames(); planChanged({ draw: !!(plan.project || asking) }); });
 addEventListener('silinx:project-opened', () => { prints.clear(); planChanged(); });
+addEventListener('silinx:project-closed', () => names.forget());
 
 // the plan's entries of the open project ({ id: entry }), asked for once (the tree drawn again then), or {} meanwhile
 function entries() {
@@ -73,11 +78,32 @@ const markKeys = id => Object.keys(procState.status).filter(k => isDeviceMark(k)
 const ids = () => (shownSystem()?.system?.nodes ?? []).map(n => n.id);
 // what a device's sources were when its rows were last drawn: { of (the design's sources), text }
 const prints = new Map();
+// (the devices' names on the bench: what is kept here by them, and their open views, follow a device renamed, web/js/device-follow.js)
+const names = watchNames();
+function followNames() {
+  const moves = names.see(S.project?.name ?? null, designState.viewTexts?.[BENCH_PATH]);
+  if (!moves) return;
+  followHeld(moves);
+  procState.status = movedMarks(procState.status, moves);
+  const now = Object.entries(movedByName(Object.fromEntries(prints), moves));
+  prints.clear();
+  for (const [id, p] of now) prints.set(id, p);
+  planChanged();   // (the plan and the reports read by the names of before: another placed under one of them has not its build's marks)
+  followOpen(moves).catch(e => console.error(e));
+}
+async function followOpen(moves) {
+  const [{ closeDoc, retitleDoc }, { openFile }, { reopened }] = await Promise.all([import('./documents.js'), import('./text-doc.js'), import('./bench-doc-open.js')]);
+  await reopened(() => followDocs(moves, { docs: docsState.docs, retitle: retitleDoc, close: closeDoc, open: openFile }));
+}
 function sourcesSeen(id) {
   const of = designState.sources, was = prints.get(id);
   if (was?.of === of) return;
-  const text = of.filter(s => s.role !== 'sim' && (relInNode(s.path, id) != null || inLibrary(s.path))).map(s => `${s.path}\n${s.text}`).sort().join('\0');
-  prints.set(id, { of, text });
+  // (its own by their paths in its folder, which a rename changes; one that had some and has none: its folder being renamed, before
+  // its bench is written)
+  const own = of.filter(s => s.role !== 'sim' && relInNode(s.path, id) != null);
+  if (was?.own && !own.length) return;
+  const text = [...own, ...of.filter(s => s.role !== 'sim' && inLibrary(s.path))].map(s => `${relInNode(s.path, id) ?? s.path}\n${s.text}`).sort().join('\0');
+  prints.set(id, { of, text, own: own.length });
   if (was && was.text !== text) for (const k of markKeys(id)) if (procState.status[k] && procState.status[k] !== 'running') procState.status[k] = 'stale';
 }
 /** The state of the row `row` (a process's id: 'synth', 'par'…) of the FPGA `n`. */
@@ -162,6 +188,7 @@ function nodeProcesses(file, n, e) {
  *  (#6537, web/js/system-task-tree.js: the Build Plan says the build's, the FPGAs first); a single device project's Build Plan and
  *  Connected Boards under its top (its board's Build Node and Program Device the whole project's). */
 export function systemImplementProcesses() {
+  followNames();   // (drawn before the change is said)
   const s = shownSystem();
   if (!s?.system) return null;
   const plan = entries();

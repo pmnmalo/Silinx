@@ -48,6 +48,7 @@ export async function moveLocalBuilds(name, moves, { store, build = null }) {
     }
     build.files = files;
     if (build.nodeReports) build.nodeReports = movedByName(build.nodeReports, moves);
+    if (build.nodeViews) build.nodeViews = movedByName(build.nodeViews, moves);   // (its implemented design, #11281)
   }
 }
 

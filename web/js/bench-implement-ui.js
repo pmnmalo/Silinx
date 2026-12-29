@@ -13,6 +13,7 @@ import { stepTracker } from './implement.js';
 import { checkSyntax, saveAll, setStatus } from './processes.js';
 import { rowId } from './tool-descriptors.js';
 import { deviceRan, deviceRunning } from './bench-implement-tree.js';
+import { deviceGone, withDevice } from './device-follow.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
@@ -29,14 +30,29 @@ async function checkedFirst(node, what) {
 }
 
 /** The node `node` (its id, or '*' every FPGA node) implemented up to `steps`, its process named `name`; whether it ended
- *  well. One run at a time, as the project's own implementation. */
+ *  well. One run at a time, as the project's own implementation. A device renamed by the save it starts with is built under its new
+ *  name (#11511). */
 export async function runNodeImpl(node, steps, name) {
+  if (node === '*') return implement({ id: node }, steps, name);
+  return withDevice(node, async h => {
+    if (!await saveAll()) return false;
+    if (h.id !== null) return implement(h, steps, name);
+    uiLog(deviceGone(`${name} (${node})`, node), 'err');
+    return false;
+  });
+}
+
+// `h`: the device ({ id }: its name now, web/js/device-follow.js withDevice), or every one ('*')
+async function implement(h, steps, name) {
+  const node = h.id;
   if (procState.busy) { logError('An implementation is already running (use Stop to cancel it)'); return false; }
   procState.busy = true;
   const what = node === '*' ? name : `${name} (${node})`;
   let first = { on: true, warned: false };
   try { if (node !== '*') first = await checkedFirst(node, what); } catch (e) { procState.busy = false; throw e; }
   if (!first.on) { procState.busy = false; return false; }
+  // (renamed or taken off while its syntax was checked, by another program: asked for again)
+  if (h.id !== node) { procState.busy = false; if (h.id !== null) return implement(h, steps, name); uiLog(deviceGone(what, node), 'err'); return false; }
   const R = startRun({ process: what, source: 'impl' });
   // (its steps' marks as a device alone's, #11281; of every device, one after another, the plan's and the reports' once done)
   let track = null, ok = false;
@@ -47,7 +63,7 @@ export async function runNodeImpl(node, steps, name) {
     // (Silinx's own lines in the interface's language, the toolchain's as it wrote them, #10298)
     const own = ownBuildLines(node === '*' ? (shownSystem()?.system?.nodes ?? []).map(n => n.id) : [node]);
     const said = line => R.log(line, cls(line), own(line) ? { draw: appText } : {});
-    if (node !== '*') { deviceRunning(node); track = stepTracker(steps, said, { at: id => rowId(id, node) }); }
+    if (node !== '*') { deviceRunning(node); track = stepTracker(steps, said, { at: id => rowId(id, h.id) }); }
     const res = await followJob(job, track ? track.line : said);
     if (runState.stopRequested) { R.stopped(); return false; }
     track?.end(res.status === 'ok');
@@ -60,8 +76,8 @@ export async function runNodeImpl(node, steps, name) {
   } finally {
     procState.busy = false; runState.currentJob = null;
     // (its node's build plan changed: the Implement tree's marks, #5581)
-    deviceRan(node, ok, runState.stopRequested);
+    if (h.id !== null) deviceRan(h.id, ok, runState.stopRequested);
     // (its Design Summary, when open, read again, #5632)
-    if (node !== '*') (await import('./app.js')).findDoc(`summary:${node}`)?.refresh?.();
+    if (node !== '*') (await import('./app.js')).findDoc(`summary:${h.id}`)?.refresh?.();
   }
 }

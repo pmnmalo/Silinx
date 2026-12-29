@@ -415,19 +415,22 @@ export async function backAnnotatePins(mod) {
   } });
 }
 /** The pins of the pin file `pins` (the build's) added to the constraints file `file` (`had`: its text) for the ports with no LOC, once
- *  confirmed (`named`: the file as the question names it); `written(text)` once it is written (#11281: a bench's device's too). */
-export async function addPins({ file, had, pins, ports, tool, named = file, written }) {
+ *  confirmed (`named`: the file as the question names it); `written(text, file)` once it is written (#11281: a bench's device's too);
+ *  `at()`: the file as it is once confirmed, or null: nothing written (#11511). */
+export async function addPins({ file, had, pins, ports, tool, named = file, at = () => file, written }) {
   const { backAnnotateUcf } = await import('/packages/silinx-fpga/src/parts.js');
   let r;
   try { r = backAnnotateUcf(had, await readBuildFile(pins), { ports, tool }); } catch (e) { uiLog(`WARNING: no pin file: ${e.message}`, 'warn'); return; }
   const { added: add, lines, text } = r;
   if (!add.length) { uiLog('Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).', 'ok'); return; }
   if (!await confirmDlg('Back-annotate Pin Locations', `Add the ${add.length} pin location(s) chosen by the tools to ${named}?\n\n${lines.slice(0, 12).join('\n')}${add.length > 12 ? '\n…' : ''}`)) return;
-  await api.writeFile(S.project.name, file, text);
-  refreshOpenEditor(file, text);
-  await written(text);
+  const to = at();   // (where it is now: its device renamed while the question was open; null: gone, said)
+  if (to === null) return;
+  await api.writeFile(S.project.name, to, text);
+  refreshOpenEditor(to, text);
+  await written(text, to);
   await reloadProject(false);
-  uiLog(`Back-annotated ${add.length} pin location(s) into ${file}.`, 'ok');
+  uiLog(`Back-annotated ${add.length} pin location(s) into ${to}.`, 'ok');
 }
 // A file of the build: in the project's build/ folder (the server), or in the browser edition's memory
 // (its builds are not kept with the project)
@@ -437,11 +440,11 @@ export async function readBuildFile(rel) {
   return typeof t === 'string' ? t : new TextDecoder().decode(t);
 }
 /** A read-only text in a document of its own (the power report), made again when it is shown again (#1621). */
-export async function showTextDoc(title, text) {
-  const id = `text:${title}`;
+export async function showTextDoc(title, text, { device = null, titled = () => title } = {}) {   // (a bench's device's: titled(device), a renamed one's its new name's)
+  const id = `text:${title}`, named = dev => ({ id: `text:${titled(dev)}`, title: titled(dev) });
   const old = findDoc(id);
   if (old) await closeDoc(old);
-  openDoc({ id, title, icon: 'report', create(el) { el.append(textReport(text)); } });
+  openDoc({ id, title, device, named, icon: 'report', create(el) { el.append(textReport(text)); } });
 }
 
 // Stop the running implementation (kills the ISE tool / container run.sh via the job manager).
