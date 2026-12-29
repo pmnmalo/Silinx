@@ -373,6 +373,11 @@ function setLocalBoardSerials(name, own) {
   const all = { ...allBoardSerials(), [name]: own };
   try { localStorage.setItem(SERIALS_KEY, JSON.stringify(all)); } catch { /* storage unavailable */ }
 }
+// (a project renamed takes them along, one deleted leaves none to another of its name, #11631)
+function moveBoardSerials(name, to = null) {
+  const { [name]: own, ...rest } = allBoardSerials();
+  if (own && name !== to) try { localStorage.setItem(SERIALS_KEY, JSON.stringify(to === null ? rest : { ...rest, [to]: own })); } catch { /* storage unavailable */ }
+}
 // (each one's by its device's name and its part, #11362)
 const boardsHere = () => import('./api-local-boards.js'), boardsAt = { load: name => ops.load(name), read: localBoardSerials, write: setLocalBoardSerials };
 const keepPartsOf = async name => (await boardsHere()).keepDeviceParts(name, { ...boardsAt, store, build: builds.get(name) });
@@ -480,7 +485,7 @@ export const api = {
   },
   // (its snapshots too, #4725)
   // (its back-up record too, #4971)
-  deleteProject: async name => { const r = await ops.deleteProject(name); await git.gitForget(name); snapshotsOf(name).forget(); forgetProjectBackup(backupKey(store, name)); const warning = await versionsSaid(v => v.forget(name), (why, e) => versionsNotDeleted(name, why, e)); return { ...r, ...warning }; },
+  deleteProject: async name => { const r = await ops.deleteProject(name); await git.gitForget(name); moveBoardSerials(name); snapshotsOf(name).forget(); forgetProjectBackup(backupKey(store, name)); const warning = await versionsSaid(v => v.forget(name), (why, e) => versionsNotDeleted(name, why, e)); return { ...r, ...warning }; },
   // Rename Project… (#4641): its GitHub record, its build and captures of this session, its snapshots (#4725) follow it
   renameProject: async (name, to) => {
     const r = await ops.renameProject(name, to);
@@ -490,6 +495,7 @@ export const api = {
     moveProjectBackup(backupKey(store, name), backupKey(store, to));   // (#4971)
     if (builds.has(name)) { const v = builds.get(name); builds.delete(name); builds.set(to, v); }
     sessionCaptures.rename(name, to);
+    moveBoardSerials(name, to);
     return { ...r, message: renamedMessage(name, to), ...warning };
   },
   // a file of the build (build/…: not among the project's files): this session's, else (a
