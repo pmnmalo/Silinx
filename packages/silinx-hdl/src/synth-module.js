@@ -30,6 +30,9 @@ function headOf(head, text, ctx, sigName) {
   return 'always_comb';
 }
 
+/** A TRELLIS_IO's IOLDO or IOLTO, the routed design's alone (Yosys's cell has no such pin), that the design leaves open (#10788). */
+const routedPin = (cell, pt, driven) => cell === 'TRELLIS_IO' && /^IOL[DT]O$/i.test(pt.name) && !pt.alias && !driven.has(pt.sig);
+
 // a one-bit signal or a constant bit of a vector (clks(k) in a for-generate, #98): { sig, bit }
 const bitRef = n => {
   if (n?.k === 'sig' && n.sig.t.w === 1) return { sig: n.sig, bit: null };
@@ -269,7 +272,7 @@ export function writeModule(ctx) {
     const params = given.map(([n, x]) => `    .${n}(${x})`);
     const cell = sc ? { name: sc.name, tie: {} } : cellOf(inst);
     const conns = Object.entries(cell.tie).map(([pin, v]) => `    .${pin}(${v})`);
-    for (const pt of inst.ports) {
+    for (const pt of inst.ports.filter(p => !routedPin(cell.name, p, driven))) {
       let x = sigName.get(pt.sig);
       // an input left unconnected (no actual drives its signal): the port's default value, if any
       if (pt.dir === 'in' && !pt.alias && !driven.has(pt.sig)) {

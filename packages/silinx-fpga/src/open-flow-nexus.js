@@ -10,6 +10,7 @@
 // as the GateMate's CCGM1A2 (open-flow-gatemate.js): router2 fails the clock's arc from the CrossLink-NX Evaluation Board's
 // 12 MHz pad (L13, PCLKT1_2) to its DCC in the examples, whatever the seed ('Failed to route arc 0.0 of net clk_IB_I_O').
 import { scriptSynthesis } from './synth-script.js';
+import { PAD_CELLS } from './pad-cells.js';
 import { PDC } from './pdc.js';
 import { portBits, bitConstraints, portClocks, clockPortsOf } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
@@ -133,7 +134,7 @@ function mountNexus(ctx, id, parts) {
 
 const backEnd = (id, parts, family) => ({
   id, mount: ctx => mountNexus(ctx, id, parts), steps: NEXUS_STEPS, constraints: PDC,
-  synth: scriptSynthesis({ script: top => `synth_lattice -family ${family} -top ${top}`, utilization: nexusUtilization }),
+  synth: scriptSynthesis({ script: top => `synth_lattice -family ${family} -top ${top}`, utilization: nexusUtilization, pads: PAD_CELLS.nexus }),
   synthName: (rid, resource) => resource?.report || NAMES[rid] || rid,
 });
 export const CROSSLINKNX = backEnd('crosslinknx', CROSSLINKNX_PARTS, 'lifcl');

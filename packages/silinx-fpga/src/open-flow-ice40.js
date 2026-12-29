@@ -3,6 +3,7 @@
 // PCF (pcf.js). nextpnr and icepack come through io.nextpnr.ice40 { run(args, files, onLine) -> files, pack(asc) -> bytes }
 // (nextpnr-ice40-io.js: YoWASP's package, @yowasp/nextpnr-ice40).
 import { scriptSynthesis } from './synth-script.js';
+import { PAD_CELLS } from './pad-cells.js';
 import { PCF } from './pcf.js';
 import { portBits, padsOfNoPort, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
@@ -94,6 +95,6 @@ function mountIce40(ctx) {
 
 export const ICE40 = {
   id: 'ice40', mount: mountIce40, steps: ICE40_STEPS, constraints: PCF,
-  synth: scriptSynthesis({ script: top => `synth_ice40 -top ${top}`, utilization: ice40Utilization }),
+  synth: scriptSynthesis({ script: top => `synth_ice40 -top ${top}`, utilization: ice40Utilization, pads: PAD_CELLS.ice40 }),
   synthName: (id, resource) => resource?.report || NAMES[id] || id,
 };

@@ -9,6 +9,7 @@
 // does not catch), and router1's routes through the CP lines write a CPE's C_SEL_P twice ("Trying to add value to already
 // assigned word"). Slow: pong in about 12 minutes (#2431).
 import { scriptSynthesis } from './synth-script.js';
+import { PAD_CELLS } from './pad-cells.js';
 import { CCF } from './ccf.js';
 import { portBits, bitConstraints, portClocks } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
@@ -124,6 +125,6 @@ function mountGatemate(ctx) {
 
 export const GATEMATE = {
   id: 'gatemate', mount: mountGatemate, steps: GATEMATE_STEPS, constraints: CCF,
-  synth: scriptSynthesis({ script: top => `synth_gatemate -luttree -nomx8 -top ${top}`, utilization: gatemateUtilization }),
+  synth: scriptSynthesis({ script: top => `synth_gatemate -luttree -nomx8 -top ${top}`, utilization: gatemateUtilization, pads: PAD_CELLS.gatemate }),
   synthName: (id, resource) => resource?.report || NAMES[id] || id,
 };
