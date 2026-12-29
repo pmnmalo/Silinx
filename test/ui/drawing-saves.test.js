@@ -48,8 +48,12 @@ async function neverOver(page, project, path, id, theirs, { again = true } = {})
   // (a drawing opened again from its file: another document)
   await page.waitFor((i, r) => { const d = window.SilinxApp.findDoc(i); return !!d && !d.dirty && !d._diskHeld && (!r || !d.__seen); }, [id, again], { what: `${path} shown from the disk` });
   assert.equal(await readWs(env, project, path), theirs, `${path}: the disk's left as it is`);
-  // again: Keep the Editor's
+  // again: Keep the Editor's (the change first, its save held until the other program has written: a drawing just opened again is
+  // looked at once more on the disk, #10113, and with no change of its own is shown the newer text, nothing to ask, #11497)
+  await page.eval((i) => { const d = window.SilinxApp.findDoc(i); d._diskHeld = (d._diskHeld || 0) + 1; }, id);
+  await change(page, id);
   await writeWs(env, project, path, `${theirs}\n`);
+  await page.eval((i) => { window.SilinxApp.findDoc(i)._diskHeld--; }, id);
   await change(page, id);
   await page.waitDialog('File Changed on Disk');
   assert.equal(await readWs(env, project, path), `${theirs}\n`, path);
@@ -83,6 +87,53 @@ for (const [path, kind, text] of DRAWINGS) {
     const id = `${kind}:${path}`;
     await page.waitFor((i) => !!window.SilinxApp.findDoc(i)?.save, [id], { what: 'its editor' });
     await neverOver(page, project, path, id, `${JSON.stringify(JSON.parse(text()), null, 3)}\n`);
+    assert.deepEqual(warnings(page), []);
+  });
+}
+
+// (#11497: the look at the disk that follows a drawing's opening again, held here until the other program has written once more)
+for (const edited of [false, true]) {
+  uiTest(`#11497 a drawing opened again from the disk and written once more by another program before it is looked at: ${edited ? 'changed here meanwhile, asked about, not written over' : 'not changed here, the newer one shown, nothing asked'}`, E, async (page) => {
+    const project = `SavesAgain_${edited ? 'edited' : 'clean'}`, path = 'src/c.pn.json', id = `pn:${path}`;
+    const model = JSON.parse(sample('lock-circuit/src/alarm.pn.json')), text = (n, k) => `${JSON.stringify({ ...model, name: `alarm${n}` }, null, k)}\n`;
+    await makeProject(env, { name: project, start: 'circuit', files: { [path]: text(0, 2) } });
+    await page.openProject(project);
+    await untold(page);
+    await page.eval((p) => window.SilinxApp.openFile(p), path);
+    await page.waitFor((i) => !!window.SilinxApp.findDoc(i)?.save, [id], { what: 'its editor' });
+    await writeWs(env, project, path, text(1, 3));
+    await change(page, id);
+    await page.waitDialog('File Changed on Disk');
+    // (from the new document on, each read of the file waits)
+    await page.eval((p, i) => {
+      const real = window.fetch, go = new Promise((r) => { window.__go = r; });
+      window.__held = 0;
+      window.fetch = async (url, o) => {
+        const d = window.SilinxApp.findDoc(i);
+        if (String(url).includes(`/file?path=${encodeURIComponent(p)}`) && (o?.method ?? 'GET') === 'GET' && d && !d.__seen) { window.__held++; await go; }
+        return real(url, o);
+      };
+    }, path, id);
+    await page.dialogButton('Load from Disk');
+    await page.waitNoDialog();
+    await page.waitFor(() => window.__held > 0, [], { what: 'the look after the opening' });
+    await writeWs(env, project, path, text(2, 3));
+    if (edited) await change(page, id);
+    await page.eval((i) => { window.SilinxApp.findDoc(i).__first = true; window.__go(); }, id);
+    if (edited) {
+      await page.waitDialog('File Changed on Disk');
+      assert.equal(await readWs(env, project, path), text(2, 3), 'not written over');
+      await page.dialogButton('Load from Disk');
+      await page.waitNoDialog();
+    }
+    // another document, of the newer text
+    await page.waitFor((i, n) => { const d = window.SilinxApp.findDoc(i); return !!d?.save && !d.__first && d.petriEditor.getModel().name === n; }, [id, 'alarm2'], { what: 'the newer one shown' });
+    assert.equal(await readWs(env, project, path), text(2, 3), 'the disk\'s left as it is');
+    // a change from here on is a change of that one: saved, nothing asked, the other program's kept in it
+    await change(page, id);
+    await saved(page, id);
+    assert.equal(await asked(page), false);
+    assert.equal(JSON.parse(await readWs(env, project, path)).name, 'alarm2');
     assert.deepEqual(warnings(page), []);
   });
 }
