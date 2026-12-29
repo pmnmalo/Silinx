@@ -26,6 +26,7 @@ export const PROCESSOR_EXAMPLES = {
   pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
   // (the same board's with its dsPIC33 module, #11044: the PIC24's programs, its LCD on this chip's parallel port)
   dspic33: ['blinky', 'traffic', 'stopwatch', 'clock', 'lock'].map(n => `${n}-dspic33`),
+  pic32: ['blinky', 'traffic', 'stopwatch', 'clock', 'lock'].map(n => `${n}-pic32`),   // (#11103)
   // (the PICDEMs', #10325: in C, built by Silinx's own compiler; the PICDEM 4 has no display here, so no stopwatch nor clock)
   pic16: [...['blinky', 'traffic', 'stopwatch', 'clock', 'lock'].map(n => `${n}-picdem2plus`), ...['blinky', 'traffic', 'lock'].map(n => `${n}-picdem4`)],
   rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'],

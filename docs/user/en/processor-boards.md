@@ -546,7 +546,8 @@ fault of the program; on the real board the pull-up gives it so little current t
 Write its C in the board's folder: **Build** (in Implement) compiles every `.c` file there with the GNU Project's GCC, its errors in the
 console by file and line, and **Try it** and **Simulate** build it first when it has changed. The first Build downloads the compiler
 (10 MB, once). Start with `#include <xc.h>`: it has the registers and their bits by the data sheet's names (`LATAbits.LATA0`, `LATACLR`)
-and `#pragma config`; an interrupt function is written with `<sys/attribs.h>`'s `__ISR`.
+and `#pragma config`; an interrupt function is written with `<sys/attribs.h>`'s `__ISR`. Its examples are blinky-pic32, traffic-pic32,
+stopwatch-pic32, clock-pic32 and lock-pic32.
 
 A program that uses Microchip's own libraries (`<plib.h>`, Harmony) needs XC32: build it in MPLAB X, import the `.hex` into the board's
 folder (**Import Source…**) and choose it as its **Firmware**, in its Properties. To load a program into the real board, use MPLAB

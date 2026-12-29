@@ -1,19 +1,21 @@
 // The Explorer 16/32's examples' behaviour (#5874, #11044), the same tests with each of its modules: the PIC24's
-// (test/processor-examples.test.js) and the dsPIC33's (test/processor-examples-dspic33.test.js), their LEDs, their LCD and
+// (test/processor-examples.test.js), the dsPIC33's (test/processor-examples-dspic33.test.js) and the PIC32's
+// (test/processor-examples-pic32.test.js, #11103), their LEDs, their LCD and
 // their buttons at the same times. A run longer than simulate's 10 s on the node and its board themselves.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { ROOT } from './server-helpers.js';
 import { exampleBuild } from './xc16-example-build.mjs';
+import { Pic32Explorer1632 } from '../packages/silinx-pic24/src/pic32/index.js';
 
 const EX = name => path.join(ROOT, 'examples', name);
 const LEDS = ['D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10'];
 const bits = (n, from = 0) => LEDS.filter((_, i) => i >= from && ((n >> (i - from)) & 1));
 
 /** The five examples' tests: `suffix` theirs (pic24), `id` their node's (its folder), `Node` and `Board` its emulator's,
- *  `made(example)` a project made from one ({ name, sys }), `ok(tool, args)` the MCP's call, `issue` the tests' own. */
-export function explorerExampleTests({ issue, suffix, id, Node, Board, made, ok }) {
+ *  `made(example)` a project made from one ({ name, sys }), `ok(tool, args)` the MCP's call, `issue` the tests' own, `build(folder)` its program built ({ hex }). */
+export function explorerExampleTests({ issue, suffix, id, Node, Board, made, ok, build = exampleBuild }) {
   // the Explorer 16/32 emulated to `ms` (the Board Emulator's run: simulate with controls), [control, at ms, on | value]
   // each: its LEDs lit, its LCD's rows; no warning nor error
   async function emulate(p, ms, controls = []) {
@@ -25,8 +27,8 @@ export function explorerExampleTests({ issue, suffix, id, Node, Board, made, ok 
   // the example's firmware on the PIC24 node and its board themselves, for a run of any length: at(ms) runs it to ms,
   // press / release a button, leds(), lcd()
   async function onBoard(name) {
-    const node = new Node({ hex: (await exampleBuild(path.join(EX(name), id))).hex });
-    const board = new Board(node.device);
+    const node = new Node({ hex: (await build(path.join(EX(name), id))).hex });
+    const board = Board === Pic32Explorer1632 ? new Board(node) : new Board(node.device);
     let t = 0;
     const b = {
       at(ms) { node.run(node.time + (ms - t) * 1e9); t = ms; return b; },

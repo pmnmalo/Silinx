@@ -1911,6 +1911,8 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
     Storage). When it is not kept and cannot be downloaded, Build fails with an ERROR line that says so, and the next build tries
     again.
   - Its program is graded, on its pins and its USB-UART's text.
+  - Its examples are the dsPIC33's five, on this chip's registers: `blinky-pic32`, `traffic-pic32`, `stopwatch-pic32`,
+    `clock-pic32` and `lock-pic32`.
   - **Not yet**: its drawings make no code, an assembly file is not built, the debugger shows no line nor variable of its C, and Try
     it calls none of its functions alone.
 - **Programmed by hand:** Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
@@ -4829,7 +4831,7 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   from its program (the device's folder's `build/`, which git ignores, as the `build/` of every project). The Explorer
   16/32's starter (#7896) is a `main.c` that blinks its LED D3 (RA0) every half second (`<libpic30.h>`'s `__delay_ms` at
   the Fcy the part starts with, 2 MHz; 3.685 MHz with the dsPIC33's module), built by Silinx's XC16 with no warning.
-  The examples ship none either: an Arduino's, an MSP430's, an STM32's, a PIC24's and a dsPIC33's are built from their sources when
+  The examples ship none either: an Arduino's, an MSP430's, an STM32's, a PIC24's, a dsPIC33's and a PIC32's are built from their sources when
   they first run (a PIC24's assembly by silinx-pic24's assembler, an STM32's C by clang-arm where the computer has no
   arm-none-eabi-gcc, downloaded by the local server on its first use, #7817, in both editions). A PIC24's or a dsPIC33's C is built by Silinx's XC16
   (#7813), on the local server and in the browser edition alike, its package downloaded by its first build.

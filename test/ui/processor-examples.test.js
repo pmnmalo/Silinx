@@ -101,6 +101,15 @@ uiTest('#11044 New Project from clock-dspic33: its board, its C opened, the cons
   assert.deepEqual(await warnings(page), []);
 });
 
+uiTest('#11103 New Project from clock-pic32: its board, its C opened, the console\'s line; the four others made', E, async (page) => {
+  const r = await make(page, { name: 'PicClock', example: 'clock-pic32', tab: 'clock.c', type: 'pic32' });
+  assert.ok(r.summary.endsWith('Board:\n  Board:        Explorer 16/32 (PIC32MX360F512L)\n  Processor:    PIC32MX360F512L'), r.summary);
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicClock,pic32,clock.c,explorer.c,explorer.h,clock.hex', [], { what: 'its rows' });
+  assert.ok((await page.consoleText()).includes('Project \'PicClock\' made from the example clock-pic32 for the Explorer 16/32 (PIC32MX360F512L): its firmware pic32/build/clock.hex.'));
+  for (const d of ['blinky', 'traffic', 'stopwatch', 'lock']) assert.equal((await make(page, { name: `Mx${d}`, example: `${d}-pic32`, tab: `${d}.c`, type: 'pic32' })).project.board, 'explorer-1632-pic32', d);
+  assert.deepEqual(await warnings(page), []);
+});
+
 uiTest('#5874 in Portuguese: Start from\'s examples, the summary\'s template, the console\'s line', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
