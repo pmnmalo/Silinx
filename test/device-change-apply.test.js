@@ -85,3 +85,23 @@ test('#7731 changeSingle: its bench, setSingle, then its constraints; its langua
   assert.ok(!said.some((l) => /: its language .+ now$/.test(l)), said.join('\n'));
   assert.deepEqual(said.slice(-2), ['set', 'basys2: no ports here']);
 });
+
+// (a followed project's writes are refused, whoever edits it: before, the console said the device changed, then the refusal)
+test('#11687 a change whose bench cannot be written says nothing of it, the refusal its error; the bench as it was: an FPGA, a processor board, a single device', async () => {
+  await mcp('new_project_from_example', { example: 'uart-fpga-pico', name: 'No1' });
+  await mcp('new_project_from_example', { example: 'uart-avr', name: 'No2' });
+  await mcp('new_project_from_example', { example: 'gates-fpga', name: 'No3' });
+  const store = { ...P, writeFile: async () => { throw new Error('read only'); } };
+  for (const [name, label, change, by] of [
+    ['No1', 'fpga', A.changeNode, (m, p) => C.changedBenchPart(m, p.id, { board: 'basys3' })],
+    ['No2', 'uno', A.changeProcessor, (m, p) => M.changedProcessorPart(m, p.id, 'arduino-nano', { taken: ['fpga'] })],
+    ['No3', null, A.changeSingle, (m, p) => C.changedBenchPart(m, p.id, { board: 'basys3' })],
+  ]) {
+    const text = await P.readFile(name, 'bench.circ.json'), m = await bench(name), p = m.parts.find((x) => (label ? x.label === label : C.isFpgaDevice(x)));
+    const r = by(m, p), calls = [], said = [];
+    assert.match(r.lines[0], / now, where it was$/, name);
+    await assert.rejects(change(store, name, m, p, r, hooks(calls, said)), { message: 'read only' }, name);
+    assert.deepEqual([said, calls], [[], []], name);
+    assert.equal(await P.readFile(name, 'bench.circ.json'), text, name);
+  }
+});

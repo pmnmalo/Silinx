@@ -85,7 +85,6 @@ async function nodeLevels(P, name, folder, top, from, board, H) {
  *  name now), constraints (its file's path) }; an Error when its new name is refused. */
 export async function changeNode(P, name, m, p, r, H) {
   const label = named(p);
-  H.say(...r.lines);
   // (its name its old board's default: the new board's, its folder with it, decision 3)
   const ids = (m.parts ?? []).filter((x) => x !== p).map(named), roots = (await P.fileTree(name)).map((f) => f.split('/')[0]);
   const to = C.followName(label, C.nameBase(p), r.target.board?.id ?? r.target.device.part, [...ids, ...roots]);
@@ -99,6 +98,7 @@ export async function changeNode(P, name, m, p, r, H) {
   const tree = await P.fileTree(name), oldPath = nodeConstraintsPath({ id: label, kind: 'fpga', board: C.partBoard(p), variant: p.variant, module: p.module, constraints: p.constraints }, tree);
   const text = tree.includes(oldPath) ? await P.readFile(name, oldPath) : null;
   await P.writeFile(name, BENCH_PATH, JSON.stringify(model, null, 2));
+  H.say(...r.lines);   // (once the bench is written, #11687: a write refused, a followed project's, says its refusal alone)
   // (what the project keeps by its name first, #9826: the folder's move reads the project again)
   if (to !== label) { await renameSettingsIn(P, name, [{ from: label, to }], model); H.say(...await H.moveFolder(label, to)); }
   const now = model.parts.find((x) => x.id === p.id), at = (f) => (to !== label && f.startsWith(`${label}/`) ? to + f.slice(label.length) : f);
@@ -120,11 +120,11 @@ export async function changeSingle(P, name, m, p, r, H) {
   const pj = await P.readProject(name), t = r.target;
   // (an example's bench as New Project made it, #10324: made again for the new board, below, its wires not said)
   const E = t.board && !r.same ? await import('./board-example-bench.js') : null, example = await E?.exampleBenchOf(P, name);
-  H.say(...r.lines.filter((l) => !/: its language .+ now$/.test(l) && !(example && r.wireLines.includes(l))));
   const text = pj.constraints && (await P.fileTree(name)).includes(pj.constraints) ? await P.readFile(name, pj.constraints) : null;
   const from = boardOf(p);
   // (its part's language the project's, #7191: set by setSingle, with its drawings' HDL)
   await P.writeFile(name, BENCH_PATH, JSON.stringify(C.withOldLanguage(r), null, 2));
+  H.say(...r.lines.filter((l) => !/: its language .+ now$/.test(l) && !(example && r.wireLines.includes(l))));   // (#11687, as changeNode)
   // (its board and device of before held in silinx.json, the part's no longer: format 5, #7892, read the part's once it
   // changed; Design Properties then sees them change, its folder renamed with them)
   await P.updateProject(name, (x) => ({ ...x, board: pj.board ?? null, device: pj.device }));
@@ -150,7 +150,6 @@ export async function changeSingle(P, name, m, p, r, H) {
  *  refused. */
 export async function changeProcessor(P, name, m, p, r, H) {
   const label = named(p);
-  H.say(...r.lines);
   let model = r.model;
   if (r.name !== label) {
     const rn = renameNode(model, p.id, r.name);
@@ -158,6 +157,7 @@ export async function changeProcessor(P, name, m, p, r, H) {
     model = rn.model;
   }
   await P.writeFile(name, BENCH_PATH, JSON.stringify(model, null, 2));
+  H.say(...r.lines);   // (#11687, as changeNode)
   if (r.name !== label) { await renameSettingsIn(P, name, [{ from: label, to: r.name }], model); H.say(...await H.moveFolder(label, r.name)); }   // (#9826, as changeNode)
   // (a single device project's board, its silinx.json's, core/processor-board.js processorBoardOf)
   const pj = await P.readProject(name);
