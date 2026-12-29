@@ -81,7 +81,7 @@ export function renderHierarchy() {
   const mark = gitMark(filesState.git ? filesState.git.files.map(f => f.path) : []);
   // (the top row from the project's nodes, #5443: a design and simulation project's Design, #3780, its drawings and test
   // benches under it; an FPGA project's device; a multi-device project's System row, its nodes' branches, #4700, #5414)
-  // (the device's row: its own menu, #5878: Add Source… (#6417), I/O Pin Planning, Check Design, web/js/device-menu.js)
+  // (the device's row: its own menu, #5878: Open, the bench's, #11304; Add Source… (#6417)…, web/js/device-menu.js)
   // (a project is its bench, #6834: its bench's row the project's, named after it, its menu the project's)
   const project = { name: pj.name, mark, select: () => select({ type: 'project' }), as: s => select(s), menu: (e, extra) => projectContextMenu(e, extra) };
   const top = topRow(treeItem, select, { dev, menu: e => deviceMenu(e, { pins: false, remove: true }), project });

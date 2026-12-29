@@ -1,15 +1,17 @@
 // The menu of a device's row (#5878, #5939): the same in the Design pane and in the Tasks interface's Implement
 // and Simulate trees, each action where it applies: Try it (#7785: the device on its board, web/js/device-try.js), New Source… and Import Source… for the device (core/source-types.js,
 // a System node's in its folder, #5873), its I/O Pin Planning (an FPGA's: the project's top on its board, a System's FPGA
-// node's), Check Design (the top module's Check Syntax, its whole hierarchy; a multi-device project's row: Check Bench),
+// node's), an FPGA's Check Syntax and View RTL Schematic (its top module's, its whole hierarchy: Check Design a lone FPGA's
+// before #11304; Check Design the project's row's, a multi-device project's its Check Bench),
 // Design Properties… (its [I/O Pins] tag, Emulate's, gone with the task, #8051).
 import { popupMenu } from './ui.js';
 import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { projectDeviceInfo } from '/core/project-device-info.js';
-import { noDevice, severalDevices } from '/core/project-devices.js';
+import { noDevice, psAlone, severalDevices } from '/core/project-devices.js';
 import { boardNodeId } from '/core/bench-circuit.js';
 import { noFlowReason } from './design-only.js';
+import { isFpga } from '/core/bench-constraints.js';
 import { BENCH_PATH, mcuBoard } from '/core/bench-doc.js';
 import { projectBenchModel } from '/core/project-bench-model.js';
 import { designState } from './state-design.js';
@@ -65,18 +67,33 @@ export async function openPartProgram(p) {
 // menu groups, the empty ones left out, a separator between two
 const groups = (...gs) => gs.map((g) => g.filter(Boolean)).filter((g) => g.length).flatMap((g, i) => (i ? ['-', ...g] : g));
 
-/** The items of a device's menu: `node` a System's node ({ id, kind, board }), else the project's own device; `extra` a
- *  task's own first (taskItems); `open` the Design pane's Open first, `processes` its processes (a node's module's Check
- *  Syntax and View RTL Schematic) last, with the device's Check Design (#7606); `pins` false: no I/O Pin Planning (the
- *  Design pane's rows, #6808: the Processes pane's User Constraints and the Tasks' trees have it). */
-export function deviceItems({ node = null, extra = [], open = null, processes = [], pins = true, remove = false } = {}) {
+// an FPGA's Check Syntax and View RTL Schematic, its top module's (#11304: Check Design a lone one's before), the project's
+// own device's (no `node`) or a bench's; disabled with no top; a Zynq's with its processor's program alone (`n`), none (#9657)
+function topChecks(node, n) {
+  if (psAlone(n)) return [];
+  const mod = node ? node.module : S.project?.top, device = node?.id ?? null, disabled = !mod;
+  const title = disabled ? 'The device has no top module' : null;
+  return [
+    { label: 'Check Syntax', disabled, title: title ?? 'The device\'s top module and its whole hierarchy', action: () => import('./processes.js').then((p) => p.checkSyntax(mod, false, { device })) },
+    { label: 'View RTL Schematic', disabled, title, action: () => import('./viewers.js').then((v) => v.openSchematic(mod, { device })) },
+  ];
+}
+
+/** The items of a device's menu, an FPGA's the same alone and beside other devices (#11304), but Design Properties…: `node`
+ *  a System's node ({ id, kind, board }), else the project's own device; `extra` a task's own first (taskItems); `open` the
+ *  Design pane's Open first, `processes` its processes last, after an FPGA's checks (#7606); `pins` false: no I/O Pin
+ *  Planning (the Design pane's rows, #6808: the Processes pane's User Constraints and the Tasks' trees have it); `remove`
+ *  the Design pane's row: Change…, Delete and an FPGA's checks, which the Implementation tab has as rows. */
+export async function deviceItems({ node = null, extra = [], open = null, processes = [], pins = true, remove = false } = {}) {
   const n = node ?? implicitNode(), kind = deviceKind(n), at = node ? node.id : null;
   const bench = !noDevice(S.project) && (filesState.fileTree || []).includes(BENCH_PATH);
   // (its Try it, #7785: the device on its board, right after its Open)
   // (a bench with no device's: its circuit run, #8129)
-  // (a lone FPGA's Try it Properties…, its model: #8118; a bench's FPGA's in its bench's; an FPGA with a top module, as
-  // its pins' item)
-  return groups(extra, [open], [noDevice(S.project) ? (node ? null : benchTryItem()) : deviceTryItem(node), !node && pinsItem() ? deviceTryPropsItem() : null], [
+  // (an FPGA's Try it Properties…, its model: a lone one's, #8118; a bench's, all its devices', #11304; an FPGA with a top
+  // module, as its pins' item)
+  // (the Design pane's Open, the bench: a lone FPGA's as one's beside other devices, #11304)
+  const opened = open ?? (!node && remove && bench && isFpga(n) ? { label: 'Open', action: async () => (await import('./drawings.js')).openCircuit(BENCH_PATH) } : null);
+  return groups(extra, [opened], [noDevice(S.project) ? (node ? null : benchTryItem()) : deviceTryItem(node), isFpga(n) && pinsItem({ node }) ? await deviceTryPropsItem(node) : null], [
     // (New Source… and Import Source… in one, #6417: its New Source tab first, else its Import Files')
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
     pins ? pinsItem({ node }) : null,
@@ -89,10 +106,11 @@ export function deviceItems({ node = null, extra = [], open = null, processes = 
     // (`remove`), not a task's tree's)
     remove && bench ? { label: 'Delete', action: () => import('./device-remove-ui.js').then((m) => m.deleteDeviceRow(node)) } : null,
   ],
-  // (an FPGA's: Design Properties are the device's, #6808; a Circuit project's its Project Properties, the project's row's)
+  // (an FPGA's: Design Properties are the device's, #6808; a Circuit project's its Project Properties, the project's row's; a
+  // lone FPGA's alone, #11304: they hold the project's toolchain, which is that FPGA's only while it is the one device)
   [node || noDevice(S.project) ? null : { label: 'Design Properties…', action: wizard('projectProperties') }],
-  // (its checks last, #7606)
-  [...processes, node ? null : checkItem()]);
+  // (its checks last, #7606; a project with no device's, its circuit's)
+  [...(remove && isFpga(n) ? topChecks(node, n) : []), ...processes, noDevice(S.project) && !node ? checkItem() : null]);
 }
 
 // a device's Properties (#7522): the bench opened in the Circuit editor, its part selected: its side panel's language (an
@@ -162,8 +180,8 @@ export function systemTaskMenu(e, task) {
 }
 
 /** A device's menu (`e` its row's contextmenu event). */
-export function deviceMenu(e, opts) {
+export async function deviceMenu(e, opts) {
   e.preventDefault?.();
-  popupMenu(deviceItems(opts), e.clientX, e.clientY);
+  popupMenu(await deviceItems(opts), e.clientX, e.clientY);
 }
 

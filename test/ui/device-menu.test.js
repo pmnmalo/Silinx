@@ -1,6 +1,7 @@
 // UI (#5878, #5939): a device's row's menu (web/js/device-menu.js), the same in the Design pane and in the Tasks
 // interface's Implement tree (the Simulation tab's a single device's none since #8875: its test benches alone): Try it, Add Source… (#6417), I/O Pin Planning (a device with pins to
-// plan; the tasks' trees' only since #6808), Check Design, Design Properties…; the project's row's Check Design (a System's
+// plan; the tasks' trees' only since #6808), an FPGA's Check Syntax and View RTL Schematic (#11304: the same list alone and
+// beside other devices, but the lone one's Design Properties…); the project's row's Check Design (a System's
 // Check Bench). No Emulate tree, nor its device rows' [I/O Pins] tag (#8051: the Emulate task retired). An FPGA project, a
 // Circuit project, a System. In Portuguese. No warnings.
 import { before, after } from 'node:test';
@@ -39,9 +40,8 @@ uiTest('#5878 #5939 #7606 #8051 an FPGA project: the device\'s menu in Design, I
   const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
   // (the Design pane's: no I/O Pin Planning, #6808, the Processes' User Constraints and the tasks' trees have it; its Delete,
   // a single device's too, #7588, not the tasks' trees')
-  // (its Check Design last, #7606)
-  const DEVICE = ['Try it', 'Try it Properties…', 'Add Source…', 'I/O Pin Planning', 'Properties…', 'Design Properties…', 'Check Design'];   // (its Properties…, #7522)
-  assert.deepEqual(await rowMenu(page, '#hier', dev, { seps: true }), ['Try it', 'Try it Properties…', '—', 'Add Source…', 'Properties…', 'Change…', 'Delete', '—', 'Design Properties…', '—', 'Check Design']);
+  const DEVICE = ['Try it', 'Try it Properties…', 'Add Source…', 'I/O Pin Planning', 'Properties…', 'Design Properties…'];   // (its Properties…, #7522)
+  assert.deepEqual(await rowMenu(page, '#hier', dev, { seps: true }), ['Open', '—', 'Try it', 'Try it Properties…', '—', 'Add Source…', 'Properties…', 'Change…', 'Delete', '—', 'Design Properties…', '—', 'Check Syntax', 'View RTL Schematic']);
   const pjMenu = await rowMenu(page, '#hier', 'DevMenu');
   assert.ok(pjMenu.includes('Check Design'), 'the project\'s Check Design');
   // (the project's row: Project Properties…, its name and mode, no Design Properties…, #6808)
@@ -49,7 +49,7 @@ uiTest('#5878 #5939 #7606 #8051 an FPGA project: the device\'s menu in Design, I
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.deepEqual(await rowMenu(page, '#hier', dev), ['Experimentar', 'Propriedades do Experimentar…', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', 'Propriedades do Desenho…', 'Verificar Projeto']);
+    assert.deepEqual(await rowMenu(page, '#hier', dev), ['Abrir', 'Experimentar', 'Propriedades do Experimentar…', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', 'Propriedades do Desenho…', 'Verificar Sintaxe', 'Ver Esquemático RTL']);
     assert.ok((await rowMenu(page, '#hier', 'DevMenu')).includes('Propriedades do Projeto…'));
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // the tasks' trees: the same device's menu, each task's own items first (its bar's before #5939: the project's its I/O Pin
@@ -115,11 +115,11 @@ uiTest('#5878 #5939 #7606 #8051 a System: each node\'s device items in its menu 
   // processes in no task's tree last (#6423: its module's Check Syntax and View RTL Schematic))
   // (no I/O Pin Planning in the Design pane, #6808: the tasks' trees')
   // (its Delete, the Design pane's, #7570)
-  assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Open', '—', 'Try it', '—', 'Add Source…', 'Properties…', 'Change…', 'Delete', '—', 'Check Syntax', 'View RTL Schematic']);
+  assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Open', '—', 'Try it', 'Try it Properties…', '—', 'Add Source…', 'Properties…', 'Change…', 'Delete', '—', 'Check Syntax', 'View RTL Schematic']);
   assert.deepEqual(await rowMenu(page, '#hier', 'uno', { seps: true }), ['Open', '—', 'Try it', '—', 'Add Source…', 'Properties…', 'Change…', 'Delete']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Abrir', '—', 'Experimentar', '—', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', '—', 'Verificar Sintaxe', 'Ver Esquemático RTL']);
+    assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Abrir', '—', 'Experimentar', 'Propriedades do Experimentar…', '—', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', '—', 'Verificar Sintaxe', 'Ver Esquemático RTL']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.ok((await rowMenu(page, '#hier', 'DevSys')).includes('Check Bench'), 'the project\'s Check Bench');
   // Implement's FPGA node: its menu's device items, its I/O Pin Planning its own, on the Design page (#8085; Emulate's
@@ -127,17 +127,75 @@ uiTest('#5878 #5939 #7606 #8051 a System: each node\'s device items in its menu 
   await go(page, 'impl');
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.startsWith('fpga') && l.getClientRects().length), [], { what: 'Implement\'s nodes' });
   const fpga = await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].find((l) => l.textContent.startsWith('fpga')).textContent.trim());
-  assert.deepEqual((await rowMenu(page, '#procs', fpga)).slice(-4), ['Try it', 'Add Source…', 'I/O Pin Planning', 'Properties…']);
+  assert.deepEqual((await rowMenu(page, '#procs', fpga)).slice(-5), ['Try it', 'Try it Properties…', 'Add Source…', 'I/O Pin Planning', 'Properties…']);
   assert.deepEqual(await tagsOf(page, '#procs'), []);
   await runItem(page, '#procs', fpga, 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins:fpga' && document.documentElement.dataset.task === 'edit', [], { what: 'the node\'s I/O Pin Planning on the Design page' });
   // (Simulate's FPGA node its test benches', in its folder)
   await go(page, 'sim');
   await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => l.textContent === 'fpga' && l.getClientRects().length), [], { what: 'Simulate\'s nodes' });
-  assert.deepEqual(await rowMenu(page, '#task-sim-panel', fpga), ['New Test Bench…', 'Import Test Bench…', 'Try it', 'Add Source…', 'I/O Pin Planning', 'Properties…']);
+  assert.deepEqual(await rowMenu(page, '#task-sim-panel', fpga), ['New Test Bench…', 'Import Test Bench…', 'Try it', 'Try it Properties…', 'Add Source…', 'I/O Pin Planning', 'Properties…']);
   await runItem(page, '#task-sim-panel', fpga, 'Import Test Bench…');
   await page.waitFor(() => document.querySelector('.dlg-overlay .dlg-title span')?.textContent === 'Import Test Bench', [], { what: 'Import Test Bench' });
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual(await warnings(page), []);
 });
+
+// the same FPGA, blinky-fpga's Basys2, alone and with an Arduino Uno placed beside it (the audit's case, #11283)
+uiTest('#11304 an FPGA\'s row\'s menu is the same alone and beside another device, but Design Properties…; Open, Check Syntax and View RTL Schematic are its top\'s in both; with no top module', E, async (page) => {
+  await makeProject(env, { name: 'OneMenu', template: 'blinky-fpga', board: 'basys2' });
+  const bench = '/api/projects/OneMenu/file?path=bench.circ.json';
+  const items = (key) => page.eval(async (k) => {
+    const r = document.querySelector(`#hier .row[data-key${k}]`), b = r.getBoundingClientRect();
+    r.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 10, clientY: b.top + 5 }));
+    for (let i = 0; i < 100 && !document.querySelector('body > .menu-popup .mi'); i++) await new Promise((x) => setTimeout(x, 50));
+    return [...document.querySelectorAll('body > .menu-popup .mi')].map((m) => [m.textContent.trim(), m.classList.contains('disabled'), m.title]);
+  }, key);
+  const choose = async (key, text) => { await items(key); await page.click('body > .menu-popup .mi', { text }); };
+  // what is in both: opened, checked and drawn from the row
+  const tried = async (key, id) => {
+    const list = await items(key);
+    await page.closeMenus();
+    assert.deepEqual(list.find(([l]) => l === 'Check Syntax'), ['Check Syntax', false, 'The device\'s top module and its whole hierarchy']);
+    await page.eval(() => document.getElementById('console-log').replaceChildren());
+    await choose(key, 'Check Syntax');
+    await page.waitConsole(/^Process "Check Syntax" completed successfully$/m);
+    await choose(key, 'View RTL Schematic');
+    await page.waitFor((x) => window.Silinx.active?.id === x, [id], { what: `${id} open` });
+    await choose(key, 'Open');
+    await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json', [], { what: 'the bench open' });
+    return list.map(([l]) => l);
+  };
+  await page.openProject('OneMenu');
+  await page.leftTab('design');
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="device"]'), [], { what: 'the device\'s row' });
+  const top = await page.eval(() => window.Silinx.project.top);
+  const alone = await tried('="device"', `rtl:${top}`);
+  assert.ok(alone.includes('Design Properties…'), alone.join(', '));
+  // an Arduino Uno placed beside it
+  await page.eval(() => window.SilinxApp.closeProject());
+  const circ = JSON.parse(await env.server.api('GET', bench, undefined, { text: true }));
+  circ.parts.push({ id: 'U99', type: 'arduino-uno', x: 2000, y: 0, label: 'uno' });
+  await env.server.api('PUT', bench, JSON.stringify(circ, null, 2));
+  await page.openProject('OneMenu');
+  await page.waitFor(() => document.querySelector('#hier .row[data-key$=":basys2"]'), [], { what: 'the FPGA\'s row beside the Uno' });
+  assert.deepEqual(await tried('$=":basys2"', `rtl:${top}`), alone.filter((l) => l !== 'Design Properties…'));
+  // its Try it Properties…: the bench's, with its devices and its model
+  await choose('$=":basys2"', 'Try it Properties…');
+  await page.waitDialog('Try it Properties');
+  assert.deepEqual(await page.eval(() => [[...document.querySelectorAll('.sys-emu-props .check')].map((x) => x.textContent), [...document.querySelectorAll('.sys-emu-model')].map((x) => x.dataset.node)]), [['basys2', 'uno'], ['basys2']]);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  assert.deepEqual(await warnings(page), []);
+  // no top module: Check Syntax and View RTL Schematic there, disabled, the reason their tip
+  const { parts, ...rest } = JSON.parse(await env.server.api('GET', bench, undefined, { text: true }));
+  await page.eval(() => window.SilinxApp.closeProject());
+  await env.server.api('PUT', bench, JSON.stringify({ ...rest, parts: parts.map(({ module: _, ...p }) => p) }, null, 2));
+  await page.openProject('OneMenu');
+  await page.waitFor(() => document.querySelector('#hier .row[data-key$=":basys2"]'), [], { what: 'the FPGA\'s row with no top' });
+  const none = await items('$=":basys2"');
+  await page.closeMenus();
+  // (after them the Design Summary, the project's, which no tree shows then, #6423)
+  assert.deepEqual(none.slice(-3).map((i) => i.slice(0, 3)), [['Check Syntax', true, 'The device has no top module'], ['View RTL Schematic', true, 'The device has no top module'], ['Design Summary/Reports', false, '']]);
+}, { timeout: 120000 });

@@ -470,8 +470,15 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     of it, #8069's gone: one per device and top module, the Files view lists them (the Implementation tab no more, #8444: a list above its processes
     before, #8388; the tab holds the project's tree and its processes alone); the MCP's
     `project_info` gives the top's row in `instances` its `pins`, the device's constraints file, said
-    `[I/O Pins: <file>]`); its menu Open, Add Source…,
-    Properties… with Change… beside it, Delete, then its processes, each group separated, #7606; double-clicked, or its
+    `[I/O Pins: <file>]`); its menu Open (the bench), Try it, Add Source…,
+    Properties… with Change… beside it, Delete, then its processes, each group separated, #7606. **An FPGA's menu is one
+    list, alone on its bench or beside other devices** (#11304): Open; Try it and Try it Properties… (none when its toolchain makes
+    no model; beside other devices the bench's, the devices its Try it runs and each FPGA's model); Add Source…, Properties…, Change…,
+    Delete; Check Syntax (its top module and the whole hierarchy: Check Design on a lone FPGA's row before) and View RTL Schematic,
+    its top module's, disabled with none. One item differs: **Design Properties…**, before those two, is a lone FPGA's, because
+    it sets the project's Toolchain, which is that FPGA's only while it is the one device (below); beside others
+    its board is Change…'s and its language Properties…'. The Project menu has it too. The same row of the Implementation tab has no Check Syntax
+    in its menu, a row there. A device's row double-clicked, or its
     Properties…, the bench's Circuit editor opened on its part, selected and in view, its Properties panel shown,
     unfolded, #7569, #7568: `web/js/device-menu.js` deviceProperties), the bench's own rows (its chips, then its
     modules in `src/` no chip uses, each its name alone, #7575; a Circuit project's on the project's row alike), and the

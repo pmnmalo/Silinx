@@ -773,7 +773,7 @@ uiTest('#1216 #3699 #4619 #5939 Start page: New Project and Open Project first i
 });
 
 // #1300, #5878: Close Project in the right-click menu of the project's row in the Design tree (the device's its own since
-// #5878: New Source…, Import Source…, I/O Pin Planning, Check Design, Design Properties…)
+// #5878: New Source…, Import Source…, I/O Pin Planning, Design Properties…)
 uiTest('#1300 #5878 the Design tree: the project\'s row\'s right-click menu closes the project, the device\'s has none', E, async (page) => {
   await makeProject(env, { name: 'CloseRow', template: 'gates-fpga' });
   for (const row of ['project']) {

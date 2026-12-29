@@ -5566,7 +5566,7 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   Syntax, its pins (I/O Pin Planning offered when none are set), constraints made for another board regenerated, its
   model made, the processors' firmware built; then it runs, and runs again when a design or its pins change, its
   settings kept (a netlist model's run says it is the one before instead).
-- **Try it Properties…** (the bench's row's menu): which devices run, each FPGA's model, engine and
+- **Try it Properties…** (the bench's row's menu, and each FPGA's, #11304): which devices run, each FPGA's model, engine and
   rate. They are kept under silinx.json's `system.emulate.nodes` and `system.emulate.models` (the keys keep their names:
   no format change, a project of before read as it is); the MCP's `set_process_properties` sets them by `try_nodes` (no
   `emulate_nodes`; `null` every device, `[]` refused as the dialog refuses none ticked, #8617). No keyboard shortcut runs Try it.
