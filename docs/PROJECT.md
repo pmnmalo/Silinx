@@ -1780,8 +1780,9 @@ rename of src/a.vhd to src/b.vhd, stopped halfway, was finished."):
   back, its WARNING said as the project opens (#10853). When taking it back fails too, the note stays, to be tried again, and a WARNING
   says so each time the project opens, under the name its folder has (any project, when the folder has the hidden name), with what
   could not be put back and what to do with it (#10853). **A note gives no trust**: it moves the record that
-  the project's old folder has, if it has one, and only to that very folder (its number and its project's id); another folder at the new name, or
-  one at the old name again, ends the note with nothing done. Taken back, the project has its trust record under its old name again, and none is left under the new one.
+  the project's old folder has, if it has one, and only to that very folder (its number and its project's id); another folder at the new name ends
+  the note with nothing done. With another folder at the old name, the project's own at the new one gets its record, if it had one, and the
+  note ends; the folder at the old name gets none. Taken back, the project has its trust record under its old name again, and none is left under the new one; when its folder cannot be put back, the record stays with it, under the new name.
 
 **Rename Module** (#11544, `core/whole-change.js`), which changes several files, is one change with one note, in the local server, in the
 browser edition and for the MCP's `rename_module`. It is worked out first, with nothing written; then the whole of it (the files moved, each

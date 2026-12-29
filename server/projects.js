@@ -529,6 +529,7 @@ export async function settleRenames() {
     const names = await fs.readdir(workspaceDir()).catch(() => []);
     const at = names.includes(from) ? null : names.includes(to) ? 'moved' : r.via && names.includes(r.via) ? 'hidden' : null;
     const now = at && await folderMarks(at === 'moved' ? projectDir(to) : path.join(workspaceDir(), r.via)).catch(() => null);
+    if (names.includes(from)) try { await recordFromTaken(r, names); } catch { return; }   // (its note stays, for the next time)
     if (now && now.ino === r.ino && now.id === r.id) {
       try {
         if (await moveProject(r, at)) sayAtOpening(to, projectRenameFinished(from, to));
@@ -545,6 +546,18 @@ export async function settleRenames() {
     }
     await forgetRename(r);
   });
+}
+
+// the trust record of the rename `r`, whose folder is under its new name, or its hidden one, and whose old name another folder
+// has now: with its own folder, or gone (none was its own, or the folder is hidden); never the other's
+async function recordFromTaken(r, names) {
+  if (!trustStore.hasKey(r.key)) return;
+  const ino = dir => folderMarks(dir).then(m => m.ino, () => null), dst = projectDir(r.to);
+  if (await ino(projectDir(r.from)) === r.ino) return;   // (its own folder, not begun or taken back)
+  const moved = names.includes(r.to) && await ino(dst) === r.ino;
+  if (!moved && !(r.via && names.includes(r.via) && await ino(path.join(workspaceDir(), r.via)) === r.ino)) return;
+  const there = trustStore.folderKey(dst);
+  await (moved && r.trusted && !trustStore.hasKey(there) ? trustStore.moveKey(r.key, there) : trustStore.forget(r.key));
 }
 
 // the project's folder and all that goes by its name moved, under both names' locks; `at`: where its folder is, 'start' under
@@ -601,6 +614,9 @@ async function moveProject({ from, to, via, key, trusted }, at) {
     // (an undo that failed said, with what it left, never swallowed, #4760: its file system's code, not its paths)
     const left = [];
     for (const u of undo) await u.run().catch(x => left.push(`${u.what} (${x.code || 'failed'})`));
+    // (its folder still under its new name: its trust record with it, not at the old name for another project put there)
+    const names = left.length && trustStore.hasKey(key) ? await fs.readdir(workspaceDir()).catch(() => []) : [];
+    if (names.includes(to) && !names.includes(from)) await trustStore.moveKey(key, trustStore.folderKey(dst)).catch(x => left.push(`${from}'s trust record (${x.code || 'failed'})`));
     if (left.length) throw Object.assign(new HttpError(500, `could not rename the project '${from}' to '${to}' (${e.status ? e.message : e.code || e.message}), and putting it back failed too: ${left.join(', ')}. Look at the workspace's folders '${from}' and '${to}'.`), { halfway: true, why: e.status ? e.message : e.code || e.message, left: left.join(', ') });
     throw e;
   } finally { renaming--; }
