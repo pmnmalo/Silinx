@@ -1,0 +1,11 @@
+In short:
+
+- **MicroPython 1.29.0 on the Pico boards:** a program in MicroPython on the Raspberry Pi Pico and the Pico 2 runs on
+  MicroPython 1.29.0 (1.24.1 before).
+
+In detail:
+
+- **MicroPython 1.29.0 (#11271):** the RP2040's and the RP2350's firmware of 2026-08-24, their SHA-256 pinned. Its
+  start takes as long as before in the emulator (14 ms on the Pico, 27 ms on the Pico 2). The two files are copies of
+  micropython.org's, unchanged, in a release of Silinx's repository (`micropython-pico-v1.29.0`), where Silinx and its
+  tests take them from; the licence's text and the notices are those of 1.29.0.

@@ -631,7 +631,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "micropython",
-    "version": "v1.24.1",
+    "version": "v1.29.0",
     "license": "MIT",
     "url": "https://github.com/micropython/micropython",
     "ported": true

@@ -124,7 +124,7 @@ phase 2) is core 0 of the RP2350, a Cortex-M33, on its memory map, from the RP23
   datasheet leaves out is chosen: the save and restore words' layout, `RXVD`'s version (0), a NaN to an integer (0), and
   the first approximations of 1 / y and 1 / √x, which only the SDK's fast division and square root show, in their last bit.
 
-MicroPython's own firmware for the Pico 2 (RPI_PICO2 v1.24.1's .uf2) runs on it to its REPL on that serial port.
+MicroPython's own firmware for the Pico 2 (RPI_PICO2 v1.29.0's .uf2) runs on it to its REPL on that serial port.
 
 Core 1, PIO, the DMA's other DREQs (PIO's, HSTX's…), the SPI's and I²C's slave modes, and the redundancy coprocessor are not modelled yet (each
 said once when a program reaches it). Its pins are GP0-GP29, as the STM32's are named by their ports.

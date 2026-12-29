@@ -670,7 +670,7 @@ function uartIndex(gp) { return [0, 1, 1, 0, 0, 1, 1, 0][Math.floor(gp / 4)]; }
 
 /** What rp2040js and MicroPython model and what they do not (the node contract's fidelity notes, #5499). */
 export const RP2040_FIDELITY = [
-  { kind: 'models', text: 'the RP2040\'s core 0 at 125 MHz, instruction by instruction, running MicroPython\'s own firmware (v1.24.1) and its bootrom: GPIO, PWM, PIO, timers, UARTs, SPI and I²C masters (machine.SPI, machine.I2C), the USB serial port of its REPL' },
+  { kind: 'models', text: 'the RP2040\'s core 0 at 125 MHz, instruction by instruction, running MicroPython\'s own firmware (v1.29.0) and its bootrom: GPIO, PWM, PIO, timers, UARTs, SPI and I²C masters (machine.SPI, machine.I2C), the USB serial port of its REPL' },
   { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input at its circuit\'s voltage, else its pin\'s level, 0 V or 3.3 V; its file system, with its folder\'s other files (its modules, its data), as a LittleFS in its RAM; a debugged program with a hook on each line, each some µs more' },
   { kind: 'omits', text: 'the second core (_thread), SPI\'s and I²C\'s peripheral modes (rp2040js: masters only), I²C\'s clock stretching, the flash\'s file system kept between runs' },
 ];

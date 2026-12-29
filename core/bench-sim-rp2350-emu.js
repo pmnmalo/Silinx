@@ -227,7 +227,7 @@ Rp2350EmuNode.prototype.bootMs = { micropython: 27, circuitpython: 285 };
 
 /** What the emulated Pico 2 models and what it does not (the node contract's fidelity notes, #5499). */
 export const RP2350_EMU_FIDELITY = [
-  { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running MicroPython\'s own firmware (v1.24.1): GPIO, timers, UARTs as their frames on the pins, SPI and I²C masters as their pins\' waveforms and the DMA that moves a long transfer, PWM on its pins, the ADC and its temperature sensor, the USB serial port of its REPL' },
+  { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running MicroPython\'s own firmware (v1.29.0): GPIO, timers, UARTs as their frames on the pins, SPI and I²C masters as their pins\' waveforms and the DMA that moves a long transfer, PWM on its pins, the ADC and its temperature sensor, the USB serial port of its REPL' },
   { kind: 'approximates', text: 'its boot ROM (emulated, not run: the image\'s boot and the ROM functions MicroPython calls), its file system, with its folder\'s other files, as a LittleFS in its RAM; an ADC input at its circuit\'s voltage, else its pin\'s level, 0 V or 3.3 V, the temperature sensor at 27 °C; a debugged program with a hook on each line, each some µs more' },
   { kind: 'omits', text: 'the second core (_thread) and PIO (each said when the program reaches it), the DMA\'s other requests (PIO\'s, HSTX\'s…), the SPI\'s and I²C\'s peripheral modes and clock stretching, the RISC-V cores, the flash\'s file system kept between runs' },
 ];
