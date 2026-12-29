@@ -161,6 +161,15 @@ test('#11544 a workspace folder\'s move stopped between its copy and its removal
   assert.deepEqual([await textsOf(m.ops), await listOf(m.ops)], [RENAMED, Object.keys(RENAMED)]);
 });
 
+test('#11544 a file renamed, its module\'s name kept: finished, said as a file\'s rename', async () => {
+  const m = await made('browser'), s = stopping(m.store, 1);
+  const r = renameModule(pageOf(projectOps(() => s.store, {}, { notes: m.notes })), 'p', 'inv', 'inv', { to: 'src/gate.v' });
+  assert.equal(await Promise.race([r, s.ended]), 'stopped');
+  const again = projectOps((x => () => x)(own(m.store)), {}, { notes: m.notes });
+  assert.equal((await again.project('p')).moved, 'Project "p": the rename of src/inv.v to src/gate.v, stopped halfway, was finished.');
+  assert.deepEqual(await textsOf(again), { 'src/gate.v': INV, 'src/one.v': FILES['src/one.v'], 'src/two.v': FILES['src/two.v'] });
+});
+
 test('#11544 all done but the note\'s removal: nothing said, nothing written', async () => {
   const m = await halfway(3);
   await m.ops.saveProject('p', { ...await m.ops.project('p', { asIs: true }), top: 'neg' });
