@@ -81,6 +81,11 @@ export const PROJECT_PT_PATTERNS = [
   // (a change that a stop left halfway, #11406, #11407: core/change-note.js)
   [/^Project "([^"]+)": the (rename|deletion|addition) of (.+), stopped halfway, was finished\.$/, (_, p, k, w) => `Projeto "${p}": ${halfway(k, w)}, parada a meio, foi terminada.`],
   [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada (${halfwayWhy(why)}): foi desfeita.`],
+  // (Move to Library's, #11608)
+  [/^Project "([^"]+)": the move of the module (\w+) to the Library, stopped halfway, was finished\.$/, 'Projeto "$1": a passagem do módulo $2 para a Biblioteca, parada a meio, foi terminada.'],
+  [/^WARNING: Project "([^"]+)": the move of the module (\w+) to the Library, stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, m, why) => `WARNING: Projeto "${p}": a passagem do módulo ${m} para a Biblioteca, parada a meio, não pôde ser terminada (${halfwayWhy(why)}): foi desfeita.`],
+  [/^WARNING: Project "([^"]+)": the move of the module (\w+) to the Library, stopped halfway, could be neither finished nor taken back \((.+)\): look for its files in both places\.$/, (_, p, m, why) => `WARNING: Projeto "${p}": a passagem do módulo ${m} para a Biblioteca, parada a meio, não pôde ser terminada nem desfeita (${halfwayWhy(why)}): procure os seus ficheiros nos dois sítios.`],
+  [/^'(.+)' was changed meanwhile \(by another window, tab or tool\): nothing was moved; try again$/, '\'$1\' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi movido; tente de novo'],
   [/^'(.+)' was changed meanwhile \(by another window, tab or tool\): nothing was renamed; try again$/, '\'$1\' foi alterado entretanto (por outra janela, separador ou ferramenta): não foi mudado nenhum nome; tente de novo'],
   [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could be neither finished nor taken back \((.+)\): look for both names in its files\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada nem desfeita (${halfwayWhy(why)}): procure os dois nomes nos seus ficheiros.`],
   // (the configuration folder's files that cannot be read, #11552: server/damaged-files.js)

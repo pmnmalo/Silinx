@@ -38,6 +38,10 @@ const COMMANDS = {
     const [mod, to, file] = process.env.STOP_MODULE.split(' ');
     await (await import(server + 'rename-module.js')).renameModule({ ...P, commitChange: (await import(server + 'change-note.js')).commitChange }, 'A', mod, to, { to: file });
   },
+  library: async () => {
+    const [mod, submodules] = process.env.STOP_MODULE.split(' ');
+    await (await import(server + '../core/library-moves.js')).moveToLibrary({ ...P, commitChange: (await import(server + 'change-note.js')).commitChange }, 'A', mod, { submodules: submodules === 'all' });
+  },
   project: () => P.renameProject('A', 'B'),
   case: () => P.renameProject('A', 'a'),
   look: async () => {
@@ -79,6 +83,9 @@ for (const [command, names, line, opts = {}, dir = command] of [
   // (#11544: Rename Module: its source, its instances in another and the test bench; one drawn, its drawing and its HDL)
   ['module', ['A', 'A'], /^Project "A": the rename of the module debounce to bounce, stopped halfway, was finished\.$/, { template: 'pong-fpga', module: 'debounce bounce basys2/src/bounce.v' }],
   ['module', ['A', 'A'], /^Project "A": the rename of the module speed_ctrl to pace, stopped halfway, was finished\.$/, { template: 'blinky-fpga', module: 'speed_ctrl pace basys2/src/pace.vhd' }, 'drawn'],
+  // (#11608: Move to Library: its file, its device listing it; one drawn, its HDL and its test bench; one with its sub-modules)
+  ['library', ['A', 'A'], /^Project "A": the move of the module debounce to the Library, stopped halfway, was finished\.$/, { template: 'pong-fpga', module: 'debounce alone' }],
+  ['library', ['A', 'A'], /^Project "A": the move of the module traffic to the Library, stopped halfway, was finished\.$/, { template: 'traffic-fpga', module: 'traffic all' }, 'librarydrawn'],
   ['project', ['A', 'B'], /^Project "B": its rename from "A", stopped halfway, was finished\.$/],
   ['case', ['A', 'a'], /^Project "a": its rename from "A", stopped halfway, was finished\.$/],
 ]) test(`the server stopped at each change of the disk: ${command}${opts.module ? ` ${opts.module}` : ''}: the project as before or as after, trusted, its files there; said once`, { timeout: 300_000 }, async () => {

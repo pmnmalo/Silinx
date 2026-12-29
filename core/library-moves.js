@@ -5,7 +5,9 @@
 // names are the project's, one each), its instances there renamed with it, its listing dropped (Simulink's Break Link).
 // A drawing's link to its HDL file follows, as Rename's (core/rename-module.js), its symbol too. The MCP's move_to_library and
 // make_local_copy and the Design pane's commands run these, on the store `P` (server/projects.js's, or the page's,
-// web/js/page-store.js): one command, one Undo in the interface; one that fails halfway is taken back (core/take-back.js, #9367). Isomorphic module (browser + Node).
+// web/js/page-store.js): one command, one Undo in the interface; one that fails halfway is taken back (core/take-back.js, #9367). Move to Library,
+// in a store with `commitChange`, is one noted change (core/whole-change.js, #11608): one a stop leaves halfway is settled at the project's next
+// opening. Isomorphic module (browser + Node).
 import { projectModules, renameModule } from './rename-module.js';
 import { duplicateSource } from './duplicate-source.js';
 import { renameModuleInSource, renameModuleInSchematic } from './rename.js';
@@ -22,6 +24,7 @@ import { compile } from './compile.js';
 import { instanceTree } from './module-uses.js';
 import { placeOfFile, placeText, devicesOf } from './module-places.js';
 import { allOrNothing } from './take-back.js';
+import { asOneChange } from './whole-change.js';
 import { moduleOf, projectNames, takenMessage } from './module-names.js';
 import { drawingText } from './drawing-kinds.js';
 
@@ -105,7 +108,9 @@ async function moveOne(P, name, module, at) {
  * one of the Library's already, a file of its name in lib/ already. Returns { module, moved: [[from, to]], listed (the
  * device, or null), submodules (those moved), message }.
  */
-export const moveToLibrary = (P, name, module, opts) => allOrNothing(P, name, (p) => toLibrary(p, name, module, opts));
+export const moveToLibrary = (P, name, module, opts) => intoLibrary(P, name, (p) => toLibrary(p, name, module, opts));
+/** `fn(store)`, which moves a module into the Library (its result's `module`), all of it or nothing: one noted change where the store makes one. */
+export const intoLibrary = (P, name, fn) => (P.commitChange ? asOneChange(P, name, (r) => ({ op: 'library', from: r.module, to: 'lib' }), fn) : allOrNothing(P, name, fn));
 async function toLibrary(P, name, module, { submodules, at = null } = {}) {
   const { module: mod, hdl, drawing } = await moduleFiles(P, name, module, at);
   const own = drawing || hdl;
