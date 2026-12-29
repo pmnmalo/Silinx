@@ -120,7 +120,7 @@ export function writeModule(ctx) {
   // assigned vectors of no bit, VHDL null ranges, #61)
   function blockOf(p, ctx, head, body, note = '') {
     // a process variable keeps its value from one activation to the next: its declared initial value is the register's (its INIT)
-    const init0 = p.frameInit ? p.frameInit() : [];
+    const init0 = p.frameInit ? V.synthStart(p.frameInit()) : [];
     // (a record's its fields packed; an array's word by word, in a clocked process: elsewhere its words are wires, #10465)
     const vinit = (i, l) => { const v0 = typeof i === 'number' ? init0[i] : undefined, v = Array.isArray(v0) && isRec(l.t) ? packVal(v0, l.t) : v0; return v && !Array.isArray(v) && v.str === undefined && !isMem(l.t) && v.w > 0 && v.x !== (1n << BigInt(v.w)) - 1n ? ` = ${lit(V.resize(v, wOf(l.t)), wOf(l.t))}` : ''; };
     const loc = [...[...ctx.locals.entries()].map(([i, l]) => [i, l]), ...(ctx.extraLocals || []).map(l => [null, l])].map(([i, l]) => `  reg ${sgn(l.t) ? 'signed ' : ''}${isMem(l.t) ? `[${wOf(l.t.elem) - 1}:0] ${l.name} [0:${l.t.len - 1}]` : `[${wOf(l.t) - 1}:0] ${l.name}${vinit(i, l)}`};`);
@@ -273,7 +273,7 @@ export function writeModule(ctx) {
       let x = sigName.get(pt.sig);
       // an input left unconnected (no actual drives its signal): the port's default value, if any
       if (pt.dir === 'in' && !pt.alias && !driven.has(pt.sig)) {
-        const v = pt.sig.init;
+        const v = V.synthStart(pt.sig.init);
         x = v && !Array.isArray(v) && v.str === undefined && v.x !== (1n << BigInt(v.w)) - 1n ? lit(v) : '';
       }
       conns.push(`    .${sc?.ports[pt.name.toUpperCase()] || name(pt.name)}(${x})`);
@@ -293,11 +293,11 @@ export function writeModule(ctx) {
   // netlist powers up in that state, as the RTL and XST do (Yosys keeps a register with an initial
   // value out of its FSM re-encoding, which could otherwise start it in another state)
   // (a signal starts at its declared value, or at the default its type gives it in simulation when
-  // that is known: T'left of a VHDL integer, an enumeration or a boolean, '0' of a bit, a port's
+  // that is known: T'left of a VHDL integer, an enumeration or a boolean, a port's
   // default value (#60), and those of an array's or a record's elements (#10465); an unknown start (std_logic 'U', Verilog
-  // x) gets no initial value)
-  const startVal = sg => (primDriven.has(sg) ? undefined : initVal.has(sg) ? initVal.get(sg)
-    : sg.hasInit || Array.isArray(sg.init) || sg.t?.kind === 'enum' || sg.t?.kind === 'bool' || sg.t?.kind === 'int' || sg.t?.kind === 'logic' ? sg.init : undefined);
+  // x) gets no initial value, nor does a VHDL bit that the source gives none: '0' in the simulation alone, #10775)
+  const startVal = sg => (primDriven.has(sg) ? undefined : V.synthStart(initVal.has(sg) ? initVal.get(sg)
+    : sg.hasInit || Array.isArray(sg.init) || sg.t?.kind === 'enum' || sg.t?.kind === 'bool' || sg.t?.kind === 'int' || sg.t?.kind === 'logic' ? sg.init : undefined));
   const allX = v => !v || v.w <= 0 || v.x === (1n << BigInt(v.w)) - 1n;
   const initOf = (sg, w) => {
     let v = startVal(sg);

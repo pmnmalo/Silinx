@@ -355,7 +355,7 @@ export function bindDecl(E, d) {
         else if (E.lang === 'verilog' && E.fb && !isConstNode(n)) {
           // (an automatic one's initializer is an assignment at each entry: the parser made it so)
           throw new ElabError(`'${d.name}': a static variable of a block or a subprogram is initialized once, before time 0: its initializer must be constant; declare it automatic to initialize it at each entry (IEEE 1800-2017 6.21)`, d.loc);
-        } else init = fitAny(constOf(E, n, d.loc), t);
+        } else init = V.written(fitAny(constOf(E, n, d.loc), t));
       }
       // (a static variable of an automatic subprogram, a class's method's static this_type m_inst;: kept from one call to
       // the next, as a class's static property is, one per run; UVM's registries' singletons, IEEE 1800-2017 6.21, #9093)
@@ -504,7 +504,7 @@ function typeOf(E, ts, allowUnconstrained) {
       if (!ts.range && ts.signedOnly) return { ...BIT, s: true, signedOnly: true };
       if (!ts.range) {
         if (ts.unconstrained) return { ...vecT(1, ts.signed), unconstrained: true, ...mk };
-        return { ...BIT, s: !!ts.signed, ...(ts.event ? { event: true } : {}), ...two };   // (a named event's, its .triggered, #8814)
+        return { ...BIT, s: !!ts.signed, ...(ts.event ? { event: true } : {}), ...(ts.bit ? { bit: true } : {}), ...two };   // (a named event's, its .triggered, #8814; VHDL's bit, #10775)
       }
       const r = evalRange(E, ts.range), { left, right, desc } = r;
       const w = rangeLen(r);
@@ -660,7 +660,7 @@ export const scalarBounds = t => (t.rleft !== undefined ? [t.rleft, t.rright]
 
 export function defaultValue(t, lang, net) {
   switch (t.kind) {
-    case 'logic': return V.mk(t.w, 0n, t.loose ? V.startX(t) : t.two ? 0n : V.mask(t.w), t.s);   // (a 2-state type's: 0, IEEE 1800-2017 6.8, #8805)
+    case 'logic': return t.bit || t.mark === 'bit_vector' ? V.unwritten(t.w, t.s) : V.mk(t.w, 0n, t.loose ? V.startX(t) : t.two ? 0n : V.mask(t.w), t.s);   // (a 2-state type's: 0, IEEE 1800-2017 6.8, #8805; a VHDL bit's: '0', its first value, #10775)
     case 'int': {
       if (lang === 'verilog') return t.two ? V.fromInt(0, 32, true) : V.allX(32, true);
       return V.fromInt(scalarBounds(t)[0], 32, true);   // T'left

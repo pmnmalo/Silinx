@@ -245,7 +245,7 @@ describe('types and declarations', () => {
       signal l : boolean; signal m : time; signal n : string(1 to 4); signal o : real;
       signal p : my_type; signal q : ieee.std_logic_1164.std_logic; signal r : std_ulogic_vector(1 downto 0);`);
     const t = Object.fromEntries(m.decls.map((d) => [d.name, d.type]));
-    assert.deepEqual(t.a, LOGIC); assert.deepEqual(t.b, LOGIC); assert.deepEqual(t.c, LOGIC);
+    assert.deepEqual(t.a, LOGIC); assert.deepEqual(t.b, LOGIC); assert.deepEqual(t.c, { ...LOGIC, bit: true });   // (its first value is '0', #10775)
     assert.deepEqual(t.d, { kind: 'logic', range: { left: I(7), right: I(0), dir: 'downto' }, signed: false, mark: 'std_logic_vector' });
     assert.deepEqual(t.e, { kind: 'logic', range: { left: I(0), right: I(3), dir: 'to' }, signed: false, mark: 'bit_vector' });
     assert.equal(t.f.signed, false);
@@ -284,7 +284,7 @@ describe('types and declarations', () => {
     assert.deepEqual(d.idx.type, { kind: 'integer', range: { left: I(0), right: I(7), dir: 'to' } });
     assert.equal(d.mat.type.kind, 'array');
     assert.equal(d.mat.type.elem.kind, 'array');
-    assert.deepEqual(d.mat.type.elem.elem, LOGIC);
+    assert.deepEqual(d.mat.type.elem.elem, { ...LOGIC, bit: true });
     assert.deepEqual(d.by_enum.type.range, { of: R('state_t'), reverse: false });
   });
 

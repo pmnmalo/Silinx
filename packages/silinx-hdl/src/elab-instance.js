@@ -331,7 +331,7 @@ function elabPort(E, p, conn) {
   if (p.default) {
     const n = bindExpr(E, p.default, t, p.loc);
     if (E.lang === 'verilog' && p.dir !== 'in' && !isConstNode(n)) { ctxSize(n, t.w); lateInit = n; }
-    else init = fitAny(constOf(E, n, p.loc), t);
+    else init = V.written(fitAny(constOf(E, n, p.loc), t));
   }
   const initOnce = sig => {
     const proc = addProc(E, { name: `${E.prefix}${p.name}_init`, kind: 'process', mode: 'initial', init: true, body: { k: 'asg', target: { k: 'sig', sig, t, name: p.name }, value: lateInit, nb: false, loc: p.loc },
