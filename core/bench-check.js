@@ -28,7 +28,6 @@ import { withNodePins } from './bench-constraints.js';
 import { C_PROGRAMS, mqttRefusal } from './bench-plan.js';
 import { psProblems, psOfBoard } from './zynq-ps.js';
 import { psMapProblems, psFnProblems, psEmioProblems } from './zynq-ps-map.js';
-import { chipNotRun } from './bench-fpga-project.js';
 import { psAlone } from './project-devices.js';
 import { relInNode } from './bench-layout.js';
 import { isXc16 } from './xc16-compile.js';
@@ -189,10 +188,9 @@ function checkFpga(n, at, { modules, ownPorts, elsewhere, files, texts }, { err,
   if (n.module && modules && !entry) err(`${n.id}: no module '${n.module}' in the project`, ref);
   else if (elsewhere[n.id]) err(topElsewhereText(n, elsewhere[n.id]), ref);
   const board = fpgaBoardOf(n);
-  // (a device's own chip, #7189: a node, run with the circuit its pins are wired to, #8049, not implemented here: said)
-  if (!n.board && n.chip) warn(chipNotRun(n), ref);
-  else if (!n.board) err(`${n.id}: an FPGA with no board`, ref);
-  else if (!board) err(`${n.id}: no FPGA board '${n.board}'${n.variant ? ` (variant ${n.variant})` : ''}`, ref);
+  // (a device's own chip, #7189, has no board, and is run and built as one that has, #8049, #11630)
+  if (!n.board && !n.chip) err(`${n.id}: an FPGA with no board`, ref);
+  else if (n.board && !board) err(`${n.id}: no FPGA board '${n.board}'${n.variant ? ` (variant ${n.variant})` : ''}`, ref);
   // its pins: each on its board, one port each
   const onPin = new Map();
   for (const [port, pin] of Object.entries(n.pins || {})) {

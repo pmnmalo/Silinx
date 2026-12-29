@@ -232,7 +232,6 @@ export const SYSTEM_PT_PATTERNS = [
     (m, p, dir, dev) => `${p ? 'Mudar o Nome da Pasta: ' : ''}${dir} é a pasta do dispositivo ${dev}: mude o nome do dispositivo nas suas Propriedades (Nome), a pasta vai com ele`],
   [/^([A-Za-z]\w*): its top module '(.+)' is in (.+), neither in its folder nor in the Library$/, "$1: o seu módulo de topo '$2' está em $3, nem na sua pasta nem na Biblioteca"],
   [/^(\S+): no top module \(Set as Top Module on one of its modules\)$/, '$1: sem módulo de topo (Definir como Módulo de Topo num dos seus módulos)'],   // (core/bench-build.js, #7925)
-  [/^([A-Za-z]\w*): the device's own chip \(([A-Z0-9-]+)\): run with the circuit its pins are wired to, not implemented on the bench; a board on the bench is$/, "$1: o próprio chip do dispositivo ($2): executado com o circuito a que os seus pinos estão ligados, não implementado na bancada; uma placa na bancada é"],   // (#7189, #8049)
   [/^([A-Za-z]\w*): no FPGA board '(.*)'$/, "$1: não há a placa FPGA '$2'"],
   // (a CPU node's drawing's last badge, #5488: web/js/design.js)
   [/^The device's base language: (.+)$/, 'A linguagem de base do dispositivo: $1'],
