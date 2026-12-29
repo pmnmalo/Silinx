@@ -5423,7 +5423,8 @@ a board connected to the computer by its USB id:
   **Forget**; the MCP's `program_board` `use` and `forget`. A project's own `usb.serial` (written before, or by
   `edit_circuit`) is read when this computer has none for its device (a fallback, never migrated on its own), and taken
   off the part when Properties stores one here. It follows its device
-  (#11295, as its build does, `core/bench-device-moves.js`): a device renamed keeps its board, whatever writes the bench, two
+  (#11295, as its build does, `core/bench-device-moves.js`) and its project (#11631: renamed, it keeps its devices' boards; deleted, another
+  project of its name has none of them): a device renamed keeps its board, whatever writes the bench, two
   devices exchanging their names too, and one removed takes its serial number away, so that a device is never programmed
   on the board of another that had its name before; brought back by an Undo, it has none: its board is asked for again when
   several of its kind are connected. It is kept with the device's part of the bench (its id, #11362,

@@ -36,6 +36,7 @@ import { noteWritten, noteRemoved, noteMoving } from './own-writes.js';
 import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
 import * as backupStore from './backup-store.js';
+import { forgetProjectSerials, moveProjectSerials } from './board-serials.js';
 import { noted, notedRenames, noteRename, forgetRename, sayAtOpening } from './change-note.js';
 import { projectRenameFinished, projectRenameTakenBack } from '../core/change-note.js';
 import { parseDescription, damagedMessage, damagedText, readDescription } from '../core/project-json.js';
@@ -442,6 +443,7 @@ export async function deleteProject(name) {
     await fs.rm(trustMarks(dir)[1], { force: true });   // (the workspace repository's mark, #2830)
     await trustStore.forget(key);   // (#4735: its trust record: restored from the .trash, it is untrusted)
     await backupStore.forget(key);   // (#4971: its back-ups' record)
+    await forgetProjectSerials(path.basename(dir));   // (#11631: its devices' boards)
     // (its build's outputs not kept: a run makes them again, #4758)
     await fs.rm(path.join(at, 'build'), { recursive: true, force: true }).catch(() => {});
   });
@@ -578,6 +580,8 @@ async function moveProject({ from, to, via, key }, at) {
       const now = trustStore.folderKey(dst);
       undo.push({ what: `${from}'s trust record`, run: () => trustStore.move(now, dir) });   // (last: its folder back)
     }
+    await moveProjectSerials(from, to);   // (its devices' boards, #11631)
+    undo.push({ what: `${from}'s boards`, run: () => moveProjectSerials(to, from) });
     await backupStore.move(key, dst);   // (#4971)
     return did;
   } catch (e) {
