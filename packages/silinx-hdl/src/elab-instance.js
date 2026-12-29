@@ -16,6 +16,7 @@ import { PAD_ATTRS, padAttrs } from './pad-attrs.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { actualProblem } from './vhdl/actual.js';
 export { settleDefparams } from './elab-defparam.js';
+export { portStarts } from './sim-vhdl-drivers.js';
 import {
   ElabError, FrameBuilder, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, collectRW, constOf, ctxSize,
   defaultValue, diag, elabType, evalRange, exprText, findModule, fitAny, fitVal, isConstNode, isLvalueExpr, packageScope, rangeCheck,
@@ -340,6 +341,8 @@ function elabPort(E, p, conn) {
   };
   if (conn && conn.node && conn.node.k === 'sig' && !turned && conn.node.t.w === t.w && (t.kind === 'array') === (conn.node.t.kind === 'array') && p.dir !== undefined) {
     const sig = conn.node.sig;
+    // (what the signal's drivers start from: those inside the port at its default, the others at the signal's own, sim-vhdl-drivers.js, #11179)
+    if (E.lang === 'vhdl' && conn.E.lang === 'vhdl' && p.dir !== 'in') { sig.starts ??= { own: sig.init, at: new Map() }; sig.starts.at.set(E.inst, init); sig.starts.open = init; }
     // the driver of an out port starts at the port's default; with the port aliased to its actual that is the actual's
     // initial value; Verilog: the initializer of an output variable (output logic [3:0] q = 1)
     if (lateInit) initOnce(sig);

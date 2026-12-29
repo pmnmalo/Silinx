@@ -19,7 +19,7 @@ import {
 } from './elab-expr.js';
 import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
+import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
@@ -218,7 +218,7 @@ export function elaborate(lib, topName, opts = {}) {
     if (!(e instanceof ElabError)) throw e;
     design.diags.push({ file: top.file, line: e.loc?.line || 1, col: e.loc?.col || 1, severity: 'error', message: e.message });
   }
-  return settleDefparams(design, opts, o => elaborate(lib, topName, o));   // (#11210)
+  return settleDefparams(portStarts(design), opts, o => elaborate(lib, topName, o));   // (#11210, #11179)
 }
 
 export function diag(E, msg, loc, sev = 'error', tool) {

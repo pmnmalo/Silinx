@@ -39,9 +39,9 @@ function elementAt(sig, path) {
   if (!e) {
     const t = typeAt(sig.t, path), val = valueAt(sig.val, path);
     e = { t, res: new Map() };
-    for (const { key, path: by, m } of sig.parts.first) if (starts(path, by)) {
+    for (const { key, path: by, m, start } of sig.parts.first) if (starts(path, by)) {
       const d = e.res.get(key), bits = m ?? V.mask(t.w);
-      if (d) d.m |= bits; else e.res.set(key, { val, m: bits });
+      if (d) d.m |= bits; else e.res.set(key, { val: start === undefined ? val : valueAt(start, path), m: bits });
     }
     sig.parts.at.set(id, e);
   }
@@ -62,7 +62,7 @@ export function driveElements(sig, q, key) {
     if (!d) res.set(id, d = { val: V.allX(w, t.s), m: 0n });
     const was = d.val, m = d.m, part = { ...wr, path: null, elem: null, whole: wr.lo === 0 && wr.w === w };
     d.val = applyWrite(d.val, part, v);
-    d.m |= part.whole ? V.mask(w) : V.mask(Math.min(wr.lo + wr.w, w)) & ~V.mask(Math.max(wr.lo, 0));
+    d.m |= (part.whole ? V.mask(w) : V.mask(Math.min(wr.lo + wr.w, w)) & ~V.mask(Math.max(wr.lo, 0))) & ~(tx.drv?.open?.of(sig, path) ?? 0n);   // (a port's bits that nothing drives inside, #11179)
     if (d.m !== m || !V.same(was, d.val)) moved.add(tx.drv);
     touched.set(path.join(), path);
   }
