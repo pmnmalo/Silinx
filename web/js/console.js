@@ -12,7 +12,7 @@ import { severityOf } from '/core/log-severity.js';
 import { escRegExp } from '/core/escape.js';
 import { lineMessage, entryOf, messageTime } from '/core/message.js';
 import { messagePaths } from '/core/message-location.js';
-import { lineSource, isShown, shownSourcesNow, showCommandLines } from './messages.js';
+import { lineSource, isShown, shownSourcesNow, showCommandLines, followEnd } from './messages.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
@@ -57,7 +57,7 @@ export const trustAction = name => ({ label: 'Trust Project', trust: name, run: 
 // Returns the lines' elements.
 export function log(text, cls = '', { diag = true, action = null, src = null, goto = null, run = undefined, process = undefined, location = null, draw = null, link = true, time = undefined } = {}) {
   const el = $('console-log');
-  const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+  followEnd(el);
   const refused = !action && cls === 'err' && refusedProject(text);
   // (a refusal's line right after another of the same project's shares its button, and its action: its entry's too)
   const shared = refused && el.lastElementChild?.querySelector('.ln-trust')?.dataset.trust === refused;
@@ -103,8 +103,6 @@ export function log(text, cls = '', { diag = true, action = null, src = null, go
     buttons.push(b);
     el.lastElementChild.append(' ', b);
   }
-  while (el.childElementCount > 5000) el.firstChild.remove();
-  if (atBottom) el.scrollTop = el.scrollHeight;
   return divs;
 }
 

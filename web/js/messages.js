@@ -126,21 +126,53 @@ function tag(ln, started = true) {
 function retagAll() {
   for (const ln of $('console-log').children) tag(ln, false);
 }
+// The console follows its end, and stays where it is when the user has scrolled up. Where it is asked before the first line
+// of a frame, and it is moved, its oldest lines dropped, once before the frame is drawn, whatever lines came: asked and moved
+// at each one, the browser laid the whole console out at every line (#11484).
+const LINES = 5000;
+let batch = null;   // { el, last, atEnd }: the lines since the last frame; the last one shown before them, whether the console was at its end
+const atEnd = el => el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+// (the last line the filter shows, of those with a text when asked: one hidden has no place in the console)
+function lastShown(el, withText = false) {
+  let ln = el.lastElementChild;
+  while (ln && (ln.classList.contains('mc-off') || (withText && !ln.textContent.trim()))) ln = ln.previousElementSibling;
+  return ln;
+}
+/** Said before a line is added to the console `el` (web/js/console.js log). */
+export function followEnd(el) {
+  // (a tab behind another draws no frame: its lines bounded all the same)
+  if (batch && el.childElementCount > LINES + 1000) endBatch();
+  if (batch) return;
+  batch = { el, last: lastShown(el), atEnd: atEnd(el) };
+  requestAnimationFrame(endBatch);
+}
+function endBatch() {
+  if (!batch) return;
+  const { el, last } = batch;
+  // (the user scrolled up since: that line is below what is shown; the console cleared since: it is not there)
+  const follows = !last?.isConnected || (batch.atEnd && el.scrollTop + el.clientHeight >= last.offsetTop + last.offsetHeight - 4);
+  batch = null;
+  while (el.childElementCount > LINES) el.firstChild.remove();
+  if (follows) el.scrollTop = el.scrollHeight;
+}
+function toEnd(el) {
+  el.scrollTop = el.scrollHeight;
+  if (batch) Object.assign(batch, { last: lastShown(el), atEnd: true });
+}
 function refilter() {
   const set = shownSources();
   for (const ln of $('console-log').children) ln.classList.toggle('mc-off', !isShown(set, ln.dataset.src));
   // (pressed: the sources shown; All when every one is)
   for (const b of document.querySelectorAll('#mc-filters .filt')) b.setAttribute('aria-pressed', String(set ? set.includes(b.dataset.src) : b.dataset.src === 'all'));
   showLast();
-  const log = $('console-log');
-  log.scrollTop = log.scrollHeight;
+  toEnd($('console-log'));
   document.dispatchEvent(new CustomEvent('silinx:console-filter'));   // (the Errors / Warnings tabs follow it, #4749)
 }
 // the folded panel's line: the last one of the filter
 function showLast() {
   const last = $('mc-last');
   if (!last) return;
-  const ln = [...$('console-log').children].reverse().find(l => !l.classList.contains('mc-off') && l.textContent.trim());
+  const ln = lastShown($('console-log'), true);
   last.textContent = ln ? ln.textContent : '';
   last.className = ln ? ln.className.replace(/\bmc-off\b/, '') : '';
 }
