@@ -61,6 +61,12 @@ test('the stimuli\'s key: the same model the same key, another model another; no
   assert.equal(stimKey(null), null);
 });
 
+test('#11308 two devices\' simulations of one name: each its own, its device before it; a path is none', () => {
+  const v = followedSim(simActivity([['isim:aa/tb', simDocActivity(STATE, 10)], ['isim:bb/tb@postsynth', simDocActivity(STATE, 20)], ['isim:aa/b/tb', simDocActivity(STATE, 30)], ['isim:/tb', simDocActivity(STATE, 40)]]));
+  assert.deepEqual(Object.entries(v.docs).map(([id, d]) => [id, d.now]), [['isim:aa/tb', 10], ['isim:bb/tb@postsynth', 20]]);
+  assert.deepEqual(simLines(v).map((l) => l.split(':')[0]), ['Their simulation aa/tb', 'Their simulation bb/tb@postsynth']);
+});
+
 test('the simulations in words', () => {
   assert.deepEqual(simLines(simActivity([['isim:tb', simDocActivity(STATE, 1_000_000)]])), ['Their simulation tb: run to 1000 ns, the cursor at 120 ns, 2 signal(s) shown, 1 force(s).']);
   assert.deepEqual(simLines(null), []);

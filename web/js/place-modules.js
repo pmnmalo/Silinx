@@ -91,8 +91,8 @@ export function keyModule(key) {
   const s = String(key), i = s.indexOf('/'), at = s.slice(0, Math.max(i, 0)), { ids } = places();   // (no place before it: an escaped name's own `/`)
   return i > 0 && ids.length && [...ids, BENCH, LIBRARY].includes(at) ? { name: s.slice(i + 1), device: at } : { name: s, device: null };
 }
-/** The place of a simulation's module by its document (web/js/viewers.js: its `reopen`, `isim:<place>/<module>`), or null. */
-export const simPlace = (d) => keyModule(String(d?.reopen ?? '').replace(/^isim:|@\w*$/g, '')).device;
+/** The module of a simulation by its document (web/js/viewers.js: its id, `isim:<place>/<module>@<model>`): keyModule's. */
+export const simModule = (d) => keyModule(String(d?.id ?? '').replace(/^isim:|@\w*$/g, ''));
 /** The root modules of the place `place`'s own (those of its files no module of its files or the Library's instantiates), as viewRoots'
  *  (web/js/app.js); `visible` a module of the view. */
 export function placeRoots(place, visible) {

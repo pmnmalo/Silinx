@@ -6,18 +6,24 @@
 // warnings in the console; while it is open, the lines never run are marked in their HDL editors (editor.js
 // markUncovered) and the states never reached and transitions never taken on their state diagrams and ASM charts
 // (setCoverage), the editors opened meanwhile too. The MCP's simulate says the same (coverage: summary, full).
-import { closeDoc, findDoc, openDoc } from './app.js';
+import { findDoc, openDoc } from './app.js';
 import { docsState } from './state-docs.js';
 import { uiLog } from './console.js';
+import { keyModule, moduleKey } from './place-modules.js';
 import { coverageReport, startCoverage } from '/core/coverage.js';
 import { drawingCoverage } from '/core/coverage-fsm.js';
 
-const runs = new Map();   // module -> { sim, sources, said }
+const runs = new Map();   // module (its key, its place's before it when another has one of its name: place-modules.js moduleKey) -> { sim, sources, said }
 
 /** A behavioural simulation of `mod` (its Simulator `sim`, its HDL `sources` [{ path, text }]): its coverage counted. */
 export function trackCoverage(mod, sim, sources) {
   startCoverage(sim);
   runs.set(mod, { sim, sources, said: false });
+}
+
+/** The run of the simulation `sim` under its new key `mod`, its device renamed; its report's tab follows as the others (device-follow.js). */
+export function renamedRun(sim, mod) {
+  for (const [k, r] of runs) if (r.sim === sim && k !== mod) { runs.delete(k); runs.set(mod, r); }
 }
 
 // a line of the report's said in the console (`warn`: a warning)
@@ -32,20 +38,20 @@ export function afterRun(mod, say = uiSay) {
   findDoc(`coverage:${mod}`)?.refresh?.(say);
 }
 
-/** Coverage Report: `mod`'s, its simulation run first when none is open (`simulate(mod)`: runSimulation); `key`, the
- *  simulation's `reopen`: another place's of its name open is not its (#11301), nor its report. */
-export async function openCoverage(mod, simulate, key = null) {
-  const open = findDoc(`isim:${mod}`), other = !!key && !!open && open.reopen !== key;
-  if (other && findDoc(`coverage:${mod}`)) await closeDoc(findDoc(`coverage:${mod}`));
-  if (!runs.has(mod) || !open || other) await simulate(mod);
+/** Coverage Report: `mod`'s (its key: each place's of one name its own, #11308), its simulation run first when none is open
+ *  (`simulate()`: runSimulation). */
+export async function openCoverage(mod, simulate) {
+  if (!runs.has(mod) || !findDoc(`isim:${mod}`)) await simulate();
   const run = runs.get(mod);
   if (!run) return null;
-  const id = `coverage:${mod}`;
+  const { name, device } = keyModule(mod);
+  const named = dev => { const p = device == null ? null : dev; return { id: `coverage:${moduleKey(name, p)}`, title: `Coverage (${name}${p == null ? '' : ` (${p})`})` }; };
+  const { id } = named(device);
   if (findDoc(id)) { findDoc(id).refresh?.(); return openDoc({ id }); }
   const { mountCoverage } = await import('./coverage-view.js');
   const { openFile } = await import('./app.js');
   return openDoc({
-    id, title: `Coverage (${mod})`, icon: 'process',
+    ...named(device), device, named, icon: 'process',
     create(el, doc) {
       let last = null;
       const report = () => (last = coverageReport(run.sim, run.sources));

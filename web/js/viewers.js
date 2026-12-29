@@ -173,9 +173,15 @@ async function runSimulationInner(mod, model, stale, device, mark) {
   const dpi = [...files.keys()].some(p => /\.c$/i.test(p)) ? (await import('/core/sv-dpi-c.js')).dpiEngine(files) : null;
   // (Silinx's version: the tool's, as UVM's command line reads it, #9140)
   const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: BA.plusargList(plusargs) } : {}), files: mark?.files(files) ?? files, ...(dpi ? { dpi } : {}), toolVersion: VERSION });
+  // (its place's own of its name, #11301: its waves' file, its sources, its test bench made there, itself run again)
+  let own = moduleAt(mod, device)?.file ?? null;
+  const at = twinPlace(mod, own);
+  let key = moduleKey(mod, at);
+  // (`device`, `named`: a renamed device's, web/js/device-follow.js; one named by its module alone keeps its name)
+  const named = dev => { const p = at == null ? null : dev; return { id: `isim:${moduleKey(mod, p)}${model ? `@${model}` : ''}`, title: `SSim (${mod}${p == null ? '' : ` (${p})`}${model ? `, ${SIM_MODEL_NAMES[model]}` : ''})` }; };
   // (its coverage, the behavioural model's, #8661: counted from its start, its Coverage report web/js/coverage-ui.js's)
   const coverage = model ? null : await import('./coverage-ui.js');
-  coverage?.trackCoverage(mod, sim, srcs.filter(s => s.role !== 'library'));   // (the design's files, not UVM's, #8665)
+  coverage?.trackCoverage(key, sim, srcs.filter(s => s.role !== 'library'));   // (the design's files, not UVM's, #8665)
   if (!design.top) {
     const line = `ERROR: cannot elaborate '${mod}'`, why = say => design.diags.map(say).join('; ');
     setStatus(procId, 'err');
@@ -190,18 +196,16 @@ async function runSimulationInner(mod, model, stale, device, mark) {
   const { simTree } = await import('./sim-device-tree-ui.js');   // (the Simulation tab's, #11282)
   const { simulateSettingsOf } = await import('/core/bench-alone.js');   // (its breakpoints, #6650)
   // (the behavioural model's waves as they were left, saved at each change, #9136; a netlist's: its own, not saved)
-  // (its place's own of its name, #11301: its waves' file, its sources, its test bench made there, itself run again)
-  const own = moduleAt(mod, device)?.file ?? null, at = twinPlace(mod, own), key = `isim:${moduleKey(mod, at)}${model ? `@${model}` : ''}`;
   const wcfg = model ? wcfgFiles(mod, own) : await openWcfgFiles(mod, own);
   if (stale?.()) return;
-  // (one document per module and model: several simulations open side by side, #1161; this one's run again replaces it)
-  const id = `isim:${mod}${model ? `@${model}` : ''}`;
-  const old = findDoc(id);
-  if (old) await closeDoc(old);
+  // (one document per module, its place's when another has one of its name (#11308), and model: several simulations open side by
+  // side, #1161; this one's run again replaces it, also one opened when its name was, or was not yet, another place's too)
+  const { id } = named(at), simOf = `${own}|${mod}@${model ?? ''}`;
+  for (const old of docsState.docs.filter(d => d.id === id || d.simOf === simOf)) await closeDoc(old);
   sim.onLog = simDiagnostics(id);   // (its assertions' errors and warnings in the Errors / Warnings tabs, #4746)
   const marks = mark?.opened(sim);
   openDoc({
-    id, title: `SSim (${mod}${at == null ? '' : ` (${at})`}${model ? `, ${SIM_MODEL_NAMES[model]}` : ''})`, icon: 'wave', reopen: key,
+    ...named(at), device: at, named, simOf, icon: 'wave',
     create(el, doc) {
       // SSim runs 1000 ns at start-up, or the module's drawn stimuli (#336), saved in the project: of the module's
       // inputs, or (a test bench, no ports) of its unit under test's, forced over what the bench drives them with in
@@ -211,7 +215,7 @@ async function runSimulationInner(mod, model, stale, device, mark) {
       const bench = inst !== design.top;
       // (its place's module's own, #11308)
       const keep = m => {
-        S.project.stimuli = stimuliWith(S.project, mod, own, m, { shared: at != null });
+        S.project.stimuli = stimuliWith(S.project, mod, own, m, { shared: doc.device != null });
         saveProjectJson().catch(e => logError(`Cannot save the stimuli: ${e.message}`));
       };
       if (bench && stimuliOf(S.project, mod, own)) keep(null);   // (kept before #1380: dropped)
@@ -223,7 +227,7 @@ async function runSimulationInner(mod, model, stale, device, mark) {
       };
       // (each row's types: [Waveform], the simulation's own view, marked, its waveform brought to the front; then the
       // module's HDL, opened here in Simulation; a drawing's badge Design's, not here: #1316, #1332)
-      const badges = name => [{ text: 'Waveform', base: true, title: 'Show the waveform', open: () => openDoc({ id }) },
+      const badges = name => [{ text: 'Waveform', base: true, title: 'Show the waveform', open: () => openDoc({ id: doc.id }) },
         // (the HDL drawn solid, as [Waveform]: the module's own source, #1357)
         ...moduleBadges(name, own).filter(b => isHdlBadge(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
           open: () => { const i = moduleOf(name, own); if (i) openFile(i.file, i.line); } }))];
@@ -231,11 +235,11 @@ async function runSimulationInner(mod, model, stale, device, mark) {
         // (the debugger, #6650: the project's breakpoints, the editors' margins'; the stop's line marked in its editor, if open;
         // Run to Cursor's line, its editor's cursor's)
         breakpoints: () => simulateSettingsOf(S.project, { nodes: [] }).breakpoints, onStop: s => markStopLine(s),
-        cursor: file => cursorAt(file), onRunStart: () => marks?.onRunStart(), onRunEnd: (say, how) => { coverage?.afterRun(mod, say); marks?.onRunEnd(how); },
+        cursor: file => cursorAt(file), onRunStart: () => marks?.onRunStart(), onRunEnd: (say, how) => { coverage?.afterRun(key, say); marks?.onRunEnd(how); },
         simTree: simTree({ name: mod, file: own, badges }),
         // (a test bench's menu, the tree's empty space's, and the commands above the tree, as Design's: #1385;
         // web/css/tasks.css shows the bar there only)
-        benchMenu: name => (designState.modules.some(m => m.name === name && m.role === 'sim') ? asSsim(benchItems(app, name, { file: own, device: at })) : []),
+        benchMenu: name => (designState.modules.some(m => m.name === name && m.role === 'sim') ? asSsim(benchItems(app, name, { file: own, device: doc.device })) : []),
         treeMenu: () => asSsim(treeItems(app)), goToSource: () => name => openModuleSource(name, own) });
       // (no bar above its tree since #5939: New Test Bench… and Import Test Bench… the hierarchy's empty space's menu; no Files
       // page of its own since #8545: the side panel's Files tab, #1395 before)
@@ -244,7 +248,14 @@ async function runSimulationInner(mod, model, stale, device, mark) {
       // (its processes' states as they change, #11282)
       const drawn = () => view.drawTree?.();
       addEventListener('silinx:processes-drawn', drawn);
-      return { destroy: () => { removeEventListener('silinx:processes-drawn', drawn); view.destroy?.(); marks?.closed(); }, view, onActivate: () => setTimeout(() => { view.openBench?.(); view.refresh?.(); }, 0), onProject: () => view.refresh?.() };
+      return { destroy: () => { removeEventListener('silinx:processes-drawn', drawn); view.destroy?.(); marks?.closed(); }, view,
+        // (its device renamed: its file where it is now, its coverage under its new name)
+        refresh: () => {
+          own = moduleAt(mod, doc.device)?.file ?? own;
+          doc.simOf = `${own}|${mod}@${model ?? ''}`;
+          coverage?.renamedRun(sim, key = moduleKey(mod, doc.device));
+        },
+        onActivate: () => setTimeout(() => { view.openBench?.(); view.refresh?.(); }, 0), onProject: () => view.refresh?.() };
     },
   });
 }

@@ -27,7 +27,7 @@ export async function followSim(st, get) {
     // (its own first run, at its opening, waited for: not run on before it, then past the owner's time)
     if (!mine.ran) { if (api.now === 0 && Date.now() - mine.seen < FIRST_RUN_MS) continue; mine.ran = true; }
     // (the owner's drawn stimuli changed: the simulation run again here, as the owner's own was)
-    if (mine.stim !== undefined && mine.stim !== o.stim) { await rerun(d.reopen || d.id); continue; }
+    if (mine.stim !== undefined && mine.stim !== o.stim) { await rerun(d.id); continue; }
     mine.stim = o.stim;
     const forces = JSON.stringify(o.forces);
     if (forces !== mine.forces) {

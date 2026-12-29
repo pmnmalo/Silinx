@@ -42,15 +42,16 @@ function placeModel(d, tasks, tool) {
   const tb = d.el.querySelector('.isim-toolbar');
   let sel = tb?.querySelector('.isim-model');
   if (!tb || !tasks) { sel?.closest('.isim-model-field')?.remove(); return; }
-  const [mod, model = ''] = d.id.slice('isim:'.length).split('@');
+  const model = d.id.split('@')[1] ?? '';
   if (sel) { modelOptions(sel, tool, model); return; }
   sel = h('select', { class: 'isim-model', title: 'The model to simulate', 'aria-label': 'The model to simulate' });
   modelOptions(sel, tool, model);
   sel.addEventListener('change', async () => {
     const v = sel.value;
     sel.value = model;   // (this simulation's; the other one in its own tab)
-    const [{ runSimulation }, { simPlace }] = await Promise.all([import('./viewers.js'), import('./place-modules.js')]);   // (not at load: they load the app)
-    runSimulation(mod, v || undefined, { device: simPlace(d) });
+    const [{ runSimulation }, { simModule }] = await Promise.all([import('./viewers.js'), import('./place-modules.js')]);   // (not at load: they load the app)
+    const { name, device } = simModule(d);
+    runSimulation(name, v || undefined, { device });
   });
   // (its label, #1391; before the toolbar's ⋮ menu, which stays at its right end, #2839)
   tb.insertBefore(h('label', { class: 'isim-model-field' }, h('span', {}, 'Model:'), sel), tb.querySelector(':scope > .tb-more'));

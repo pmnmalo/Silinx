@@ -11,7 +11,7 @@
 // A design and simulation project's leave out the HDL (a file of the HDL side, a translation, a C source's views, #3891).
 // An entry: { label, id: its document's id, find(): that document when open, open(): makes or opens it }.
 import { S, findDoc, instancesOf, openFile } from './app.js';
-import { everyModule, keyModule, moduleAt, placeOf } from './place-modules.js';
+import { everyModule, keyModule, moduleAt, placeOf, simModule } from './place-modules.js';
 import { cSequential, isC, openCAsm, openCHdl } from './c-source.js';
 import { openTranslation } from './translation.js';
 import { openTtSchematic } from './drawings-tt.js';
@@ -113,7 +113,7 @@ export function relatedViews(doc) {
       list = [translationEntry(rest), uut ? baseEntry(uut, 'Show Unit Under Test Beside', at) : null];
     }
   } else if (kind === 'isim') {
-    const { name, device } = keyModule(String(doc.reopen || doc.id).replace(/^isim:|@.*$/g, '')), at = device ?? placeOf(moduleAt(name)?.file);
+    const { name, device } = simModule(doc), at = device ?? placeOf(moduleAt(name)?.file);
     list = isBench(name, at) ? benchViews(name, at) : moduleViews(name, at);
   } else if (['rtl', 'tech', 'cmodel'].includes(kind)) { const { name, device } = keyModule(rest); list = moduleViews(name, device); }
   const seen = new Set([doc.id]);

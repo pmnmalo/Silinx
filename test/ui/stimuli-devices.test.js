@@ -29,7 +29,7 @@ const drawn = (page) => page.eval(() => window.Silinx.active.view.state.stim.m?.
 async function simulate(page, device) {
   await page.eval(() => { window.__oldView = window.Silinx.active?.view || null; });
   await page.eval((d) => window.SilinxApp.runSimulation('gate', undefined, { device: d }), device);
-  await page.waitFor((d) => window.Silinx.active?.reopen === `isim:${d}/gate` && window.Silinx.active.view && window.Silinx.active.view !== window.__oldView && !window.Silinx.active.view.state.running, [device], { what: `${device}'s SSim`, timeout: 20000 });
+  await page.waitFor((d) => window.Silinx.active?.id === `isim:${d}/gate` && window.Silinx.active.view && window.Silinx.active.view !== window.__oldView && !window.Silinx.active.view.state.running, [device], { what: `${device}'s SSim`, timeout: 20000 });
 }
 // a click on the cycle k (10 ns each) of the input a
 async function click(page, k, want) {

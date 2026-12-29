@@ -3142,7 +3142,8 @@ In the interface (`web/js/coverage-ui.js`, `web/js/coverage-view.js`), every beh
 its start; its first run's summary line is said in the console, after that run's own lines (written in its SSim's
 console, which the console copies in order, #9181). The Simulation tab's **Coverage Report** (a process
 under SSim Simulator, the MCP's `simulate` with `coverage`) opens the report of the module's simulation, run first when
-none is open, as a document (`coverage:<module>`, its tab `Coverage (<module>)`): its toolbar's Refresh; a table of the
+none is open, as a document (`coverage:<module>`, its tab `Coverage (<module>)`; of several devices' test benches of one
+name, each its own, `coverage:<device>/<module>`, #11308): its toolbar's Refresh; a table of the
 instances (its name and module, indented by its depth), each part `hit/total (n%)` (– when there is nothing to cover), the
 test bench's row muted, the totals' row `Design under test`; below it, what the instance chosen (a click; the first of the
 design's at first) left uncovered (Lines never run, Branches never taken, Toggles never seen, States never reached,
