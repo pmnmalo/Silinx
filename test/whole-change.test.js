@@ -14,6 +14,7 @@ import { browserStore, folderStore, projectOps } from '../web/js/project-store.j
 import { localNotes } from '../web/js/notes-local.js';
 import { createHistory } from '../web/js/history.js';
 import { renameModule } from '../core/rename-module.js';
+import { moveToLibrary } from '../core/library-moves.js';
 import { applyChange, plannedChange, readChange, settleWhole } from '../core/whole-change.js';
 
 let tmp, P, N, open;
@@ -87,6 +88,34 @@ for (const kind of ['browser', 'folder']) {
       assert.deepEqual([await textsOf(again), await listOf(again), opened.top, opened.moved], [RENAMED, Object.keys(RENAMED), 'neg', FINISHED], what);
       assert.deepEqual(await stimuliAt(again), { neg: STIMULI.inv }, what);
       assert.deepEqual([(await again.project('p')).moved, m.kept.m.size], [undefined, 0], what);
+    }
+  });
+}
+
+for (const kind of ['browser', 'folder']) {
+  test(`#11608 the browser edition (${kind}) stopped before each write of a Move to Library: finished at the next opening, said once`, async () => {
+    // (a device's module, its bench listing it once it is the Library's)
+    const device = async () => {
+      const m = await made(kind);
+      const bench = JSON.parse(await m.ops.readFile('p', 'bench.circ.json')), at = bench.parts.find(p => /^device:/.test(p.type) || p.module)?.label;
+      assert.ok(at, 'its device');
+      await m.ops.renameFile('p', 'src/inv.v', `${at}/src/inv.v`);
+      return { ...m, at };
+    };
+    const move = P_ => moveToLibrary(P_, 'p', 'inv', { submodules: null });
+    const stateOf = async ops => ({ texts: await textsOf(ops), list: await listOf(ops), bench: JSON.parse(await ops.readFile('p', 'bench.circ.json')).parts.map(p => p.modules ?? null) });
+    const whole = await device(), counted = stopping(whole.store, 0);
+    await move(pageOf(projectOps(() => counted.store, {}, { notes: whole.notes })));
+    const n = counted.count(), after = await stateOf(whole.ops), said = 'Project "p": the move of the module inv to the Library, stopped halfway, was finished.';
+    assert.ok(n >= 2, `${n} writes`);
+    assert.deepEqual([after.texts['lib/inv.v'], after.bench.some(l => l?.includes('inv')), whole.kept.m.size], [INV, true, 0]);
+    for (let k = 1; k <= n; k++) {
+      const m = await device(), s = stopping(m.store, k), what = `stopped before write ${k} of ${n}`;
+      assert.equal(await Promise.race([move(pageOf(projectOps(() => s.store, {}, { notes: m.notes }))), s.ended]), 'stopped', what);
+      assert.equal(m.kept.m.size, 1, what);
+      const again = projectOps((x => () => x)(own(m.store)), {}, { notes: m.notes });
+      assert.equal((await again.project('p')).moved, said, what);
+      assert.deepEqual([await stateOf(again), (await again.project('p')).moved, m.kept.m.size], [after, undefined, 0], what);
     }
   });
 }
