@@ -616,7 +616,8 @@ written) or `circuitpython`: Adafruit's CircuitPython (11.0.1, MIT), pinned and 
   firmware writes (else it waits a second before writing it: `bootOut` in `RP2040_FILES`, its version, board, architecture (`armv6m`, the Pico 2's
   `armv7emsp`: CircuitPython 11's native `.mpy` files, #11271) and the UID rp2040js's flash gives), and a `boot.py` that sets the first run to `silinx_wait.py`, which waits for the USB serial
   port's host and reloads (CircuitPython drops what is printed before its host sets DTR). `code.py` then starts about
-  280 ms into the bench's time.
+  280 ms into the bench's time; where its variables are recorded (Simulate Bench, a bench graded whole), a program that has
+  some starts about 50 ms later on the Pico and 30 ms on the Pico 2, the module that records them imported first (#11525).
 - **rp2040js for it:** its USB host sets DTR with a request to the CDC interface (TinyUSB takes no class request to the
   device: MicroPython does not wait for DTR, CircuitPython does); the BOOTSEL button reads released (the flash's chip
   select high); a UART's TX pin idles high once the UART is on. The drive's writes are lost (rp2040js models no flash
@@ -6235,8 +6236,10 @@ server's cable: `timeout_s` is the time to wait, and `arm: false` waits again fo
    unipolar 0 to 1 V range (⌊V × 4096⌋) and a divider that keeps a 3.3 V supply inside it.
 10. **`uart-fpga-pico`** (#5697). `uart-avr` with a Raspberry Pi Pico on CircuitPython: its `pico/code.py` sends "Hello from the
    Pico!" over `busio.UART` (GP0/GP1, 9600 baud) and prints each line the FPGA echoes, its LED toggling; the FPGA's BTN0
-   message is printed too. Both sides at 3.3 V. The FPGA's first byte is the one it read while the Pico booted, its TX held
-   low by the RP2040's pull-down at reset: echoed before the Pico's UART is on, as on the boards. It teaches CircuitPython's
+   message is printed too. Both sides at 3.3 V. The FPGA's first byte comes before the Pico's: the Pico's TX is
+   low, by the RP2040's pull-down at reset, until its program opens its UART, and the FPGA's receiver takes the frame it is
+   reading when the line rises. Its value depends on that moment (0xFC in Try it, 0x00 in Simulate Bench, #11525); its echo
+   ends before the Pico's receiver is on, so the program never reads it. It teaches CircuitPython's
    `busio`, `board` and `digitalio` and its CIRCUITPY drive.
 11. **`uart-fpga-esp32`** (#5495). An ESP32 DevKitC in MicroPython with an FPGA: its `esp/main.py` sends "Hello from ESP32!"
     over UART (UART(2), GPIO17 and GPIO16, 9600 baud) and prints each byte it receives, the FPGA's echo and its BTN0's
