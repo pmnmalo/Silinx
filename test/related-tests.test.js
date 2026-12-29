@@ -1017,6 +1017,25 @@ test('related tests: a page script with no UI test of its name selects the neare
   assert.deepEqual(of('petri-no-such-script'), []);
 });
 
+test('#11520 related tests: a UI test that names a page script by its path in a comment is selected when the script changes; not a hub\'s', () => {
+  const files = {
+    'web/js/task-rows.js': '', 'web/js/hub.js': '', 'core/rows.js': '',
+    'test/ui/trees.test.js': '// The trees of the tabs (web/js/hub.js, web/js/task-rows.js) as the Design pane\'s\n',
+    'test/ui/sentence.test.js': '// The rows of web/js/task-rows.js.\n',
+    'test/ui/others.test.js': '// web/js/task-rows.json, web/js/task-rows.js-old, old/web/js/task-rows.js, my-web/js/task-rows.js, web/js/more-task-rows.js, task-rows.js, core/rows.js\n',
+    'test/rows.test.js': '// web/js/task-rows.js\n',
+  };
+  const of = (...changed) => relatedTests(files, changed, { hubs: ['web/js/hub.js'] });
+  assert.deepEqual(of('web/js/task-rows.js'), { unit: [], ui: ['test/ui/sentence.test.js', 'test/ui/trees.test.js'] });
+  // a hub: the nightly's (#4166); a module of core/ named in a comment: as before
+  assert.deepEqual(of('web/js/hub.js').ui, []);
+  assert.deepEqual(of('core/rows.js').ui, []);
+  // on the repository: the two that #11282's and #11307's pull requests did not run
+  const repo = sources();
+  assert.ok(relatedTests(repo, ['web/js/tree-badges.js']).ui.includes('test/ui/task-trees-bench.test.js'));
+  assert.ok(relatedTests(repo, ['web/js/task-hierarchy.js']).ui.includes('test/ui/view-trees.test.js'));
+});
+
 test('related tests: a core change selects the unit tests that reach it through a page module\'s wrapper (#9472)', () => {
   const page = "import { check, other as o } from '/core/check.js';\nimport { size } from '/core/size.js';\nexport const pcf = (text, ports = [], opts) => check('pcf', text, { ports, ...opts });\nexport function f() { return size(1); }\n";
   assert.deepEqual(wrapped(page), ['/core/check.js']);

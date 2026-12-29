@@ -11,7 +11,7 @@
 // workflows); test/code-size.test.js for a changed source of core/, web/js/, server/, scripts/ or the packages' src/
 // (it measures them all, #405); test/toolchain-boundary.test.js, test/hdl-boundary.test.js and test/layering.test.js
 // for a changed source of the IDE or the packages (they read every source's imports, #2356, #1710). The UI tests (test/ui/) run when they changed, or when the page script of their name did
-// (web/js/<name>.js), or when they name a changed file. A changed data file (any file not JavaScript: the bit
+// (web/js/<name>.js), or when they name a changed file (a page script's whole path in a comment too, #11520). A changed data file (any file not JavaScript: the bit
 // database's JSON, a device description, an example, a fixture, #772) counts as a change of every source that
 // reads it, found from the code (a file or folder named from the source's own place: path.join(path.dirname(
 // fileURLToPath(import.meta.url)), '..', 'db') or path.join(import.meta.dirname, '..', 'db'), a constant holding one,
@@ -563,6 +563,13 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     const named = names(f);
     for (const [t, text] of Object.entries(files))
       if ((isUnit(t) || (isUi(t) && !hub(f))) && t !== f && named(text)) (isUnit(t) ? unit : ui).add(t);
+  }
+  // the UI tests that name a changed page script by its whole path anywhere, a comment too ("(web/js/task-hierarchy.js)", #11520:
+  // test/ui/task-trees-bench.test.js says there what it tests, and #11282's change broke it on main); not a hub (#4166)
+  for (const f of changed) {
+    if (!/^web\/js\/.+\.m?js$/.test(f) || hub(f)) continue;
+    const whole = new RegExp(`(?<![\\w./-])${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`);
+    for (const [t, text] of Object.entries(files)) if (isUi(t) && whole.test(text)) ui.add(t);
   }
   // the MCP tests that call a changed module's tool by name (#5951: New Source's change broke five, which reach
   // server/mcp-new-source.js through server/mcp.js, no import of theirs); the other unit tests that call one, its name a
