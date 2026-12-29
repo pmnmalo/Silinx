@@ -1773,15 +1773,15 @@ rename of src/a.vhd to src/b.vhd, stopped halfway, was finished."):
   cannot be said, the note stays for the next opening and a WARNING says why and what to do: the file to close, to give its rights back or to free space for (#10853). A note deletes
   no file, and touches none out of the project nor a hidden one; a deleted file is in the workspace's `.trash`.
 * a project's: `project-renames.json` in Silinx's configuration folder, never in the workspace, `{ "version": 1, "renames": [{ "ws",
-  "from", "to", "via", "ino", "id", "key" }] }`: the workspace, the two names, the hidden folder a change of case goes through, the
-  folder's number on the disk, the project's id and the key of its trust record. It is settled when the projects are listed, one opens,
+  "from", "to", "via", "ino", "id", "key", "trusted" }] }`: the workspace, the two names, the hidden folder a change of case goes through, the
+  folder's number on the disk, the project's id, the key of its trust record and whether it had one. It is settled when the projects are listed, one opens,
   or before another is made, imported, cloned or renamed: what is not done yet (the folder's name, `silinx.json`'s, the trust record, the back-ups', GitHub's) is
   done, and when a step fails all of it is taken back, with a WARNING; GitHub's record alone, when it cannot be moved, takes nothing
   back, its WARNING said as the project opens (#10853). When taking it back fails too, the note stays, to be tried again, and a WARNING
   says so each time the project opens, under the name its folder has (any project, when the folder has the hidden name), with what
   could not be put back and what to do with it (#10853). **A note gives no trust**: it moves the record that
   the project's old folder has, if it has one, and only to that very folder (its number and its project's id); another folder at the new name, or
-  one at the old name again, ends the note with nothing done.
+  one at the old name again, ends the note with nothing done. Taken back, the project has its trust record under its old name again, and none is left under the new one.
 
 **Rename Module** (#11544, `core/whole-change.js`), which changes several files, is one change with one note, in the local server, in the
 browser edition and for the MCP's `rename_module`. It is worked out first, with nothing written; then the whole of it (the files moved, each
