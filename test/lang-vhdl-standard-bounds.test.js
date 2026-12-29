@@ -34,11 +34,15 @@ test('#11339 a parameter with no range has the bounds of its actual, those of th
     [`${S}(unsigned(s) + 1)`, '3 downto 0'], [`${S}(unsigned(z) + 1)`, '3 downto 0'], [`${S}(unsigned(z))`, '1 to 4'], [`${S}(unsigned(s(2 downto 1)))`, '2 downto 1'],
     [`${S}(resize(unsigned(z), 6))`, '5 downto 0'], [`${S}(to_unsigned(5, 4))`, '3 downto 0'], [`${S}(-signed(z))`, '3 downto 0'], [`${S}(unsigned(z) * unsigned(z))`, '7 downto 0'],
     ['id(z)', '1 to 4'], ['id("10")', '0 to 1'], ['renamed(z)', '5 downto 2'], ['KL', '0 to 3']]));
-// (a logic operator's: as XST for the Spartan-3E and the Spartan-6 have it; GHDL's std_logic_1164 gives 1 to n)
-test("#11339 a logic operator's result goes from n - 1 down to 0", () => bounds([
-    ['not s', '3 downto 0'], ['not s(2 downto 1)', '1 downto 0'], ['s and "0011"', '3 downto 0'], ['"0011" and s', '3 downto 0'], ['id(not s)', '3 downto 0']]));
+// (as XST for the Spartan-6 has them; for the Spartan-3E, a literal on the left differs: `not "0011"` is 0 to 3, `"0011" and z` and
+// `"01" and s(2 downto 1)` have the right operand's. GHDL's std_logic_1164 gives 1 to n)
+test("#11339 a logic operator's result has its left operand's own bounds, n - 1 down to 0 when that is a literal or an &", () => bounds([
+    ['not z', '1 to 4'], ['not s(2 downto 1)', '2 downto 1'], ['s and z', '3 downto 0'], ['z and s', '1 to 4'], ['s and "0011"', '3 downto 0'], ['"0011" and s', '3 downto 0'],
+    ["not (a & b & a & b)", '3 downto 0'], ["(a & b & a & b) or s", '3 downto 0'], ['"0011" and z', '3 downto 0'], ['(a & b & a & b) and z', '3 downto 0'], ['"01" and s(2 downto 1)', '1 downto 0'],
+    // (one of one, a parameter's, a conversion's; numeric_std's are n - 1 downto 0)
+    ['not s', '3 downto 0'], ['not (z xor s)', '1 to 4'], ['z nand s', '1 to 4'], ['id(not z)', '1 to 4'], [`not ${S}(unsigned(z))`, '1 to 4'], [`${S}(not unsigned(z))`, '3 downto 0'], [`${S}(unsigned(z) and unsigned(s))`, '3 downto 0']]));
 
-const FORMS = [['"1101"', "0 3 '1'"], ['C & "1"', "0 4 '0'"], ['C', "3 0 '0'"], ['Z', "1 4 '1'"], ['Z(2 to 3)', "2 3 '1'"],
+const FORMS = [['"1101"', "0 3 '1'"], ['C & "1"', "0 4 '0'"], ['C', "3 0 '0'"], ['Z', "1 4 '1'"], ['not "0011"', "3 0 '1'"], ['not Z', "1 4 '0'"], ['Z and C', "1 4 '0'"], ['C and Z', "3 0 '0'"], ['Z(2 to 3)', "2 3 '1'"],
   [`${S}(unsigned(Z))`, "1 4 '1'"], [`${S}(unsigned(Z) + 1)`, "3 0 '1'"], ["(C(3), '1')", "0 1 '0'"]];
 const top = (decls, body) => `${H}entity tb is end;\narchitecture a of tb is ${CONSTANTS} ${decls}\nbegin ${body} end;`;
 const KINDS = {
@@ -62,7 +66,7 @@ const LEFT = `function f(v : ${S}) return ${S} is begin return v(v'left) & ${S}(
 
 test('#11339 the synthesis builds what the simulation computes: the netlist, for every value', async () => {
   // [expression, the bit on the left, 'left]
-  const cases = [['s & "1"', (s) => s >> 3, 0], [`${S}(unsigned(z) + 1)`, (s, z) => (z + 1 & 15) >> 3, 3], ['z', (s, z) => z >> 3, 1], ['s', (s) => s >> 3, 3]];
+  const cases = [['s & "1"', (s) => s >> 3, 0], ['z and s', (s, z) => (s & z) >> 3, 1], ['not z', (s, z) => ~z >> 3 & 1, 1], ['not (z and "1010")', (s, z) => ~(z & 10) >> 3 & 1, 1], [`${S}(unsigned(z) + 1)`, (s, z) => (z + 1 & 15) >> 3, 3], ['z', (s, z) => z >> 3, 1], ['s', (s) => s >> 3, 3]];
   for (const [e, bit, left] of cases) {
     const text = entity(LEFT, `f(${e})`), net = await compiledOf([{ path: 't.vhd', lang: 'vhdl', text }], 't'), wrong = [];
     for (let s = 0; s < 16; s++) for (let z = 0; z < 16; z++) {
@@ -74,6 +78,31 @@ test('#11339 the synthesis builds what the simulation computes: the netlist, for
     const tb = `${text}\n${H}entity tb is end;\narchitecture a of tb is signal s : ${S}(3 downto 0) := "1010"; signal z : ${S}(1 to 4) := "1101"; signal y : ${S}(3 downto 0);
 begin u : entity work.t port map (s, z, y); process begin wait for 1 ns; report integer'image(to_integer(unsigned(y))); wait; end process; end;`;
     assert.deepEqual([e, outW(tb)], [e, [String(bit(10, 13) << 3 | left)]]);
+  }
+});
+
+// (XST takes `not z(1 to k)` for both: its left bound is 1; its right one is a constant, 4, for the Spartan-3E, and was not traced for
+// the Spartan-6)
+test("#11339 a logic operator's left operand of a length known when it runs: its bounds, in the simulation and in the netlist", async () => {
+  const first = `function f(v : ${S}) return ${S} is begin return ${S}(to_unsigned(v'left, 3)) & v(v'left); end;`;
+  const ports = (k) => `s : in ${S}(3 downto 0); z : in ${S}(1 to 4); k : in integer range 1 to 4;${k}`;
+  // [expression, the bit on the left, 'left]
+  const cases = [['not s(k - 1 downto 0)', (s, z, k) => ~s >> (k - 1) & 1, (k) => k - 1], ['not z(1 to k)', (s, z) => ~z >> 3 & 1, () => 1], ['z(1 to k) and s(k - 1 downto 0)', (s, z, k) => z >> 3 & s >> (k - 1) & 1, () => 1]];
+  for (const [e, bit, left] of cases) {
+    const text = `${H}entity t is port (${ports(` y : out ${S}(3 downto 0)`)}); end;\narchitecture a of t is\n${first}\nbegin y <= f(${e}); end;`;
+    const net = await compiledOf([{ path: 't.vhd', lang: 'vhdl', text }], 't'), wrong = [], values = [];
+    for (let k = 1; k < 5; k++) for (const [s, z] of [[5, 10], [10, 13], [15, 0], [6, 7]]) {
+      net.set('s', s); net.set('z', z); net.set('k', k); net.cycle(1);
+      const want = left(k) << 1 | bit(s, z, k);
+      if (Number(net.get('y')) !== want) wrong.push(`${e}, s = ${s}, z = ${z}, k = ${k}: ${net.get('y')}, not ${want}`);
+      values.push([s, z, k, want]);
+    }
+    assert.deepEqual(wrong, []);
+    const tb = `${text}\n${H}entity tb is end;\narchitecture a of tb is signal s : ${S}(3 downto 0) := "0000"; signal z : ${S}(1 to 4) := "0000"; signal k : integer range 1 to 4 := 1; signal y : ${S}(3 downto 0);
+begin u : entity work.t port map (s, z, k, y); process begin
+${values.map(([s, z, k]) => `s <= ${S}(to_unsigned(${s}, 4)); z <= ${S}(to_unsigned(${z}, 4)); k <= ${k}; wait for 1 ns; report integer'image(to_integer(unsigned(y)));`).join('\n')}
+wait; end process; end;`;
+    assert.deepEqual([e, ...outW(tb)], [e, ...values.map((v) => String(v[3]))]);
   }
 });
 
@@ -106,7 +135,7 @@ function f(v : ${S}) return ${S} is variable n : integer range 1 to 4 := 3; begi
 });
 test("#11339 a function that asks 'ascending takes both directions: the branch not taken says nothing", () => {
   const f = `function f(v : ${S}) return ${S} is begin if v'ascending then return v(0 to 3); else return v(3 downto 0); end if; end;`;
-  for (const e of ['s', 's(3 downto 2) & s(1 downto 0)']) assert.deepEqual([e, against(f, `f(${e})`)], [e, { log: [], synthesis: null }]);
+  for (const e of ['s', 's(3 downto 2) & s(1 downto 0)', 'not s', 's and z']) assert.deepEqual([e, against(f, `f(${e})`)], [e, { log: [], synthesis: null }]);
 });
 
 test('#11339 a chain of elsif: what a constant condition never reaches says nothing, what is reached is an error', () => {
@@ -124,7 +153,7 @@ test('#11339 a chain of elsif: what a constant condition never reaches says noth
 
 const verilog = (y, functions = LEFT) => translateSource(entity(functions, y), { path: 't.vhd', to: 'verilog' });
 test('#11339 the translation to Verilog declares the parameter with the bounds it is given, where the function reads them', () => {
-  for (const [e, range] of [['s & "1"', '[0:4]'], ['z', '[1:4]'], ['s', '[3:0]'], [`${S}(unsigned(z) + 1)`, '[3:0]'], [`${S}(unsigned(z))`, '[1:4]'], ['z(2 to 3)', '[2:3]']]) {
+  for (const [e, range] of [['s & "1"', '[0:4]'], ['z', '[1:4]'], ['s', '[3:0]'], ['z and s', '[1:4]'], ['s and z', '[3:0]'], ['"0011" and z', '[3:0]'], ['s(2 downto 1) or z(1 to 2)', '[2:1]'], [`${S}(unsigned(z) and unsigned(s))`, '[3:0]'], [`${S}(unsigned(z) + 1)`, '[3:0]'], [`${S}(unsigned(z))`, '[1:4]'], ['z(2 to 3)', '[2:3]']]) {
     const r = verilog(`f(${e})`);
     assert.deepEqual(r.errors, []);
     assert.equal(/ f\(input (\[\S+\]) v\)/.exec(r.text)?.[1], range, e);
