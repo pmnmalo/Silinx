@@ -150,7 +150,7 @@ export function mountCircuitEditor(container, opts = {}) {
   // (turned and mirrored, #4065, #7518, #8554: web/js/circuit-turn.js)
   const turn = mountCircuitTurn({ M: () => M, sel: () => sel, pick, readOnly, trying: () => trying(), keep, applyEdit });
   const copyable = () => !trying() && (pick.many() ? pick.items().some((x) => x.kind !== 'cable') : sel?.kind === 'part');
-  const clip = mountCircuitClip({ M: () => M, sel: () => sel, items: () => pick.items(), select: (...a) => pick.set(...a), readOnly, applyEdit, refusal: (type) => opts.partRefusal?.(type, M) ?? null });
+  const clip = mountCircuitClip({ M: () => M, sel: () => sel, items: () => pick.items(), select: (...a) => pick.set(...a), readOnly, applyEdit, refusal: (type) => opts.partRefusal?.(type, M) ?? null, project: () => opts.bench?.().project?.name ?? null, pasteDevices: opts.pasteDevices });
 
   // ---------------------------------------------------------------- the live simulation (web/js/circuit-try.js)
   const tryIt = mountCircuitTry({ M: () => M, opts, root, status, render: (...a) => render(...a), destroyed: () => destroyed });

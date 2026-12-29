@@ -1182,7 +1182,18 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   beside the first, each in its folder), and a device deleted takes its sources out of the project (said first);
   nothing is deleted from the disk. A processor board, or several devices at once, are placed on a bench as they are,
   whatever files the project holds (the MCP's `edit_circuit` names them as a bench's devices from
-  the first operation), and a device placed again whose folder holds its sources brings them back (#7570). A device
+  the first operation), and a device placed again whose folder holds its sources brings them back (#7570).
+  A **device copied** (#11299, the maintainer's decision; `core/device-copy.js`), by the bench's Copy and Paste
+  (`web/js/device-copy-ui.js`) or by `edit_circuit`'s `copy`, is a device of its own, with its own copies of the original's
+  files in its folder: its sources, its test benches, its constraints, its program's. Its name is the original's with the next
+  free number (`basys2_2`), one no device nor folder of the project has (one named after a folder the project has, a device's taken off: refused, nothing written); its settings name the files of its folder, its drawings their own HDL files, and
+  a constraints file kept outside the original's folder is copied into its own. The files and the bench are written all or
+  none. A top module that is the bench's (#10770, a project saved so) is not copied, said in a warning. No command on the copy writes the
+  original's files, nor the other way round. The Library's modules stay shared, listed in both devices' Modules; what was built is not
+  copied, but built again; the original's board's USB serial number is not the copy's. The files are in the project as their
+  originals are (one out of it stays out). Paste is one command, its Undo taking the files away with the device. A device cut
+  and then pasted is that device again, in its folder; one pasted in another project is its board alone. In a Library circuit, whose devices are named by each placement,
+  a copy is the board's settings as they are. A device
   with no board (a circuit given a device by `set_design_properties` `part`) is placed on the bench as its chip, its folder the
   chip's (#7925). `set_design_properties` `board` on a project with no device places that board on its bench as
   `edit_circuit` does (`server/mcp-board-bench.js`: the same plan and lines, #7925 A3). **Project Properties** (#6808, `web/js/project-properties.js`) holds

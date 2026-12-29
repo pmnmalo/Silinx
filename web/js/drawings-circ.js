@@ -99,6 +99,8 @@ export async function openCircuit(path) {
         },
         // (a device deleted from the bench: its sources asked about, one command, #7570)
         deleteDevices: path === BENCH_PATH ? (ids) => import('./device-remove-ui.js').then((r) => r.deleteDevices(ed, ids)) : null,
+        // (a device pasted: its own copies of its original's files, #11299)
+        pasteDevices: benchPlace(path, S.project) && !/^lib\//.test(path) ? (M, clip, by) => import('./device-copy-ui.js').then((r) => r.pasteDevices(d, path, M, clip, by)) : null,
         openModule: (mod) => import('./module-open.js').then((r) => r.openModuleOfChip(mod, path)), openPins: path === BENCH_PATH ? (p) => import('./device-menu.js').then((r) => r.openPartPins(p)) : null, openProgram: path === BENCH_PATH ? (p) => import('./device-menu.js').then((r) => r.openPartProgram(p)) : null,   // (a module's chip double-clicked, #7621; a board's chip, its I/O Pin Planning, #8225)
         // (a device changed for another board, #7604: an FPGA's, a processor board's)
         changeDevice: path === BENCH_PATH ? { can: (p) => (p && ['chip', 'board'].includes(partDefOf(p)?.kind) ? `Change Device ${p.label || p.id}` : null), run: (id) => import('./device-change-ui.js').then((r) => r.changeDevicePart(ed, id)) } : null,
