@@ -5,7 +5,7 @@
 #   guest.sh job     → close, then takes the runner's configuration from stdin (a tar), runs one job
 # The jobs' user is a standard one: no administrator's group, no sudo, no password (nobody logs in with it), so that a job can
 # change neither the hook nor the network's rules. The network: the Internet, and nothing of the network the Mac is on (nor
-# the Mac itself, but for its DNS): pf's rules here, since Tart's own isolation (Softnet) needs an administrator on the Mac.
+# the Mac itself, but for its DNS): pf's rules here, and Softnet's on the Mac (mac.sh), which hold were these turned off.
 set -euo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 # pinned: {"kind": "tag", "name": "GitHub's Actions runner (the Mac's CI)", "repo": "actions/runner", "match": "^RUNNER=(?<version>[0-9.]+) +RUNNER_TAG=(?<tag>v[0-9.]+)$", "update": "the version, its tag and the SHA-256 of its osx-arm64 archive (the release's notes) here, then scripts/ci-mac/mac.sh image on the Mac; GitHub gives no job to a runner a month behind, and CI then runs on GitHub's Macs"}

@@ -191,6 +191,59 @@ test('#11442 the machines: the scripts parse; no private network but the DNS; th
   assert.match(r.stderr, /mac\.sh remove/);
 });
 
+/** mac.sh with a stand-in for Tart, which writes down how it was called (its PATH first), and one for Softnet: a link to one of
+ *  the system's own programs that are root's and run as root, or what `softnet` makes. */
+function mac(args, { softnet = f => fs.symlinkSync('/usr/bin/su', f), input = '' } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-ci-mac-')), bin = path.join(dir, 'bin'), calls = path.join(dir, 'calls');
+  try {
+    const script = (f, text) => fs.writeFileSync(f, `#!/bin/bash\n${text}\n`, { mode: 0o755 });
+    fs.mkdirSync(bin); fs.mkdirSync(path.join(dir, 'runners/1'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'runners/1/config.tar'), '');
+    // (a call a line, its arguments apart by |; the runner answers as one that ran a job, once its machine was started)
+    script(path.join(dir, 'tart'), `(IFS='|'; echo "$PATH|$*") >> '${calls}'\ncase "$*" in *'guest.sh job') for _ in $(seq 100); do grep -q '|run|' '${calls}' && break; sleep 0.1; done; echo 'Running job: x' ;; esac`);
+    script(path.join(bin, 'caffeinate'), 'shift; exec "$@"');   // (where the system has none)
+    softnet(path.join(bin, 'softnet'));
+    const r = spawnSync('bash', [path.join(DIR, 'mac.sh'), ...args], { encoding: 'utf8', input,
+      env: { ...process.env, HOME: dir, SILINX_CI_DIR: dir, SILINX_CI_TART: path.join(dir, 'tart'), SILINX_CI_SOFTNET: path.join(bin, 'softnet') } });
+    return { ...r, dir, bin, calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n').map(l => l.split('|')) : [] };
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('#11442 a machine starts behind Softnet alone: the Mac closed but for its DNS, the private networks and Tailscale\'s too', { skip: !posix }, () => {
+  const r = mac(['once', '1']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /ci-mac-1: Running job: x\n/);
+  const runs = r.calls.filter(c => c[1] === 'run');
+  assert.equal(runs.length, 1);
+  assert.deepEqual(runs[0].slice(1), ['run', '--no-graphics', '--no-audio', '--no-clipboard', '--net-softnet',
+    '--net-softnet-block=@host,0.0.0.0/8,10.0.0.0/8,100.64.0.0/10,169.254.0.0/16,172.16.0.0/12,192.168.0.0/16,224.0.0.0/3',
+    '--net-softnet-allow=out proto udp @host port 53,out proto tcp @host port 53', 'ci-mac-1']);
+  // (Tart looks for softnet in its PATH, the same whoever starts mac.sh)
+  assert.equal(runs[0][0], `/usr/bin:/bin:/usr/sbin:/sbin:${r.bin}`);
+  // no other way to start a machine
+  const text = read('scripts/ci-mac/mac.sh');
+  assert.equal(text.match(/"\$TART" run /g).length, 1);
+  assert.doesNotMatch(text, /--net-(?:bridged|host|fd)/);
+  assert.match(text, /^SOFTNET=\$\{SILINX_CI_SOFTNET:-\/usr\/local\/bin\/softnet\}$/m);
+  assert.match(text, /^SOFTNET_TAG=\S+ SOFTNET_SHA=[0-9a-f]{64}$/m);
+});
+
+test('#11442 without Softnet, or with one that is not root\'s, nothing starts and it is said; never Tart\'s shared network', { skip: !posix }, () => {
+  const missing = () => {}, own = f => { fs.writeFileSync(f, '#!/bin/sh\n'); fs.chmodSync(f, 0o4755); }, plain = f => fs.symlinkSync('/bin/ls', f);
+  const SAID = /Softnet [0-9.]+ is not at \S+\/softnet, root's with mode 4750: no machine starts without it\n$/;
+  for (const [softnet, what] of [[missing, 'none'], [own, 'the user\'s own'], [plain, 'not run as root']]) {
+    // (tests run as root: a file of theirs is root's)
+    if (softnet === own && process.getuid() === 0) continue;
+    for (const args of [['once', '1'], ['image'], ['register', '1'], ['install']]) {
+      const r = mac(args, { softnet, input: 'token\n' }), name = `${args[0]}, ${what}`;
+      assert.equal(r.status, 1, name);
+      assert.match(args[0] === 'once' ? r.stdout : r.stderr, SAID, name);
+      assert.deepEqual(r.calls, [], `${name}: Tart not called`);
+      assert.doesNotMatch(r.stdout + r.stderr, /token/, name);
+    }
+  }
+});
+
 test('#11442 ci.yml: the Mac asked only by a tag v* or main\'s scheduled run, with the variable set, at the first attempt; the smoke tests on GitHub', () => {
   const ci = read('ci.yml'.replace(/^/, '.github/workflows/'));
   const step = /\n      - id: mac\n([\s\S]*?)\n(?=\n|      - )/.exec(ci)[1];

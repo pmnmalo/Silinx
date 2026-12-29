@@ -314,8 +314,9 @@ read that user's files has the server too.
   The job's user there has no administrator's rights and no password, and the machine's packet
   filter, which that user cannot change, lets it reach the Internet but not the network the Mac is on, nor the Mac but for its
   DNS. What a job can read of the project's: its runner's configuration, which only takes jobs of that label, and the job's
-  read-only token. The Mac keeps no other credential of GitHub's. A flaw of macOS that gives a job the machine's
-  administrator would open the Mac's network to it: that is this runner's real boundary.
+  read-only token. The Mac keeps no other credential of GitHub's. A second filter with the same limits, Softnet, runs on
+  the Mac, where a job that a flaw of macOS made its machine's administrator cannot turn it off; no machine starts without
+  it. This runner's real boundary is the virtual machine and Softnet, which starts as root on the Mac.
 - On GitHub, secret scanning and push protection refuse a token or key at push time, and private
   vulnerability reporting is on.
 

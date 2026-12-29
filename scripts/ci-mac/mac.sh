@@ -12,15 +12,27 @@
 # No credential of GitHub's administration is on the Mac: a runner's own configuration only takes jobs. It is given to each
 # clone, so the runners are not registered as ephemeral (GitHub forgets such a runner after its job, and registering it again
 # takes an administrator's token): `run.sh --once` ends the runner after its job, and the machine goes with it.
+# Before it, once, by the Mac's administrator: Softnet, Tart's network filter, at $SOFTNET (the release's archive, its SHA-256
+# checked; owner root, group staff, mode 4750: it needs root to make the machines' network). Without it no machine starts.
 set -euo pipefail
-export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 HERE=$(cd "$(dirname "$0")" && pwd)
 CI=${SILINX_CI_DIR:-$HOME/silinx-ci}
 export TART_HOME=$CI/vms
 TART=${SILINX_CI_TART:-$CI/tart.app/Contents/MacOS/tart}
+# pinned: {"kind": "tag", "name": "Softnet, Tart's network filter (the Mac's CI)", "repo": "openai/softnet", "match": "^SOFTNET_TAG=(?<tag>[0-9.]+) ", "update": "read its rules' changes (lib/proxy), install it on the Mac by hand (softnet.tar.gz of the release), its tag and SHA-256 here, then the network tried again from inside a machine"}
+SOFTNET_TAG=0.26.0 SOFTNET_SHA=8469759f9cdfaaba52a150b629877985129308461702bc074c3ad7727837db82
+SOFTNET=${SILINX_CI_SOFTNET:-/usr/local/bin/softnet}
+# (the same over ssh and at login; Tart looks for softnet in it, last, so that nothing beside it stands for the system's own)
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin:$(dirname "$SOFTNET")
 REPO=https://github.com/pmnmalo/Silinx
 BASE=macos26-base IMAGE=ci-mac-image
 CPUS=5 MEMORY=6144               # each machine's (the Mac has 12 processors and 16 GB, #11442's measurements)
+# What a machine reaches, by Softnet, on the Mac, where nothing in the machine can change it (guest.sh's rules are the second
+# wall): the Internet, and the Mac's DNS. Softnet lets a machine reach every port of the Mac unless told not to (@host), and
+# leaves out private addresses by itself: said here all the same, a Tailscale network's 100.64.0.0/10 too. It takes no rule
+# for IPv6, all of which it drops. A port's rule comes before an address's
+BLOCK=@host,0.0.0.0/8,10.0.0.0/8,100.64.0.0/10,169.254.0.0/16,172.16.0.0/12,192.168.0.0/16,224.0.0.0/3
+ALLOW='out proto udp @host port 53,out proto tcp @host port 53'
 LABEL=pt.silinx.ci-mac
 PLIST=$HOME/Library/LaunchAgents/$LABEL.plist
 LOG=$CI/loop.log
@@ -29,8 +41,14 @@ WAIT=${SILINX_CI_WAIT:-30}       # seconds before trying again after a machine t
 say() { echo "$(date '+%F %T') $*"; }
 # a machine stopped and deleted, whether it runs, is stopped or is not there
 drop() { "$TART" stop --timeout 5 "$1" > /dev/null 2>&1 || true; "$TART" delete "$1" > /dev/null 2>&1 || true; }
+# Softnet there, root's, run as root and changed by nobody else: no machine starts on Tart's own shared network instead
+filtered() {
+  [ -n "$(find -L "$SOFTNET" -type f -user root -perm -4000 ! -perm -0020 ! -perm -0002 2> /dev/null)" ] && return
+  echo "Softnet $SOFTNET_TAG is not at $SOFTNET, root's with mode 4750: no machine starts without it" >&2
+  return 1
+}
 # a machine started with no window, no sound and no clipboard of the Mac's; the Mac kept awake while it runs
-start() { caffeinate -is "$TART" run --no-graphics --no-audio --no-clipboard "$1" < /dev/null > /dev/null 2>&1 & }
+start() { caffeinate -is "$TART" run --no-graphics --no-audio --no-clipboard --net-softnet "--net-softnet-block=$BLOCK" "--net-softnet-allow=$ALLOW" "$1" < /dev/null > /dev/null 2>&1 & }
 answers() {   # until the machine answers, three minutes at most
   for _ in $(seq 90); do "$TART" exec "$1" true > /dev/null 2>&1 && return; sleep 2; done
   return 1
@@ -38,6 +56,7 @@ answers() {   # until the machine answers, three minutes at most
 send() { "$TART" exec -i "$1" sudo sh -c 'mkdir -p /usr/local/silinx-ci && cat > "/usr/local/silinx-ci/$0"' "$2" < "$HERE/$2"; }
 
 image() {
+  filtered
   drop "$IMAGE-new"
   "$TART" clone "$BASE" "$IMAGE-new"
   "$TART" set "$IMAGE-new" --cpu "$CPUS" --memory "$MEMORY"
@@ -55,6 +74,7 @@ image() {
 register() {
   local n=$1 vm=ci-mac-register token; [[ $n =~ ^[12]$ ]] || { echo "the machine's number, 1 or 2" >&2; exit 2; }
   read -r token
+  filtered
   [ -n "$token" ] || { echo "no registration token on stdin" >&2; exit 2; }
   drop $vm; "$TART" clone "$IMAGE" $vm; start $vm
   answers $vm || { drop $vm; exit 1; }
@@ -69,7 +89,8 @@ register() {
 
 # one machine's life: cloned, one job, deleted. Fails when the machine or its runner did not get as far as waiting for a job
 once() {
-  local vm=ci-mac-$1 at=$SECONDS code=0
+  local vm=ci-mac-$1 at=$SECONDS code=0 why
+  why=$(filtered 2>&1) || { say "$vm: $why"; return 1; }
   drop "$vm"
   "$TART" clone "$IMAGE" "$vm"
   start "$vm"
@@ -98,6 +119,7 @@ loop() {
 }
 
 install() {
+  filtered
   mkdir -p "$(dirname "$PLIST")"
   cat > "$PLIST" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
