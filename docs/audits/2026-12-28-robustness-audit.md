@@ -5,7 +5,7 @@ disk, a page closed, cut off or slowed. Tried on a Mac, on `main` at `e591a04ac6
 an issue and a correction, merged after 16.1.0 was published: 16.1.0 itself has the faults below. The tables say what was found before
 the corrections.
 
-On 29 December the trials went on, on `main` at `03925128bd` with #11549: a power cut, imitated; WebKit; a tablet, imitated. Their four corrections
+On 29 December the trials went on, on `main` at `03925128bd` with #11549: a power cut, imitated; WebKit and Firefox; a tablet, imitated. Their four corrections
 (#11549, #11555, #11556 and #11579) are the last of the table below.
 
 Contents:
@@ -30,8 +30,8 @@ first step and finished the next time.
 In the browser, a full storage, a project open in two tabs, a slowed page, a class writing in one project and two hours of work in one tab all hold. What did not is a page left open
 while the local server is started again, and a tab closed in the middle of a command, which now asks first.
 
-WebKit, the engine of Safari in Playwright's build, holds as Chrome does. A power cut, imitated, could leave every project untrusted, or a new one's files
-empty. A tablet, imitated, could lose what was typed just before going to another app. Firefox, the real Safari, a real tablet and a real power cut
+WebKit, the engine of Safari in Playwright's build, and Firefox hold as Chrome does. A power cut, imitated, could leave every project untrusted, or a new one's files
+empty. A tablet, imitated, could lose what was typed just before going to another app. The real Safari, a real tablet and a real power cut
 were not tried, and the stops were not run on Windows yet ([section 7](#7-not-tried)).
 
 | What was found | What the user sees | Issue | Correction |
@@ -70,8 +70,8 @@ The most useful to students are #11414's: they are mistakes made in class, not d
 - **A full disk:** imitated, never made: from the first, the second… change on, every write is refused with "no space left".
 - **A power cut:** imitated, never made: the server's process ended before each change of the disk and after the last; then each file it wrote and had
   not flushed to the disk is left empty or, after the last change, also cut in half or taken away; a new server then opens the workspace.
-- **WebKit:** Playwright's build of it (27.2) on a Mac, not Safari itself.
-- **A tablet:** imitated on a Mac, in WebKit and in Chrome: its screen's size and its touch; the page's process ended without a word (a tab dropped),
+- **WebKit and Firefox:** Playwright's builds of them (27.2 and 162.0) on a Mac: not Safari itself.
+- **A tablet:** imitated on a Mac, in WebKit, in Firefox and in Chrome: its screen's size and its touch; the page's process ended without a word (a tab dropped),
   stopped for 60 s and let go on (a page put behind another app); the network taken away for 20 s.
 
 ## 2. Damaged files
@@ -183,24 +183,27 @@ The question at closing (#11449) does not cover a tab that ends without being as
 Rename Module that ends so is finished, or taken back, at the project's next opening. Move to Library is not yet: closed before its 2nd or 3rd
 request it leaves the file moved and the rest not done.
 
-**WebKit and an imitated tablet** (29 December). On the local server and, where said, on the browser edition:
+**WebKit, Firefox and an imitated tablet** (29 December). On the local server and, where said, on the browser edition:
 
-| Trial | WebKit | Imitated tablet |
+| Trial | WebKit and Firefox | Imitated tablet |
 |---|---|---|
 | The page closed between two requests of a command | the close asks. Left anyway: Move Folder, yes; Rename Module, yes with #11549, one request each; Move to Library, no, as in Chrome | not run |
 | The tab closed or reloaded just after typing, both editions | yes: the close asks; 3 s later the text is saved | not run |
 | The browser edition's storage full, or refused | yes, as in Chrome with #11471 | not run |
 | The local server stopped, then started again | yes: the text kept, and saved once the new address is opened in another tab | not run |
 | One project in two tabs: the same file edited; the project renamed or deleted in the other | yes: a question each time | not run |
-| A class: a teacher and four students | yes: 590 lines, none lost or doubled | not run |
-| Ten minutes in one tab: 642 edits, 107 simulations, 107 changes of project | yes: no error, the same times to the end, 412 to 538 MB | not run |
-| The page ended without a word, 3 s after an edit | not run | yes, in WebKit and in Chrome, both editions |
+| A class: a teacher and four students | yes: 590 lines in WebKit and 596 in Firefox, none lost or doubled | not run |
+| Ten minutes in one tab: 642 edits, 107 simulations, 107 changes of project | yes, in WebKit; not run in Firefox: no error, the same times to the end, 412 to 538 MB | not run |
+| The page ended without a word, 3 s after an edit | not run | yes, in the three browsers, both editions |
 | The page ended at once after an edit | not run | no: the last 0.8 s are lost; with #11579 they are saved as the page goes behind another app |
-| The page stopped for 60 s; the network lost for 20 s | not run | yes, in WebKit and in Chrome |
+| The page stopped for 60 s; the network lost for 20 s | not run | yes, in the three browsers |
+
+In Chrome, the browser edition's page ended without a word was tried with its service worker taken off first: with it, the next page did not load
+after the trial ended the first one's process. It loads in WebKit and in Firefox, with theirs. Whether it is the trial's own way of driving Chrome is not
+known: a real Android tablet is to tell.
 
 ## 7. Not tried
 
-- **Firefox:** the build on the Mac used is not the one its Playwright drives.
 - **Safari itself, a real iPad and a real Android tablet:** WebKit was Playwright's build, and the tablet was imitated.
 - **Windows:** the stops are not run yet on Windows; their tests were skipped there, and with #11556 the nightly run has them. The imitated power cuts
   are skipped on Windows.
