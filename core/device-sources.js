@@ -106,6 +106,16 @@ export const nodeSources = (project, sources) => deviceSources(sources, project.
  *  bench's own; a message of no file too. What the check before its build reads. */
 export const inBuildOf = (path, id) => !path || relInNode(path, id) != null || inLibrary(path);
 
+/** The file of the top of the FPGA node `n` when it is another device's (#11645: `n` has none of that name, nor the Library, its
+ *  folder renamed by another program), by the library `lib` its sources compile to: its run would be the other's; else null
+ *  (`ids` the bench's devices). A folder of no device's is not another's. */
+export function topElsewhere(ids, n, lib) {
+  const m = ids.length > 1 ? [...lib?.modules?.values() ?? []].find((x) => lc(x.name) === lc(n.module)) : null;
+  return m?.file && !inBuildOf(m.file, n.id) && nodeOfPath(m.file, ids) != null ? m.file : null;
+}
+/** What Check Bench and a run say of it (`file` topElsewhere's). */
+export const topElsewhereText = (n, file) => `${n.id}: its top module '${n.module}' is in ${file}, neither in its folder nor in the Library`;
+
 /** The files that declare the module `mod` among `sources` ([{ path, lang, text }]). */
 export const filesDeclaring = (sources, mod) => sources.filter((s) => declaredNames(s).has(lc(mod))).map((s) => s.path);
 

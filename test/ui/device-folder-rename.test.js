@@ -1,0 +1,52 @@
+// UI (#11645): the Files page's Rename Folder on a device's own folder is refused in the console, in English and in
+// Portuguese, nothing changed; a bench with a device whose folder another program took away is not made ready to
+// run, saying that its top is another device's. No other warning nor error.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest } from './harness.js';
+import { problems } from './console-helpers.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const TOP = 'module top(input sw, output led);\n  assign led = sw;\nendmodule\n';
+const PINS = 'NET "sw" LOC = "P11";\nNET "led" LOC = "M5";\n';
+const BENCH = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'verilog', wires: [],
+  parts: ['d1', 'd2'].map((label, i) => ({ id: `F${i + 1}`, type: 'fpga-basys2', x: i * 600, y: 0, label, module: 'top', constraints: `${label}/constraints/top.ucf` })) });
+
+uiTest('#11645 Rename Folder of a device\'s folder: refused, English and Portuguese; the device whose folder is gone is not run with another\'s module', () => env, async (page) => {
+  const dir = path.join(env.server.workspace, 'FolderPg');
+  const files = { 'bench.circ.json': BENCH, ...Object.fromEntries(['d1', 'd2'].flatMap((d) => [[`${d}/src/top.v`, TOP], [`${d}/constraints/top.ucf`, PINS]])) };
+  for (const [f, t] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), t); }
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ format: 6, name: 'FolderPg', profile: 'system', files: ['d1', 'd2'].map((d) => ({ path: `${d}/src/top.v`, lang: 'verilog', role: 'design' })) }));
+  await page.openProject('FolderPg');
+  await page.eval(async () => (await import('/js/app.js')).showLeftPage('files'));
+  await page.waitFor(() => !!document.querySelector('#files-page tr[data-folder="d2"]'), [], { what: 'the Files page' });
+  const said = { en: 'd2 is the folder of the device d2: rename the device in its Properties (Name), its folder goes with it', pt: 'd2 é a pasta do dispositivo d2: mude o nome do dispositivo nas suas Propriedades (Nome), a pasta vai com ele' };
+  for (const lang of ['en', 'pt']) {
+    await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);
+    await page.eval(() => { document.querySelector('#files-page tr[data-folder="d2"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 80, clientY: 200 })); });
+    await page.waitFor(() => document.querySelectorAll('.menu-popup .mi').length > 1, [], { what: 'the folder\'s menu' });
+    await page.eval(() => { [...document.querySelectorAll('.menu-popup .mi')].find((m) => /Rename Folder…|Mudar o Nome da Pasta…/.test(m.textContent)).click(); });
+    await page.waitFor(() => !!document.querySelector('.dlg-body input'), [], { what: 'the new name' });
+    await page.eval(() => { const i = document.querySelector('.dlg-body input'); i.value = 'two'; document.querySelector('.dlg-buttons button').click(); });
+    await page.waitFor((t) => document.querySelector('#console-log').textContent.includes(t), [said[lang]], { what: `the refusal, ${lang}` });
+    assert.ok(fs.existsSync(path.join(dir, 'd2/src/top.v')) && !fs.existsSync(path.join(dir, 'two')));
+  }
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  // (the folder taken away by another program: the bench is not made ready to run with d1's module as d2's; d1 alone is)
+  const ready = () => page.eval(async () => {
+    const { prepareHere } = await import('/js/bench-open.js'), { readBenchModel } = await import('/core/bench-doc.js');
+    await (await import('/js/project.js')).reloadProject();
+    const { system } = readBenchModel(await (await import('/js/api.js')).api.readFile('FolderPg', 'bench.circ.json'), { path: 'bench.circ.json', project: 'FolderPg' });
+    const r = await prepareHere(system);
+    await r.sim?.dispose?.();
+    return r.error ?? null;
+  });
+  assert.equal(await ready(), null);
+  fs.renameSync(path.join(dir, 'd2'), path.join(env.server.workspace, '..', 'd2-aside'));
+  assert.equal(await ready(), "d2: its top module 'top' is in d1/src/top.v, neither in its folder nor in the Library");
+  assert.deepEqual((await problems(page)).filter((l) => !/is the folder of the device|é a pasta do dispositivo/.test(l)), []);
+});

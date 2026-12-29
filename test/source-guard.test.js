@@ -130,7 +130,16 @@ test('#7863 a path\'s place: a device\'s folder, the bench, the Library; a proje
 test('#7863 a folder renamed: the files it carries, each judged where it goes', () => {
   const up = example('uart-fpga-pic24');
   assert.equal(renameRefusal(up.pj, 'fpga', 'pic/fpga', up), `pic/fpga/debounce.vhd: a .vhd file is not a source of a PIC24: ${PIC24}`);
-  assert.equal(renameRefusal(up.pj, 'fpga', 'fpga2', up), null);
+  // (a device's own folder, #11645: the device renamed on the bench; to the device's very name, a folder of it, one of no device: taken)
+  const whole = d => `${d} is the folder of the device ${d}: rename the device in its Properties (Name), its folder goes with it`;
+  assert.equal(renameRefusal(up.pj, 'fpga', 'fpga2', up), whole('fpga'));
+  assert.equal(renameRefusal(up.pj, 'fpga/', 'FPGA', up), whole('fpga'));
+  assert.equal(renameRefusal(up.pj, 'pic', 'pic2', up), whole('pic'));
+  const moved = { ...up, files: up.files.map(f => f.replace(/^fpga\//, 'two/')) };
+  assert.equal(renameRefusal(moved.pj, 'two', 'fpga', moved), null);
+  assert.equal(renameRefusal(moved.pj, 'fpga', 'x', moved), null, 'no such folder: the rename says so');
+  const cased = { ...up, files: up.files.map(f => f.replace(/^fpga\//, 'FPGA/')) };
+  assert.equal(renameRefusal(cased.pj, 'FPGA', 'fpga', cased), null);
   assert.equal(renameRefusal(up.pj, 'pic/lcd_uart.asm', 'pic/lcd_uart.c', up), null);
   assert.match(renameRefusal(up.pj, 'pic/lcd_uart.asm', 'pic/lcd_uart.ino', up), /^pic\/lcd_uart\.ino: a \.ino file is not a source of a PIC24/);
   // (its kind kept in its place: never refused, a file of before the PIC24 does not take too; its end's case aside)

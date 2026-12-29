@@ -327,6 +327,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the bench (its row's Move to ▸ Bench), or remove it from the project)`; its HDL still built with the FPGA's until then);
   a followed project's not said to its follower, who cannot move them (its owner's, #7887).
   A drawing's generated file (its HDL, its C) and `build/` are not judged.
+  **A device's own folder** is the device's name: Rename Folder and `rename_file` refuse it (#11645), `d2 is the folder of the device d2: rename the
+  device in its Properties (Name), its folder goes with it`, but to that very name (a folder another program renamed, put back). Check Bench has an error for an FPGA
+  whose top module is in another device's folder alone: `d2: its top module 'top' is in d1/src/top.v, neither in its folder nor in the Library`;
+  Try it and Simulate do not run then, which would run the other device's.
 * **Reserved names** (#7426, #8610): `src`, `sim`, `lib`, `constraints`, `build` and `labs` are the project root's own
   folders (the bench's sources and test benches, the Library, a device's constraints, Silinx's outputs, New Source's guided
   labs), so no device's folder (its part's label) may take one of them, in any case, whether the folder is there yet or

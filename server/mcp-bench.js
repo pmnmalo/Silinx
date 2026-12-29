@@ -4,12 +4,13 @@
 // (core/bench-edit.js). Its tools of before, check_system and edit_system, removed with no alias (#7925): check_drawing
 // and edit_circuit on the bench.
 import * as P from './projects.js';
-import { toolError, projectText, readProject, elaborateView, systemFileArg } from './mcp-util.js';
+import { toolError, projectText, readProject, elaborateView, benchIds, systemFileArg } from './mcp-util.js';
 import { readBenchModel, isSystemSource, isNodePart } from '../core/bench-doc.js';
 import { describeSystem } from '../core/bench-edit.js';
 import { writtenHz } from '../core/bench-own-clock.js';
 import { analyzeSystem, systemCheckLines, wiringLines } from '../core/bench-check.js';
 import { ucfPort } from '../core/board-constraints.js';
+import { topElsewhere } from '../core/device-sources.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { fidelityLines } from '../core/bench-fidelity.js';
 import { simulateSettingsOf } from '../core/bench-alone.js';
@@ -38,17 +39,20 @@ async function psMapTexts(name, sys, files) {
 }
 
 // the project's modules ({ name: ports, null when it does not elaborate }): every module of its sources, the FPGA nodes'
-// elaborated; and their own ports ({ id: ports }), each from its device's sources (#10308): { modules, nodePorts, written (the clock, Hz, each is written for, #11163) }
+// elaborated; and their own ports ({ id: ports }), each from its device's sources (#10308): { modules, nodePorts, written (the clock, Hz, each is written for, #11163), elsewhere
+// (the file of one's top that is not its own, #11645) }
 async function projectModules(name, sys) {
-  const out = {}, nodePorts = {}, written = {};
+  const out = {}, nodePorts = {}, written = {}, elsewhere = {}, ids = await benchIds(name, await readProject(name));
   for (const n of sys.nodes.filter(x => x.kind === 'fpga' && x.module)) {
     const top = String(n.module);
     let v;
     try { v = await elaborateView(name, { top, device: n.id }); } catch { continue; }
     for (const m of v.lib?.modules?.values() || []) if (!(m.name in out)) out[m.name] = null;
+    const away = topElsewhere(ids, n, v.lib);
+    if (away) elsewhere[n.id] = away;
     if (v.design?.top) written[n.id] = writtenHz(v.design.top.params), out[top] = nodePorts[n.id] = v.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));
   }
-  return { modules: out, nodePorts, written };
+  return { modules: out, nodePorts, written, elsewhere };
 }
 
 // a System's Check (its text, `file` its path in the project `name`): { lines, errors, warnings: { message, item }, wires,

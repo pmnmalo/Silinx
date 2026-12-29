@@ -12,7 +12,7 @@ import { filesState } from './state-files.js';
 import { compile, elaborate } from '/core/compile.js';
 import { primitiveSources } from '/core/unisim.js';
 import { hierarchySources } from '/core/top-hierarchy.js';
-import { deviceSources } from '/core/device-sources.js';
+import { deviceSources, topElsewhere, topElsewhereText } from '/core/device-sources.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { readBenchModel } from '/core/bench-doc.js';
@@ -32,17 +32,18 @@ import { nodePinsHere, constraintsHere } from './bench-constraints-ui.js';
 import { benchLinks } from '/core/circuit-cables.js';
 
 // the project's modules ({ name: ports, null when not elaborated }): every module, the FPGA nodes' elaborated;
-// and their own ports ({ id: ports }), each from its device's sources (#10308): { modules, nodePorts, written (the clock, Hz, each is written for, #11163) }
+// and their own ports ({ id: ports }), each from its device's sources (#10308): { modules, nodePorts, written (the clock, Hz, each is written for, #11163), elsewhere
+// (the file of one's top that is not its own, #11645) }
 function projectModules(sys) {
-  const out = {}, nodePorts = {}, written = {}, lib = designState.lib;
+  const out = {}, nodePorts = {}, written = {}, elsewhere = {}, lib = designState.lib;
   if (!lib) return { modules: null };
   const hdl = hdlHere();
   for (const m of lib.modules.values()) out[m.name] = null;
   for (const n of sys.nodes.filter(x => x.kind === 'fpga' && x.module)) {
     const top = String(n.module), own = deviceSources(hdl, n.id);
-    try { const d = elaborate(own === hdl ? lib : compile(own), top); if (d?.top) written[n.id] = writtenHz(d.top.params), out[top] = nodePorts[n.id] = d.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* its errors: Check Syntax's */ }
+    try { const its = own === hdl ? lib : compile(own), away = topElsewhere(sys.nodes.map(x => x.id), n, its), d = elaborate(its, top); if (away) elsewhere[n.id] = away; if (d?.top) written[n.id] = writtenHz(d.top.params), out[top] = nodePorts[n.id] = d.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* its errors: Check Syntax's */ }
   }
-  return { modules: out, nodePorts, written };
+  return { modules: out, nodePorts, written, elsewhere };
 }
 // the project's HDL, its drawings' made in memory
 const hdlHere = () => [...(designState.sources || []), ...(designState.viewSources || [])].filter(x => x.lang === 'vhdl' || x.lang === 'verilog');
@@ -62,6 +63,9 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     const m = String(module);
     try { libs[id] = compile(withPrimitives(hierarchySources(deviceSources(hdl, id), m).sources)); designs[id] = elaborate(libs[id], m); ports[id] = designs[id].top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* said below */ }
   }
+  // (one whose top is not its own, #11645: refused, not run with another device's)
+  const ids = (await import('./wizards.js')).deviceIds();
+  for (const n of sys.nodes.filter(x => libs[x.id])) { const f = topElsewhere(ids, n, libs[n.id]); if (f) return { error: topElsewhereText(n, f) }; }
   // (each FPGA's engine and timing, #8051: core/bench-engines.js; `engines`, `scales`: Try it's, by node)
   const { nodeTiming } = await import('/core/bench-engines.js');
   const generics = {}, timing = {};   // (timing: each FPGA's timing generics and their scale, its side panel's, #8051 phase 3b)

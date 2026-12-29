@@ -4,7 +4,8 @@
 // terminals' text, the warnings, and the System's waves written as a VCD (build/<name>.vcd).
 import fsp from 'node:fs/promises';
 import * as P from './projects.js';
-import { toolError, projectText, elaborateView, systemFileArg, viewSourcesOf } from './mcp-util.js';
+import { topElsewhere, topElsewhereText } from '../core/device-sources.js';
+import { toolError, projectText, elaborateView, benchIds, systemFileArg, viewSourcesOf } from './mcp-util.js';
 import { readBenchModel, isSystemSource, mcuBoard } from '../core/bench-doc.js';
 import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/bench-run.js';
 import './rp2040-firmware.js';   // (a Pico's firmware read from the local server's copy, #5494)
@@ -85,10 +86,13 @@ async function stimulusOf(name, path) {
 // the System's FPGA nodes' modules elaborated, each from its device's own sources (#10308): their ports ({ id: [{ name,
 // dir, width }] }) and designs ({ id: design })
 async function modulesOf(name, sys) {
-  const ports = {}, designs = {};
+  const ports = {}, designs = {}, ids = await benchIds(name, await P.readProject(name));
   for (const n of sys.nodes.filter(x => x.kind === 'fpga' && x.module)) {
     const v = await elaborateView(name, { top: String(n.module), device: n.id }).catch(e => ({ error: e.message }));
     if (!v.design) continue;
+    // (one whose top is not its own, #11645: refused, not run with another device's)
+    const away = topElsewhere(ids, n, v.lib);
+    if (away) throw toolError(topElsewhereText(n, away));
     designs[n.id] = v.design;
     ports[n.id] = v.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));
   }
