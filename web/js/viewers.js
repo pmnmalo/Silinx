@@ -12,6 +12,7 @@ import * as wiz from './wizards.js';
 import { countEvent } from './analytics.js';
 import { S, app, closeDoc, findDoc, moduleInfo, openDoc, openFile, withPrimitives } from './app.js';
 import { asSsim, benchItems, treeItems } from './tasks-sim-tree.js';
+import { docsState } from './state-docs.js';
 import { appLog, appText, commandError, log, logError, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { SIM_MODEL_NAMES, checkSyntax, diagsFor, markId, openMode, saveAll, setStatus, withUvmSources } from './processes.js';
