@@ -1477,14 +1477,14 @@ file renamed in its case alone, which goes through another name, has its name ag
 cannot be removed from the browser's storage is there under its old name only (#9799). When it cannot be taken back, the
 error says which name holds the complete file or project.
 
-**A change that a stop leaves halfway** (#11406, #11407; the local server ended by a crash or by hand, `server/change-note.js`): a
-rename, a move or a deletion moves the file or the folder first and saves the description after, so it is noted before its first step
+**A change that a stop leaves halfway** (#11406, #11407, #11517; the local server ended by a crash or by hand, `server/change-note.js`): a
+rename, a move or a deletion moves the file or the folder first, and a new source is written first, the description saved after, so it is noted before its first step
 and the note removed after its last. A note that is still there is settled the next time, and the console says so ("Project "A": the
 rename of src/a.vhd to src/b.vhd, stopped halfway, was finished."):
 
 * a file's or a folder's: `.silinx/change.json` in the project, `{ "version": 1, "op": "rename", "from", "to" }` or `{ "version": 1,
-  "op": "delete", "path" }`, settled when the project opens (the MCP's tools too) or before its next such change. The file under its
-  new name only, or gone: the description is made to say so; the file still at its place: nothing was done, and the description (its
+  "op": "delete", "path" }` or `{ "version": 1, "op": "add", "path" }` (a new HDL source; no other file is listed in the description), settled when the project opens (the MCP's tools too) or before its next such change. The file under its
+  new name only, or gone: the description is made to say so; a new source that is there, whole, is listed, and one that is not was not written; the file of a rename or a deletion still at its place: nothing was done, and the description (its
   bench's device too) names it as before. When the description cannot be saved, a rename is moved back, with a WARNING. A note deletes
   no file, and touches none out of the project nor a hidden one; a deleted file is in the workspace's `.trash`.
 * a project's: `project-renames.json` in Silinx's configuration folder, never in the workspace, `{ "version": 1, "renames": [{ "ws",

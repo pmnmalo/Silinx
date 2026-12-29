@@ -406,7 +406,6 @@ function failing(what, run, each, opts) {
   });
 }
 failing('a new project', ({ ops }) => ops.create({ name: 'n', board: 'basys2' }), WHOLE);   // (the picked folder's: #9801)
-failing('a new file written', ({ ops }) => ops.write('p', 'src/n.vhd', 'new'), WHOLE);
 failing('a file written over', ({ ops }) => ops.write('p', 'notes.txt', 'new'), WHOLE);
 failing('a project saved, its top on its bench', async ({ ops }) => ops.save('p', { ...await ops.project('p'), top: 'tt' }), WHOLE);
 // (the server's: its note, .silinx/change.json, written before the first step and removed after the last, #11406: either
@@ -414,6 +413,7 @@ failing('a project saved, its top on its bench', async ({ ops }) => ops.save('p'
 const NOTE = '+p/.silinx/change.json';
 const byPath = (a, b) => (a.slice(1) < b.slice(1) ? -1 : 1), done = (left) => `NO ERROR ${left}`;
 const noted = (left) => ({ ...WHOLE, server: [done(left), '', done([...left.split(' '), NOTE].sort(byPath).join(' '))] });
+failing('a new file written', ({ ops }) => ops.write('p', 'src/n.vhd', 'new'), noted('~p/silinx.json +p/src/n.vhd'));   // (#11517)
 failing('a file renamed', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/z.vhd'), noted('~p/silinx.json -p/src/a.vhd +p/src/z.vhd'));
 // (#9798: never left under the name it goes through)
 failing('a file renamed in its case alone', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/A.vhd'), noted('~p/silinx.json +p/src/A.vhd -p/src/a.vhd'));

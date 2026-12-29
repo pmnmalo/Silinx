@@ -1,11 +1,12 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A change of several steps that a stop of the local server leaves halfway (#11406, #11407, server/change-note.js): a file
-// and a folder renamed, a file deleted, a project renamed (its case alone too), the process ended (SIGKILL) before each change of the disk,
+// A change of several steps that a stop of the local server leaves halfway (#11406, #11407, #11517, server/change-note.js): a file
+// and a folder renamed, a file deleted, a new source, a project renamed (its case alone too), the process ended (SIGKILL) before each change of the disk,
 // then another server on the same workspace: the project as before or as after, trusted as it was, said when it opens. And what a
 // note cannot do: give a trust, reach a file that is not the project's.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { scratchEnv, POSIX_ONLY } from './server-helpers.js';
@@ -38,6 +39,7 @@ const COMMANDS = {
   file: async () => { const f = (await P.readProject('A')).files[0].path; await P.renameFile('A', f, f.replace(/[^/]+$/, 'moved.vhd')); },
   folder: async () => { const f = path.posix.dirname((await P.readProject('A')).files[0].path); await P.renameFile('A', f, path.posix.join(path.posix.dirname(f), 'other')); },
   remove: async () => P.deleteFile('A', (await P.readProject('A')).files[0].path, { trash: true }),
+  add: () => P.writeFile('A', 'src/more/new.vhd', 'entity n is end;\\n'),
   project: () => P.renameProject('A', 'B'),
   case: () => P.renameProject('A', 'a'),
   look: async () => {
@@ -75,6 +77,7 @@ for (const [command, names, line] of [
   ['file', ['A', 'A'], /^Project "A": the rename of \S+ to \S+moved\.vhd, stopped halfway, was finished\.$/],
   ['folder', ['A', 'A'], /^Project "A": the rename of \S+ to \S*other, stopped halfway, was finished\.$/],
   ['remove', ['A', 'A'], /^Project "A": the deletion of \S+, stopped halfway, was finished\.$/],
+  ['add', ['A', 'A'], /^Project "A": the addition of src\/more\/new\.vhd, stopped halfway, was finished\.$/],
   ['project', ['A', 'B'], /^Project "B": its rename from "A", stopped halfway, was finished\.$/],
   ['case', ['A', 'a'], /^Project "a": its rename from "A", stopped halfway, was finished\.$/],
 ]) test(`the server stopped at each change of the disk: ${command}: the project as before or as after, trusted, its files there; said once`, { skip: POSIX_ONLY, timeout: 300_000 }, async () => {
@@ -122,11 +125,29 @@ test('#11406 a note deletes nothing and reaches no other file: one that says so 
   await open('Hand');
   const was = files(), text = fs.readFileSync(path.join(ws(), 'Hand', 'silinx.json'), 'utf8');
   for (const note of ['{', 'null', '[]', {}, { version: 2, op: 'delete', path: first }, { version: 1, op: 'delete', path: first }, { version: 1, op: 'delete', path: '../outside.txt' }, { version: 1, op: 'delete', path: 'silinx.json' },
+    { version: 1, op: 'add', path: first }, { version: 1, op: 'add', path: 'src/gone.vhd' }, { version: 1, op: 'add', path: '../outside.txt' }, { version: 1, op: 'add', path: 'silinx.json' }, { version: 1, op: 'add' },
     { version: 1, op: 'rename', from: '../gone', to: '../outside.txt' }, { version: 1, op: 'rename', from: first, to: '.silinx/change.json' }, { version: 1, op: 'rename', from: first, to: 7 }]) {
     put('Hand', note);
     assert.equal(await open('Hand'), null, JSON.stringify(note));
     assert.deepEqual([files(), fs.readFileSync(path.join(ws(), 'Hand', 'silinx.json'), 'utf8'), fs.existsSync(noteOf('Hand'))], [was, text, false], JSON.stringify(note));
   }
+});
+
+test('#11517 only a new source is noted, and its note goes with it: not one written over, nor a file the project does not list', async () => {
+  await P.createProject({ name: 'New', template: 'gates-fpga' });
+  const first = (await P.readProject('New')).files[0].path, seen = [], was = fsp.writeFile, open_ = fsp.open;
+  const { syncBuiltinESMExports } = await import('node:module'), look = p => { if (/change\.json/.test(String(p))) seen.push(p); };
+  fsp.writeFile = (p, ...a) => { look(p); return was.call(fsp, p, ...a); };
+  fsp.open = (p, ...a) => { look(p); return open_.call(fsp, p, ...a); };
+  syncBuiltinESMExports();
+  try {
+    await P.writeFile('New', first, '-- over\n');
+    await P.writeFile('New', 'notes.txt', 'x');
+    assert.equal(seen.length, 0);
+    await P.writeFile('New', 'src/n.vhd', 'entity n is end;\n');
+    assert.ok(seen.length > 0);
+  } finally { fsp.writeFile = was; fsp.open = open_; syncBuiltinESMExports(); }
+  assert.deepEqual([fs.existsSync(noteOf('New')), (await P.readProject('New')).files.some(f => f.path === 'src/n.vhd'), await open('New')], [false, true, null]);
 });
 
 test('#11406 a rename whose description cannot be saved at the opening: moved back, a warning; a change done keeps no note', async () => {
@@ -219,6 +240,7 @@ test('its lines in Portuguese', async () => {
   const { t } = await import('../web/js/i18n.js');
   assert.equal(t(M.changeFinished('A', { op: 'rename', from: 'src/a.vhd', to: 'src/b.vhd' })), 'Projeto "A": a mudança de nome de src/a.vhd para src/b.vhd, parada a meio, foi terminada.');
   assert.equal(t(M.changeFinished('A', { op: 'delete', path: 'src/a.vhd' })), 'Projeto "A": a eliminação de src/a.vhd, parada a meio, foi terminada.');
+  assert.equal(t(M.changeFinished('A', { op: 'add', path: 'src/a.vhd' })), 'Projeto "A": a adição de src/a.vhd, parada a meio, foi terminada.');
   assert.equal(t(M.changeTakenBack('A', { op: 'rename', from: 'a.vhd', to: 'b.vhd' }, 'ENOSPC')), 'WARNING: Projeto "A": a mudança de nome de a.vhd para b.vhd, parada a meio, não pôde ser terminada (ENOSPC): foi desfeita.');
   assert.equal(t(M.projectRenameFinished('A', 'B')), 'Projeto "B": a mudança do seu nome, antes "A", parada a meio, foi terminada.');
   assert.equal(t(M.projectRenameTakenBack('A', 'B', 'EPERM')), 'WARNING: Projeto "A": a mudança do seu nome para "B", parada a meio, não pôde ser terminada (EPERM): foi desfeita.');
