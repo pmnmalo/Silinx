@@ -6,6 +6,8 @@
 // its place: its wires kept), its symbol file's pin (<module>.sym.json), the constraints of the devices whose top it is,
 // its drawn stimuli; the drawing's HDL and the changed schematics' made again (core/drawing-sync.js). A schematic's
 // instance that has no such pin (out of date) is said, not changed. The interface runs it as one command (one Undo).
+// Of several places with a module of its name, only what uses this one changes: its device's, a Library module's the places
+// with none of their own (core/module-names.js usesOf, #11530).
 // Isomorphic module (browser + Node).
 import { normalizeFsm } from './fsm.js';
 import { normalizeModel } from './asm.js';
@@ -23,6 +25,7 @@ import { placeOfFile } from './module-places.js';
 import { projectModules } from './rename-module.js';
 import { escRegExp } from './escape.js';
 import { VIEW_RE } from './drawing-kinds.js';
+import { usesOf } from './module-names.js';
 
 const KIND = [[/\.fsm\.json$/i, normalizeFsm], [/\.asm\.json$/i, normalizeModel], [/\.pn\.json$/i, normalizePetri]];
 const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|ccf|qsf|pdc|sdc)$/i;
@@ -84,19 +87,19 @@ export async function renameSignalInProject(P, name, file, from, to, { before = 
   const module = m.name, schematics = [];
   let stimuli = null;
   if (sig.role !== 'register') {
-    const tree = await P.fileTree(name);
+    const tree = await P.fileTree(name), mods = await projectModules(P, name, { all: true }), ofIt = usesOf(mods, module, file), its = (f) => !ofIt || ofIt({ kind: 'instance', in: f });
     // the module's instances in the HDL sources (not a drawing's HDL: its drawing's, made again)
     const made = new Set([m.generatedFile]);
     for (const f of tree.filter((p) => VIEW_RE.test(p))) {
       try { const g = JSON.parse(await P.readFile(name, f))?.generatedFile; if (g) made.add(g); } catch { /* not a drawing */ }
     }
-    for (const src of (await P.readSources(name)).filter((s) => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog') && !made.has(s.path) && made.add(s.path))) {   // (each once)
+    for (const src of (await P.readSources(name)).filter((s) => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog') && !made.has(s.path) && made.add(s.path) && its(s.path))) {   // (each once)
       const x = renamePortInSource(src.text, src.lang, module, from, to);
       if (x.count) changed.set(src.path, x.text);
       if (x.wildcards) warnings.push(`${src.path}: ${x.wildcards} instance(s) of ${module} connected by .*: its port ${from} is now ${to}, connect it by name`);
     }
     // its instances in the schematics: their pin renamed where it is (its wires kept)
-    for (const f of tree.filter((p) => /\.sch\.json$/i.test(p))) {
+    for (const f of tree.filter((p) => /\.sch\.json$/i.test(p) && its(p))) {
       let d;
       try { d = JSON.parse(await P.readFile(name, f)); } catch { continue; }
       let ch = false;
@@ -108,7 +111,7 @@ export async function renameSignalInProject(P, name, file, from, to, { before = 
       if (ch) { changed.set(f, JSON.stringify(d, null, 1)); schematics.push(f); }
     }
     // its symbol file's pin
-    for (const f of tree.filter(isSymbolFile)) {
+    for (const f of tree.filter((p) => isSymbolFile(p) && its(p))) {
       let o;
       try { o = JSON.parse(await P.readFile(name, f)); } catch { continue; }
       const of = typeof o?.module === 'string' && o.module.trim() ? o.module.trim() : f.replace(/^.*\//, '').replace(/\.sym\.json$/i, '');
@@ -120,7 +123,7 @@ export async function renameSignalInProject(P, name, file, from, to, { before = 
     const files = tree.filter((f) => !/^build\//.test(f));
     const system = systemOnBench(pj) ? benchFileOf(files) : null;
     const texts = system ? { [system]: await P.readFile(name, system).catch(() => '') } : {};
-    const tops = projectDeviceInfo(pj, { files, texts }).nodes.filter((n) => eq(n.module, module));
+    const tops = projectDeviceInfo(pj, { files, texts }).nodes.filter((n) => eq(n.module, module) && (!ofIt || ofIt({ kind: 'top', place: n.id })));
     const ucfs = new Set([...tops.flatMap((n) => n.files), ...(eq(pj.top, module) && !tops.length ? (pj.files || []).map((x) => x.path) : [])].filter((f) => CONSTRAINTS.test(f) && tree.includes(f)));
     for (const f of ucfs) {
       const x = renameNetInConstraints(await P.readFile(name, f).catch(() => ''), f.replace(/^.*\./, ''), from, to);
@@ -129,7 +132,7 @@ export async function renameSignalInProject(P, name, file, from, to, { before = 
     // the stimuli drawn on it in SSim: its input's, its output's expected values, its clock (#11528)
     const st = stimuliOf(pj, module, file);
     if (st) {
-      const at = placeOfFile(file), shared = (await projectModules(P, name, { all: true })).some((x) => eq(x.name, module) && placeOfFile(x.file) !== at);
+      const at = placeOfFile(file), shared = mods.some((x) => eq(x.name, module) && placeOfFile(x.file) !== at);
       const now = stimuliRenamed(st, from, to);
       if (now !== st) stimuli = stimuliWith(pj, module, file, now, { shared });
     }
