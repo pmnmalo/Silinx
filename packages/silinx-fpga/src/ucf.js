@@ -12,8 +12,9 @@
 
 import { withStandards } from './pin-standards.js';
 import { ucfPattern } from './ucf-pattern.js';
+import { runOn, statementErrors, statementsAt, ucfSyntaxError, xilinxPinError } from './ucf-syntax.js';
 
-export { ucfPattern };
+export { ucfPattern, ucfSyntaxError, xilinxPinError };
 
 /**
  * The name XST gives a top-level port in its netlist, which is the one the UCF must use. A plain
@@ -690,34 +691,7 @@ const NET_ATTRS = new Set(['LOC', 'IOSTANDARD', 'PULLUP', 'PULLDOWN', 'KEEPER', 
   'IFD_DELAY_VALUE', 'OFFSET', 'TIG', 'MAXDELAY', 'MAXSKEW', 'KEEP', 'S', 'SAVE', 'FAST', 'SLOW', 'QUIETIO',
   'USELOWSKEWLINES', 'PULLTYPE', 'FEEDBACK', 'VCCAUX_IO', 'IN_DELAY', 'CLOCK_BUFFER', 'BUFG', 'LOCK_PINS', 'NOREDUCE']);
 const IO_ATTRS = new Set(['LOC', 'IOSTANDARD', 'PULLUP', 'PULLDOWN', 'KEEPER', 'DRIVE', 'SLEW', 'IOB', 'IN_TERM', 'OUT_TERM', 'DIFF_TERM', 'FAST', 'SLOW']);
-const STATEMENTS = /^(NET|INST|PIN|TIMESPEC|TIMEGRP|CONFIG|AREA_GROUP|DEFAULT|SYSTEM_JITTER|MODE)\b/i;
 const DRIVES = new Set([2, 4, 6, 8, 12, 16, 24]);
-
-/** Statements with their position in the original text: [{ text, start }] (comments blanked). */
-function statementsAt(text) {
-  const src = String(text);
-  let clean = '';
-  let inStr = false, inCom = false;
-  for (const ch of src) {
-    if (ch === '\n') { inCom = false; inStr = false; clean += ch; continue; }
-    if (inCom) { clean += ' '.repeat(ch.length); continue; }   // astral chars are 2 UTF-16 units
-    if (ch === '"') inStr = !inStr;
-    if (ch === '#' && !inStr) { inCom = true; clean += ' '; continue; }
-    clean += ch;
-  }
-  const out = [];
-  let start = -1, cur = '';
-  inStr = false;
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i];
-    if (ch === '"') inStr = !inStr;
-    if (ch === ';' && !inStr) { if (cur.trim()) out.push({ text: cur, start, end: i, terminated: true }); cur = ''; start = -1; continue; }
-    if (start < 0 && !/\s/.test(ch)) start = i;
-    if (start >= 0) cur += ch;
-  }
-  if (cur.trim()) out.push({ text: cur, start, end: clean.length, terminated: false, unbalanced: inStr });
-  return { list: out, clean };
-}
 
 export function checkUcf(text, { top = '', ports = [], lang = 'vhdl', iostandards = null, board = null, package: pkg = '' } = {}) {
   const diags = [];
@@ -758,8 +732,6 @@ export function checkUcf(text, { top = '', ports = [], lang = 'vhdl', iostandard
   }
   const boardPins = board ? new Map() : null;
   if (board) for (const r of board.resources || []) r.pins.forEach((pin, i) => boardPins.set(String(pin).toUpperCase(), r.pins.length > 1 ? `${r.name}<${i}>` : r.name));
-  const bga = /^(cp|cs|csg|ft|ftg|fg|fgg|bg|bf|ff|cpg|clg|tqg)?/i.exec(pkg || '')[1];
-  const qfpPins = /^(vq|tq|pq|vqg|tqg|pqg)(\d+)$/i.exec(pkg || '');
   const locs = new Map();       // pin -> { net, pos }
   const netLoc = new Map();     // net -> { loc, pos }
   const tnms = new Set(), tsRefs = [];
@@ -768,9 +740,9 @@ export function checkUcf(text, { top = '', ports = [], lang = 'vhdl', iostandard
 
   for (const st of list) {
     const s = st.text.replace(/\s+/g, ' ').trim();
-    if (st.unbalanced) { add('error', at(st, '"'), 'unterminated string (missing closing ")'); continue; }
-    if (!st.terminated) { add('error', posOf(st.start + st.text.trimEnd().length - 1), `missing ';' at the end of the constraint "${s.slice(0, 40)}${s.length > 40 ? '…' : ''}"`); }
-    if (!STATEMENTS.test(s)) { add('error', at(st), `syntax error: '${s.split(' ')[0]}' is not a UCF statement (NET, INST, TIMESPEC, TIMEGRP, CONFIG…)`); continue; }
+    const wrong = statementErrors(st);
+    for (const e of wrong) add('error', posOf(e.at), e.message);
+    if (wrong.some(e => e.stop)) continue;
 
     const mTs = /^TIMESPEC\s+("[^"]*"|\S+)\s*=\s*PERIOD\s+("[^"]*"|\S+)\s+(.*)$/i.exec(s);
     if (mTs) { tsRefs.push({ tnm: unq(mTs[2]), pos: at(st, unq(mTs[2])) }); if (!periodSpecOk(mTs[3])) add('error', at(st, 'PERIOD'), `invalid PERIOD value '${mTs[3]}'`); continue; }
@@ -781,7 +753,7 @@ export function checkUcf(text, { top = '', ports = [], lang = 'vhdl', iostandard
     if (!mNet) continue;
     const net = unq(mNet[1]);
     const netPos = at(st, net);
-    if (!mNet[2].trim()) { add('error', netPos, `NET "${net}" has no constraint`); continue; }
+    if (!mNet[2].trim()) continue;   // (said by statementErrors)
     const attrs = [];
     const rest = mNet[2];
     if (/^PERIOD\s*=/i.test(rest)) {
@@ -792,7 +764,7 @@ export function checkUcf(text, { top = '', ports = [], lang = 'vhdl', iostandard
         const part = raw.trim();
         if (!part) continue;
         const kv = /^([A-Za-z_]+)\s*(?:=\s*(.*))?$/.exec(part);
-        if (!kv) { add('error', at(st, part), `syntax error in "${part}" (expected ATTRIBUTE = value)`); continue; }
+        if (!kv || runOn(part)) continue;   // (said by statementErrors)
         const key = kv[1].toUpperCase();
         const val = kv[2] !== undefined ? unq(kv[2]) : undefined;
         attrs.push(key);
@@ -803,8 +775,8 @@ export function checkUcf(text, { top = '', ports = [], lang = 'vhdl', iostandard
           anyLoc = true;
           const pin = val.toUpperCase();
           const pp = at(st, val);
-          if (bga && !qfpPins && !/^[A-Z]{1,2}\d{1,2}$/.test(pin)) add('error', pp, `'${val}' is not a pin name of the ${pkg} package (BGA pins look like A1, B12, AA3)`);
-          else if (qfpPins && (!/^P\d{1,3}$/.test(pin) || +pin.slice(1) < 1 || +pin.slice(1) > +qfpPins[2])) add('error', pp, `'${val}' is not a pin of the ${pkg} package (P1…P${qfpPins[2]})`);
+          const wrongPin = xilinxPinError(val, pkg);
+          if (wrongPin) add('error', pp, wrongPin);
           else if (boardPins && !boardPins.has(pin)) add('warning', pp, `pin ${pin} is not connected to any resource of the ${board.name}`);
           const prev = locs.get(pin);
           if (prev && prev.net !== net) {
