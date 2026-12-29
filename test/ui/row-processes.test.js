@@ -18,6 +18,8 @@ const E = () => env;
 
 // the rows a task's trees show (every visible row outside the Design pane; Implement's tree is #procs)
 const taskRows = (page) => page.eval(() => [...document.querySelectorAll('.row .lbl')].filter((l) => l.getClientRects().length && !l.closest('#hier')).map((l) => l.textContent.trim()));
+// (a bench's FPGA's flow in the Implementation tab has a device alone's names, #11281: the tree's row that runs the same)
+const IN_TREE = { Synthesize: 'Synthesize - Yosys', 'Program Device': 'Configure Target Device' };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The processes of each row of the project `name` reachable in no task's tree, nor by its menu or its double-click. */
@@ -45,7 +47,7 @@ async function unreachable(page, name) {
     const menu = await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((x) => x.textContent.trim()));
     await page.closeMenus();
     for (const m of menu) menus.add(m);
-    rows.push({ label, lost: procs.filter(({ p, of }) => !tasks.has(p) && !menu.includes(p) && !/^(View\/Edit |Open Bench$)/.test(p) && !(of === 'Try it' && menu.includes(of))).map(({ p }) => p) });   // (the double-click's: a View/Edit …, the Bench's Open Bench, #6466)
+    rows.push({ label, lost: procs.filter(({ p, of }) => !tasks.has(p) && !tasks.has(IN_TREE[p]) && !menu.includes(p) && !/^(View\/Edit |Open Bench$)/.test(p) && !(of === 'Try it' && menu.includes(of))).map(({ p }) => p) });   // (the double-click's: a View/Edit …, the Bench's Open Bench, #6466)
   }
   // (the Design Summary is the project's, on every row: one row's menu offering it is enough)
   const PROJECT = 'Design Summary/Reports';
