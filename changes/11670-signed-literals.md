@@ -1,0 +1,3 @@
+In detail:
+
+- **VHDL: `std_logic_signed`'s operators read a literal, and bits joined, as signed (#11670):** beside another literal, a bit or an integer they were read as unsigned, with no message: `abs "1010"` gave 10 for 6, `"1010" * "0010"` 20 for 244 (-12), `(s(0) & s(1)) * "0010"` and `"10" - "0001"` lost the sign, `"1010" < 1` was false, `shr("1010", "01")` brought in a 0 and `conv_integer("1010")` was 10. They have GHDL's values, in the simulation and in the synthesis. The result of `- v` and `abs v` has v's bounds. Beside a signal the values were right, and `std_logic_unsigned`'s do not change. Test: lang-vhdl-signed-literals.

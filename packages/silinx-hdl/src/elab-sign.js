@@ -10,6 +10,14 @@ export const bitOf = s => (s ? { ...BIT, s: true } : BIT);
 /** A vector whose text names no type: a string literal, or a concatenation of literals and bits. */
 export const untyped = n => n.t.kind === 'logic' && !n.t.scalar && (n.strText !== undefined || !!n.bare);
 
+// a vector whose type its context says: a literal, or bits joined, `a & b`
+const open = n => untyped(n) || (n.k === 'cat' && !n.t.mark && !n.t.s && n.parts.every(p => p.t.scalar || open(p)));
+
+/** Whether std_logic_signed's operators read n as a std_logic_vector though nothing in it says so (#11670): a literal, or bits joined,
+ *  alone or beside another, an integer, a bit or a std_logic_vector; beside a vector of another type it is of that one. */
+export const openSigned = (n, beside) => n.t.kind === 'logic' && !n.t.scalar && !n.t.s && open(n) &&
+  (!beside || beside.t.kind !== 'logic' || beside.t.scalar || !!beside.t.s || beside.t.mark === 'std_logic_vector' || open(beside));
+
 /** n beside `other`: signed when n names no type and the other is a signed. */
 export function besideSigned(n, other) {
   if (other.t.kind !== 'logic' || !other.t.s || n.t.s || !untyped(n)) return n;

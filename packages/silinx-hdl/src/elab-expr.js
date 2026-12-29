@@ -21,7 +21,7 @@ import { ofPrefix, ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js
 export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
 import { noteBounds } from './elab-bounds.js';
-import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, orderedArrays, toArray, withLength } from './elab-sign.js';
+import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, openSigned, orderedArrays, toArray, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
 import { packedElem, packedSlice, partNode } from './elab-packed.js';
 export { packedElem, partNode } from './elab-packed.js';
@@ -240,7 +240,7 @@ function bindExpr0(E, e, expect, loc) {
       return fold({ k: 'repl', count: { k: 'c', val: V.fromInt(n), t: INT }, a, t: vecT(n * a.t.w), ...(E.lang === 'verilog' ? { vl: true } : {}) });
     }
     case 'unary': {
-      const v = asOperand(E, bindExpr(E, e.a, expect, loc)), a = e.o === 'abs' ? slvNum(E, v) : v;
+      const v = asOperand(E, bindExpr(E, e.a, expect, loc)), a = e.o === 'abs' || (e.o === '-' && openSigned(v)) ? slvNum(E, v) : v;
       let t;
       if (e.o === '+' && E.lang === 'vhdl') return a;
       if (a.t.kind === 'real' && (e.o === '-' || e.o === 'abs')) return fold({ k: 'un', o: e.o, a, t: REAL, fp: true });
@@ -249,7 +249,8 @@ function bindExpr0(E, e, expect, loc) {
       if (e.o === '~' && a.t.kind === 'logic' && a.t.scalar) t = bitOf(a.t.s);
       // (keep: std_logic_arith's and std_logic_signed's abs gives a value that starts with a 0 as it is, #11150)
       const keep = e.o === 'abs' && a.t.kind === 'logic' && (v.t.mark ? E.slvArith : E.arith);
-      return withLength(e.o, fold({ k: 'un', o: e.o, a, t, ...(keep && { keep: true }) }), loc);
+      const n = withLength(e.o, fold({ k: 'un', o: e.o, a, t, ...(keep && { keep: true }) }), loc);
+      return e.o === '~' && E.slvArith === 'signed' && openSigned(a) ? { ...n, bare: true } : n;   // (not "10": as open as "10", #11670)
     }
     case 'binary': return fold(bindBinary(E, e, expect, loc));
     case 'incdec': return bindIncdec(E, e, loc);   // (n++, --n inside an expression, #8809)
@@ -553,6 +554,7 @@ const asOperand = (E, n, beside) => (E.lang === 'vhdl' ? strAsLogic(n, beside?.t
 
 // std_logic_signed: std_logic_vector operands of arithmetic and comparisons are signed
 export function slvNum(E, n, beside) {
+  if (E.slvArith === 'signed' && openSigned(n, beside)) return besideSigned({ ...n, bare: true }, { t: vecT(n.t.w, true) });
   if (E.slvArith !== 'signed' || n.t.kind !== 'logic' || n.t.mark !== 'std_logic_vector' || n.t.s || (n.t.moving && !hasLength(n)) || (n.t.made && beside?.t.moving && !hasLength(beside))) return n;
   if (hasLength(n)) return castSlice(n, vecT(n.t.w, true));
   return fold({ k: 'conv', a: n, ext: true, t: { ...n.t, s: true } });
@@ -689,7 +691,9 @@ function bindBinary1(E, e, expect, loc, a) {
   const t = BITWISE.has(o) && w === 1 && (a.t.scalar || b.t.scalar) ? bitOf(s) : { ...vecT(w, s), ...(BITWISE.has(o) && !s && markOf(a.t, b.t)) };
   // (numeric_std: a quotient has the dividend's length, rem and mod the divisor's, #9345)
   const own = E.lang !== 'vhdl' ? w : o === '/' ? a.t.w : o === 'rem' || o === 'mod' ? b.t.w : w;
-  return own < w ? fold({ k: 'conv', a: { k: 'bin', o, a, b, t }, ext: s, t: vecT(own, s) }) : { k: 'bin', o, a, b, t };
+  if (own < w) return fold({ k: 'conv', a: { k: 'bin', o, a, b, t }, ext: s, t: vecT(own, s) });
+  const n = { k: 'bin', o, a, b, t };
+  return BITWISE.has(o) && E.slvArith === 'signed' && openSigned(a, b) && openSigned(b, a) ? { ...fold(n), bare: true } : n;   // (#11670)
 }
 
 const NEED_ARGUMENT = new Set(['image', 'value', 'pos', 'val', 'succ', 'pred', 'leftof', 'rightof']);

@@ -29,7 +29,8 @@ function boundsOf(E, e, n) {
     case 'lit': case 'str': case 'concat': return { from: 0 };
     case 'aggregate': return t.desc === false ? t : { from: 0 };   // (its choices' least on the left)
     case 'qualified': return e.expr && !(E.sc.lookup(e.type)?.t) ? of(e.expr) : t;
-    case 'unary': return e.o === '~' ? leftOwn(e.a) : null;
+    // (std_logic_signed's -v and abs v: v's)
+    case 'unary': { if (e.o === '~') return leftOwn(e.a); const x = E.slvArith === 'signed' ? of(e.a) : null; return x?.mark || x?.from !== undefined ? x : null; }
     case 'binary':
       if (LOGIC.has(e.o)) return leftOwn(e.a);
       // (std_logic_unsigned's and std_logic_signed's vector + 1, + a bit: the vector's; of two vectors, n - 1 downto 0)
