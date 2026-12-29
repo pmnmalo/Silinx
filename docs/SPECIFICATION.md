@@ -6747,8 +6747,8 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
 ### Ports and names
 
 - There is one row per port bit. A bus's bit is `led<3>`, as in a UCF; the other formats write `led[3]`.
-- In a UCF, `x[1]` and `x(1)` of a bus of the top are read as `x<1>` and written back so. Another name in brackets stays as
-  it is written, marked `# not a port of the top module`.
+- In a UCF, `x[1]` and `x(1)` of a bus of the top are read as `x<1>`, and written so when they change. Another name in brackets stays as
+  it is written; a file written whole marks it `# not a port of the top module`.
 - In a UCF an escaped Verilog name and a VHDL extended identifier take the name XST gives them: `\opcode[0]` is
   `_opcode[0]_`, `\Mixed\` is `_Mixed_`.
 
@@ -6766,7 +6766,7 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
 
 - Every format holds a clock's period: a CST, a CCF and a QSF hold it in a `create_clock` comment; a PCF and an LPF hold it
   as a frequency in MHz.
-- A pin with no I/O standard of its own is written with its board's in an XDC, a QSF, a CST and a PDC. An I/O standard given
+- A pin with no I/O standard of its own is written with its board's in an XDC (the pins changed), a QSF, a CST and a PDC. An I/O standard given
   by the user wins.
 - A UCF gets its board's I/O standards pin by pin, as each pin is given (#10539): the Atlys's buttons LVCMOS18, the Spartan-3E
   Starter Kit's LEDs LVTTL, nearly every other pin LVCMOS33. ISE and the Silinx toolchain build a pin with none as LVCMOS25,
@@ -6800,7 +6800,7 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
   each time the set of such pins changes: *pins assigned more than once: M5, P11.* Where two parts of the board are on the pin (#10932), it
   names them: *20: LED4 and SW4 are both on it, and a design uses only one of them*. On a pin of more than two parts (the OrangeCrab's 0) they are
   those of the ports given to it.
-- **Clear All** takes every port off its pin. Undo and Redo cover the pins and the file's other lines together.
+- **Clear All** takes every port off its pin. Undo and Redo cover the pins and the file's text together.
 
 ### Auto-assign from Board
 
@@ -6815,20 +6815,41 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
 - The pull, the drive and the clock's period come from the board. The console says how many were assigned, those by direction,
   and those *not assigned*; when none is, as a warning.
 
-### Reading and rewriting a file written by hand
+### Changing a file written by hand
 
-Opening a file does not change it, and text typed in the Text view is saved as typed. A pin changed in the table writes the
-text again from the table. `pin_planning` writes it again too, as follows.
+Opening a file does not change it, and text typed in the Text view is saved as typed. A change of a pin, of a property or of a
+clock (the table's, the board's, `pin_planning`'s, a bench device's pins) edits a UCF and an XDC in place (#10805); the other
+formats are written again, as the second table has it.
 
-| Of the file | After it |
+| Of a UCF or an XDC | After a change |
 |---|---|
-| Pins and their properties | kept, one entry per port |
+| Every line of nothing that changed: comments, blank lines, order, line ends | as it was; with nothing changed, the file is the same byte for byte |
+| A pin changed | its line replaced where it is, the comment at its end kept; given in several lines, the last is replaced, the others go |
+| A pin given | on its `# … # unassigned` line, else after the last pin's line |
+| A pin taken off | its line goes, its comment stays; in a UCF an `# unassigned` line takes its place |
+| A property given to several pins (`led<*>`, an XDC's `[get_ports led]`) (#10804) | stays; the pin changed gets a line of its own, after it when both set the same property |
+| A line that names several pins one by one | the pin changed leaves it, the others stay |
+| An XDC's configuration (#10803) | stays; the board's properties the file does not set are added at a change, but `CFGBVS` and `CONFIG_VOLTAGE` go together: with one of them there, the other is not added |
+| A clock changed | its `TIMESPEC` or `create_clock` replaced where it is |
+| The first line | Silinx's own is renewed; another stays |
+| A file Silinx wrote, edited by nobody | written again whole, as a new one |
+
+- The last line that sets a property of a pin gives its value: in a UCF as ISE's ngdbuild takes it (#773), in an XDC because Vivado runs
+  its commands in order.
+- A change that cannot be made with certainty is refused, with the line that stops it, and the file stays as it was: a pin set
+  in a Tcl loop or condition, by a filter or by a variable, that may be the pin changed.
+- The text is read again before it is written: each pin, clock, configuration property and other statement must be the one asked
+  for or the one that was there, else nothing is written.
+- **A file that cannot be read** is never written over (#10806): the table's change is taken back and the console gives the line, and
+  `pin_planning` refuses. In a UCF, that is a missing `;`, an unterminated string, or a line that is no statement. The Text view corrects it.
+
+| Of a file of another format | After a change |
+|---|---|
+| Pins and their properties | kept, one entry per port, in the file's order |
 | Its first line | a new one, which names the top, the device and the board |
-| Order | a UCF's ports in the module's order; the other formats keep the ports' order in the file |
+| Comments | lost |
 | Ports the top does not have | kept |
-| Port bits with no pin | in a UCF, a comment each: `# NET "led<0>" LOC = "" ;  # unassigned` |
-| Lines it does not edit, UCF | kept below, under `# Other constraints (kept as written)`: `INST`, `OFFSET`, `TIMEGRP`, … |
-| A command it does not edit, XDC and QSF | kept, after the pins |
+| A command it does not edit, QSF | kept, after the pins |
 | `BLOCK` and `SYSCONFIG` (LPF), `ldc_set_sysconfig` (PDC) | kept, before the pins |
 | Any other statement, PCF, LPF, CST, CCF, PDC | refused, with its line; the file is not written |
 
@@ -6870,7 +6891,10 @@ text again from the table. `pin_planning` writes it again too, as follows.
 - It refuses, and leaves the file as it was, for:
   - a pin given to two nets; a net that is not of the top; a property of a net with no pin;
   - a property the format does not have, or a drive, slew or pull outside the table above;
-  - in a PCF, LPF, CST, CCF, QSF or PDC, a pin name not of the package, or an I/O standard of another voltage;
+  - a pin name not of the package's form or range;
+  - in every format but the UCF and the XDC, an I/O standard of another voltage than the pin's bank's;
+  - a file it cannot read, or cannot change with certainty, with the line
+    ([Changing a file written by hand](#changing-a-file-written-by-hand));
   - `auto` with no board; a project with no top; a project with no FPGA.
 - **`check_constraints`** checks the project's file, or `file`. It refuses another kind of file, and one that is not there.
 - **`constraints_wizard`** is deprecated: it runs `pin_planning` with `auto`, and warns.

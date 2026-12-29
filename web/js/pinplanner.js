@@ -12,7 +12,8 @@
 // Read only (#5247), as the other editors: a followed project's (#3181; but an editor's link that edits its constraints)
 // and a phone's (#5121): its notice at the right end of its toolbar, the assignments shown, nothing changed (Auto-assign
 // and Clear All hidden, the table's fields disabled, no port dragged nor taken off its pin).
-import { constraintsExt, readPins, writePins } from './constraints-format.js';
+import { constraintsExt } from './constraints-format.js';
+import { readToEdit, writeEdited } from '/core/constraints-edit.js';
 import { pinAttrsOf } from '/core/constraints-check.js';
 import { topGenerics } from '/core/board-constraints.js';
 import { toolWide } from './editor-icons.js';
@@ -90,12 +91,24 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   const iostds = Array.isArray(can.iostandard) ? can.iostandard : can.iostandard ? db?.families?.find(f => f.id === famId)?.ioStandards || db?.iostandards || ['LVCMOS33', 'LVCMOS25', 'LVTTL'] : [];
 
   let asg = {}, clocks = [], other = [];
+  // (the text the model was read from, edited in place, #10805: null with no file yet; unread: why it cannot be read, #10806: no change then)
+  let base = null, unread = null;
   // Undo / Redo of the assignments (Edit menu, Ctrl+Z / Ctrl+Y on the page)
   const hist = [];
   let hi = -1;
-  const snap = () => { const t = JSON.stringify({ asg, clocks, other }); if (t === hist[hi]) return; hist.length = hi + 1; hist.push(t); if (hist.length > 200) hist.shift(); hi = hist.length - 1; };   // (the file's other lines too, #5788)
-  const restore = i => { hi = i; ({ asg, clocks, other } = JSON.parse(hist[hi])); textView.tableChanged(); render(); setDirty(doc, true); };
-  const changed = () => { snap(); textView.tableChanged(); setDirty(doc, true); };
+  const snap = () => { const t = JSON.stringify({ asg, clocks, other, base, unread }); if (t === hist[hi]) return; hist.length = hi + 1; hist.push(t); if (hist.length > 200) hist.shift(); hi = hist.length - 1; };   // (the file's text too, #5788)
+  const back = () => { ({ asg, clocks, other, base, unread = null } = JSON.parse(hist[hi])); };
+  const restore = i => { hi = i; back(); textView.tableChanged(); render(); setDirty(doc, true); };
+  // (a change the file cannot take: said, with the line that stops it, and taken back; false)
+  const changed = () => {
+    try { if (unread) throw new Error(unread); pinsText(); } catch (e) {
+      logError(`I/O Pin Planning: ${pj.constraints} not changed: ${e.message}`);
+      back(); render();
+      return false;
+    }
+    snap(); textView.tableChanged(); setDirty(doc, true);
+    return true;
+  };
   // (the Text view: its editor's own Undo / Redo, #5642)
   const textEd = () => (view === 'text' ? textView.editor() : null);
   doc.pinPlanner = {
@@ -112,16 +125,16 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   // the bits of the buses written x[1] or x(1) become x<1>; any other name stays as written (#63)
   const parse = (text, quiet = false) => {   // (quiet: as it is typed, a line half written its diagnostics', #5788)
     try {
-      const u = readPins(pj.device, text, { ports });
-      asg = u.assignments || {}; clocks = u.clocks || []; other = u.other || [];
-    } catch (e) { if (!quiet) logError(`cannot parse ${pj.constraints}: ${e.message}`); }
+      const u = readToEdit(pj.device, text, { ports });
+      asg = u.assignments || {}; clocks = u.clocks || []; other = u.other || []; base = text; unread = null;
+    } catch (e) { base = text; unread = e.message; if (!quiet) logError(`cannot parse ${pj.constraints}: ${e.message}`); }
   };
   const load = async () => {
     const open = follow.openText();   // (the file's text editor's, open: its edits not saved yet too, #5788)
     if (open != null) { parse(open); textView.load(open); }
     else if (pj.constraints && filesState.fileTree.includes(pj.constraints)) {
       let text = null;
-      try { text = await api.readFile(pj.name, pj.constraints); } catch (e) { logError(`cannot open ${pj.constraints}: ${e.message}`); }
+      try { text = await api.readFile(pj.name, pj.constraints); } catch (e) { unread = e.message; logError(`cannot open ${pj.constraints}: ${e.message}`); }
       if (text != null) { doc.had = text; parse(text); textView.load(text); }
     } else if (pj.constraints && board && !readOnly) { snap(); app.log(newFileLine(pj, top, board)); autoAssign(); return; }   // (#8302)
     snap();
@@ -164,7 +177,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   function boardDrop(r) {
     for (const [net, a] of Object.entries(r.changes)) asg[net] = { ...(asg[net] || {}), ...a };
     clocks = clocks.filter(c => !r.clocks.some(x => x.net === c.net)).concat(r.clocks);
-    changed();
+    if (!changed()) return;
     render();
     if (r.placed.length) app.log(`I/O Pin Planning: ${r.placed.map(([n, l]) => `${n} → ${l}`).join(', ')}.`, 'ok');
     for (const n of r.notes) app.log(`I/O Pin Planning: ${n}.`, 'info');
@@ -176,7 +189,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     if (!r.removed.length) return;
     for (const [net, a] of Object.entries(r.changes)) asg[net] = { ...(asg[net] || {}), ...a };
     clocks = clocks.filter(c => !(c.net in r.changes));
-    changed();
+    if (!changed()) return;
     render();
     app.log(`I/O Pin Planning: removed from their pins: ${r.removed.map(([n, l]) => `${n} (${l})`).join(', ')}.`, 'info');
   }
@@ -197,7 +210,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   const portsBtn = panelToggle(root, h('button', { type: 'button', class: 'asm-btn asm-wide', title: 'Show / hide the ports panel' }, '☰ Ports'), { cls: 'ports-open', key: PORTS_KEY });
   // (Check before Clear All, #5642: Check Constraints, read only too)
   const checkBtn = toolWide('check', 'Check', 'Check the constraints file: its syntax, the top module\'s ports, the board\'s pins (Check Constraints)', () => check(), 'pp-check');
-  const clearBtn = toolWide('del', 'Clear All', 'Remove every pin assignment', () => { textView.sync(); asg = {}; clocks = []; render(); changed(); }, 'pp-clear');
+  const clearBtn = toolWide('del', 'Clear All', 'Remove every pin assignment', () => { textView.sync(); asg = {}; clocks = []; if (changed()) render(); }, 'pp-clear');
   autoBtn.hidden = clearBtn.hidden = readOnly;
   const editing = h('div', { class: 'asm-group' }, autoBtn, checkBtn, clearBtn);
   const bar = h('div', { class: 'asm-toolbar pp-bar' },
@@ -296,7 +309,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     const r = boardAutoAssign(ports.map(p => ({ name: p.name, dir: p.dir, width: p.width, msb: p.msb, lsb: p.lsb })), board, { byDirection: true, generics: topGenerics(design.top), kept: asg });
     for (const [net, a] of Object.entries(r.assignments)) asg[net] = { ...(asg[net] || {}), ...a };
     for (const c of r.clocks) if (!clocks.some(x => x.net === c.net)) clocks.push(c);
-    changed();
+    if (!changed()) return;
     render();
     const n = Object.keys(r.assignments).length;
     const dirN = r.byDirection.reduce((k, d) => k + d.nets.length, 0);
@@ -309,11 +322,14 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   }
 
   // the table's assignments as the constraints file's text
-  const pinsText = () => writePins(pj.device, {
+  const pinsText = () => {
+    if (unread) return base ?? '';   // (as the user wrote it)
+    return writeEdited(pj.device, base, {
     ports: ports.map(p => ({ name: p.name, dir: p.dir, msb: p.msb, lsb: p.lsb, width: p.width })),
     assignments: asg, clocks, other, board,   // (its pins' I/O standards for the pins with none, #5877)
     header: `${constraintsExt(pj.device).slice(1).toUpperCase()} generated by Silinx I/O Pin Planning for top '${top}' (${deviceLabel(pj.device)}${board ? `, ${board.name}` : ''})`,
   });
+  };
 
   // Check (#5642): Check Constraints of the file, saved first (made, when there is none yet: the table's)
   const check = () => checkPins({ file: () => pj.constraints, save: readOnly ? null : save, target: checkTarget });
@@ -321,6 +337,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   let lastDups = '';
   async function save(opts) {
     if (readOnly) return;   // (nothing changed)
+    if (unread && base == null) { logError(`cannot open ${pj.constraints}: ${unread}`); return { refused: true }; }   // (never written over)
     // (the Text view's edits read into the table first, the text it saves; else the table's, #5642)
     const text = textView.toSave();
     const u = used();

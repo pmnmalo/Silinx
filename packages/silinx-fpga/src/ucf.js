@@ -14,7 +14,7 @@ import { withStandards } from './pin-standards.js';
 import { ucfPattern } from './ucf-pattern.js';
 import { runOn, statementErrors, statementsAt, ucfSyntaxError, xilinxPinError } from './ucf-syntax.js';
 
-export { ucfPattern, ucfSyntaxError, xilinxPinError };
+export { statementsAt, ucfPattern, ucfSyntaxError, xilinxPinError };
 
 /**
  * The name XST gives a top-level port in its netlist, which is the one the UCF must use. A plain

@@ -142,3 +142,42 @@ uiTest('#5642 #5878 #8085 #8051 Tasks ▸ Implement: I/O Pin Planning (its tree\
   assert.deepEqual(await where(page), { task: 'edit', active: 'pins', tab: true });
   noWarnings(page);
 });
+
+uiTest('#10805 #10806 a pin changed in the table: its line alone, the comments kept, Undo the text as it was; a UCF that cannot be read never written over, said with its line, in Portuguese too', E, async (page) => {
+  const FILE = 'basys2/constraints/top.ucf', MINE = '# my board\nNET "led" LOC = "M5" ; # the first LED\n# the switches\nNET "sw" LOC = "P11" ;\n';
+  const BAD = '# my board\nNET "led" LOC = "M5"\nNET "sw" LOC = "P11" ;\n';
+  const disk = (name) => page.eval(async (n, f) => (await import('/js/api.js')).api.readFile(n, f), name, FILE);
+  const make = (name, ucf) => makeProject(env, { name, top: 'top', board: 'basys2', constraints: FILE, files: { 'basys2/src/top.v': TOP, [FILE]: ucf } });
+  const openIn = async (name) => {
+    await page.openProject(name);
+    await page.showMessages();
+    await page.setView('impl');
+    await page.treeRow('#hier', 'top');
+    await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent === 'I/O Pin Planning'), [], { what: 'Implement\'s processes' });
+    await openPins(page);
+  };
+  await make('PinKept', MINE);
+  await make('PinBad', BAD);
+  await openIn('PinKept');
+  await page.fill(`${D} .pp-table tr:nth-child(3) td:nth-child(4) input`, 'G12');
+  await page.waitFor((d) => [...document.querySelectorAll(`${d} .pp-table tr`)].find((r) => r.cells[0]?.textContent === 'led')?.cells[3].querySelector('input').value === 'G12', [D], { what: 'the pin' });
+  await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'saved' });
+  assert.equal(await disk('PinKept'), MINE.replace('"M5"', '"G12"'));
+  await page.eval(() => window.Silinx.active.pinPlanner.undo());
+  await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'saved again' });
+  assert.equal(await tableLoc(page, 'led'), 'M5');
+  assert.equal(await disk('PinKept'), MINE);
+  noWarnings(page);
+  // a ';' missing: the change taken back, the file as it was
+  await openIn('PinBad');
+  const why = 'line 2: missing \';\' after LOC = "M5" (before \'NET\')';
+  await page.waitFor((w) => window.__console().includes(`cannot parse basys2/constraints/top.ucf: ${w}`), [why], { what: 'the file\'s error' });
+  await page.fill(`${D} .pp-table tr:nth-child(2) td:nth-child(4) input`, 'P11');
+  await page.waitFor((w) => window.__console().includes(`I/O Pin Planning: basys2/constraints/top.ucf not changed: ${w}`), [why], { what: 'the change refused' });
+  assert.equal(await tableLoc(page, 'sw'), '');
+  assert.equal(await page.eval(() => !!window.Silinx.active.dirty), false);
+  assert.equal(await disk('PinBad'), BAD);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor(() => window.__console().includes('não foi alterado: linha 2: falta um \';\' depois de LOC = "M5" (antes de \'NET\')'), [], { what: 'Portuguese' });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+});
