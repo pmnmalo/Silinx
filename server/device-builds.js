@@ -9,6 +9,7 @@ import { ownFolder } from './build-folder.js';
 import { realOf } from './paths.js';
 import { listJobs } from './jobs.js';
 import { moveLocalSerials } from './board-serials.js';
+import { takenBack } from '../core/take-back.js';
 import { REWRITTEN, busyProblem, deviceBuildDir, movingDir, namedInBuild, notMoved, remadeRecords, rewritten } from '../core/bench-device-moves.js';
 
 const there = f => fs.lstat(f).then(() => true, () => false);
@@ -37,16 +38,16 @@ async function moveDeviceBuilds(dir, moves) {
   if (!all.length && !again.length) return;
   try { await ownFolder(dir, 'build/nodes'); } catch (e) { if (!all.length) return; throw e; }
   // (all aside first: two devices that swap their names, a name that changes its case alone; what is no device's removed last)
-  const done = [];
-  const step = async (id, a, b) => {
-    try { await fs.rename(a, b); done.push([a, b]); } catch (e) {
-      for (const [x, y] of done.reverse()) await fs.rename(y, x).catch(() => {});
-      throw new P.HttpError(409, notMoved(id, e.code || e.message));
-    }
-  };
-  for (const n of all) { await fs.rm(aside(n), { recursive: true, force: true }).catch(() => {}); await step(n, at(n), aside(n)); }
-  const moved = renames.filter(r => all.includes(r.from));
-  for (const r of moved) await step(r.from, aside(r.from), at(r.to));
+  const moved = renames.filter(r => all.includes(r.from)), rel = f => path.relative(dir, f).split(path.sep).join('/');
+  // (a move that cannot be undone is said, with where the build is, #10853)
+  await takenBack(async undo => {
+    const step = async (id, a, b) => {
+      try { await fs.rename(a, b); } catch (e) { throw new P.HttpError(409, notMoved(id, e.code || e.message)); }
+      undo(`${rel(b)} → ${rel(a)}`, () => fs.rename(b, a));
+    };
+    for (const n of all) { await fs.rm(aside(n), { recursive: true, force: true }).catch(() => {}); await step(n, at(n), aside(n)); }
+    for (const r of moved) await step(r.from, aside(r.from), at(r.to));
+  });
   for (const n of all) await fs.rm(aside(n), { recursive: true, force: true }).catch(() => {});
   for (const r of [...moved, ...again]) {
     const to = at(r.to), own = f => realOf(path.join(to, f)) === path.join(realOf(dir), deviceBuildDir(r.to), f);

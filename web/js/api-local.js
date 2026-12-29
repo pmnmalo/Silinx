@@ -46,7 +46,7 @@ import { versionsNotDeleted } from '../../core/project-delete.js';
 import { defaultUcf } from '../../core/import-source.js';
 import { backupKey, backupRecord, sawProject, recordProjectBackup, moveProjectBackup, forgetProjectBackup } from './backup-record.js';
 import { bitMadeTime, FIXED_BIT_TIME } from '../../core/bit-time.js';
-import { browserStore, folderStore, projectOps, copyProjects, emptyProjectJson, projectFromZip, bundleEntries, safePath, saveBuildResults, readBuildResults, BUILD_VIEW, DEV_SITE } from './project-store.js';
+import { browserStore, folderStore, projectOps, copyProjects, emptyProjectJson, projectFromZip, bundleEntries, safePath, saveBuildResults, readBuildResults, removeOldOutputs, BUILD_VIEW, DEV_SITE } from './project-store.js';
 
 const fail = msg => { throw new Error(msg); };
 
@@ -555,8 +555,7 @@ export const api = {
     const folder = store.kind === 'folder' ? store : null;
     const writes = [];
     const out = builtTop(p.json);
-    if (folder && out) for (const f of ['.bit', '.bin', '.fs', '.rbf', '_pins.ucf'].map(x => `build/${out}${x}`)) await folder.removePath(name, f).catch(() => {});
-    if (folder) await folder.removePath(name, BUILD_VIEW).catch(() => {});
+    if (folder) await removeOldOutputs(folder, name, [...(out ? ['.bit', '.bin', '.fs', '.rbf', '_pins.ucf'].map(x => `build/${out}${x}`) : []), BUILD_VIEW], push);
     let reported = false;
     let json = p.json;
     const files = { ...p.files };
@@ -565,7 +564,7 @@ export const api = {
       ports: async () => (await import('./api-local-device.js')).portsOf({ module: json.top }, await ops.sources(name)), read: async f => files[f] ?? '' }))();
     // (what it is built from, for its boot image, #4692)
     const record = !upToDate && psOfBoard(p.json.board, p.json.boardVariant) ? await loneHere(name, p) : null;
-    await record?.start();
+    await record?.start(push);
     const flow = () => runBrowserFlow({
       project: json, files: { ...files, ...b.files }, steps,
       // (the part's resources: the synthesis's used of available and its check, #795)

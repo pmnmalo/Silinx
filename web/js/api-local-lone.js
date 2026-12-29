@@ -3,13 +3,14 @@
 // Program puts in the boot image only a bitstream made from the sources of now.
 //
 //   const r = await loneBuildRecord(name, { load, buildOf, buildFile, folder });   // null: another project
-//   await r.start(); …the build…; await r.done();   await r.entry();
+//   await r.start(say); …the build…; await r.done();   await r.entry();
 import { benchFileOf } from '../../core/bench-doc.js';
 import { textHashes } from '../../core/bench-plan-read.js';
 import { LONE_RECORD, loneEntry, loneRecord, loneZynq } from '../../core/lone-build-record.js';
 import { psBootPath } from '../../core/zynq-ps-boot.js';
+import { removeOldOutputs } from './project-store.js';
 
-/** The project `name`'s record, its sources read now: { start(), done(), entry() }; null when its bench is not one Zynq's.
+/** The project `name`'s record, its sources read now: { start(say), done(), entry() }; null when its bench is not one Zynq's.
  *  `load(name)` its { json, files }, `buildOf(name)` this session's build, `buildFile(name, path)` a build's file, `folder()` the
  *  workspace folder's store, or null. */
 export async function loneBuildRecord(name, { load, buildOf, buildFile, folder }) {
@@ -18,9 +19,11 @@ export async function loneBuildRecord(name, { load, buildOf, buildFile, folder }
   if (!node) return null;
   const now = await loneRecord(json, node, { files: paths, hash: (fs) => textHashes(fs, (f) => files[f]) });
   return {
-    // a build starts: the record and the boot image of before gone
-    async start() {
-      for (const f of [LONE_RECORD, psBootPath(node)]) { delete buildOf(name).files[f]; await folder()?.removePath(name, f).catch(() => {}); }
+    // a build starts: the record and the boot image of before gone (one that stays in the folder said, `say`)
+    async start(say) {
+      const old = [LONE_RECORD, psBootPath(node)];
+      for (const f of old) delete buildOf(name).files[f];
+      if (folder()) await removeOldOutputs(folder(), name, old, say);
     },
     async done() {
       const text = JSON.stringify(now, null, 2) + '\n';

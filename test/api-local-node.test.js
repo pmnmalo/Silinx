@@ -14,6 +14,9 @@ import { localNodeImplement, localNodeReports } from '../web/js/api-local-device
 import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../core/bench-fpga-build.js';
 import { fpgaSources } from '../core/bench-plan.js';
 import { loneBasys2System } from './bench-lone-system.mjs';
+import { memStorage } from './fixtures/mem-storage.js';
+
+globalThis.localStorage ??= memStorage();
 
 let tmp, P;
 before(async () => {
@@ -95,6 +98,37 @@ test('#7984 a flow that fails: its ERROR line, the job\'s error the local server
   assert.deepEqual(j.lines.slice(-1), ['ERROR: basys2: Silinx toolchain failed: the design does not fit']);
   assert.deepEqual(Object.keys(s.builds.get('lone').files), []);
   assert.deepEqual(s.written, {});
+});
+
+test('#10853 a workspace folder whose build of before cannot be removed: a WARNING line, as its bitstream stays there; none when it can', async () => {
+  const { folderStore, removeOldOutputs } = await import('../web/js/project-store.js');
+  const { fakeDirectory } = await import('./fixtures/fs-access-fake.js');
+  const { failing } = await import('./fixtures/fs-access-failing.js');
+  localStorage.setItem('silinx.lang', 'pt');   // (read as the dictionary loads)
+  const { t, lateDictionaries } = await import('../web/js/i18n.js');
+  await lateDictionaries;
+  const root = fakeDirectory('ws'), store = folderStore(root), { json, files } = await load('lone'), bit = 'build/nodes/basys2/build/top.bit';
+  await store.create('lone', json, files);
+  const run = async () => {
+    const jobs = [];
+    const implement = localNodeImplement({ load: async () => ({ json, files }), sources: (n) => P.readSources(n), addJob: (j) => { jobs.push(j); return j; }, jobId: () => 'l1', buildOf: () => ({ files: {} }), folder: () => store,
+      writeFile: async () => {}, reportsOf: (pj, r) => r, run: async () => ({ ok: false, error: 'no' }) });
+    await implement('lone', { node: 'basys2', steps: ['synth'] });
+    for (let k = Date.now(); jobs[0].status === 'running' && Date.now() - k < 10000;) await new Promise((r) => setTimeout(r, 5));
+    return jobs[0].lines.filter((l) => /WARNING/.test(l));
+  };
+  await store.writeBuild('lone', bit, BIT);
+  const undo = failing(root, 'removeEntry', (dir, name) => name === 'basys2');
+  try { assert.deepEqual(await run(), ['WARNING: build/nodes/basys2, of the build before, was not removed from the workspace folder: NoModificationAllowedError']); } finally { undo(); }
+  assert.ok(await store.readBinary('lone', bit), 'the bitstream of before is there');
+  assert.deepEqual(await run(), []);
+  assert.equal(await store.readBinary('lone', bit), null);
+  // (a project's own outputs: each that stays, one that is not there never)
+  await store.writeBuild('lone', 'build/top.bit', BIT);
+  const said = [], undo2 = failing(root, 'removeEntry', (dir, name) => name === 'top.bit');
+  try { await removeOldOutputs(store, 'lone', ['build/top.bit', 'build/top.bin'], (l) => said.push(l)); } finally { undo2(); }
+  assert.deepEqual(said, ['WARNING: build/top.bit, of the build before, was not removed from the workspace folder: NoModificationAllowedError']);
+  assert.equal(t(said[0].slice(9)), 'build/top.bit, da compilação anterior, não foi removido da pasta da área de trabalho: NoModificationAllowedError');
 });
 
 test('#9827 a flow that fails after a good one: the record of before emptied, so that no model it left is said up to date', async () => {
