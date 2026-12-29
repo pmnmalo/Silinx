@@ -213,6 +213,21 @@ test('#11407 a step that fails at the settling: all taken back, the old name, tr
   }
 });
 
+test('#10853 GitHub\'s record that cannot be moved at the settling: the rename finished, the warning said as the project opens, the record left whole', async () => {
+  const { metaFile } = await import('../server/git-github.js');
+  await P.createProject({ name: 'Hub', template: 'gates-fpga' });
+  const file = await metaFile('Hub');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '{"repo":"a/b"}');
+  await halfway('Hub', 'Hub2');
+  const real = fs.promises.rename;
+  fs.promises.rename = async (a, b) => { if (String(a).includes('github-git')) throw new Error('no space left'); return real(a, b); };
+  try { await P.settleRenames(); } finally { fs.promises.rename = real; }
+  assert.deepEqual((await open('Hub2')).split('\n'), ['Project "Hub2": its rename from "Hub", stopped halfway, was finished.',
+    "WARNING: the link of 'Hub' to its GitHub repository was not moved to 'Hub2' (no space left): 'Hub2' is no clone of it, and a new project named 'Hub' would be."]);
+  assert.deepEqual([fs.readFileSync(file, 'utf8'), fs.existsSync(await metaFile('Hub2')), await open('Hub2')], ['{"repo":"a/b"}', false, null]);
+});
+
 test('#11407 a rename left halfway is finished before a project is made, imported or cloned at its old name: its trust and its name are its own', async () => {
   const { importXiseProject } = await import('../server/impl-routes.js');
   const { intoNewProjectDir } = await import('../server/new-project-dir.js');
