@@ -5,7 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
-import { toolError, clip, elaborateView, diagLine, diagJson, diagMessage, STR, PROJECT } from './mcp-util.js';
+import { toolError, clip, elaborateView, readProject, diagLine, diagJson, diagMessage, STR, PROJECT } from './mcp-util.js';
+import { askedNode } from './mcp-node.js';
 import { makeMessage, messageData } from '../core/message.js';
 import { psTopped, systemOnBench } from '../core/project-devices.js';
 import { runFailed } from '../core/bench-verdict.js';
@@ -216,6 +217,7 @@ export const HDL_TOOLS = [
       if (file != null) return (await import('./mcp-check-file.js')).checkFile(name, file);   // (#6130)
       // (nothing named in a project with no top module, #8605: a single processor board's program, as its editor's Check Syntax)
       if (top == null && !simulation) { const r = await (await import('./mcp-check-file.js')).checkProgram(name); if (r) return r; }
+      await askedNode(name, await readProject(name), node);   // (a name of no device refused, #11290)
       const view = await elaborateView(name, { top, sim: simulation, lint, device: node, one: true });
       const { design, top: mod } = view;
       // (+ a Verilog file's SystemVerilog, #8034: Check Syntax's, not simulate's)
@@ -282,6 +284,7 @@ export const HDL_TOOLS = [
       if (model !== 'behavioral' && !SIM_MODELS[model]) throw toolError(`model: behavioral or one of ${Object.keys(SIM_MODELS).join(', ')}`);
       if (coverage === 'full' && model !== 'behavioral') throw toolError('coverage: of the behavioural model only (model: behavioral)');
       // the behavioural Check Syntax first, as the interface's simulation does
+      await askedNode(name, await readProject(name), node);
       const view = await elaborateView(name, { top, sim: true, hierarchy: true, device: node, one: true });   // (its hierarchy only, #4421)
       const { srcs, top: mod, diags } = view;
       let { design } = view;

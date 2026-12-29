@@ -172,11 +172,13 @@ test('#8228 set_top / unset_top of a Library module two boards use as their top:
   await fails('unset_top', { project: 'lt', top: 'top', node: 'basys2' }, '\'top\' is not basys2\'s top module (it is fpga\'s)');
   assert.equal((await ok('set_top', { project: 'lt', top: 'top', node: 'basys2' })).data.node, 'basys2');
   await fails('set_top', { project: 'lt', top: 'knight', node: 'fpga' }, '\'knight\' is neither in fpga\'s folder nor in the Library');
-  await fails('set_top', { project: 'lt', top: 'top', node: 'nexys9' }, 'no board \'nexys9\' on the bench (basys2, fpga)');
-  // (node outside a multi-device project refused)
+  await fails('set_top', { project: 'lt', top: 'top', node: 'nexys9' }, 'node: no device \'nexys9\' on the bench (basys2, fpga)');
+  // (an FPGA alone on its bench by its own name: as with none, #11290; another name refused)
   await ok('new_project_from_example', { name: 'lt1', example: 'blinky-fpga' });
-  await fails('set_top', { project: 'lt1', top: 'top', node: 'basys2' }, 'node: with several devices on the bench, the board whose top module top is to be');
-  await fails('unset_top', { project: 'lt1', top: 'top', node: 'basys2' }, 'node: a board of a bench of several devices; the project \'lt1\' has one top');
+  assert.equal((await ok('set_top', { project: 'lt1', top: 'top', node: 'basys2' })).text, (await ok('set_top', { project: 'lt1', top: 'top' })).text);
+  for (const tool of ['set_top', 'unset_top']) await fails(tool, { project: 'lt1', top: 'top', node: 'fpga' }, 'node: no device \'fpga\' on the bench (basys2)');
+  await ok('unset_top', { project: 'lt1', top: 'top', node: 'basys2' });
+  assert.equal((await P.readProject('lt1')).top || '', '');
 });
 
 test('#8723 regression: set_top / unset_top write the bench as every write does (P.writeFile): a project of a newer Silinx version refused, its bench not written', async () => {

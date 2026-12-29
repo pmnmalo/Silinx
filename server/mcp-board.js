@@ -7,6 +7,7 @@
 // scan, the bitstream's header; and what Toolchain Settings found, read only (the settings themselves are the user's, in the
 // interface: core/mcp-parity.js).
 import { toolError, readProject, redactor, PROJECT, STR } from './mcp-util.js';
+import { askedDevice, askedNode } from './mcp-node.js';
 import { TOOLS } from './programmer-values.js';
 import * as P from './projects.js';
 import { builtTop, devicesApart, noDevice } from '../core/project-devices.js';
@@ -216,26 +217,28 @@ export const BOARD_TOOLS = [
   {
     name: 'bitstream_info', title: 'The bitstream\'s header',
     description: 'The project\'s programming file, as Configure Target Device shows it: a Xilinx .bit\'s header (the design, the part and when it was built, warned when the part is not the project\'s device), an iCE40\'s .bin, a Lattice .bit or a Gowin\'s .fs by its size; none when run_process bitstream has not made it.',
-    inputSchema: { type: 'object', properties: { project: PROJECT }, required: ['project'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { project: PROJECT, node: STR('The FPGA, of several on the bench.') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    async run({ project: name }) {
-      await readProject(name);
+    async run({ project: name, node: asked }) {
+      const { node, ...own } = await askedDevice(name, await readProject(name), asked);
       const { bitInfo } = await import('./impl-routes.js');
-      const b = await bitInfo(name), file = buildFile(b.path), open = b.available && b.part === undefined;   // (an open family's: no header)
-      const text = b.reason ? `No bitstream: ${b.reason}.` : !b.available ? `No bitstream yet${file ? ` (${file})` : ''}: run_process bitstream first.${b.error ? ` ${b.error}` : ''}`
+      const b = await bitInfo(name, own), file = buildFile(b.path), open = b.available && b.part === undefined;   // (an open family's: no header)
+      const text = b.reason ? `No bitstream: ${b.reason}.` : !b.available ? `No bitstream yet${file ? ` (${file})` : ''}: run_process bitstream${node ? ` with node ${node}` : ''} first.${b.error ? ` ${b.error}` : ''}`
         : open ? `Bitstream ${file}: ${b.size} bytes.`
           : `Bitstream ${file}: design ${b.designName || ''}, part ${b.part || ''}, built ${b.date || ''} ${b.time || ''}.${b.warning ? `\nWARNING: ${b.warning}` : ''}`;
-      return { text, data: { project: name, available: !!b.available, file, ...(b.available && !open ? { design: b.designName || null, part: b.part || null, date: b.date || null, time: b.time || null, warning: b.warning || null } : {}),
+      return { text, data: { project: name, ...(node ? { node } : {}), available: !!b.available, file, ...(b.available && !open ? { design: b.designName || null, part: b.part || null, date: b.date || null, time: b.time || null, warning: b.warning || null } : {}),
         ...(open ? { size: b.size } : {}) }, untrusted: 'the bitstream\'s header, which names the design' };
     },
   },
   {
     name: 'toolchain_info', title: 'What Toolchain Settings found',
     description: 'Toolchain Settings\' state, read only: the Silinx toolchain\'s; how Xilinx ISE runs (local, docker, ssh: no toolchain, a device\'s description and iMPACT), whether ISE 14.7, Vivado, arduino-cli, XC16, arm-none-eabi-gcc, OpenOCD and MPLAB IPE can run, and why not; the families each toolchain implements; with project, its device\'s toolchains, its own and whether it runs, its programmer (#6800: set_design_properties toolchain, set_process_properties programmer_tool). No host, user or path is shown; how ISE runs is changed only in the interface (Toolchain Settings, the gear in the toolbar): this computer\'s.',
-    inputSchema: { type: 'object', properties: { project: { ...PROJECT, description: 'A project: its device\'s toolchains and programmer.' } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { project: { ...PROJECT, description: 'A project: its device\'s toolchains and programmer.' }, node: STR('With project: the FPGA, of several on its bench.') }, additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    async run({ project } = {}) {
-      const pj = project ? await readProject(project) : null;
+    async run({ project, node } = {}) {
+      if (node !== undefined && !project) throw toolError('node: a device of a project\'s bench: give project');
+      const pj0 = project ? await readProject(project) : null, at = node === undefined ? undefined : await askedNode(project, pj0, node);
+      const pj = at === undefined ? pj0 : (await askedDevice(project, pj0, at)).project;
       const { detectToolchain } = await import('./toolchain.js');
       const t = await detectToolchain(), redact = await redactor();
       const clean = st => ({ mode: st?.mode ?? null, available: !!st?.available,
@@ -269,7 +272,7 @@ export const BOARD_TOOLS = [
       const iseRun = clean(t.iseRun);
       const F = await import('../core/family-profile.js'), D = await import('./devices.js');
       const supported = F.supportedFamilies({ families: D.FAMILIES, parts: D.PARTS });
-      const own = pj ? await projectToolchainInfo(project, pj, t, F, D, { clean, quartus: clean(t.quartus), vivado, iseRun }) : null;
+      const own = pj ? await projectToolchainInfo(at === undefined ? project : `${project}: ${at}`, pj, t, F, D, { clean, quartus: clean(t.quartus), vivado, iseRun }) : null;
       // (#6940: the Silinx toolchain first, ISE no toolchain: how it runs, for a device's description and iMPACT)
       return { text: [`Toolchain: ${silinx.reason}.`,
         `Xilinx ISE (a device's description, iMPACT; no toolchain): mode ${iseRun.mode}, ${iseRun.available ? 'available' : 'not available'}: ${iseRun.reason}.`,

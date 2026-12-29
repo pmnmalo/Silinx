@@ -34,6 +34,7 @@ import { projectDeviceInfo, benchTree, treeRows, treeText } from '../core/projec
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectBenchModel } from '../core/project-bench-model.js';
 import { toolError, MAX_TEXT, projectPath, writeWhole, readProject, cpuRefusal, viewSourcesOf, STR, PROJECT, deviceName, boardDevice, redactor } from './mcp-util.js';
+import { askedNode } from './mcp-node.js';
 import { backupOfDir } from './backup-store.js';
 import { lastBackup, BACKUP_HOW } from '../core/backup.js';
 import { documentNotices, formatVersion, newerProject } from '../core/doc-format.js';
@@ -444,8 +445,9 @@ export const PROJECT_TOOLS = [
     description: 'Choose a project\'s top module (what run_process builds) and / or its test bench (what simulate runs), as Set as Top Module does: any module of its view, errors or not; the bench (bench.circ.json) of several devices (a device\'s module: its device\'s top; a microcontroller\'s program source, its path (main.c, main.py, .ino): its device\'s program). update_constraints: as Update Constraints does.',
     inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The top module (an entity or module of the project\'s design sources).'), sim_top: STR('The test bench (a simulation source\'s entity or module).'), node: STR('Its board.'), update_constraints: { type: 'boolean', description: 'Write the constraints file again from the board\'s pins (default false).' } }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
-    async run({ project: name, top, sim_top: simTop, node, update_constraints: constraints = false }) {
+    async run({ project: name, top, sim_top: simTop, node: asked, update_constraints: constraints = false }) {
       const before = await readProject(name);
+      const node = await askedNode(name, before, asked);
       if (!top && !simTop) throw toolError('give top, sim_top or both');
       if (node != null && !(top && systemOnBench(before))) throw toolError('node: with several devices on the bench, the board whose top module top is to be');
       // (a System: the project made a multi-device project, it its top, #5402)

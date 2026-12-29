@@ -129,17 +129,18 @@ export async function startProgramming(b = {}) {
 /** The project's bitstream (GET /projects/:p/bitinfo, the MCP server's bitstream_info, #4751): { available, path, its
  *  header's design, part, date and time, a warning when it was built for another device; an open family's size }:
  *  its path the project's, never the server's (#4753). */
-export async function bitInfo(name) {
+export async function bitInfo(name, own = null) {
   const P = Projects;
-  const project = await P.readProject(name);
+  // (`own`: a bench's FPGA's, #11290: { project, dir }, as it is built and its build folder)
+  const project = own?.project ?? await P.readProject(name), dir = own?.dir ?? 'build';
   if (!topOf(project)) return { available: false, reason: 'no top module' };
   // (an open family's bitstream, the iCE40's .bin, the ECP5's .bit: no Xilinx header, its size, #2298, #2302; its family's flag)
   if (openOnlyDevice(project.device) || quartusDevice(project.device)) {
-    const rel = `build/${project.top}${bitstreamExtOf(project.device)}`, own = { [deviceFamily(project.device)]: true };
+    const rel = `${dir}/${project.top}${bitstreamExtOf(project.device)}`, family = { [deviceFamily(project.device)]: true };
     const st = await fs.stat(path.join(P.projectDir(name), rel)).catch(() => null);
-    return st ? { available: true, path: rel, size: st.size, ...own } : { available: false, path: rel, ...own };
+    return st ? { available: true, path: rel, size: st.size, ...family } : { available: false, path: rel, ...family };
   }
-  const rel = `build/${builtTop(project)}.bit`, bit = path.join(P.projectDir(name), rel);
+  const rel = `${dir}/${builtTop(project)}.bit`, bit = path.join(P.projectDir(name), rel);
   if (!fss.existsSync(bit)) return { available: false, path: rel };
   try {
     const info = await readBitInfo(bit);

@@ -406,6 +406,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     board and one device; else the wizards and HLS's report, HDL and co-simulation refuse, naming the FPGAs. The bench's own C is
     scheduled for no device (20 ns, no limits). A file of the bench, or of such a Library module, or of a project with no device, has no device in its header, and no device primitives are offered in it. The MCP's wizards given no `location` take the bench's one FPGA, and ask of several.
     One device alone: the project's own.
+  - **A device by its name, in the MCP's tools** (#11290, `server/mcp-node.js`): a tool of a device takes its name as `node`, the same whether it is
+    alone on the bench or beside others: `run_process`, `get_report`, `timing_paths`, `bitstream_info`, `toolchain_info`, `check_syntax`,
+    `simulate`, `set_top`, `unset_top`, `pin_planning`, `constraints_wizard`. The one of an FPGA alone says no more than none given: its results, its reports and its
+    build (`build/`) are the project's. A name that no device of the bench has is refused, naming those there are ("node: no device 'zz' on the bench
+    (aa, bb)"). `bitstream_info` of several and none named asks whose. The Process Properties are the project's, for every FPGA of its bench: `set_process_properties` takes one that a
+    device of the bench has (a 7-series' `xc7_seeds`, a Spartan-6's `s6_map`), of `node` alone when it is given. `run_process build` is the build of
+    several devices: of an FPGA alone it is refused, naming `run_process bitstream`. A long result is cut in its middle: its end, which says what was built and what failed, is always there.
   - **Add Source** asks neither place nor language (#7592, #7615, the maintainer's): one panel, *New or Imported Source*
     (its title and its step, the same on its New Source and Import Files tabs, #8036), the source type list with the
     File name under it, apart from it, a wizard's steps on its left (#7794); its place the `[Add Source]` row's, else the selected

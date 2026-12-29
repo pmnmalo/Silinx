@@ -6,6 +6,7 @@
 // none (web/js/app.js fixMissingTops).
 import * as P from './projects.js';
 import { toolError, projectPath, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
+import { askedNode } from './mcp-node.js';
 import { systemOnBench } from '../core/project-devices.js';
 import { renamedPath } from '../core/import-source.js';
 import { inBench, inLibrary } from '../core/bench-layout.js';
@@ -67,8 +68,9 @@ export const SOURCE_TOOLS = [
     description: 'Unset a project\'s top module (or, with simulation, its test bench), as Unset as Top Module does: the project has none then, until set_top. With several devices on the bench: an FPGA board\'s top module (top, its path when two boards have one of that name; node, the board, when several boards have a Library module as their top), that board none then.',
     inputSchema: { type: 'object', properties: { project: PROJECT, simulation: { type: 'boolean', description: 'Unset the test bench (the simulation top) instead.' }, top: STR('With several devices on the bench: the FPGA board\'s top module to unset.'), path: STR('Its file (the board whose folder holds it).'), node: STR('With several devices on the bench: the FPGA board whose top it is no longer (its label on the bench), a Library module\'s too.') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, simulation = false, top, path: rel, node }) {
+    async run({ project: name, simulation = false, top, path: rel, node: asked }) {
       const pj = await readProject(name);
+      const node = await askedNode(name, pj, asked);
       // (a multi-device project: its top its System, an FPGA board's top module unset, #5583, #7533)
       if (!simulation && systemOnBench(pj)) {
         if (!top) throw toolError(`top: the FPGA board's top module to unset (${NODE_UNSET_REFUSAL})`);
