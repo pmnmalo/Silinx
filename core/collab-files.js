@@ -11,7 +11,7 @@
 // What the owner never takes: a new file over one of its folder's that is not shared (too large, unreadable), a change of
 // such a file (core/collab-shared.js: a text's and a drawing's one rule), a change of
 // a file an editor does not change as text (a drawing's generated HDL, a drawing edited live), what the gate refuses.
-import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, FILE_MAX } from './collab-doc.js';
+import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, descriptionText, editKey, FILE_MAX } from './collab-doc.js';
 import { liveDrawing, VIEW_RE, drawingText } from './drawing-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel, putDrawing } from './collab-model.js';
@@ -49,16 +49,18 @@ export function renameFile(doc, from, to) {
 // editor's own, watchDoc's `description`)
 // (#5103: none when it is the document's already, nothing of it changed here: Rename saves the description it read, whose
 // files the owner renames on its side; proposed, it would put the old name back over the owner's rename)
+// (#11495: the document's as this participant has it, its own not answered yet first: a source taken off and added again at once
+// is a change, though the shared value may still have the owner's list from before)
 export const setDescription = (doc, json) => {
   const { fileTree, ...pj } = json || {};   // eslint-disable-line no-unused-vars
   const text = JSON.stringify(pj);
-  if (doc.getMap('project').get('json') === text) return;
-  doc.transact(() => { putProject(doc, json); doc.getMap('project').set(`edit:${doc.clientID}`, text); });
+  if (descriptionText(doc) === text) return;
+  doc.transact(() => { putProject(doc, json); doc.getMap('project').set(editKey(doc), text); });
 };
 
-// the project's description in the document (null: none, or not one)
+// the project's description as this participant has it (null: none, or not one)
 function docDescription(doc) {
-  try { const j = JSON.parse(doc.getMap('project').get('json') ?? 'null'); return j && typeof j === 'object' && !Array.isArray(j) ? j : null; } catch { return null; }
+  try { const j = JSON.parse(descriptionText(doc) ?? 'null'); return j && typeof j === 'object' && !Array.isArray(j) ? j : null; } catch { return null; }
 }
 
 

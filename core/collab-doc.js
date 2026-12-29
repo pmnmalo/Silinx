@@ -1,6 +1,7 @@
 // A shared project as a Yjs document (#3180, #3181): one document per project, no subdocuments.
-//   meta     Y.Map   version (this layout's), owner (their name)
-//   project  Y.Map   json: silinx.json as the API gives it (its fileTree left out)
+//   meta     Y.Map   version (this layout's), owner (their name), answers (true: this owner answers the editors' descriptions)
+//   project  Y.Map   json: silinx.json as the API gives it (its fileTree left out); edit:<client>: the one an editor
+//                    proposed, until the owner's next publishing answers it (#5064, #11495)
 //   files    Y.Map   path -> Y.Text: every file of the project's tree, text only (the HDL, the constraints, the test
 //                    benches, the C, the drawings' JSON), FILE_MAX at most each; build/ and hidden files never
 //   drawings Y.Map   path -> Y.Map: the drawings edited live, each as a structure of its own (#3183,
@@ -119,17 +120,32 @@ export function putProject(doc, json) {
   if (m.get('json') !== s) m.set('json', s);
 }
 
+// (an editor's own description, under a key only it sets: core/collab-files.js setDescription)
+const EDIT_KEY = 'edit:';
+export const editKey = doc => `${EDIT_KEY}${doc.clientID}`;
+/** The project's description as this participant has it, its JSON text (undefined: none yet): the one it proposed itself
+ *  while the owner has not answered it (#11495: the owner's, published at the same time, may be the one the shared value keeps,
+ *  though it is older than the proposal the owner then takes), else the shared one. An owner that answers none (an older Silinx's): the shared one. */
+export function descriptionText(doc) {
+  const m = doc.getMap('project'), own = doc.getMap('meta').get('answers') === true ? m.get(editKey(doc)) : undefined;
+  return typeof own === 'string' ? own : m.get('json');
+}
+
 /** The whole project into the document: { project, files: { path: text } }; the files no longer in it removed; the
  *  drawings edited live (#3183) from their files, each one's change since `bases` (path -> text, kept up to date: the
  *  owner's, core/collab-model.js syncDrawings). `unsaved`: the files whose text here has the owner's typing, not on the
- *  disk yet (#9491): their text here kept. */
+ *  disk yet (#9491): their text here kept. What the editors proposed of the description is answered by it: each one
+ *  received was written, or refused, before the disk was read (core/collab-files.js editQueue). */
 export function publishProject(doc, { project, files, owner = '', bases = new Map(), unsaved = new Set() }) {
   files = Object.fromEntries(Object.entries(files).map(([p, t]) => [p, withoutSerials(p, t)]));   // (#8232)
   doc.transact(() => {
     const meta = doc.getMap('meta');
     if (meta.get('version') !== LAYOUT_VERSION) meta.set('version', LAYOUT_VERSION);
     if (meta.get('owner') !== owner) meta.set('owner', owner);
+    if (meta.get('answers') !== true) meta.set('answers', true);
     putProject(doc, project);
+    const pj = doc.getMap('project');
+    for (const k of [...pj.keys()]) if (k.startsWith(EDIT_KEY)) pj.delete(k);
     for (const [p, t] of Object.entries(files)) if ((!unsaved.has(p) || docFile(doc, p) === null) && putFile(doc, p, t)) noteDisk(doc, p, t);
     for (const p of [...doc.getMap('files').keys()]) if (!Object.hasOwn(files, p) || !shareable(p, files[p])) dropFile(doc, p);
     syncDrawings(doc, Object.fromEntries(Object.entries(files).filter(([p, t]) => shareable(p, t))), bases);
@@ -231,7 +247,7 @@ export function docFile(doc, path) {
 export function docProject(doc) {
   const meta = doc.getMap('meta');
   let project = null;
-  try { project = JSON.parse(doc.getMap('project').get('json') ?? 'null'); } catch { /* not received yet */ }
+  try { project = JSON.parse(descriptionText(doc) ?? 'null'); } catch { /* not received yet */ }
   if (project !== null && (typeof project !== 'object' || Array.isArray(project))) project = null;
   const fileTree = [...doc.getMap('files').keys()].filter(sharedPath).sort();
   return { version: meta.get('version') ?? null, owner: String(meta.get('owner') ?? ''), project, fileTree };
@@ -273,7 +289,7 @@ export function watchDoc(doc, onChange, { inOrder = false } = {}) {
     const list = [...changes].filter(([p]) => sharedPath(p)).map(([path, kind]) => ({ path, kind })).sort((x, y) => x.path.localeCompare(y.path));
     const pj = tr.changed.has(project);
     // (#5064: the description an editor proposed in this change, under its own key: core/collab-files.js setDescription)
-    const own = pj ? [...tr.changed.get(project)].filter(k => typeof k === 'string' && k.startsWith('edit:')).map(k => project.get(k)).filter(v => typeof v === 'string') : [];
+    const own = pj ? [...tr.changed.get(project)].filter(k => typeof k === 'string' && k.startsWith(EDIT_KEY)).map(k => project.get(k)).filter(v => typeof v === 'string') : [];
     // (a Y.Map keeps the item of a key taken out, its content until it is collected)
     const made = list.filter(c => c.kind === 'created'), renames = [];
     for (const { path: from } of made.length ? list.filter(c => c.kind === 'deleted') : []) {

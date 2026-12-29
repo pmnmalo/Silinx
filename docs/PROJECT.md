@@ -1716,6 +1716,10 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   in the version kept, and merged into the one loaded from the disk; where both changed the same lines, the disk's is
   loaded and the console says so.
   An editor's change that is refused is undone all the same, with what the owner had not saved in that file.
+- **An editor's change of the project's description** (a source added, removed or renamed, the top, a setting: #4418, #5064,
+  #11495): the editor's side has its own change at once, and its next one is made on it, until the owner's side answers by
+  publishing the project from its disk, with the change or, refused, without it. What the owner published at the same time,
+  older than the change, neither hides it nor is taken for the answer: a source taken off and added again at once is in the project.
 - **An editor's change and another program's of the same file** (#9516, `core/collab-disk.js`): the owner's side reads the
   file before it writes an editor's change of a text, while no save of it by the owner is on its way, and again when one
   began or ended during the read (#11389): an older text, or a save's own not yet merged with the shared one, is no other
