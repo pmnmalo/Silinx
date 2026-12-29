@@ -217,7 +217,7 @@ test('#10068 the levels of the chip in the socket, on a cable and on a circuit\'
       wires: [{ id: 'w', points: [at('basys2', 0, 'JB1'), at('picdem4', 80, hole)] }] });
     return said(analyzeSystem({ nodes: [fpga([]), pic(mcu, pin), { id: 'bench', kind: 'circuit', circuit: PATH, interfaces: [] }], links: [] }, { modules, circuits: { [PATH]: circuit } }));
   };
-  const one = (hole) => [['warning', `bench: P1 JB1 (a's, 3.3 V) and P2 ${hole} (p4's, a 5 V input) are on one net: ${low}`]];
+  const one = (hole) => [['warning', `bench: a JB1 (a's, 3.3 V) and p4 ${hole} (p4's, a 5 V input) are on one net: ${low}`]];
   assert.deepEqual([net(undefined, 'RA0'), net('PIC16F88', 'RA0'), net('PIC16F88', 'RA4')], [one('RA0'), [], one('RA4')]);
   assert.deepEqual([net('PIC12F675', 'GP0', 'RA0'), net('PIC12F675', 'GP2', 'RA2')], [[], one('RA2')]);
 });

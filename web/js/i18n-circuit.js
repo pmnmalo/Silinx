@@ -701,8 +701,8 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^The circuit cannot be simulated: ([\s\S]+)$/, 'O circuito não pode ser simulado: $1'],
   // (a circuit's boards, not run by its own Try it: the bench's, #7550, #7785)
   [/^Try it runs the circuit's own parts; its boards \((.+)\) run on (the bench's|their device's) Try it$/, (m, b, w) => `Experimentar corre as peças do próprio circuito; as suas placas (${b}) correm ${w === 'the bench\'s' ? 'no Experimentar da bancada' : 'no Experimentar do seu dispositivo'}`],
-  [/^Short circuit at (\S+) ns: (.+) driven to 0 and 1 at once$/, 'Curto-circuito aos $1 ns: $2 levado a 0 e a 1 ao mesmo tempo'],
-  [/^The circuit oscillates: still changing (\S+) ns after (\S+) ns \((.*)\)$/, 'O circuito oscila: ainda a mudar $1 ns depois de $2 ns ($3)'],
+  [/^Short circuit at (\S+) ns: (.+) driven to 0 and 1 at once$/, (m, t, q) => `Curto-circuito aos ${t} ns: ${pins(q)} levado a 0 e a 1 ao mesmo tempo`],
+  [/^The circuit oscillates: still changing (\S+) ns after (\S+) ns \((.*)\)$/, (m, d, t, q) => `O circuito oscila: ainda a mudar ${d} ns depois de ${t} ns (${pins(q)})`],
   [/^(\S+): no clear orthogonal path \(the parts' pins and the other wires in the way\): drawn straight there$/, '$1: nenhum caminho ortogonal livre (os pinos das peças e os outros fios no caminho): desenhado a direito aí'],
   [/^hz: a frequency from (\S+) to (\S+) Hz$/, 'hz: uma frequência de $1 a $2 Hz'], [/^hz: a frequency from (\S+) Hz to (\S+ [kM]?Hz)$/, 'hz: uma frequência de $1 Hz a $2'],
   // its Check's errors and warnings (core/circuit-check.js, core/circuit-kicad-hdl.js checkModels, #5185)

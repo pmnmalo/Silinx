@@ -42,8 +42,8 @@ function bench({ more = [], wires = [], noSwitch = false } = {}) {
     { id: 'w4', points: [[11, 30], [9, 0]] }, { id: 'w5', points: [[11, 30], [12, 26]] }, { id: 'w6', points: [[13, 26], [4, 30]] },
     ...(noSwitch ? [] : [{ id: 'w7', points: [[15, -8], [15, 0]] }]), ...wires] });
 }
-const LOW = "warning: bench: F1 JB3 (fpga's, 3.3 V) and A1 D8 (uno's, a 5 V input) are on one net: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter";
-const HOT = 'bench: A1 D2 (uno\'s, 5 V) and F1 JB1 (fpga\'s btn, pin C6, a 3.3 V input) are on one net: if A1 D2 drives it, the real board may be damaged; use a level shifter or a divider';
+const LOW = "warning: bench: fpga JB3 (fpga's, 3.3 V) and uno D8 (uno's, a 5 V input) are on one net: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter";
+const HOT = 'bench: uno D2 (uno\'s, 5 V) and fpga JB1 (fpga\'s btn, pin C6, a 3.3 V input) are on one net: if uno D2 drives it, the real board may be damaged; use a level shifter or a divider';
 
 test('#5215 a circuit\'s boards and pins: an Arduino\'s both ways, an FPGA\'s the way its port goes; the 5 V warning', () => {
   const r = circuitNodePins(system(), BENCH, bench(), { ports: PORTS });
@@ -69,9 +69,9 @@ test('#5215 a circuit\'s problems: a board naming no node, or a node of another 
   const f = { parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 30, label: 'fpga' }, { id: 'D1', type: 'led', x: 0, y: 20 }], wires: [{ id: 'a', points: [[10, 30], [0, 20]] }, { id: 'b', points: [[0, 30], [1, 20]] }] };
   const sys2 = system([{ ...FPGA, pins: { ...FPGA.pins, ghost: 'B2' } }, TERM, UNO, BENCH]);
   assert.deepEqual(circuitNodePins(sys2, BENCH, normalizeCircuit(f), { ports: PORTS }).problems.map((p) => p.message), [
-    'bench: F1 JA1 is fpga\'s ghost (pin B2), no port of uart', 'bench: F1 JB2 (pin B6) is wired in the circuit, but no port of fpga\'s module is on that pin']);
+    'bench: fpga JA1 is fpga\'s ghost (pin B2), no port of uart', 'bench: fpga JB2 (pin B6) is wired in the circuit, but no port of fpga\'s module is on that pin']);
   assert.deepEqual(circuitNodePins(sys2, BENCH, normalizeCircuit(f), { ports: { uart: [...PORTS.uart, { name: 'ghost', dir: 'inout', width: 1 }] } }).problems.map((p) => p.message)[0],
-    'bench: F1 JA1 is fpga\'s ghost, an inout port: not joined to the circuit yet (an input or an output)');
+    'bench: fpga JA1 is fpga\'s ghost, an inout port: not joined to the circuit yet (an input or an output)');
   // the Uno's SDA and its A4 (joined inside it) both wired: the node's A4 once
   const u = { parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'D1', type: 'led', x: 0, y: -4 }, { id: 'D2', type: 'led', x: 14, y: 23 }], wires: [{ id: 'a', points: [[1, 0], [0, -4]] }, { id: 'b', points: [[17, 19], [14, 23]] }] };
   assert.deepEqual(circuitNodePins(sys, BENCH, normalizeCircuit(u)).pins.map((p) => [p.name, p.nodePin]), [['A1:SDA', 'A4']]);
@@ -90,7 +90,7 @@ test('#5215 the check of a circuit: its fields; its boards and pins with its cir
   const linked = system([{ ...FPGA, interfaces: [...FPGA.interfaces, { name: 'press', kind: 'gpio', pins: ['btn'], dir: 'in' }] }, TERM, { ...UNO, interfaces: [{ name: 'out', kind: 'gpio', pins: ['D5'], dir: 'out' }] }, BENCH],
     [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }, { id: 'p', kind: 'gpio', a: 'uno.out', b: 'fpga.press' }]);
   assert.deepEqual(lines(linked, { circuits: { 'src/bench.circ.json': bench() } }), ['warning: p: uno\'s D5, a 5 V output, drives fpga\'s btn (pin C6), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider',
-    LOW, `warning: ${HOT}`, 'error: bench: fpga\'s btn is both the link p\'s and the circuit\'s (F1 JB1)']);
+    LOW, `warning: ${HOT}`, 'error: bench: fpga\'s btn is both the link p\'s and the circuit\'s (fpga JB1)']);
   // (#8806: the FPGA's tx, the link console's from the board, read by an oscilloscope's probe too: one driver, no error)
   const probe = bench({ more: [{ id: 'OSC1', type: 'oscilloscope', x: 40, y: 60 }], wires: [{ id: 'p', points: [[1, 30], [40, 60]] }] });
   assert.deepEqual(circuitNodePins(system(), BENCH, probe, { ports: PORTS }).pins.filter((q) => q.nodePin === 'tx').map((q) => [q.name, q.to]), [['F1:JA2', 'circuit']]);
@@ -147,7 +147,7 @@ test('#8844 a net of meters and probes alone reads its board\'s pin: an oscillos
     wires: [{ id: 'q', points: [[2, 30], [41, 60]] }, { id: 's', points: [[2, 30], [2, 45]] }] });
   assert.equal(circuitNodePins(sys, BENCH, pressed, { ports: PORTS }).pins.find((q) => q.nodePin === 'rx').to, 'node');
   assert.deepEqual(analyzeSystem(sys, { modules: PORTS, files: ['src/bench.circ.json', 'fw/p.hex'], circuits: { 'src/bench.circ.json': pressed } }).diags.filter((d) => d.severity === 'error').map((d) => d.message),
-    ['bench: fpga\'s rx is both the link console\'s and the circuit\'s (F1 JA3)']);
+    ['bench: fpga\'s rx is both the link console\'s and the circuit\'s (fpga JA3)']);
 });
 
 // the Uno: D2 an output, high; D3 an input with its pull-up (a weak 1); D8 an input
@@ -181,7 +181,7 @@ test('#5215 a circuit simulated between an AVR and an FPGA: the Uno\'s D2 lights
 
 test('#5215 a short in a circuit: the Uno\'s D2 (high) and a switch\'s 0 on one net, said once', async () => {
   const { rep } = await run(bench({ more: [{ id: 'S2', type: 'logic-switch', x: 25, y: -8 }], wires: [{ id: 'w8', points: [[25, -8], [16, 0]] }] }), { ms: 5 });
-  assert.deepEqual(rep.warnings, ['bench: a short circuit at 2.188 µs: A1 D2, F1 JB1, D1 A, S2 out driven to 0 and 1 at once']);
+  assert.deepEqual(rep.warnings, ['bench: a short circuit at 2.188 µs: uno D2, fpga JB1, D1 A, S2 out driven to 0 and 1 at once']);
 });
 
 test('#5215 the circuit\'s adapter alone: its pins, set strong or weak, its values, its changes in time', () => {

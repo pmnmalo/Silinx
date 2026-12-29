@@ -117,7 +117,7 @@ test('#8049 its device its chip\'s; its pins read from its constraints; the benc
   const r = circuitNodePins(pinned.system, pinned.system.nodes.find((n) => n.kind === 'circuit'), m, { ports: { gates: [{ name: 'sw', dir: 'in', width: 4 }, { name: 'led', dir: 'out', width: 2 }] } });
   assert.deepEqual(r.boards, [{ part: 'U1', title: 'XC3S250E CP132', node: 'fpga' }]);
   assert.deepEqual(r.pins.map((x) => [x.name, x.nodePin, x.port, x.loc, x.to]).sort(), [['U1:M5', 'led[0]', 'led<0>', 'M5', 'circuit'], ['U1:P11', 'sw[0]', 'sw<0>', 'P11', 'node']]);
-  assert.deepEqual(r.problems, [{ severity: 'warning', message: 'bench: U1 A4 (pin A4) is wired in the circuit, but no port of fpga\'s module is on that pin' }]);
+  assert.deepEqual(r.problems, [{ severity: 'warning', message: 'bench: fpga A4 (pin A4) is wired in the circuit, but no port of fpga\'s module is on that pin' }]);
   // (a chip of another node's: said, as a board's)
   const other = circuitNodePins({ ...pinned.system, nodes: pinned.system.nodes.map((n) => (n.id === 'fpga' ? { ...n, chip: 'xc3s500e-fg320' } : n)) }, pinned.system.nodes.at(-1), m);
   assert.deepEqual([other.pins, other.problems.map((x) => x.message)], [[], ['bench: its circuit\'s U1 is a XC3S250E CP132, the device fpga is on its chip XC3S500E-FG320']]);

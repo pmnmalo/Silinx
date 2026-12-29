@@ -171,7 +171,7 @@ test('#10124 #10295 its D12, pulled up, then driven to 0: on a gate\'s input no 
       await ok('edit_circuit', { project: name, path: 'bench.circ.json', operations: wires(u) });
       const s = await ok('try_it', { project: name, bench: 'bench.circ.json', time_ns: 5e6 });
       assert.deepEqual([s.warnings.length, s.errors], [want, []], s.warnings.join('\n'));
-      if (want) assert.match(s.warnings[0], /^bench: a short circuit at [\d.]+ µs: A1 D12, A1 pin 23 \(5V\) driven to 0 and 1 at once$/);
+      if (want) assert.match(s.warnings[0], /^bench: a short circuit at [\d.]+ µs: unor4 D12, unor4 pin 23 \(5V\) driven to 0 and 1 at once$/);
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

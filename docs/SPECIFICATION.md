@@ -2271,7 +2271,9 @@ a device that joins nothing (a warning): a board of the bench no cable, wire nor
 (#9258), but the bench's only device. In the interface it saves the open documents first (#9259: what the editors show is
 checked; one that cannot be saved stops it), and its errors and warnings stay in the Errors and Warnings tabs until it runs
 again (#9260), beside the bench editor's own live ones: a device both say joins nothing is listed once, the editor's. The live ones and
-Check Circuit's name a device (a board, a chip, an instrument) as the Design pane and the drawing do, not by its part's id (#11303):
+Check Circuit's name a device (a board, a chip, an instrument) as the Design pane and the drawing do, not by its part's id (#11303,
+`core/part-names.js`), and so do Check Bench's, what stops the bench's Try it and simulation, and a run's own (a short it came to, an
+oscillation), one fault one name:
 `second (Digilent Basys2) joins nothing`; a part that is no device by its id. The MCP's description before its messages (#9169)
 counts the bench's devices and cables, the bench's own circuit not one of its devices, and says each device's language its
 program's: a microcontroller's firmware built from an assembly program (`uno/i2c.asm`, `.S`) in assembly, whatever its base
@@ -4583,7 +4585,7 @@ ticks at its period on its clock's), which the circuit reads. The scheduler runs
 wire of 1 µs each way. The check says a board that names no device or a device of another board, an FPGA pin on no port, a
 pin both a cable's and a wire's, a 5 V Arduino pin on one net with a 3.3 V FPGA input, and an FPGA's output on a net a
 part's output, the supply or another FPGA output drives, a board's own input pin as an output, its control's (#8931,
-#8971: `Short circuit: F1 LED1 and S2 out drive one net (a short whenever they differ)`, `Short circuit: F1 BTN0 and S1 out
+#8971: `Short circuit: fpga LED1 and S2 out drive one net (a short whenever they differ)`, `Short circuit: fpga BTN0 and S1 out
 drive one net (a short whenever they differ)`, as a single device's Check says it). A run says each circuit's
 lamps (lit at the end, the times each lit) and a short. Its clock sources up to 50 Hz tick at their frequency, each edge an
 event of the circuit. One above 50 Hz, up to 200 MHz where the bench has an FPGA (#11163, `core/bench-own-clock.js`), is the

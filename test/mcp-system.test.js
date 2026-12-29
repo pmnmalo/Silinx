@@ -279,7 +279,7 @@ test('#5215 a circuit of a System, the bench, checked and simulated: the Uno\'s 
   const bench = { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', x: 300, y: 0 };
   m.nodes.push(bench);
   writeBench(m, circ);
-  const HOT = 'bench: A1 D2 (uno\'s, 5 V) and F1 JB1 (fpga\'s btn<0>, pin C6, a 3.3 V input) are on one net: if A1 D2 drives it, the real board may be damaged; use a level shifter or a divider';
+  const HOT = 'bench: uno D2 (uno\'s, 5 V) and fpga JB1 (fpga\'s btn<0>, pin C6, a 3.3 V input) are on one net: if uno D2 drives it, the real board may be damaged; use a level shifter or a divider';
   // checked: described (the circuit node), its 5 V pin on the FPGA's 3.3 V input; the Uno, reached by the circuit, joins something
   const c = await ok('check_drawing', { project: 'u', file: BENCH_PATH });
   assert.ok(c.text.split('\n').includes('bench: the bench, circuit bench.circ.json'), c.text);
@@ -465,5 +465,5 @@ test('#8844 regression: an oscilloscope on the FPGA\'s RX too, the pin the termi
   const sw = { ...circ, parts: [...circ.parts, { id: 'S1', type: 'button', x: 2, y: 20 }], wires: [...circ.wires, { id: 'e', points: [[2, 0], [2, 20]] }] };
   writeBench(system({ nodes: [{ id: 'bench', kind: 'circuit', circuit: 'x', interfaces: [] }] }), sw);
   const e = await call('check_drawing', { project: 'u', file: BENCH_PATH });
-  assert.deepEqual([e.data.errors.map((x) => x.message), e.data.warnings], [['bench: fpga\'s rx is both the link console\'s and the circuit\'s (F1 JA3)'], []]);
+  assert.deepEqual([e.data.errors.map((x) => x.message), e.data.warnings], [['bench: fpga\'s rx is both the link console\'s and the circuit\'s (fpga JA3)'], []]);
 });

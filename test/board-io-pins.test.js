@@ -177,25 +177,25 @@ test('#8931 #8971 a wire to a board\'s I/O pin is the design\'s port there: an o
   // (a switch on BTN0: the board's button's still, the switch's output a short)
   const r = circuitNodePins(SYS, BENCH, bench({ sw: true }), { ports: PORTS });
   assert.deepEqual([r.pins.map((p) => [p.name, p.to, !!p.board]), r.problems], [[['F1:LED0', 'circuit', false], ['F1:BTN0', 'read', true]],
-    [{ severity: 'error', message: 'bench: Short circuit: F1 BTN0 and S1 out drive one net (a short whenever they differ)' }]]);
+    [{ severity: 'error', message: 'bench: Short circuit: fpga BTN0 and S1 out drive one net (a short whenever they differ)' }]]);
   // (a pin no port is on: said, as a connector's)
   const sw = bench({ more: [{ id: 'P2', type: 'probe', x: 20, y: 62 }], wires: [{ id: 'w3', points: [[20, 62], [20, 50]] }] });
-  assert.deepEqual(circuitNodePins(SYS, BENCH, sw, { ports: PORTS }).problems, [{ severity: 'warning', message: 'bench: F1 SW0 (pin P11) is wired in the circuit, but no port of fpga\'s module is on that pin' }]);
+  assert.deepEqual(circuitNodePins(SYS, BENCH, sw, { ports: PORTS }).problems, [{ severity: 'warning', message: 'bench: fpga SW0 (pin P11) is wired in the circuit, but no port of fpga\'s module is on that pin' }]);
 });
 
 test('#8931 #8971 Check Bench: no problem when each net has one driver; a design\'s output, or a board\'s control on its input, on a net a part\'s output, the supply or another of them drives, an error', () => {
   assert.deepEqual(check(bench()), []);
   // (a second switch on LED1, the design's led<1>)
   assert.deepEqual(check(bench({ more: [{ id: 'S2', type: 'logic-switch', x: 16, y: 60 }], wires: [{ id: 'w3', points: [[16, 60], [16, 49]] }] })),
-    ['error: bench: Short circuit: F1 LED1 and S2 out drive one net (a short whenever they differ)']);
+    ['error: bench: Short circuit: fpga LED1 and S2 out drive one net (a short whenever they differ)']);
   // (LED1 on the board's GND, its JA's)
-  assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[16, 49], [4, 30]] }] })), ['error: bench: Short circuit: F1 LED1 drives the supply\'s − rail']);
+  assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[16, 49], [4, 30]] }] })), ['error: bench: Short circuit: fpga LED1 drives the supply\'s − rail']);
   // (LED0 and LED1 joined: said once)
-  assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[16, 49], [19, 49]] }] })), ['error: bench: Short circuit: F1 LED0 and F1 LED1 drive one net (a short whenever they differ)']);
+  assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[16, 49], [19, 49]] }] })), ['error: bench: Short circuit: fpga LED0 and fpga LED1 drive one net (a short whenever they differ)']);
   // (#8971: a switch on BTN0, the board's button's; BTN0 on GND; BTN0 and LED0 joined)
-  assert.deepEqual(check(bench({ sw: true })), ['error: bench: Short circuit: F1 BTN0 and S1 out drive one net (a short whenever they differ)']);
-  assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[33, 52], [4, 30]] }] })), ['error: bench: Short circuit: F1 BTN0 drives the supply\'s − rail']);
-  assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[33, 52], [19, 49]] }] })), ['error: bench: Short circuit: F1 LED0 and F1 BTN0 drive one net (a short whenever they differ)']);
+  assert.deepEqual(check(bench({ sw: true })), ['error: bench: Short circuit: fpga BTN0 and S1 out drive one net (a short whenever they differ)']);
+  assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[33, 52], [4, 30]] }] })), ['error: bench: Short circuit: fpga BTN0 drives the supply\'s − rail']);
+  assert.deepEqual(check(bench({ wires: [{ id: 'w3', points: [[33, 52], [19, 49]] }] })), ['error: bench: Short circuit: fpga LED0 and fpga BTN0 drive one net (a short whenever they differ)']);
 });
 
 const run = async (m, ns, before = () => {}) => {

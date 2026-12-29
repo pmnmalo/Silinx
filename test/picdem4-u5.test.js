@@ -138,11 +138,11 @@ test('#10068 the column J15: a hole its pins are on is that pin, another wired i
   const bench = (mcu) => normalizeCircuit({ name: 'bench', parts: [{ id: 'PD1', type: 'picdem4', label: 'p4', x: 0, y: 0, ...(mcu && { mcu }) }, { id: 'D1', type: 'led', x: 30, y: 8 }, { id: 'D2', type: 'led', x: 30, y: 4 }],
     wires: [{ id: 'w1', points: [at('RA0'), [30, 8]] }, { id: 'w2', points: [at('RB4'), [30, 4]] }] });
   const of = (mcu) => { const m = bench(mcu), sys = benchModelOf(m, { defOf: partDef }), r = circuitNodePins(sys, sys.nodes.at(-1), m); return [r.pins.map((q) => `${q.pin}=${q.nodePin}`), r.problems.map((x) => [x.severity, x.message])]; };
-  const WHY = 'bench: PD1 RB4 is wired in the circuit, but no pin of p4\'s PIC12F629 is on it';
+  const WHY = 'bench: p4 RB4 is wired in the circuit, but no pin of p4\'s PIC12F629 is on it';
   assert.deepEqual(of('PIC12F629'), [['RA0=GP0'], [['warning', WHY]]]);
   assert.deepEqual(of('PIC16F676'), [['RA0=RA0', 'RB4=RC4'], []]);
   assert.deepEqual(of(), [['RA0=RA0', 'RB4=RB4'], []]);
-  assert.equal(pt(WHY), 'bench: PD1 RB4 está ligado no circuito, mas nenhum pino do PIC12F629 de p4 lhe chega');
+  assert.equal(pt(WHY), 'bench: p4 RB4 está ligado no circuito, mas nenhum pino do PIC12F629 de p4 lhe chega');
   // (its interfaces: no UART of its own; its pins by its names)
   const ifaces = (mcu) => benchModelOf(bench(mcu), { defOf: partDef }).nodes[0].interfaces.map((f) => f.name);
   assert.deepEqual([ifaces('PIC12F675'), ifaces('PIC16F88')], [[], ['UART']]);

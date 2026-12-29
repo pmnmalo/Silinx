@@ -140,7 +140,7 @@ int main(void) {
 `;
 for (const [what, ops, want] of [
   ['a gate\'s input on it: no short circuit said', (nu) => [{ op: 'add', type: '7404', id: 'U1', at: [nu.x + 60, nu.y] }, { op: 'wire', from: `${nu.id}.PB4`, to: 'U1.1' }], []],
-  ['wired to 3V3: the short said, by its circuit', (nu) => [{ op: 'wire', from: `${nu.id}.PB4`, to: `${nu.id}.3V3` }], [/^bench: a short circuit at [\d.]+ µs: NU1 pin 16 \(3V3\), NU1 PB4 driven to 0 and 1 at once$/]],
+  ['wired to 3V3: the short said, by its circuit', (nu) => [{ op: 'wire', from: `${nu.id}.PB4`, to: `${nu.id}.3V3` }], [/^bench: a short circuit at [\d.]+ µs: nucleo pin 16 \(3V3\), nucleo PB4 driven to 0 and 1 at once$/]],
 ]) {
   test(`#10295 the Nucleo's PB4, pulled up at reset, driven to 0, ${what}`, async () => {
     const name = `pull${want.length}`;

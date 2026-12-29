@@ -9,6 +9,7 @@ import { icVih } from './part-datasheet.js';
 import { circuitNets } from './circuit-net.js';
 import { partDef } from './circuit-parts.js';
 import { unbridgedPins } from './circuit-check.js';
+import { nameOf } from './part-names.js';
 import { benchLinks, cableRefusal } from './circuit-cables.js';
 import { isNodePart, nodeMcuBoard, CLOCKED_KINDS } from './bench-doc.js';
 
@@ -77,7 +78,7 @@ export function checkCircuitNodes(sys, { circuits, modules, nodePorts, written =
       // (a pin the link drives, two drivers; one it reads from its board, read by the circuit too: a probe on a UART's TX,
       // #8806; a net of meters and probes alone drives nothing: a probe on its RX, #8844)
       const w = q.to !== 'read' && wires.find((x) => x.to.node === q.node && up(x.to.pin) === up(mine));
-      if (w) err(`${n.id}: ${q.node}'s ${mine} is both the link ${w.link}'s and the circuit's (${q.part} ${q.pin})`, node(n.id));
+      if (w) err(`${n.id}: ${q.node}'s ${mine} is both the link ${w.link}'s and the circuit's (${nameOf(circuits[n.circuit].parts.find((p) => p.id === q.part))} ${q.pin})`, node(n.id));
     }
   }
   return used;

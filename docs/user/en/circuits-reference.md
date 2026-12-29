@@ -204,9 +204,9 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   as a 50 MHz clock part does); an LED on it lights by it. Such a pin is on the board:
   never in a breadboard's hole under it (a module board on a breadboard, the Cmod A7's LEDs). Check (and Check Bench)
   says a design's output, or a board's own input pin (its control drives it), on a net that a part's output, the supply or
-  another of them drives, with the nets' own messages (`Short circuit: F1 LED1 and S2 out drive one net (a short whenever
-  they differ)`, `Short circuit: F1 LED1 drives the supply's − rail`, `Short circuit: F1 BTN0 and S1 out drive one net (a
-  short whenever they differ)`), and Try it refuses to run it: a part never drives a board's own input, its control does.
+  another of them drives, with the nets' own messages (`Short circuit: fpga LED1 and S2 out drive one net (a short whenever
+  they differ)`, `Short circuit: fpga LED1 drives the supply's − rail`, `Short circuit: fpga BTN0 and S1 out drive one net (a
+  short whenever they differ)`, `fpga` the board's name), and Try it refuses to run it: a part never drives a board's own input, its control does.
   Show inside still draws the chip, its
   pins and the constraints' wires to each I/O's point. A microcontroller board's pins are its headers' already: it has no
   such pins. Trying the bench, a click on a control goes through its I/O's pin and lead to the control. The MCP's

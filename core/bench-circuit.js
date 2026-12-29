@@ -9,6 +9,7 @@
 import { partDefOf, supplyPins } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { mcuBoard, nodeMcuBoard } from './bench-doc.js';
+import { nameOf } from './part-names.js';
 import { overvoltage, OVERVOLTAGE, notHigh } from './bench-ports.js';
 import { emioPin, nodeEmio, psNodeId } from './zynq-ps-map.js';
 
@@ -43,13 +44,13 @@ function netHolds(m, nets, icVih) {
 // and one of a higher level that may not read its high (core/bench-ports.js notHigh: the input that needs the most; not where a
 // resistor pulls the net up). A microcontroller's pin whose way is not known may be either: after the ones known to drive,
 // and said with the condition; an analog one (A0) may read a voltage, no 1: not said to need one.
-function levelProblems(n, pins, { of, wayOf, holds }, { err, warn }) {
+function levelProblems(n, pins, { of, wayOf, holds, who }, { err, warn }) {
   for (const net of new Set(pins.map((x) => x.net))) {
     const { high, needs, pulled } = holds(net);
     const on = pins.filter((x) => x.net === net && x.volts != null).map((x) => ({ ...x, ...of(x), way: { circuit: 'out', node: 'in', both: wayOf(x) }[x.to] ?? (x.to === 'both' ? null : 'read') }));
     const drivers = [...high, ...on.filter((x) => x.way === 'out' || x.way === null).map((x) => ({ ...x, from: `${x.node}'s, ${x.volts} V`, maybe: !x.way }))];
     const reads = on.filter((x) => x.way === 'in' || x.way === null);
-    const text = (h, f, why) => `${n.id}: ${h.part} ${h.pin} (${h.from}) and ${f.part} ${f.pin} (${f.node ? `${f.node}'s${f.loc ? ` ${f.port}, pin ${f.loc}` : ''}, ` : ''}a ${f.volts} V input) are on one net: ${h.maybe ? `if ${h.part} ${h.pin} drives it, ` : ''}${why}`;
+    const text = (h, f, why) => `${n.id}: ${who(h.part)} ${h.pin} (${h.from}) and ${who(f.part)} ${f.pin} (${f.node ? `${f.node}'s${f.loc ? ` ${f.port}, pin ${f.loc}` : ''}, ` : ''}a ${f.volts} V input) are on one net: ${h.maybe ? `if ${who(h.part)} ${h.pin} drives it, ` : ''}${why}`;
     const tops = [...drivers].sort((a, b) => !!a.maybe - !!b.maybe || b.volts - a.volts);
     const over = (h, x) => overvoltage(h.volts, x.volts) && !(x.takes5V && h.volts <= 5);
     const f = reads.filter((x) => drivers.some((h) => over(h, x))).sort((a, b) => a.volts - b.volts)[0];
@@ -75,7 +76,7 @@ function levelProblems(n, pins, { of, wayOf, holds }, { err, warn }) {
 export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {}, levelsOf = () => ({}), icVih = () => null, wayOf = () => null } = {}) {
   const problems = [], boards = [], pins = [];
   const err = (message) => problems.push({ severity: 'error', message }), warn = (message) => problems.push({ severity: 'warning', message });
-  const nets = circuitNets(m), seen = new Set();
+  const nets = circuitNets(m), seen = new Set(), names = new Map(m.parts.map((p) => [p.id, nameOf(p)])), who = (id) => names.get(id) ?? id;   // (what a message calls a part, #11303)
   // (a net whose other pins are all meters' and probes': an oscilloscope's channel on a UART's RX, #8844)
   const kindOf = new Map(m.parts.map((p) => [p.id, partDefOf(p)?.kind]));
   const readsOnly = (net, part, n) => net.pins.every((x) => (x.part === part ? x.n === n : READERS.has(kindOf.get(x.part))));
@@ -107,17 +108,17 @@ export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {}, level
       if (mcu) {
         // (a board's chip on some of its lines alone, #10068: those of its socket U5 on the PICDEM 4)
         const { lines, mcu: name } = nodeMcuBoard(T), l = String(q.as ?? q.name).toUpperCase(), own = lines ? lines[l] : l;
-        if (!own) { warn(`${n.id}: ${p.id} ${q.name} is wired in the circuit, but no pin of ${T.id}'s ${name} is on it`); continue; }
+        if (!own) { warn(`${n.id}: ${who(p.id)} ${q.name} is wired in the circuit, but no pin of ${T.id}'s ${name} is on it`); continue; }
         Object.assign(pin, { nodePin: own, to: 'both' });
       }
       else if (line) {
-        if (!T.ps) { warn(`${n.id}: ${p.id} ${q.name} (pin ${q.loc}) is ${T.id}'s PS's EMIO line ${line.line}, but it has no PS program: not simulated`); continue; }
+        if (!T.ps) { warn(`${n.id}: ${who(p.id)} ${q.name} (pin ${q.loc}) is ${T.id}'s PS's EMIO line ${line.line}, but it has no PS program: not simulated`); continue; }
         Object.assign(pin, { node: psNodeId(T.id), nodePin: emioPin(line.line), port: `EMIO line ${line.line}`, loc: q.loc, to: { in: 'node', out: 'circuit', inout: 'both' }[line.dir] });
       } else {
-        if (key == null) { warn(`${n.id}: ${p.id} ${q.name} (pin ${q.loc}) is wired in the circuit, but no port of ${T.id}'s module is on that pin`); continue; }
+        if (key == null) { warn(`${n.id}: ${who(p.id)} ${q.name} (pin ${q.loc}) is wired in the circuit, but no port of ${T.id}'s module is on that pin`); continue; }
         const { base, bit } = portBase(key), def = ps?.find((x) => lc(x.name) === lc(base));
-        if (ps && !def) { warn(`${n.id}: ${p.id} ${q.name} is ${T.id}'s ${key} (pin ${q.loc}), no port of ${T.module}`); continue; }
-        if (def?.dir === 'inout') { warn(`${n.id}: ${p.id} ${q.name} is ${T.id}'s ${key}, an inout port: not joined to the circuit yet (an input or an output)`); continue; }
+        if (ps && !def) { warn(`${n.id}: ${who(p.id)} ${q.name} is ${T.id}'s ${key} (pin ${q.loc}), no port of ${T.module}`); continue; }
+        if (def?.dir === 'inout') { warn(`${n.id}: ${who(p.id)} ${q.name} is ${T.id}'s ${key}, an inout port: not joined to the circuit yet (an input or an output)`); continue; }
         const one = (def?.width ?? 1) === 1;
         Object.assign(pin, { nodePin: bit == null || (def && one) ? base : `${base}[${bit}]`, port: key, loc: q.loc, to: def?.dir === 'out' ? 'circuit' : 'node' });
       }
@@ -139,11 +140,11 @@ export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {}, level
     if (said.has(f.net)) continue;
     said.add(f.net);
     const net = nets.nets[f.net], sup = netSupply(net);
-    const text = [...pins.filter((x) => x.net === f.net && drives(x)).map((x) => `${x.part} ${x.pin}`), ...net.pins.filter((q) => q.dir === 'out' && !q.tri).map((q) => `${q.part} ${q.name}`)];
+    const text = [...pins.filter((x) => x.net === f.net && drives(x)).map((x) => `${who(x.part)} ${x.pin}`), ...net.pins.filter((q) => q.dir === 'out' && !q.tri).map((q) => `${who(q.part)} ${q.name}`)];
     if (sup.vcc || sup.gnd) err(`${n.id}: Short circuit: ${text.join(', ')} drive${text.length > 1 ? '' : 's'} the supply's ${sup.vcc ? '+' : '−'} rail`);
     else if (text.length > 1) err(`${n.id}: Short circuit: ${text.join(' and ')} drive one net (a short whenever they differ)`);
   }
-  levelProblems(n, pins, { of: levelsOf, wayOf, holds: netHolds(m, nets, icVih) }, { err, warn });
+  levelProblems(n, pins, { of: levelsOf, wayOf, holds: netHolds(m, nets, icVih), who }, { err, warn });
   return { boards, pins: pins.map(({ net, ...x }) => x), problems };
 }
 
