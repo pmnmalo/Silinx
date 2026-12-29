@@ -37,8 +37,8 @@ import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
 import * as backupStore from './backup-store.js';
 import { forgetProjectSerials, moveProjectSerials } from './board-serials.js';
-import { noted, notedRenames, noteRename, forgetRename, sayAtOpening } from './change-note.js';
-import { projectRenameFinished, projectRenameTakenBack } from '../core/change-note.js';
+import { noted, notedRenames, noteRename, forgetRename, renameLeft, sayAtOpening } from './change-note.js';
+import { projectRenameFinished, projectRenameTakenBack, projectRenameUnsettled } from '../core/change-note.js';
 import { parseDescription, damagedMessage, damagedText, readDescription } from '../core/project-json.js';
 import { currentWorkspace, refuseUserWorkspaceInTests } from './workspace-folder.js';
 
@@ -534,7 +534,10 @@ export async function settleRenames() {
         await (await import('./git-github.js')).moveGithubMeta(from, to).catch(e => sayAtOpening(to, githubNotMoved(from, to, e.message)));   // (#10853)
         await (await import('./mcp-clones.js')).moveMcpClone(from, to);
       } catch (e) {
-        if (e.halfway) throw e;   // (its note stays)
+        if (e.halfway) {   // (its note stays; said, #10853, and the other renames settled all the same)
+          const there = await fs.readdir(workspaceDir()).catch(() => []), at = [to, from].find(n => there.includes(n)) ?? null;
+          return renameLeft(r, at, projectRenameUnsettled(at ?? to, from, to, e.why, e.left, at ?? r.via));
+        }
         sayAtOpening(from, projectRenameTakenBack(from, to, e.code || e.message));
       }
     }
@@ -559,6 +562,9 @@ async function moveProject({ from, to, via, key }, at) {
     if (at === 'moved') undone(dir, dst);
     else if (at === 'hidden') { undone(dir, tmp); await move(tmp, dst); }
     else if (tmp) { await move(dir, tmp); await move(tmp, dst); } else await move(dir, dst);
+    // (its devices' boards, #11631: with the folder, before all that can fail, so that a rename a stop left with them moved is taken back with them)
+    undo.unshift({ what: `${from}'s boards`, run: () => moveProjectSerials(to, from) });
+    await moveProjectSerials(from, to);
     failAt('moved');
     const [mark, newMark] = [trustMarks(dir)[1], trustMarks(dst)[1]];
     if (await exists(mark)) await move(mark, newMark); else if (at !== 'start' && await exists(newMark)) undone(mark, newMark);
@@ -580,15 +586,13 @@ async function moveProject({ from, to, via, key }, at) {
       const now = trustStore.folderKey(dst);
       undo.push({ what: `${from}'s trust record`, run: () => trustStore.move(now, dir) });   // (last: its folder back)
     }
-    await moveProjectSerials(from, to);   // (its devices' boards, #11631)
-    undo.push({ what: `${from}'s boards`, run: () => moveProjectSerials(to, from) });
     await backupStore.move(key, dst);   // (#4971)
     return did;
   } catch (e) {
     // (an undo that failed said, with what it left, never swallowed, #4760: its file system's code, not its paths)
     const left = [];
     for (const u of undo) await u.run().catch(x => left.push(`${u.what} (${x.code || 'failed'})`));
-    if (left.length) throw Object.assign(new HttpError(500, `could not rename the project '${from}' to '${to}' (${e.status ? e.message : e.code || e.message}), and putting it back failed too: ${left.join(', ')}. Look at the workspace's folders '${from}' and '${to}'.`), { halfway: true });
+    if (left.length) throw Object.assign(new HttpError(500, `could not rename the project '${from}' to '${to}' (${e.status ? e.message : e.code || e.message}), and putting it back failed too: ${left.join(', ')}. Look at the workspace's folders '${from}' and '${to}'.`), { halfway: true, why: e.status ? e.message : e.code || e.message, left: left.join(', ') });
     throw e;
   } finally { renaming--; }
 }

@@ -1581,14 +1581,17 @@ rename of src/a.vhd to src/b.vhd, stopped halfway, was finished."):
 * a file's or a folder's: `.silinx/change.json` in the project, `{ "version": 1, "op": "rename", "from", "to" }` or `{ "version": 1,
   "op": "delete", "path" }` or `{ "version": 1, "op": "add", "path" }` (a new HDL source; no other file is listed in the description), settled when the project opens (the MCP's tools too) or before its next such change. The file under its
   new name only, or gone: the description is made to say so; a new source that is there, whole, is listed, and one that is not was not written; the file of a rename or a deletion still at its place: nothing was done, and the description (its
-  bench's device too) names it as before. When the description cannot be saved, a rename is moved back, with a WARNING. A note deletes
+  bench's device too) names it as before. When the description cannot be saved, a rename is moved back, with a WARNING; when it cannot be moved back either, or a deletion or a new source
+  cannot be said, the note stays for the next opening and a WARNING says why and what to do: the file to close, to give its rights back or to free space for (#10853). A note deletes
   no file, and touches none out of the project nor a hidden one; a deleted file is in the workspace's `.trash`.
 * a project's: `project-renames.json` in Silinx's configuration folder, never in the workspace, `{ "version": 1, "renames": [{ "ws",
   "from", "to", "via", "ino", "id", "key" }] }`: the workspace, the two names, the hidden folder a change of case goes through, the
   folder's number on the disk, the project's id and the key of its trust record. It is settled when the projects are listed, one opens,
   or before another is made, imported, cloned or renamed: what is not done yet (the folder's name, `silinx.json`'s, the trust record, the back-ups', GitHub's) is
   done, and when a step fails all of it is taken back, with a WARNING; GitHub's record alone, when it cannot be moved, takes nothing
-  back, its WARNING said as the project opens (#10853). **A note gives no trust**: it moves the record that
+  back, its WARNING said as the project opens (#10853). When taking it back fails too, the note stays, to be tried again, and a WARNING
+  says so each time the project opens, under the name its folder has (any project, when the folder has the hidden name), with what
+  could not be put back and what to do with it (#10853). **A note gives no trust**: it moves the record that
   the project's old folder has, if it has one, and only to that very folder (its number and its project's id); another folder at the new name, or
   one at the old name again, ends the note with nothing done.
 
