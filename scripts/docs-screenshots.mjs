@@ -543,12 +543,12 @@ export const SHOTS = [
     async run(page, env) {
       const ex = (f) => fs.readFileSync(path.join(ROOT, 'exercises/counter4', f), 'utf8');
       const right = ex('ref/counter4.vhd');
-      await project(env, 'counter4', { board: 'basys2', top: 'counter4', files: { 'src/counter4.vhd': right.replace("elsif en = '1' then", 'else'),
+      await project(env, 'counter4', { board: 'basys2', top: 'counter4', files: { 'basys2/src/counter4.vhd': right.replace("elsif en = '1' then", 'else'),
         'counter4.exercise.json': ex('counter4.exercise.json'), 'tests/count.vec': ex('tests/count.vec'), 'ref/counter4.vhd': right, 'tb/tb_counter4.vhd': ex('tb/tb_counter4.vhd') } });
       // (the teacher's reference and test bench beside the exercise: files of the folder, not sources of the project)
       const pj = await env.server.api('GET', '/api/projects/counter4');
       delete pj.fileTree;
-      pj.files = pj.files.filter((f) => f.path === 'src/counter4.vhd');
+      pj.files = pj.files.filter((f) => f.path === 'basys2/src/counter4.vhd');
       await env.server.api('PUT', '/api/projects/counter4', pj);
       await page.openProject('counter4');
       await page.menu('Project', 'Exercise…');
