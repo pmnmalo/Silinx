@@ -12,7 +12,7 @@
 // Isomorphic ES module, no DOM.
 import { boardKind, mcuBoard, nodeMcuBoard, nodeArch } from './bench-doc.js';
 import { pickitOf } from './boards-mcu.js';
-import { BUILDS, USB_WAYS, archProgrammer, compiles, outsideCompiler, programmedSaid, runsPython } from './device-classes.js';
+import { BUILDS, USB_WAYS, archProgrammer, compiles, programmedSaid, runsPython } from './device-classes.js';
 import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { isXc16, nodeProgram, pic24Sources } from './xc16-compile.js';
@@ -141,7 +141,7 @@ export function nodeMsp430(node, files) {
 // a PIC16 node's program (#10325: the PICDEM 2 Plus, the PICDEM 4; MCU_BOARDS' build 'pic16'): the C and headers of its folder
 // (its build/ left out) built by Silinx's own compiler (core/pic16-device-build.js) into <id>/build/<id>.hex, or a firmware
 // given (XC8's)
-const PIC16_SOURCE = /\.(c|h)$/i;
+const C_SOURCE = /\.(c|h)$/i;
 /** Whether the node (a System's) is on a PIC16 board. */
 export const isPic16 = node => mcuBoard(node?.board)?.build === 'pic16';
 
@@ -150,10 +150,26 @@ export const isPic16 = node => mcuBoard(node?.board)?.build === 'pic16';
 export function nodePic16(node, files) {
   const b = nodeMcuBoard(node);
   if (b?.build !== 'pic16') return { error: `${node?.id}: its board ${node?.board} is not a PIC16 board` };
-  const sources = files.filter(f => f.startsWith(`${node.id}/`) && PIC16_SOURCE.test(f) && !f.startsWith(`${node.id}/build/`)).sort();
+  const sources = files.filter(f => f.startsWith(`${node.id}/`) && C_SOURCE.test(f) && !f.startsWith(`${node.id}/build/`)).sort();
   if (!sources.some(f => /\.c$/i.test(f))) return { error: `${node.id}: no C in its folder ${node.id}/ (its main.c: write one)` };
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
   return { chip: b.mcu, sources, hex: fw || builtFirmwarePath(node.id, node.id) };
+}
+
+// a PIC32 node's program (#11103: the Explorer 16/32 with its PIC32MX360F512L; MCU_BOARDS' build 'pic32'): the C and headers
+// of its folder (its build/ left out) built by @silinx/mips-gcc (core/pic32-device-build.js) into <id>/build/<id>.hex, or a
+// firmware given (XC32's)
+/** Whether the node (a System's) is on a PIC32 board. */
+export const isPic32 = node => C_PROGRAMS[mcuBoard(node?.board)?.build] === nodePic32;
+
+/** The node's program: { device (the build's, its part in lower case), sources, hex (its firmware: <id>/build/<id>.hex, or the
+ *  node's own .hex) } or { error }. */
+export function nodePic32(node, files) {
+  if (!isPic32(node)) return { error: `${node?.id}: its board ${node?.board} is not a PIC32 board` };
+  const sources = files.filter(f => f.startsWith(`${node.id}/`) && C_SOURCE.test(f) && !f.startsWith(`${node.id}/build/`)).sort();
+  if (!sources.some(f => /\.c$/i.test(f))) return { error: `${node.id}: no C in its folder ${node.id}/ (its main.c: write one)` };
+  const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
+  return { device: mcuBoard(node.board).mcu.toLowerCase(), sources, hex: fw || builtFirmwarePath(node.id, node.id) };
 }
 
 /** Whether the node (a System's) is on an STM32 board. */
@@ -251,7 +267,7 @@ export const microbitSources = (n, files) => files.filter(f => { const r = relIn
 const withDrawings = (sources, n, files) => [...new Set([...sources, ...listedDrawings(n, files).drawings])];
 
 /** The programs of the boards of C and assembly alone, by their `build`: (node, files) → { sources, hex, … } or { error }. */
-export const C_PROGRAMS = { stm32: nodeStm32, ra4m1: nodeRa4m1, msp430: nodeMsp430, pic16: nodePic16 };
+export const C_PROGRAMS = { stm32: nodeStm32, ra4m1: nodeRa4m1, msp430: nodeMsp430, pic16: nodePic16, pic32: nodePic32 };
 
 // a microcontroller node's entry
 function mcuEntry(n, { files, hashes, records, exists, sketch: compiler, parts }) {
@@ -290,19 +306,12 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler, parts }
   if (C_PROGRAMS[b.build]) {
     // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang; an Arduino Uno R4's, #10124, by clang; an MSP430 LaunchPad's C and assembly,
     // #6648: by TI's msp430-elf-gcc in WebAssembly, on the local server and in the browser alike; into <id>/build/<id>.hex
-    // (#7787); a PIC16's C, #10325, by Silinx's own compiler; else an .elf or a .hex made elsewhere)
-    const prog = C_PROGRAMS[b.build](n, files), programmer = archProgrammer(boardKind(b));
-    if (!prog.error) return withState({ ...e, build: b.build, image: prog.hex, programmer, sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists, parts });
+    // (#7787); a PIC16's C, #10325, by Silinx's own compiler, a PIC32's, #11103, by GNU GCC in WebAssembly; else an .elf or a .hex made elsewhere)
+    const prog = C_PROGRAMS[b.build](n, files), by = { programmer: archProgrammer(boardKind(b)), ...(b.pickit ? { pickit: b.pickit } : {}) };
+    if (!prog.error) return withState({ ...e, build: b.build, image: prog.hex, ...by, sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists, parts });
     const fw = n.firmware;
-    if (fw && exists.has(fw)) return { ...e, image: fw, programmer, state: 'given', reason: `its firmware ${fw}, no C to build` };
-    return { ...e, programmer, state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
-  }
-  if (outsideCompiler(boardKind(b))) {
-    // (a PIC32's: its .hex given, made outside Silinx, #5506; its C not compiled here)
-    const fw = /\.hex$/i.test(n.firmware || '') ? n.firmware : null, given = { ...e, programmer: b.programmer, pickit: b.pickit };
-    if (fw && exists.has(fw)) return { ...given, image: fw, state: 'given', reason: `its .hex ${fw}, made outside Silinx` };
-    return { ...given, state: 'not buildable',
-      reason: `Silinx has no C compiler for its ${b.mcu}${fw ? ` and its .hex ${fw} is missing` : ''}: build its C with ${outsideCompiler(boardKind(b))} (in MPLAB X) and give the .hex as its Firmware` };
+    if (fw && exists.has(fw)) return { ...e, image: fw, ...by, state: 'given', reason: `its firmware ${fw}, no C to build` };
+    return { ...e, ...by, state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   if (isXc16(n)) {
     // (its assembly alone by silinx-pic24's assembler, #5932; its C and assembly compiled by XC16, #5482, as a dsPIC33's,
@@ -338,7 +347,7 @@ export const listsLibrary = sys => fpgasOf(sys).some(n => n.modules?.length);
 
 /**
  * The System `sys`'s plan: { nodes: [entry] } in the order they are built and programmed, the FPGA nodes first (in the
- * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'avr-gcc' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | 'stm32' | 'msp430' | 'pic16' | null),
+ * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'avr-gcc' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | 'stm32' | 'msp430' | 'pic16' | 'pic32' | null),
  * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'ipe' (#5506) | 'repl' (#8945) | 'stlink' | 'mspdebug', or null), sources (the
  * files it is built from), state ('up to date' | 'out of date' | 'not built' | 'given' | 'nothing to build' | 'not
  * buildable'), reason (text, or null) }. `files`: the project's; `hashes`: their hashes; `records`: each node's

@@ -115,7 +115,7 @@ it is what its bench holds, any device kind on any bench.
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
 | Microcontroller: dsPIC33 (the Explorer 16/32 with its dsPIC33EP512MU810 module) | C with assembly (XC16, #11044) | Silinx's dsPIC33 emulator, `packages/silinx-pic24`'s `dspic` (#5506) | a `.hex` |
-| Microcontroller: PIC32 (the Explorer 16/32 with its PIC32MX360F512L module) | C, built outside Silinx (Microchip's XC32) | Silinx's PIC32MX emulator, `packages/silinx-pic24`'s `pic32` (#5506) | a given `.hex` |
+| Microcontroller: PIC32 (the Explorer 16/32 with its PIC32MX360F512L module) | C (GNU GCC in WebAssembly, `@silinx/mips-gcc`, #11103) | Silinx's PIC32MX emulator, `packages/silinx-pic24`'s `pic32` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC32's) |
 | Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630 or PIC16F684) | C (Silinx's own compiler, #10325) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC8's) |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Nucleo-F446RE, the Blue Pill, the Black Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: RA4M1 (the Arduino Uno R4 Minima and WiFi, #10124) | C with assembly (Silinx's clang) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
@@ -232,7 +232,7 @@ its pins, each with its level, whether it takes 5 V, where it is on them and, a 
 | Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Pro Mini; Arduino Pro Mini 3.3 V; Arduino Mega 2560; Arduino Leonardo; SparkFun Pro Micro; SparkFun Pro Micro 3.3 V | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
 | Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by its PKOB4 (MPLAB IPE) |
 | Microcontroller | dsPIC33 | Explorer 16/32 (dsPIC33EP512MU810) | C | compiled by XC16 | by hand, with MPLAB IPE and its PKOB4 |
-| Microcontroller | PIC32 | Explorer 16/32 (PIC32MX360F512L) | C | — | by hand, with MPLAB IPE and its PKOB4 |
+| Microcontroller | PIC32 | Explorer 16/32 (PIC32MX360F512L) | C | compiled by Silinx's mipsel-elf-gcc | by hand, with MPLAB IPE and its PKOB4 |
 | Microcontroller | PIC16 | PICDEM 2 Plus; PICDEM 4 | C | compiled by Silinx's PIC16 C compiler | by hand, with MPLAB IPE and a PICkit |
 | Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
 | Microcontroller | ESP32 | ESP32 DevKitC; ESP32 DevKit V1; ESP32-S3-DevKitC-1; XIAO ESP32S3; Arduino Nano ESP32; LOLIN D1 mini; NodeMCU DevKit v1.0 | MicroPython | — | over its raw REPL |
@@ -1895,10 +1895,24 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
   a warning says that the port does not drive them. The starter does.
 - **63 of its port pins take 5 V** while the board is powered, as its data sheet's pin diagram marks them; RB0 to RB15, RA9,
   RA10 and RC12 to RC15 do not.
-- **Its program** is a given `.hex`, or C that Silinx does not build yet: a new project has a starter `main.c` for Microchip's
-  XC32 (its LED D3 blinked, by the core's timer at the FRC's 8 MHz) and no firmware. A C build would need a clang with a MIPS
-  back end, which Silinx has not. Its drawings make no code yet, and it is not graded. Silinx does not program the real board:
-  Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
+- **Its program** is C (`.c`, `.h`) in its folder, or a given `.hex`. **Build** compiles it by the GNU Project's GCC 16.2.0 and
+  binutils 2.45 in WebAssembly, the package `@silinx/mips-gcc` (#11103, `core/pic32-device-build.js`), in the browser and on the
+  local server alike, and gives the same `.hex`. A new project has a starter `main.c` (its LED D3 blinked, by the core's timer at
+  the FRC's 8 MHz), its firmware `pic32/build/pic32.hex`, which its first Build makes; Build All, Program, Try it and Simulate
+  build it when it is not up to date. A `.hex` made elsewhere (XC32's) is left as it is, as every device's (#10453).
+  - Each `.c` of the folder is compiled (`-Os`, `-g`) and linked with Silinx's runtime: its start-up code, its linker script, its
+    `<xc.h>`, `<sys/attribs.h>` and `<p32mx360f512l.h>` (the registers and their bits by the data sheet's names, `#pragma config`,
+    interrupt functions by `__ISR`), and picolibc, the C library. No file of Microchip's is in it: a program that needs XC32's own
+    libraries (`<plib.h>`, Harmony) is XC32's.
+  - The compiler's errors and warnings are the console's lines, by the project's file and line, as are a name that no file
+    defines and a setting of `#pragma config` that the chip has not.
+  - Its package is pinned (`core/mips-gcc-pin.js`), never shipped nor a dependency: its tarball (10 MB) is downloaded from npm's
+    registry by the first build, its SHA-512 checked, and kept (the local server's in `~/.silinx/mips-gcc/`, the browser's in Cache
+    Storage). When it is not kept and cannot be downloaded, Build fails with an ERROR line that says so, and the next build tries
+    again.
+  - **Not yet**: its drawings make no code, an assembly file is not built, the debugger shows no line nor variable of its C, Try
+    it calls none of its functions alone, and its program is not graded.
+- **Programmed by hand:** Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
   register sets (DS61108E), the memories, the instructions' names and effects and the divider's latencies (DS61143H; the manual's
   figures for a division differ, and the data sheet's, the chip's own, are used). MIPS32's encodings agree with
@@ -5225,7 +5239,8 @@ first (in the document's order), then the microcontrollers, each starting once i
 | PIC24, a `.hex` and no C | — (given) | its firmware | by its PKOB4 (MPLAB IPE) |
 | dsPIC33, C | XC16 (#11044) | its `.hex` (its firmware) | by hand, with MPLAB IPE and its PKOB4 |
 | dsPIC33, a `.hex` and no C | — (given) | its firmware | by hand, with MPLAB IPE and its PKOB4 |
-| PIC32, a `.hex` | — (given, made outside Silinx, #5506) | its firmware | by hand, with MPLAB IPE and its PKOB4 |
+| PIC32, C | Silinx's mipsel-elf-gcc (#11103) | its `.hex` (its firmware) | by hand, with MPLAB IPE and its PKOB4 |
+| PIC32, a `.hex` and no C | — (given) | its firmware | by hand, with MPLAB IPE and its PKOB4 |
 | PIC16, C | Silinx's PIC16 C compiler (#10325) | its `.hex` | by hand, with MPLAB IPE and a PICkit |
 | PIC16, a `.hex` and no C | — (given) | its firmware | by hand, with MPLAB IPE and a PICkit |
 | STM32, C | arm-none-eabi-gcc (in the browser, clang) | its `.hex` | by an ST-Link (SWD) |
@@ -7372,6 +7387,7 @@ the hardware and the co-simulation the module, one instance a call. A wrong desc
 | Compiling C for the ARM boards, the ESP32-C3 and the MSP430s | yes, Silinx's clang and msp430-elf-gcc | yes | clang (Apache-2.0 with LLVM's exceptions), gcc (GPL) |
 | Compiling a PIC16's C | yes, Silinx's own compiler (`silinx-pic24/pic16-cc`, #10325) | yes, the same | Silinx's (MIT) |
 | Compiling a PIC24's or a dsPIC33's C | yes, Silinx's XC16 in WebAssembly (`@silinx/xc16`, #7813) | yes, the same, or the user's XC16 | XC16's GPL sources |
+| Compiling a PIC32's C | yes, GNU GCC in WebAssembly (`@silinx/mips-gcc`, #11103) | yes, the same | GCC and binutils (GPL), picolibc (BSD) |
 | Programming over Web Serial and WebUSB | Chrome, Edge | yes | — |
 
 ## The MCP server

@@ -132,6 +132,9 @@ test('#9463 a device\'s own Build: every line of its own in Portuguese, each kin
     ['nuc: its program (3 C and assembly file(s) of nuc/) for the STM32F401RE (Nucleo-F401RE), by arm-none-eabi-gcc 13.2 on this computer, in build/nodes/nuc/firmware/.',
       'nuc: o seu programa (3 ficheiro(s) C e assembly de nuc/) para o STM32F401RE (Nucleo-F401RE), por arm-none-eabi-gcc 13.2 neste computador, em build/nodes/nuc/firmware/.'],
     ['pico: its program (2 C and assembly file(s) of pico/) for the RP2040 (Raspberry Pi Pico), by clang and lld in this browser.', 'pico: o seu programa (2 ficheiro(s) C e assembly de pico/) para o RP2040 (Raspberry Pi Pico), por clang e lld neste navegador.'],
+    ['pic32: its program (2 C file(s) of pic32/) for the PIC32MX360F512L (Explorer 16/32 (PIC32MX360F512L)), by Silinx\'s mipsel-elf-gcc 16.2.0 (GNU GCC in WebAssembly, @silinx/mips-gcc 0.1.0).',
+      'pic32: o seu programa (2 ficheiro(s) C de pic32/) para o PIC32MX360F512L (Explorer 16/32 (PIC32MX360F512L)), pelo mipsel-elf-gcc 16.2.0 do Silinx (o GCC da GNU em WebAssembly, @silinx/mips-gcc 0.1.0).'],
+    ['pic32: its firmware pic32/build/blinky.hex, 3200 bytes of the flash.', 'pic32: o seu firmware pic32/build/blinky.hex, 3200 bytes da flash.'],
     ['pico: its firmware pico/build/pico.hex, 3652 byte(s) of flash.', 'pico: o seu firmware pico/build/pico.hex, 3652 byte(s) da flash.'],
     ['ERROR: uno: arduino-cli failed (exit code 1): no message', 'ERROR: uno: o arduino-cli falhou (código de saída 1): sem mensagem'], ['ERROR: pic: XC16 failed: ld: no memory', 'ERROR: pic: o XC16 falhou: ld: no memory'],
     ['uno: arduino-cli made no a.ino.hex', 'uno: o arduino-cli não fez a.ino.hex'], ['ERROR: msp: the build failed: ld: no memory', 'ERROR: msp: a construção falhou: ld: no memory'],
@@ -220,7 +223,7 @@ test('#9907 a processor with nothing to run: told a file its board takes, every 
   const ANY = ['n: no firmware: a .hex or an .elf of the project', 'n: sem firmware: um .hex ou um .elf do projeto'];
   const BUILT = ['n: no firmware: a .hex of the project (its Build\'s) or an .elf', 'n: sem firmware: um .hex do projeto (o do seu Construir) ou um .elf'];
   const SAID = { 'arduino-uno': ANY, 'arduino-nano': ANY, 'arduino-pro-mini': ANY, 'arduino-pro-mini-3v3': ANY, 'arduino-mega': ANY, 'arduino-leonardo': ANY, 'pro-micro': ANY, 'pro-micro-3v3': ANY, 'explorer-1632': ['n: no firmware: a .hex of the project (XC16\'s)', 'n: sem firmware: um .hex do projeto (do XC16)'],
-    'explorer-1632-pic32': ['n: no firmware: a .hex of the project (made outside Silinx: XC32\'s)', 'n: sem firmware: um .hex do projeto (feito fora do Silinx: do XC32)'],
+    'explorer-1632-pic32': ['n: no firmware: a .hex of the project (its Build\'s or XC32\'s)', 'n: sem firmware: um .hex do projeto (o do seu Construir ou do XC32)'],
     'explorer-1632-dspic33': ['n: no firmware: a .hex of the project (XC16\'s)', 'n: sem firmware: um .hex do projeto (do XC16)'],
     picdem2plus: ['n: no firmware: a .hex of the project (its Build\'s or XC8\'s)', 'n: sem firmware: um .hex do projeto (o do seu Construir ou do XC8)'],
     picdem4: ['n: no firmware: a .hex of the project (its Build\'s or XC8\'s)', 'n: sem firmware: um .hex do projeto (o do seu Construir ou do XC8)'],

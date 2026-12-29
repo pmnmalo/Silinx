@@ -18,7 +18,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **Arduino** (Uno R4) | Arduino Uno R4 Minima, Arduino Uno R4 WiFi | C (`.c`, with `ra4m1.h`) or assembly; no sketch yet | Silinx's clang (in the browser too) | Silinx's Cortex-M emulator: its RA4M1 at 48 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
 | **dsPIC33** | Explorer 16/32 (dsPIC33EP512MU810) | C (`.c`, with `.s` beside it), or a `.hex` | Silinx's XC16 | Silinx's own dsPIC33 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, temperature sensor and EEPROM |
-| **PIC32** | Explorer 16/32 (PIC32MX360F512L) | a `.hex` made outside Silinx; its C can be written here | Microchip's XC32, in MPLAB X (Silinx does not build it yet) | Silinx's own PIC32MX emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, temperature sensor and EEPROM |
+| **PIC32** | Explorer 16/32 (PIC32MX360F512L) | C (`.c`), or a `.hex` | Silinx's mipsel-elf-gcc (the GNU Project's GCC, in the browser too, downloaded on first use); or Microchip's XC32, outside Silinx | Silinx's own PIC32MX emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, temperature sensor and EEPROM |
 | **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002; PICDEM 4 (PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630 or PIC16F684) | C (`.c`), or a `.hex` | Silinx's own PIC16 C compiler (in the browser too, nothing to download); or Microchip's XC8, outside Silinx | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the PICDEM 2 Plus's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor; the PICDEM 4's LEDs, buttons and potentiometers |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32 DevKit V1, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini and NodeMCU DevKit v1.0 (ESP8266) | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
@@ -543,9 +543,16 @@ fault of the program; on the real board the pull-up gives it so little current t
 
 ### The Explorer 16/32 with a PIC32
 
-Silinx cannot build a PIC32's C yet. Build it in MPLAB X with XC32, import the `.hex` into the board's folder (**Import
-Source…**) and choose it as its **Firmware**, in its Properties. To load it into the real board, use MPLAB IPE and the board's own
-debugger (PKOB4): Silinx does not program it.
+Write its C in the board's folder: **Build** (in Implement) compiles every `.c` file there with the GNU Project's GCC, its errors in the
+console by file and line, and **Try it** and **Simulate** build it first when it has changed. The first Build downloads the compiler
+(10 MB, once). Start with `#include <xc.h>`: it has the registers and their bits by the data sheet's names (`LATAbits.LATA0`, `LATACLR`)
+and `#pragma config`; an interrupt function is written with `<sys/attribs.h>`'s `__ISR`.
+
+A program that uses Microchip's own libraries (`<plib.h>`, Harmony) needs XC32: build it in MPLAB X, import the `.hex` into the board's
+folder (**Import Source…**) and choose it as its **Firmware**, in its Properties. To load a program into the real board, use MPLAB
+IPE and the board's own debugger (PKOB4): Silinx does not program it.
+
+A drawing makes no C for this chip yet, assembly files are not built, and the debugger does not show the C's lines and variables yet.
 
 LEDs D3, D4, D7 and D8 stay dark until the program turns the JTAG port off, because it holds their pins (RA0, RA1, RA4, RA5)
 after a reset: `DDPCONbits.JTAGEN = 0;`. The pins of port B are analog after a reset: `AD1PCFG` makes them digital.

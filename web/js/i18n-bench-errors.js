@@ -173,6 +173,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*) \((.+?)\) has no field '(.+)' \((.+)\)$/, (m, id, k, f, l) => `${id} (${kindName(k)}) não tem o campo '${f}' (${l})`],
   // (an STM32's .hex its Build makes, #6647)
   [/^([A-Za-z]\w*): its board (\S+) is not a PIC16 board$/, '$1: a sua placa $2 não é uma placa PIC16'],
+  [/^([A-Za-z]\w*): its board (\S+) is not a PIC32 board$/, '$1: a sua placa $2 não é uma placa PIC32'],   // (#11103)
   [/^([A-Za-z]\w*): its board (\S+) is not an STM32 board$/, '$1: a sua placa $2 não é uma placa STM32'],
   [/^([A-Za-z]\w*): no C in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C na sua pasta $2 (o seu main.c: escreva um)'],
   // (an Arduino Uno R4's, #10124; a board Silinx does not program yet, core/bench-plan.js programRefusal)

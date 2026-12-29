@@ -149,7 +149,7 @@ An exercise can grade a processor board's program in place of a module (#7894). 
 | Arduino Nano 33 BLE Rev2 | `nano-33-ble` | `micropython` | MicroPython's console |
 | BBC micro:bit v2 | `microbit-v2` | `micropython` | MicroPython's console |
 
-The Explorer 16/32 (PIC32MX360F512L) is not graded: Silinx has no compiler for its C.
+The Explorer 16/32 (PIC32MX360F512L) is not graded yet.
 
 - `allow.drawings`: `asm`, `fsm`, `tt`, `pn`, the drawings whose code a processor takes. The grader makes a drawing's code
   again from the drawing, so a change made by hand in that code does not count.

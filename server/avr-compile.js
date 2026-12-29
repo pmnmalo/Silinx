@@ -245,7 +245,7 @@ export async function setMadeFirmwares(j, name, sys, made) {
  * its Arduino, PIC24 and STM32 nodes ('*'), one after another: an Arduino's by arduino-cli, a PIC24's by XC16
  * (server/xc16-compile.js, #5482), an STM32's by arm-none-eabi-gcc (server/stm32-device-build.js, #6647), an MSP430's by
  * msp430-elf-gcc in WebAssembly (server/msp430-device-build.js, #6648), a Pico's C by clang-arm (#9231), a PIC16's by
- * Silinx's own compiler (server/pic16-device-build.js, #10325). A node that fails is said and the next one goes on; the job fails when one did. The
+ * Silinx's own compiler (server/pic16-device-build.js, #10325), a PIC32's by GNU GCC in WebAssembly (server/pic32-device-build.js, #11103). A node that fails is said and the next one goes on; the job fails when one did. The
  * nodes with no firmware get the one made (their System document written).
  */
 export async function startFirmwareCompile(name, { node } = {}) {
@@ -254,7 +254,7 @@ export async function startFirmwareCompile(name, { node } = {}) {
   // (Build All: a micro:bit's .hex made too, #6646)
   const every = node === '*' ? mcus.filter(n => !firmwareRefusal(n) || isMicrobitNode(n)) : sys.nodes.filter(n => n.id === node);
   if (node !== '*' && !every.length) throw new P.HttpError(400, `no device '${node}' on the bench of '${name}' (its microcontrollers: ${mcus.map(n => n.id).join(', ') || 'none'})`);
-  if (!every.length) throw new P.HttpError(400, `the bench of '${name}' has no Arduino, PIC16, PIC24, STM32 or MSP430 board`);
+  if (!every.length) throw new P.HttpError(400, `the bench of '${name}' has no Arduino, PIC16, PIC24, PIC32, STM32 or MSP430 board`);
   // (every one: a firmware made outside Silinx left as it is, as Build All leaves it, #10453)
   const given = node === '*' ? (await Promise.all(every.map(n => buildTarget(n, sys.files, f => P.readFile(name, f))))).map(r => r.left) : [];
   const chosen = every.filter((n, i) => !given[i]);

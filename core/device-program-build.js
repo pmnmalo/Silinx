@@ -3,12 +3,12 @@
 // #7894), written nowhere: an Arduino's .asm by Silinx's AVR assembler (#5933), its sketch by avr-gcc (#5934); a PIC24's
 // assembly by silinx-pic24's (#5932), its C and a dsPIC33's (#11044) by Silinx's XC16 (#7813); an STM32's (#6647) and a Raspberry Pi Pico's C (#9231)
 // by clang-arm, an ESP32-C3's by clang-riscv (#9232), an MSP430's by msp430-elf-gcc (#6648), a PIC16's by Silinx's own
-// compiler (#10325). What a build does with it (its files, its record) is its caller's: the
+// compiler (#10325), a PIC32's by GNU GCC (#11103). What a build does with it (its files, its record) is its caller's: the
 // page's Build and Build All (web/js/bench-firmware-build.js). Isomorphic module.
 import { assembleNode, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isXc16, nodeProgram } from './xc16-compile.js';
-import { buildRecordPath, isEsp32c3C, isGivenFirmware, isMsp430, isPic16, isRa4m1, isRp2040C, isStm32, nodeEsp32c3, nodeMsp430, nodePic16, nodeRa4m1, nodeRp2040, nodeStm32 } from './bench-plan.js';
+import { buildRecordPath, isEsp32c3C, isGivenFirmware, isMsp430, isPic16, isPic32, isRa4m1, isRp2040C, isStm32, nodeEsp32c3, nodeMsp430, nodePic16, nodePic32, nodeRa4m1, nodeRp2040, nodeStm32 } from './bench-plan.js';
 import { builtFirmwarePath } from './bench-layout.js';
 import { isPythonNode } from './python-build.js';
 import { firmwareMemory, withMemory } from './mcu-memory.js';
@@ -24,6 +24,7 @@ export function nodeProgramOf(node, files) {
   if (isRa4m1(node)) return of('ra4m1', nodeRa4m1(node, files));
   if (isMsp430(node)) return of('msp430', nodeMsp430(node, files));
   if (isPic16(node)) return of('pic16', nodePic16(node, files));
+  if (isPic32(node)) return of('pic32', nodePic32(node, files));
   if (isXc16(node)) {
     const asm = nodePic24Assembly(node, files);
     return asm ? of('pic24-asm', asm) : of('pic24-c', nodeProgram(node, files));
@@ -97,6 +98,8 @@ export const PROGRAM_COMPILERS = {
   },
   // (no drawing's code is made for a PIC16)
   pic16: async (prog, { node, read }) => (await import('./pic16-device-build.js')).buildPic16Node(node, prog, read),
+  // (nor for a PIC32)
+  pic32: async (prog, { node, read, log, tools }) => (await import('./pic32-device-build.js')).buildPic32Node(await tools.mipsGcc(log), node, prog, read),
   msp430: withUnits(async (node, prog, read, { log, tools }) => (await import('./msp430-device-build.js')).buildMsp430Node(await tools.msp430Gcc(log), node, prog, read)),
   esp32c3: withUnits(async (node, prog, read, { log, signal, tools }) => (await import('./esp32c3-device-build.js')).buildEsp32c3Node(node, prog, read, await tools.clangRiscv(log, signal))),
   rp2040: withUnits(async (node, prog, read, { log, signal, tools }) => { const run = await tools.clang(log, signal); return (await import('./rp2040-device-build.js')).buildRp2040Node(node, prog, read, run); }),
@@ -106,5 +109,5 @@ export const PROGRAM_COMPILERS = {
 
 /** The program `prog` of the kind `kind` (nodeProgramOf's) compiled or assembled: core/'s result { ok, lines, hex, elf, memory,
  *  error }. ctx: { node, files (the project's paths), read(path), log(line), signal, preferred (its Preferred Language), tools: {
- *  avrGcc(log), msp430Gcc(log), xc16(log), clang(log, signal), clangRiscv(log, signal) } (each a toolchain, had when its program needs it) }. */
+ *  avrGcc(log), msp430Gcc(log), mipsGcc(log), xc16(log), clang(log, signal), clangRiscv(log, signal) } (each a toolchain, had when its program needs it) }. */
 export const compileProgram = async (kind, prog, ctx) => PROGRAM_COMPILERS[kind](prog, ctx);

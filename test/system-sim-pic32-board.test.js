@@ -144,14 +144,17 @@ test('#5506 the circuit\'s part: its headers\' holes by its own module, P54 and 
   names.forEach((n, i) => assert.equal(MX360_PIM_PINS[i + 1], /^R[A-G]\d+$/.test(n) ? n : undefined, `pin ${i + 1}`));
 });
 
-test('#5506 its starter for XC32; its C built outside Silinx, its .hex loaded by hand, said', () => {
+test('#5506, #11103 its starter, which its Build builds; a .hex given, made outside Silinx, left as it is; programmed by hand, said', () => {
   const r = processorProject({ name: 'p' }, ID);
-  assert.match(r.writes[1].text, /an Explorer 16\/32 \(PIC32MX360F512L\) project, for Microchip's XC32[\s\S]*#pragma config FNOSC = FRC[\s\S]*#pragma config FWDTEN = OFF[\s\S]*DDPCONbits\.JTAGEN = 0;[\s\S]*TRISACLR = 1;[\s\S]*LATAINV = 1;[\s\S]*_CP0_GET_COUNT\(\) < HALF_SECOND/);
-  const made = processorProjectText('p', ID, null);
-  assert.equal(made, `Project 'p' made for the ${NAME}: its program pic32/main.c, which blinks its LED: build it with XC32 (in MPLAB X) and give the .hex as its Firmware.`);
-  assert.equal(t(made), `Projeto 'p' criado para a ${NAME}: o seu programa pic32/main.c, que faz piscar o seu LED: construa-o com o XC32 (no MPLAB X) e dê o .hex como o seu Firmware.`);
+  assert.match(r.writes[1].text, /an Explorer 16\/32 \(PIC32MX360F512L\) project\.[\s\S]*Build it \(Implement ▸ Build\)[\s\S]*#pragma config FNOSC = FRC[\s\S]*#pragma config FWDTEN = OFF[\s\S]*DDPCONbits\.JTAGEN = 0;[\s\S]*TRISACLR = 1;[\s\S]*LATAINV = 1;[\s\S]*_CP0_GET_COUNT\(\) < HALF_SECOND/);
+  const made = processorProjectText('p', ID, 'pic32/build/pic32.hex');
+  assert.equal(made, `Project 'p' made for the ${NAME}: its program pic32/main.c, which blinks its LED: Implement's Build makes its firmware pic32/build/pic32.hex.`);
+  assert.equal(t(made), `Projeto 'p' criado para a ${NAME}: o seu programa pic32/main.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware pic32/build/pic32.hex.`);
   const plan = (firmware, files) => systemBuildPlan(one({ firmware }), { files, exists: new Set(files) }).nodes[0];
-  assert.deepEqual([plan(null, ['pic32/main.c']).state, plan(null, ['pic32/main.c']).reason], ['not buildable', 'Silinx has no C compiler for its PIC32MX360F512L: build its C with XC32 (in MPLAB X) and give the .hex as its Firmware']);
+  const own = plan(null, ['pic32/main.c']);
+  assert.deepEqual([own.state, own.build, own.image, own.programmer, own.pickit], ['not built', 'pic32', 'pic32/build/pic32.hex', 'ipe', 'the board\'s own debugger (PKOB4)']);
+  assert.deepEqual([planLine(own), t(planLine(own))], ['pic32: not built (no pic32/build/pic32.hex yet); compiled by Silinx\'s mipsel-elf-gcc to pic32/build/pic32.hex, programmed by hand, with MPLAB IPE and its PKOB4',
+    'pic32: não construído (ainda não há pic32/build/pic32.hex); compilado pelo mipsel-elf-gcc do Silinx para pic32/build/pic32.hex, programado à mão, com o MPLAB IPE e o seu PKOB4']);
   const given = plan('pic32/a.hex', ['pic32/main.c', 'pic32/a.hex']);
   assert.deepEqual([given.state, given.programmer, given.pickit], ['given', 'ipe', 'the board\'s own debugger (PKOB4)']);
   assert.equal(planLine(given), 'pic32: given (its .hex pic32/a.hex, made outside Silinx); its image pic32/a.hex, programmed by hand, with MPLAB IPE and its PKOB4');

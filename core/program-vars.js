@@ -45,7 +45,7 @@ export async function programVariables(node, files, read, hex) {
  *  file, an Arduino sketch's from its ELF, #6618) }, or null. */
 export async function programDebug(node, files, read, hex) {
   if (!mcuBoard(node?.board) || !/\.hex$/i.test(String(node.firmware ?? '')) || typeof hex !== 'string') return null;
-  if (BUILDS[mcuBoard(node.board).build]?.noLines) return null;   // (a PIC16's C lines and variables: not shown yet, #10325)
+  if (BUILDS[mcuBoard(node.board).build]?.noLines) return null;   // (a PIC16's and a PIC32's C lines and variables: not shown yet, #10325, #11103)
   let r, file;
   try {
     // (an STM32's C, #7068, an Arduino Uno R4's, #10124, a Raspberry Pi Pico's, #9231, an ESP32-C3's, #9232: its Build's ELF, the .hex's)

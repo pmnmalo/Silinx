@@ -1,5 +1,5 @@
-// The MCP server with the PIC32's Explorer 16/32 on the bench (#5506, #2674): new_project makes one, its C no .hex yet, said; its
-// .hex given by edit_circuit; check_drawing describes it; try_it runs it with S3 held and R6 set, and says what its board
+// The MCP server with the PIC32's Explorer 16/32 on the bench (#5506, #2674): new_project makes one, its C built by the first
+// simulate; a .hex made elsewhere given by edit_circuit; check_drawing describes it; try_it runs it with S3 held and R6 set, and says what its board
 // shows. No warnings.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,20 +9,23 @@ import { unlabelled } from './mcp-label.js';
 import { mcpTools } from './mcp-tools.js';
 import { processorProject } from '../core/processor-board.js';
 import { fw, SHOW } from './pic24-pic32-node-lib.mjs';
+import './mips-gcc-lib.mjs';   // (its compiler kept in the tests' shared folder)
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-system-pic32-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
-const { call, ok } = mcpTools(handle, { data: unlabelled });
+const { ok } = mcpTools(handle, { data: unlabelled });
 const BENCH = 'bench.circ.json', NAME = 'Explorer 16/32 (PIC32MX360F512L)';
 
-test('#5506 a project of the PIC32\'s board by the MCP: its C with no .hex, said; its .hex given, checked and tried with its controls', async () => {
+test('#5506 a project of the PIC32\'s board by the MCP: its C built by the first simulate; a .hex given, checked and tried with its controls', async () => {
   await ok('new_project', { name: 'd', start: 'single', board: 'explorer-1632-pic32' });
-  assert.match((await ok('read_file', { project: 'd', path: 'pic32/main.c' })).text, /for Microchip's XC32/);
-  const none = await call('simulate', { project: 'd', top: BENCH, time_ns: 1e6 });
-  assert.deepEqual([none.isError, none.text], [true, `simulate: ${BENCH}: pic32: no firmware: a .hex of the project (made outside Silinx: XC32's)`]);
+  assert.match((await ok('read_file', { project: 'd', path: 'pic32/main.c' })).text, /Build it \(Implement ▸ Build\)/);
+  // (simulate builds its C first, #11103)
+  const first = await ok('simulate', { project: 'd', top: BENCH, time_ns: 1e6 });
+  assert.ok(first.text.startsWith("Building pic32's firmware first (no pic32/build/pic32.hex yet)\n") && !/^(WARNING|ERROR)/m.test(first.text), first.text);
+  assert.match((await ok('read_file', { project: 'd', path: 'pic32/build/pic32.hex' })).text, /:00000001FF/);
   await ok('write_file', { project: 'd', path: 'pic32/a.hex', text: fw(SHOW).data });
   const bench = processorProject({ name: 'd' }, 'explorer-1632-pic32').writes[0].text, part = JSON.parse(bench).parts.find((p) => p.type === 'explorer-1632-pic32').id;
   await ok('edit_circuit', { project: 'd', path: BENCH, operations: [{ op: 'set', id: part, firmware: 'pic32/a.hex' }] });

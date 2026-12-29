@@ -155,6 +155,7 @@ const SCRIPT_CALLERS = {
   'core/compiled-sim.js': 'the compiled simulator\'s JavaScript, which it writes for a design from its netlist (#384)',
   'web/js/nextpnr-ice40-browser.js': 'the bundle of the @yowasp nextpnr package, checked against package-lock.json\'s SHA-512',
   'web/js/avr-gcc-worker.js': '@silinx/avr-gcc\'s tools\' modules, its tarball checked against core/avr-gcc-pin.js',
+  'web/js/mips-gcc-worker.js': '@silinx/mips-gcc\'s tools\' modules, its tarball checked against core/mips-gcc-pin.js',
   'web/js/msp430-gcc-worker.js': '@silinx/msp430-gcc\'s tools\' modules, its tarball checked against core/msp430-gcc-pin.js',
   'web/js/xc16-worker.js': '@silinx/xc16\'s tools\' modules, its tarball checked against core/xc16-pin.js',
 };
@@ -183,7 +184,7 @@ test('#7168 no code made of a string in web/ and core/ but through scriptFunctio
 
 test('#7168 the compilers\' packages: new Function only as factoryOf\'s default (Node\'s); their pages\' workers give scriptFunction', () => {
   for (const [pkg, make, worker] of [['silinx-avr-gcc', 'createAvrGcc', 'avr-gcc'], ['silinx-msp430-gcc', 'createMsp430Gcc', 'msp430-gcc'],
-    ['silinx-xc16', 'createXc16', 'xc16']]) {
+    ['silinx-xc16', 'createXc16', 'xc16'], ['silinx-mips-gcc', 'createMipsGcc', 'mips-gcc']]) {
     // (every module of the package, one of a folder too: #11032)
     const found = fs.readdirSync(path.join(ROOT, 'packages', pkg, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.js')).sort().flatMap((f) => {
       const src = fs.readFileSync(path.join(ROOT, 'packages', pkg, 'src', f), 'utf8');
