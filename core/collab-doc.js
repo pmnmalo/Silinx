@@ -135,7 +135,8 @@ export function descriptionText(doc) {
  *  drawings edited live (#3183) from their files, each one's change since `bases` (path -> text, kept up to date: the
  *  owner's, core/collab-model.js syncDrawings). `unsaved`: the files whose text here has the owner's typing, not on the
  *  disk yet (#9491): their text here kept. What the editors proposed of the description is answered by it: each one
- *  received was written, or refused, before the disk was read (core/collab-files.js editQueue). */
+ *  received was written, or refused, before the disk was read: with one received since, that read is not published
+ *  (core/collab-files.js editQueue's fresh()). */
 export function publishProject(doc, { project, files, owner = '', bases = new Map(), unsaved = new Set() }) {
   files = Object.fromEntries(Object.entries(files).map(([p, t]) => [p, withoutSerials(p, t)]));   // (#8232)
   doc.transact(() => {

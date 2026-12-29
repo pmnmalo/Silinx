@@ -510,6 +510,40 @@ test('#11495 a description the owner refuses is answered too: the editor sees th
   assert.equal(docProject(old.editor).project.files.length, 2, 'the shared value, as before');
 });
 
+test('#11495 a description proposed while the owner reads its disk to publish: that read is not published, the proposal kept until it is written and the disk read after it is', async () => {
+  const t = apart(true), reads = [], left = [];
+  const proposals = () => [...t.owner.getMap('project').keys()].filter(k => k.startsWith('edit:')).length;
+  const store = { read: async () => ({ json: structuredClone(t.d.json), fileTree: Object.keys(t.d.files) }), untrust: async () => {}, saveJson: async j => { t.d.json = structuredClone(j); } };
+  const queue = editQueue(async ev => (await applyEdits(t.owner, ev, store)).project, async fresh => {
+    const json = structuredClone(t.d.json);   // (read; the publishing waits for the rest of the disk)
+    await new Promise(r => reads.push(r));
+    const ok = fresh();
+    if (ok) publishProject(t.owner, { project: json, files: t.d.files, owner: 'Ana' });
+    left.push([ok, proposals()]);
+  });
+  watchDoc(t.owner, ev => queue.push(ev));
+  const until = async fn => { for (let k = 0; !fn(); k++) { assert.ok(k < 500, 'in time'); await new Promise(r => setTimeout(r, 2)); } };
+  const send = () => Y.applyUpdate(t.owner, Y.encodeStateAsUpdate(t.editor), 'remote');
+  queue.again();
+  await until(() => reads.length === 1);
+  // (the same editor twice during it: its key's value another)
+  sourceChange(t.editor, { action: 'remove', path: 'src/b.vhd' }); send();
+  sourceChange(t.editor, { action: 'add', path: 'src/new.vhd', text: 'entity new is end;\n' });
+  setDescription(t.editor, { ...docProject(t.editor).project, simTop: 'tb' }); send();
+  reads.shift()();
+  await until(() => left.length === 1);
+  assert.deepEqual(left[0], [false, 1], 'not published, the proposal still there');
+  t.heard();
+  assert.equal(docProject(t.editor).project.simTop, 'tb', 'the editor\'s own still');
+  await until(() => reads.length === 1);
+  reads.shift()();
+  await until(() => left.length === 2);
+  assert.deepEqual(left[1], [true, 0], 'published after both were written, and answered');
+  t.heard();
+  assert.equal(docProject(t.editor).project.simTop, 'tb');
+  assert.ok(!t.files().includes('src/b.vhd'));
+});
+
 test('#6240 applyEdits: a new file another spelling of one on the disk is that file: refused where that one is not editable (a generated HDL file, one not shared), else a change of it; a case-only rename keeps it', async () => {
   const { owner, editor } = pair();
   const { d, calls, store } = disk({ files: { ...FILES, 'notes/big.txt': 'x'.repeat(10), 'src/counter.vhd': '-- generated\n' } });
