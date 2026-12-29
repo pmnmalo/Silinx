@@ -81,11 +81,13 @@ export async function copyDeviceFiles(P, name, copies, bench = null) {
   const lines = [];
   if (!copies.length && !bench) return lines;
   await allOrNothing(P, name, async (W) => {
+    // (before the first write: a folder of a copy's name on the disk already, its case aside, a device's taken off the bench, or
+    // another copy's: its files never written over)
+    const there = new Set((await W.fileTree(name)).filter((f) => f.includes('/')).map((f) => lc(f.split('/')[0])));
+    for (const { to } of copies) { if (there.has(lc(to))) throw new Error(`${to}/ exists already in the project: name the device otherwise`); there.add(lc(to)); }
     const all = [];
     for (const c of copies) {
       const tree = await W.fileTree(name), list = copiedFiles(tree, c).filter((x) => tree.includes(x.from));
-      // (a folder of that name in the project already, a device's taken off the bench: its files never written over)
-      if (tree.some((f) => lc(f).startsWith(`${lc(c.to)}/`))) throw new Error(`${c.to}/ exists already in the project: name the device otherwise`);
       for (const { from, to } of list) {
         const text = await W.readFile(name, from);
         const own = typeof text === 'string' ? relinked(from, text, [{ from: c.from, to: c.to }]) : null;
