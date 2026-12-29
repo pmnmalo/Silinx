@@ -49,7 +49,10 @@ async function implement(h, steps, name) {
   procState.busy = true;
   const what = node === '*' ? name : `${name} (${node})`;
   let first = { on: true, warned: false };
-  try { if (node !== '*') first = await checkedFirst(node, what); } catch (e) { procState.busy = false; throw e; }
+  try {
+    if (await saveAll()) await (await import('./library-used-ui.js')).listUsedLibrary(node === '*' ? null : [node]);   // (#11288)
+    if (node !== '*') first = await checkedFirst(node, what);
+  } catch (e) { procState.busy = false; throw e; }
   if (!first.on) { procState.busy = false; return false; }
   // (renamed or taken off while its syntax was checked, by another program: asked for again)
   if (h.id !== node) { procState.busy = false; if (h.id !== null) return implement(h, steps, name); uiLog(deviceGone(what, node), 'err'); return false; }

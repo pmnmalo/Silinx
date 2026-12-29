@@ -8,6 +8,7 @@
 // too), and the record of what it was built from (core/bench-plan.js buildRecord) written as the local server writes it.
 import { benchFileOf } from '../../core/bench-doc.js';
 import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../../core/bench-fpga-build.js';
+import { builtNode } from '../../core/library-used.js';
 import { listedFiles, nodeConstraints, nodeDevice, nodeProject, nodeRefusal } from '../../core/bench-fpga-project.js';
 import { deviceLibraryFiles, withLibraryFiles } from '../../core/library-hdl.js';
 import { nodeConstraintsPath } from '../../core/bench-constraints.js';
@@ -99,6 +100,9 @@ export async function implementOne({ name, p, paths, steps, checked = false, pus
   let srcs = null;
   const off = node.module ? benchTopError(node, topFiles(node.module, (srcs ||= await sources(name)), paths)) : null;   // (its top the bench's, #10770)
   if (off) throw new Error(off);
+  // (the Library modules its top uses and it does not list: listed, with them, #11288, as the local server's)
+  const store = { readSources: async () => (srcs ||= await sources(name)), readFile: async (n, f) => p.files[f], writeFile: async (n, f, t) => { await writeFile(n, f, t); p.files[f] = t; } };
+  node = await builtNode(store, name, node, push);
   const ports = async () => portsOf(node, srcs ||= await sources(name));
   // (its constraints file as it is, #5581; a document of before, its pins in it: a file made from them, as before)
   // (no module, a Zynq's EMIO lines alone, #9657: a file of its own, of theirs, one left of a module not read)

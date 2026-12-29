@@ -270,6 +270,7 @@ async function runImplInner(mod, steps, opts, pjName) {
   const procId = extra || (steps.includes('bitgen') ? 'bitgen' : steps.includes('translate') ? 'impl' : 'synth');
   const procName = EXTRA_STEPS[procId] || { synth: openMode() ? OPEN_SYNTH : vivadoMode() ? 'Synthesize - Vivado' : quartusMode() ? 'Synthesize - Quartus' : OPEN_SYNTH, impl: 'Implement Design', bitgen: 'Generate Programming File' }[procId];
   // Synthesize always starts with Check Syntax (same messages as the Check Syntax process)
+  if (!alone && await saveAll()) await (await import('./library-used-ui.js')).listUsedLibrary();   // (the Library modules it uses and does not list, #11288)
   if (alone) { if (!await saveAll()) return; } else if (!await checkSyntax(mod, false, { hierarchy: true })) {
     setStatus('synth', 'err');
     uiLog(`Process "${procName}" stopped: Check Syntax found errors (see the Errors tab).`, 'err');

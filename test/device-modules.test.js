@@ -2,8 +2,8 @@
 // A device's list of the modules placed in it from outside its folder (#7197, the maintainer's choice of 2026-12-05: a module
 // used by several devices, each listing it on its bench part, its source never moved): the list's normal form, the files it
 // adds to the device's build (core/bench-fpga-project.js listedFiles, nodeProject); the MCP's edit_circuit set modules; the
-// uart-avr example's FPGA node synthesized with its debounce moved out to src/: without the list, its module missing;
-// listed, built from src/, said, the project's files not touched; a listed name no source has, warned.
+// uart-avr example's FPGA node synthesized with its debounce moved out to src/: without the list, its module added to it by the
+// build (#11288); listed, built from src/, said, the project's files not touched; a listed name no source has, warned.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,7 +37,7 @@ test('#7197 listedFiles and nodeProject: the listed modules\' files outside the 
   assert.deepEqual(nodeProject(pj, node, 'fpga/uart.ucf', ['lib/debounce.vhd']).files.map((f) => f.path), ['fpga/uart.vhd', 'lib/debounce.vhd']);
 });
 
-test('#7197 the uart-avr FPGA node with its debounce in the Library (lib/, #7428): missing unlisted; listed by edit_circuit, synthesized from it', { timeout: 900000 }, async () => {
+test('#7197 the uart-avr FPGA node with its debounce in the Library (lib/, #7428): added by its build when unlisted (#11288); listed by edit_circuit, synthesized from it', { timeout: 900000 }, async () => {
   const P = await import('../server/projects.js');
   const jobs = await import('../server/jobs.js');
   const { startNodeImplementation } = await import('../server/bench-implement.js');
@@ -49,7 +49,9 @@ test('#7197 the uart-avr FPGA node with its debounce in the Library (lib/, #7428
   await P.renameFile('ua', 'fpga/debounce.vhd', 'lib/debounce.vhd');
   const synth = async () => waitJob(jobs, (await startNodeImplementation('ua', { node: 'fpga', steps: ['synth'] })).id, { timeoutMs: 600000 });
   const before = await synth();
-  assert.equal(before.status, 'error', 'debounce missing from its build');
+  // (used and not listed: added to its Modules by the build and said, #11288)
+  assert.equal(before.status, 'ok', before.lines.join('\n'));
+  assert.deepEqual(before.lines.filter((l) => /not in its Modules/.test(l)), ['fpga: debounce (lib/debounce.vhd) used and not in its Modules: added']);
   // (placed in the FPGA: its part's Modules, as its Properties set them)
   const set = await call('edit_circuit', { project: 'ua', path: 'bench.circ.json', operations: [{ op: 'set', id: 'F1', modules: ['debounce', 'nothere'] }] });
   assert.equal(set.isError, false, set.text);
@@ -57,6 +59,7 @@ test('#7197 the uart-avr FPGA node with its debounce in the Library (lib/, #7428
   const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('ua'), 'bench.circ.json'), 'utf8'));
   assert.deepEqual(bench.parts.find((p) => p.id === 'F1').modules, ['debounce', 'nothere']);
   const j = await synth();
+  assert.ok(!j.lines.some((l) => /not in its Modules/.test(l)), j.lines.join('\n'));
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.ok(j.lines.includes('WARNING: fpga: its module nothere (its Modules) is no module of the Library (lib/)'), j.lines.join('\n'));
   assert.ok(j.lines.includes('fpga: its Library modules: lib/debounce.vhd'), j.lines.join('\n'));

@@ -196,3 +196,20 @@ test('#9657 a Zynq device with no module of its own in the browser edition: Sili
     ['set_property -dict { PACKAGE_PIN M14 IOSTANDARD LVCMOS33 } [get_ports {emio_0}]', 'set_property -dict { PACKAGE_PIN G15 IOSTANDARD LVCMOS33 } [get_ports {emio_1}]']);
   assert.ok('build/nodes/zybo/build/zybo_zynq.bit' in s.builds.get('zn').files);
 });
+
+test('#11288 a Library module used and not listed: listed on the bench, said, built with it, as the local server does', async () => {
+  await P.createProject({ name: 'used', template: 'blinky-fpga', board: 'basys2' });
+  await P.writeFile('used', 'lib/gate.v', 'module gate(input a, output y);\n  assign y = ~a;\nendmodule\n');
+  await P.writeFile('used', 'basys2/src/top.v', 'module gtop(input a, output y);\n  gate u(.a(a), .y(y));\nendmodule\n');
+  const pj = await P.readProject('used');
+  await P.updateProject('used', (x) => ({ ...x, files: [...pj.files, { path: 'basys2/src/top.v', lang: 'verilog', role: 'design' }, ...(pj.files.some((f) => f.path === 'lib/gate.v') ? [] : [{ path: 'lib/gate.v', lang: 'verilog', role: 'design' }])] }));
+  const bench = JSON.parse(await P.readFile('used', 'bench.circ.json')), fpga = bench.parts.find((p) => p.label === 'basys2');
+  fpga.module = 'gtop';
+  bench.parts.push({ id: 'A1', type: 'arduino-uno', x: 0, y: 300, label: 'uno' });
+  await P.writeFile('used', 'bench.circ.json', JSON.stringify(bench, null, 2));
+  const s = setup(), j = await s.done((await s.implement('used', { node: 'basys2' })).job);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.lines.slice(0, 2), ['basys2: gate (lib/gate.v) used and not in its Modules: added', 'basys2: its Library modules: lib/gate.v']);
+  assert.ok(s.runs[0].files['lib/gate.v']);
+  assert.deepEqual(JSON.parse(s.written['used:bench.circ.json']).parts.find((p) => p.label === 'basys2').modules, ['gate']);
+});

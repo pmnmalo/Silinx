@@ -205,6 +205,7 @@ export async function runProgramNodes(node = '*', label = 'Program Device') {
   // (its microcontrollers' firmware built first when not built or out of date, #7787)
   const file = shownSystem()?.file;
   if (file && !await (await import('./firmware-first.js')).buildFirmwareFirst(file, node === '*' ? null : [node])) return false;
+  await (await import('./library-used-ui.js')).listUsedLibrary(node === '*' ? null : [node]);   // (an FPGA built first, #11288)
   if (api.standalone) return inBrowser(name, node);
   let plan;
   try { plan = await api.programPlan(S.project.name, node); } catch (e) { logError(`${name}: ${e.message}`); return false; }
