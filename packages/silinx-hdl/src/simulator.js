@@ -181,6 +181,7 @@ export class Simulator {
     const drivers = new Map(), nets = new Map();   // (nets: the bits of each Verilog net that a driver may write)
     for (const p of this.design.procs) {
       for (const sig of [...(p.writes || []), ...givenSignals(p)]) {
+        if (sig.kind === 'var' && p.lang === 'vhdl') continue;   // (a shared variable has no drivers: the last value written stays, #11513)
         if (sig.netZ) nets.set(sig, (nets.get(sig) ?? 0n) | mayDrive(p, sig));
         if (!drivers.has(sig)) drivers.set(sig, new Set());
         drivers.get(sig).add(driverKey(p));
