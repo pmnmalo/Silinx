@@ -774,8 +774,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     FPGA's flow, as the interface does, and gives its errors as the process's.
 * **The synthesis's log says the design's warnings** (#11158): those of its elaboration (an input left unconnected, an
   implicit net, an index out of range…), each once, with its file and line, `WARNING:Silinx - "src/top.v" line 5: …`, before
-  Yosys's own, and its report counts them: a device's of the bench, the MCP's `run_process`, the grader's and the
-  `silinx-fpga` package's `runFlow` given a front end that has them. Synthesize and Implement of the project's top in the
+  Yosys's own, and its report counts them: the bench's devices' built together (Implement Bench, Build All), the MCP's `run_process`, the grader's and the
+  `silinx-fpga` package's `runFlow` given a front end that has them. Synthesize and Implement of the project's top, or of one device of the bench (#11281), in the
   interface have just said them in their Check Syntax: the log does not say them again. Vivado and Quartus read the sources themselves:
   the MCP's `run_process` puts the same warnings before their log (#11137).
 * **A Verilog source translated to VHDL** (#9690) computes what the Verilog does: every expression at the width and the

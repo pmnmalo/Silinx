@@ -1,6 +1,7 @@
 // UI (#11158): the warnings of a design's elaboration in a build. Synthesize of the project's top runs Check Syntax first, which
-// says them: listed once, the build told so (`checked`). A device of the bench has no Check Syntax before its build, whose log says
-// them: a line in the interface's language, a link to its file and line. The log's lines are a stand-in job's.
+// says them: listed once, the build told so (`checked`); a device of the bench's the same (#11281). Every device's build at once
+// (Implement Bench) has no Check Syntax before it: its log says them, a line in the interface's language, a link to its file and line.
+// The log's lines are a stand-in job's.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -31,8 +32,16 @@ uiTest('#11158 a build\'s warnings of the design: said by Check Syntax or by its
     const listed = () => page.eval(() => window.Silinx.diags.filter((d) => /is not connected/.test(d.message)).map((d) => [d.severity, d.file, d.line]));
     assert.deepEqual(await listed(), [['warning', FILE, 5]]);
     assert.equal(await page.eval(() => window.__asked.at(-1).checked), true);
-    // a device's of the bench: no Check Syntax, its log says them
-    await page.eval(async () => { (await import('/js/console.js')).clearConsole(); await (await import('/js/bench-implement-ui.js')).runNodeImpl('basys2', ['synth'], 'Synthesize'); });
+    // a device's of the bench: its Check Syntax first too, its warnings said once (#11281)
+    const lines = () => page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((x) => /"basys2\/src\/top\.v" line 5: /.test(x.textContent)).length);
+    const runOf = (node, name) => page.eval(async (n, what) => { (await import('/js/console.js')).clearConsole(); await (await import('/js/bench-implement-ui.js')).runNodeImpl(n, ['synth'], what); }, node, name);
+    await runOf('basys2', 'Synthesize');
+    await settled(page);
+    assert.deepEqual(await listed(), [['warning', FILE, 5]]);
+    assert.equal(await lines(), 1);
+    assert.equal(await page.eval(() => window.__asked.at(-1).checked), true);
+    // every device's: no Check Syntax, its log says them
+    await runOf('*', 'Implement Bench');
     await settled(page);
     assert.equal(await page.eval(() => 'checked' in window.__asked.at(-1)), false);
     const line = () => page.eval(() => { const l = [...document.querySelectorAll('#console-log .ln')].find((x) => /"basys2\/src\/top\.v" (line|linha) 5: /.test(x.textContent)); return l && { text: l.firstChild.nodeValue, link: l.classList.contains('mc-link'), at: l.message.location }; });

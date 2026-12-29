@@ -17,14 +17,15 @@ import { deviceRan, deviceRunning } from './bench-implement-tree.js';
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
 // the device `node`'s Check Syntax its run `what` starts with, as a device alone's (#11281): its top's hierarchy, of the files its
-// build reads; whether the run goes on. (A Zynq with no module of its own: its files saved alone, #9657.)
+// build reads; whether the run goes on, `warned` when it has said the design's warnings, the build's log then not (#11158). (A Zynq
+// with no module of its own: its files saved alone, #9657.)
 async function checkedFirst(node, what) {
   const mod = shownSystem()?.system?.nodes.find(n => n.id === node)?.module;
-  if (!mod) return saveAll();
-  if (await checkSyntax(mod, false, { hierarchy: true, device: node, own: true })) return true;
+  if (!mod) return { on: await saveAll(), warned: false };
+  if (await checkSyntax(mod, false, { hierarchy: true, device: node, own: true })) return { on: true, warned: true };
   setStatus(rowId('synth', node), 'err');
   uiLog(`Process "${what}" stopped: Check Syntax found errors (see the Errors tab).`, 'err');
-  return false;
+  return { on: false, warned: false };
 }
 
 /** The node `node` (its id, or '*' every FPGA node) implemented up to `steps`, its process named `name`; whether it ended
@@ -33,12 +34,14 @@ export async function runNodeImpl(node, steps, name) {
   if (procState.busy) { logError('An implementation is already running (use Stop to cancel it)'); return false; }
   procState.busy = true;
   const what = node === '*' ? name : `${name} (${node})`;
-  try { if (node !== '*' && !await checkedFirst(node, what)) { procState.busy = false; return false; } } catch (e) { procState.busy = false; throw e; }
+  let first = { on: true, warned: false };
+  try { if (node !== '*') first = await checkedFirst(node, what); } catch (e) { procState.busy = false; throw e; }
+  if (!first.on) { procState.busy = false; return false; }
   const R = startRun({ process: what, source: 'impl' });
   // (its steps' marks as a device alone's, #11281; of every device, one after another, the plan's and the reports' once done)
   let track = null, ok = false;
   try {
-    const { job } = await api.implement(S.project.name, { steps, node });
+    const { job } = await api.implement(S.project.name, { steps, node, ...(first.warned && { checked: true }) });
     runState.currentJob = job;
     runState.stopRequested = false;
     // (Silinx's own lines in the interface's language, the toolchain's as it wrote them, #10298)

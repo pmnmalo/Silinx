@@ -66,6 +66,8 @@ test('#7984 the project of #7984: its Basys2 built as the local server builds it
   assert.deepEqual(j.result, { nodes: ['basys2'] });
   // (its project: its module the top, its board's device, its constraints file, its folder's files alone)
   const { project, files } = s.runs[0];
+  // (#11281: a run whose Check Syntax has not said the design's warnings, #11158: the flow says them)
+  assert.equal(s.runs[0].checked, false);
   assert.deepEqual([project.top, project.board, project.device.part, project.device.package, project.constraints], ['top', 'basys2', 'xc3s250e', 'cp132', 'basys2/constraints/top.ucf']);
   assert.ok(project.files.length && project.files.every((f) => f.path.startsWith('basys2/')), project.files.map((f) => f.path).join(', '));
   assert.ok(Object.keys(files).every((f) => f.startsWith('basys2/')) && files['basys2/src/top.vhd'] && files['basys2/constraints/top.ucf'], Object.keys(files).join(', '));
@@ -86,7 +88,8 @@ test('#7984 the project of #7984: its Basys2 built as the local server builds it
 
 test('#7984 a flow that fails: its ERROR line, the job\'s error the local server\'s, no bitstream, no record', async () => {
   const s = setup({ flow: () => ({ ok: false, error: 'the design does not fit' }) });
-  const j = await s.done((await s.implement('lone', { node: '*' })).job);
+  const j = await s.done((await s.implement('lone', { node: 'basys2', checked: true })).job);
+  assert.equal(s.runs[0].checked, true);   // (said by its Check Syntax, #11281)
   assert.equal(j.status, 'error');
   assert.equal(j.error, 'the device(s) basys2 failed');
   assert.deepEqual(j.lines.slice(-1), ['ERROR: basys2: Silinx toolchain failed: the design does not fit']);

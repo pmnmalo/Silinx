@@ -522,7 +522,7 @@ export const api = {
   buildSystem: async (name, node) => (await buildAllHere()).buildSystem(name, node),
   implement: async (name, { steps, synthUpToDate = false, checked = false, node = null } = {}) => {
     // (an FPGA device of the bench, or every one ('*'), #7984: its own build, as the local server's)
-    if (node) return nodeImplement(name, { steps, node });
+    if (node) return nodeImplement(name, { steps, node, checked });
     const p = await ops.load(name);   // (its top and constraints read as the project's, #7191)
     // (a design and simulation project, #3780: no flow, the server's message)
     if (noDevice(p.json)) return fakeJob('implement', [`ERROR: ${DESIGN_ONLY_MESSAGES.flow(name)}`], 'error', DESIGN_ONLY_MESSAGES.flow(name));
