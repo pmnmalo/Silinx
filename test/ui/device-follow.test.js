@@ -55,9 +55,6 @@ uiTest('#11511 a device renamed keeps its rows\' marks and its open views, under
   assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'summary:left').el.textContent.includes('Placed and Routed')), true);
   // another placed under the name it had
   await put1({ more: [part('N3', 'aa', 800)] });
-  await page.waitFor(() => window.Silinx.viewTexts['bench.circ.json']?.includes('"N3"'), [], { what: 'its bench read' });
-  await page.leftTab('design');   // (its row drawn when the tab is shown again)
-  await page.implementation();
   await shown(page, 'impl-n-aa');
   assert.deepEqual([await views(page), await marks(page, 'aa'), await marks(page, 'left')], [VIEWS('left'), {}, MARKS]);
   assert.deepEqual((await problems(page)).filter((l) => !/no constraints file|no module/.test(l)), []);
@@ -102,7 +99,7 @@ uiTest('#11511 a process keeps to its device: renamed by the save it starts with
   // taken off: nothing built, said
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await edit(null, 'impl-impl-third');
-  await page.waitConsole(/^Processo "Implement Design \(third\)" parado: third já não está na bancada\.$/m);
+  await page.waitConsole(/^Processo "Implementar Projeto \(third\)" parado: third já não está na bancada\.$/m);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await page.waitConsole(/^Process "Implement Design \(third\)" stopped: third is no longer on the bench\.$/m);
   assert.deepEqual(await marks(page, 'bb'), {});

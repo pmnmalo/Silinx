@@ -4,7 +4,7 @@
 // scan reads since: the commands' errors, the documents' tab titles, the wizards' "created", SSim's status line, a
 // schematic's title block. A part of a message that is a message of its own (an error's text) is translated too, by
 // t(), read when a text is translated, never on load.
-import { t } from './i18n.js';
+import { processPt, t } from './i18n.js';
 
 // a register map's Try it step (core/regmap-try.js regmapTryText) in Portuguese: its accesses, a set, its strobes (#8654)
 const regStepPt = (s) => s.replace(/^set (\w+) = (\S+) \(its input\)$/, 'definido $1 = $2 (a sua entrada)')
@@ -160,12 +160,12 @@ export const MESSAGES_PT_PATTERNS = [
     (m, b, f, b2) => `O alvo mudou para a ${b}.\nAs localizações dos pinos (LOC) no ficheiro de restrições são próprias de cada placa.\n\nRegenerar ${f === 'the UCF' ? 'o UCF' : f} a partir da tabela de pinos da ${b2}? (os portos são associados pelo nome: clk, led, sw, btn, seg, an…)`],
   [/^Placing (.+)$/, (m, w) => `A colocar ${t(w)}`],
   // (a process's header and result, every form the processes write, drawn translated by the console, #9178)
-  [/^Started : "(.+?)"(?: of (.+))?\.$/, (m, w, n) => `Iniciado : "${t(w)}"${n ? ` de ${n}` : ''}.`],
+  [/^Started : "(.+?)"(?: of (.+))?\.$/, (m, w, n) => `Iniciado : "${processPt(w)}"${n ? ` de ${n}` : ''}.`],
   [/^Process "(.+?)"(?: of (.+?))? failed(?: \((\d+) error\(s\), (\d+) warning\(s\)\))?(\.?)$/,
-    (m, w, n, e, k, d) => `Processo "${t(w)}"${n ? ` de ${n}` : ''} falhou${e ? ` (${e} erro(s), ${k} aviso(s))` : ''}${d}`],
-  [/^Process "([^"]+)" failed: ([\s\S]+)$/, (m, w, r) => `Processo "${t(w)}" falhou: ${t(r)}`],
+    (m, w, n, e, k, d) => `Processo "${processPt(w)}"${n ? ` de ${n}` : ''} falhou${e ? ` (${e} erro(s), ${k} aviso(s))` : ''}${d}`],
+  [/^Process "([^"]+)" failed: ([\s\S]+)$/, (m, w, r) => `Processo "${processPt(w)}" falhou: ${t(r)}`],
   [/^Process "(.+?)"(?: of (.+?))? completed successfully(?: with (\d+) warning\(s\))?(\.?)$/,
-    (m, w, n, k, d) => `Processo "${t(w)}"${n ? ` de ${n}` : ''} concluído com sucesso${k ? ` com ${k} aviso(s)` : ''}${d}`],
+    (m, w, n, k, d) => `Processo "${processPt(w)}"${n ? ` de ${n}` : ''} concluído com sucesso${k ? ` com ${k} aviso(s)` : ''}${d}`],
   // the server's reasons the audit found English inside translated lines (#8959; the others: the issue's follow-up)
   [/^no Identify sign for the board (\S+)$/, 'nenhum sinal de Identificar para a placa $1'],
   [/^project '(.+)' not found$/, "projeto '$1' não encontrado"],

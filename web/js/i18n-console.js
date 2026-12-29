@@ -3,7 +3,7 @@
 // implementation's checks, the exercises' and the labs', a link opened, Try it's, the wizards'. A line's
 // ERROR: / WARNING: / INFO: tag is kept by the console (appText); the patterns are of the rest, a message's own text
 // (an error's) translated after them. Merged into the dictionary of i18n.js.
-import { t, diagText } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
+import { processPt, t, diagText } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
 // where a file was changed: outside Silinx, in another tab, by a Git command of the page's (#9544: said in web/js/i18n-git.js),
 // by the owner of a project followed (their name as it is)
@@ -331,8 +331,8 @@ export const CONSOLE_PT_PATTERNS = [
     'o dispositivo do projeto $1 não corresponde à placa $2 ($3). Corrija-o em Projeto > Propriedades do Desenho.'],
   [/^(\S+) uses (\d+) pin\(s\) that are not on the (.+?): (.+)$/, '$1 usa $2 pino(s) que não existem na $3: $4'],
   [/^Process "(.+)" stopped: (Check Syntax found errors \(see the Errors tab\)|the constraints have errors)\.$/,
-    (m, p, w) => `Processo "${t(p)}" parado: ${w === 'the constraints have errors' ? 'as restrições têm erros' : 'Verificar Sintaxe encontrou erros (veja o separador Erros)'}.`],
-  [/^Process "(.+)" stopped: (\S+) is no longer on the bench\.$/, (m, p, id) => `Processo "${t(p)}" parado: ${id} já não está na bancada.`],   // (web/js/device-follow.js, #11511)
+    (m, p, w) => `Processo "${processPt(p)}" parado: ${w === 'the constraints have errors' ? 'as restrições têm erros' : 'Verificar Sintaxe encontrou erros (veja o separador Erros)'}.`],
+  [/^Process "(.+)" stopped: (\S+) is no longer on the bench\.$/, (m, p, id) => `Processo "${processPt(p)}" parado: ${id} já não está na bancada.`],   // (web/js/device-follow.js, #11511)
   [new RegExp(`^${MODELS} simulation model: (\\S+) \\(simulate it in the Simulation view\\)\\.$`),
     (m, n, p) => `Modelo de simulação ${model(n)}: ${p} (simule-o na vista Simulação).`],
   // (a bench's device's views, web/js/device-views.js, #11281)

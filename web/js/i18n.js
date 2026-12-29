@@ -559,6 +559,12 @@ export function t(text) {
   return s.replace(key, () => out);    // keep surrounding whitespace ($& or $' in the text is text, #1232)
 }
 
+/** A process's name in Portuguese; one of a bench's device, `Implement Design (aa)`: its process's, the device's name as it is (#11522). */
+export function processPt(name) {
+  const own = t(name), [, of, device] = /^(.+) \((\w+)\)$/.exec(name) ?? [];
+  return own === name && of ? `${t(of)} (${device})` : own;
+}
+
 // ---------------------------------------------------------------- DOM translation
 // (a wizard's summary, a <pre> marked data-i18n-lines, is the interface's: translated line by line, #9399)
 const SKIP = '.cm-editor, .console-page, pre:not([data-i18n-lines]), code, textarea, [data-no-i18n], #hier .lbl, svg text, .sch-svg, .xl-hover-tip';

@@ -19,6 +19,6 @@ test('i18n-general.js: the general dictionary is the Portuguese locale\'s, the a
 });
 
 test('i18n.js still exports what it did before the move (#4765)', () => {
-  assert.deepEqual(Object.keys(i18n).sort(), ['LOCALES', 'diagText', 'getLanguage', 'lateDictionaries', 'onLanguageChange', 'setLanguage', 'startI18n', 't', 'tLines', 'treeName']);   // (and treeName since, #6314; tLines, #9399; lateDictionaries, #6274; diagText, #9788)
+  assert.deepEqual(Object.keys(i18n).sort(), ['LOCALES', 'diagText', 'getLanguage', 'lateDictionaries', 'onLanguageChange', 'processPt', 'setLanguage', 'startI18n', 't', 'tLines', 'treeName']);   // (and treeName since, #6314; tLines, #9399; lateDictionaries, #6274; diagText, #9788; processPt, read by i18n-messages.js and i18n-console.js, #11522)
   assert.equal(i18n.t('Development'), 'Development', 'English until the language changes');
 });
