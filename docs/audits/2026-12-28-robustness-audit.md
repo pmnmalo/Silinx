@@ -5,8 +5,8 @@ disk, a page closed, cut off or slowed. Tried on a Mac, on `main` at `e591a04ac6
 an issue and a correction, merged after 16.1.0 was published: 16.1.0 itself has the faults below. The tables say what was found before
 the corrections.
 
-On 29 December the trials went on, on `main` at `03925128bd` with #11549: a power cut, imitated; WebKit and Firefox; a tablet, imitated. Their four corrections
-(#11549, #11555, #11556 and #11579) are the last of the table below.
+On 29 December the trials went on, on `main` at `03925128bd` with #11549: a power cut, imitated; WebKit and Firefox; a tablet, imitated. Their corrections
+(#11549, #11555, #11579 and #11610) are the last of the table below; #11556 lets the stops' tests run on Windows.
 
 Contents:
 
@@ -55,6 +55,7 @@ were not tried, and the stops were not run on Windows yet ([section 7](#7-not-tr
 | New Project with the server stopped, or the storage refused | `Next >` does nothing that is seen | #11465 | #11471 |
 | A console with thousands of lines | each new line lays them all out again: 1.1 ms a line at 5000 | #11484 | #11485 |
 | Rename Module interrupted in the middle | the project left half changed: some of its instances with each name | #11544 | #11549 |
+| Move to Library interrupted in the middle | the module's files moved, the rest not done: its device does not list it | #11608 | #11610 |
 | A power cut at the end of a new project, a clone, a project's rename or deletion, or a change of the settings | every project untrusted, the new one's files empty, the settings at their defaults | #11552 | #11555 |
 | A tablet that ends the page left behind another app | what was typed in the last 0.8 s lost, nothing said | #11575 | #11579 |
 
@@ -180,14 +181,13 @@ project and added again at once did not come back (#11495). Repeated with every 
 correction (#11498), none.
 
 The question at closing (#11449) does not cover a tab that ends without being asked: the browser stopped, or a tablet that drops the tab. With #11549 a
-Rename Module that ends so is finished, or taken back, at the project's next opening. Move to Library is not yet: closed before its 2nd or 3rd
-request it leaves the file moved and the rest not done.
+Rename Module that ends so is finished, or taken back, at the project's next opening, and with #11610 a Move to Library too.
 
 **WebKit, Firefox and an imitated tablet** (29 December). On the local server and, where said, on the browser edition:
 
 | Trial | WebKit and Firefox | Imitated tablet |
 |---|---|---|
-| The page closed between two requests of a command | the close asks. Left anyway: Move Folder, yes; Rename Module, yes with #11549, one request each; Move to Library, no, as in Chrome | not run |
+| The page closed between two requests of a command | the close asks. Left anyway: Move Folder, yes; Rename Module, yes with #11549; Move to Library, no, as in Chrome (its 3 requests are one with #11610) | not run |
 | The tab closed or reloaded just after typing, both editions | yes: the close asks; 3 s later the text is saved | not run |
 | The browser edition's storage full, or refused | yes, as in Chrome with #11471 | not run |
 | The local server stopped, then started again | yes: the text kept, and saved once the new address is opened in another tab | not run |
@@ -214,11 +214,11 @@ known: a real Android tablet is to tell.
 ## 8. Tests kept, and proposals
 
 Two tests stay, for the nightly run: `test/damaged-input.test.js` (2,550 damaged files of six kinds, about 3 s) and `test/server-stopped.test.js` (the
-commands that hold, stopped at each point, about 11 s). Two more
-come with their corrections: the imitated power cuts' (#11555) and the writes over a file that another program has open (#11556).
+commands that hold, stopped at each point, about 11 s). Two more come with the corrections: the imitated power cuts' (#11555) and the writes over a file that another program has open (#11556).
 
 Each correction has its own test too. The three proposals of this report's first version (a project made aside then moved into place, a rename noted before
 it is done, a limit on a Boolean drawing's tables) are done: #11429, #11430 and #11428.
 
-The proposal that was left, **a command of several requests noted before its first one**, is done for Rename Module (#11549). Move to Library is to follow
-in the same way.
+The proposal that was left, **a command of several requests noted before its first one**, is done for Rename Module (#11549) and for Move to Library
+(#11610). Make Local Copy, and a move to another device or to the bench, are still made step by step: one that fails is taken back, one that a stop
+cuts short is not.
