@@ -512,7 +512,8 @@ export const pipelineSchedMethods = {
     // (no hardware of a plan that uses a value before it is there, #10187)
     const early = tooEarly({ g, ops, updates, exit: exitNode }, plan);
     if (early) this.error(p.loc, `internal: this pipelined loop's schedule uses a value before it is there (${early}): not made; #pragma HLS PIPELINE off in it makes it without a pipeline`);
-    const crowded = [...perMem].filter(([, n]) => n > asked).sort((x, y) => y[1] - x[1])[0];
+    // (of two as crowded, the one of one port: the other's accesses would have shared its two, #11540)
+    const two = ([m]) => (this.slots.get(m)?.storage === 't2p' ? 1 : 0), crowded = [...perMem].filter(([, n]) => n > asked).sort((x, y) => y[1] - x[1] || two(x) - two(y))[0];
     if (slowWhy) why = slowWhy;
     if (ii > asked) {
       const clockSaid = slowWhy ? ' at this clock' : '';

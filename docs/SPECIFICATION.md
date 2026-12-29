@@ -3978,7 +3978,9 @@ included.
 **A memory's second port in Silinx HLS** (#1901, #10945) is wired wherever the memory is: a sub-module or a `DATAFLOW` process that
 accesses its array on two ports has both in its module, and its caller's array, or the array between two processes, has two
 as well. Where the caller's array was asked for with fewer, `ram_1p`, or `ram_2p` whose ports are one that reads and one that
-writes, the called module accesses it on one port. Both ports stop while an AXI master makes the module wait.
+writes, the called module accesses it on one port. Both ports stop while an AXI master makes the module wait. An array on an
+AXI master (`m_axi`) has one port, whatever `UNROLL`, `BIND_STORAGE` or `storage_type=` ask (#11540): its bus serves one access a
+cycle, so a loop's II is at least its accesses to that array, and the II's warning says so.
 
 **A loop unrolled by a factor and pipelined, in Silinx HLS** (#2247): the accesses of its copies to a two-port memory are shared
 between the ports, one then the other, where that lowers the II. Two accesses of a memory hold the II only when they may reach
@@ -7085,7 +7087,7 @@ Names are not case-sensitive. A loop's pragma is inside the loop.
 | `UNROLL`, `factor=n` | the loop's copies made side by side: all, or n |
 | `ARRAY_PARTITION` | `complete`: registers, of a local array; `cyclic`, `block`: `factor` memories (`p_0_…`, `p_1_…`) |
 | `ARRAY_RESHAPE` `cyclic` | one memory of wider words |
-| `BIND_STORAGE type=ram_2p`, `ram_t2p` | on an argument, a second port, `p_address1`… |
+| `BIND_STORAGE type=ram_2p`, `ram_t2p` | on an argument, a second port, `p_address1`… (none on an `m_axi` one) |
 | `BIND_OP op=mul impl=fabric` | the variable's multiplications without multiplier blocks |
 | `ALLOCATION operation instances=mul limit=n` | at most n multipliers, in more cycles |
 | `INLINE off` | a module of its own, its instances `<function>_U0`…; with no pragma, inlined |

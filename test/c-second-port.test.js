@@ -88,6 +88,33 @@ int main() { int a[32], c[32]; for (int i = 0; i < 32; i++) { a[i] = i * i + 3; 
   }
 });
 
+const AXI = (x) => `#pragma HLS INTERFACE m_axi port=${x} depth=16 bundle=g${x}`, NOT_OFF = "2 warning: #pragma HLS INLINE off: 'g' is inlined: its caller waits for an AXI master (ap_ce), it would not (not yet)";
+const ONE = (line, n, mem = 'a') => II(line, n, `the memory '${mem}' has one port, accessed ${n} times an iteration`);
+const axiTop = (pragmas, body) => `void f(int a[16], int b[16], int k) {\n${pragmas}\n${body}\n}
+int main() { int a[16], b[16]; for (int i = 0; i < 16; i++) { a[i] = i * 7 - 9; b[i] = 50 - i; } f(a, b, 3); f(b, a, 5); return 0; }
+`;
+const copy = (pragmas, x = 'b[i] = a[i] + k;') => `  for (int i = 0; i < 16; i++) {\n${pragmas}\n    ${x}\n  }`, BOTH = `${AXI('a')}\n${AXI('b')}`;
+const AXI_CASES = {
+  'factor=2': [axiTop(BOTH, copy(UNROLL)), [ONE(4, 2)]],
+  'factor=4': [axiTop(BOTH, copy('#pragma HLS UNROLL factor=4')), [ONE(4, 4)]],
+  'factor=4, PIPELINE off': [axiTop(BOTH, copy('#pragma HLS UNROLL factor=4\n#pragma HLS PIPELINE off')), []],
+  'backwards': [axiTop(BOTH, copy(UNROLL, 'b[i] = a[15 - i];')), [ONE(4, 2)]],
+  'one bus': [axiTop(BOTH.replaceAll('bundle=gb', 'bundle=ga'), copy(UNROLL)), [ONE(4, 2)]],
+  'BIND_STORAGE ram_t2p': [axiTop(`${BOTH}\n${bind('a', 'ram_t2p')}`, copy(UNROLL)), [ONE(5, 2)]],
+  'storage_type=ram_t2p': [axiTop(BOTH.replace('bundle=ga', 'bundle=ga storage_type=ram_t2p'), copy(UNROLL)), [ONE(4, 2)]],
+  'beside a memory of two ports': [axiTop(AXI('a'), copy(UNROLL)), [ONE(3, 2)]],
+  'in a function': [`static void g(int a[16], int b[16], int k) {\n${OFF}\n${copy(UNROLL)}\n}\n${axiTop(BOTH, 'g(a, b, k);')}`, [NOT_OFF, ONE(3, 2)]],
+  'in processes, the array between them on two ports': [`static void r(int a[16], int t[16]) {\n${copy(UNROLL, 't[i] = a[i] * 3;')}\n}\nstatic void w(int t[16], int b[16], int k) {\n${copy(UNROLL, 'b[i] = t[i] + k;')}\n}\n${axiTop(`${BOTH}\n${DATAFLOW}`, 'int t[16]; r(a, t); w(t, b, k);')}`,
+    [ONE(2, 2), ONE(8, 2, 'b')]],
+};
+for (const [name, [src, warnings]] of Object.entries(AXI_CASES)) test(`#11540 an unrolled loop over an AXI master's array, on its one port: ${name}`, () => {
+  for (const lang of ['vhdl', 'verilog']) for (const busDelays of [false, true]) {
+    const r = cosimulate(src, { file: 'a.cpp', top: 'f', lang, busDelays });
+    assert.deepEqual([r.errors, r.mismatches, r.pass], [[], [], true], `${lang} ${busDelays}`);
+    assert.deepEqual(r.gen.diagnostics.map((d) => `${d.line} ${d.severity}: ${d.message}`), warnings, lang);
+  }
+});
+
 test('#10945 the memory between two processes: a second port only where one of them has it', () => {
   const signals = (two) => (sfx) => ({ _address0: ['w', 'r'], _ce0: ['w', 'r'], _we0: ['w'], _d0: ['w'], _q0: ['r'], ...(two ? { _address1: ['r'], _ce1: ['r'], _q1: ['r'] } : {}) }[sfx] || []).map((p) => ({ s: `${p}${sfx}`, w: 8 }));
   const one = bufferOf('b', 256, 8, 8, signals(false)), two = bufferOf('b', 256, 8, 8, signals(true)), conv = (s) => s;

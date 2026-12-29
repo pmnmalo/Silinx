@@ -76,6 +76,8 @@ export const memMethods = {
     for (const n of inferred) if (!out.has(n)) out.set(n, 't2p');
     // (a sub-module's or a process's argument its caller's memory of one port: accessed on one)
     for (const n of this.c.onePort || []) out.delete(n);
+    // (an AXI master's array, #11540: the bus serves one access a cycle, its module's first port)
+    for (const n of this.c.wide || []) out.delete(n);
     return out;
   },
   /** The memories BIND_STORAGE names an impl= of (#1961): Map name -> 'block' | 'distributed' | 'register'. */
