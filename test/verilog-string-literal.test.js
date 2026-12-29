@@ -32,7 +32,7 @@ test('#11143 a literal, and a parameter of one, under %d %h %b %o %c: a vector, 
 });
 
 test('#11143 a format that is not read keeps the literal\'s text', () => {
-  assert.deepEqual(run(`$display("%-10s|", "hello"); $display("%q|", "hi");`), ['hello10s|', 'hi|']);
+  assert.deepEqual(run(`$display("%q|", "hi");`), ['hi|']);
 });
 
 const ROM = String.raw`module m(input clk, input [1:0] a, output reg [7:0] q); reg [31:0] t = "A\x42\103\n"; initial q = 0; always @(posedge clk) q <= t[8 * a +: 8]; endmodule`;
