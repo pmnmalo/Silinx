@@ -26,10 +26,33 @@ function copyEvent(text) {
   return done;
 }
 
-/** Copy text (kind 'text') or a drawing's selection (kind, data) to the clipboard. */
-export function writeClip(kind, data, text = kind === 'text' ? data : encode(kind, data)) {
+// the app's own copy made, and the system clipboard's: whether the browser let it
+async function put(kind, data, text) {
   mem = { text, kind, data: kind === 'text' ? null : clone(data) };
-  if (!copyEvent(text)) navigator.clipboard?.writeText?.(text).catch(() => {});
+  if (copyEvent(text)) return true;
+  try { if (!navigator.clipboard?.writeText) return false; await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+// a copy that the browser refuses, said in the console (#10853), with where its text is (ui.js loaded then: it needs a page)
+const refused = async text => (await import('./ui.js')).message(text, 'warning');
+const IN_APP = 'Not copied: the browser does not let this page use the clipboard. Paste in Silinx has it.';
+let told = false;   // (an editor's copies, which Paste has all the same: said once)
+
+/** Copy text (kind 'text') or a drawing's selection (kind, data) of an editor to the clipboard. */
+export async function writeClip(kind, data, text = kind === 'text' ? data : encode(kind, data)) {
+  if (await put(kind, data, text) || told) return;
+  told = true;
+  await refused(IN_APP);
+}
+
+/** Copy a text to be used elsewhere (a link, a path, an HDL) -> whether it was copied: only then does its command say so. One
+ *  the browser refuses is said here (#10853), its text left at hand: selected in `field`, the element that shows it; or, with
+ *  `show`, in the line itself (a short one, no secret). */
+export async function copyText(text, { field = null, show = false } = {}) {
+  if (await put('text', text, text)) return true;
+  if (field?.select) { field.focus(); field.select(); } else if (field) getSelection().selectAllChildren(field);
+  await refused(field ? 'Not copied: the browser does not let this page use the clipboard. Its text is selected: Ctrl+C (⌘C on a Mac) copies it.'
+    : show ? `Not copied: the browser does not let this page use the clipboard. Its text: ${text}` : IN_APP);
+  return false;
 }
 
 // what a text read from the system clipboard holds for kind ('' or null: it could not be read)

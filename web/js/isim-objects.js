@@ -3,6 +3,7 @@
 // the path); while the run is stopped at a statement of one of its processes, that process's variables after them
 // (#6650). mountObjects(ctx) is called by mountISim where this code was.
 import { esc, h } from './dom.js';
+import { copyText } from './clipboard.js';
 import { formatValue, pathOf, typeName, ICON } from './isim.js';
 import { isSvType } from '/core/values.js';
 import { trustedHtml } from '../../core/trusted-types.js';
@@ -62,7 +63,7 @@ export function mountObjects(ctx) {
           { label: 'Remove Force', disabled: !sel.some(s => isForced(s)), action: () => sel.forEach(removeForces) },
           { sep: true },
           { label: 'Go To Source Code', disabled: !one || !onOpenSource, action: () => openSource(one) },
-          { label: 'Copy Path', disabled: !one, action: () => navigator.clipboard?.writeText(pathOf(one)) },
+          { label: 'Copy Path', disabled: !one, action: () => copyText(pathOf(one), { show: true }) },
         ]);
       });
       objBody.appendChild(tr);

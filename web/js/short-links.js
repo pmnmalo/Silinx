@@ -7,7 +7,7 @@
 // selecting or unselecting them all. The links are kept where the sign-in is (localStorage; at file:, this tab only: #3530).
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
-import { writeClip } from './clipboard.js';
+import { copyText } from './clipboard.js';
 import { prefKey } from './prefs.js';
 import { collabLog } from './collab-log.js';
 
@@ -60,7 +60,7 @@ export async function shortLinksDialog() {
         h('td', { 'data-no-i18n': '' }, day(g.created || r?.made)),
         g.expires ? h('td', { class: 'short-expires' }, g.expired ? `Expired ${day(g.expires)}` : `Until ${day(g.expires)}`) : h('td', { class: 'short-expires' }, 'Never'),
         h('td', {},
-          r ? h('a', { href: '#', class: 'short-copy', onclick: e => { e.preventDefault(); writeClip('text', r.link); collabLog(`Short Links: the short link of '${r.project}' copied, ${r.link.length} characters.`, 'ok'); } }, 'Copy') : '',
+          r ? h('a', { href: '#', class: 'short-copy', onclick: async e => { e.preventDefault(); if (await copyText(r.link)) collabLog(`Short Links: the short link of '${r.project}' copied, ${r.link.length} characters.`, 'ok'); } }, 'Copy') : '',
           r ? ' ' : '',
           h('a', { href: g.url, class: 'short-gist', target: '_blank', rel: 'noopener noreferrer' }, 'Gist')));
     }));

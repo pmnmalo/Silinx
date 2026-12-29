@@ -5,7 +5,7 @@
 // browser's settings (web/js/relay-setting.js), which Share Project… ▸ Live uses by default. Check Relay checks it
 // again; Forget Relay forgets it. Every result in the console; the key in no link, address or message.
 import { h, dialog } from './ui.js';
-import { writeClip } from './clipboard.js';
+import { copyText } from './clipboard.js';
 import { savedRelay, keepRelay, canRememberRelay } from './relay-setting.js';
 import { checkRelay, newRelayKey, DEPLOY_URL } from '/core/relay-setup.js';
 import { relayAddress } from '/core/collab-link.js';
@@ -70,7 +70,7 @@ export async function relaySetupDialog() {
   const r0 = savedRelay();
   const key = h('input', { type: 'password', 'data-field': 'relay-key', value: r0.key || newRelayKey(), autocomplete: 'off', spellcheck: 'false', style: { flex: '1' } });
   const show = h('button', { class: 'btn', 'data-action': 'show-key', onclick: () => { key.type = key.type === 'password' ? 'text' : 'password'; show.textContent = key.type === 'password' ? 'Show' : 'Hide'; } }, 'Show');
-  const copy = h('button', { class: 'btn', 'data-action': 'copy-key', onclick: () => { writeClip('text', key.value); collabLog('Relay key copied: give it to Cloudflare when it asks for RELAY_KEY, and keep it somewhere safe.', 'ok'); } }, 'Copy');
+  const copy = h('button', { class: 'btn', 'data-action': 'copy-key', onclick: async () => { if (await copyText(key.value)) collabLog('Relay key copied: give it to Cloudflare when it asks for RELAY_KEY, and keep it somewhere safe.', 'ok'); } }, 'Copy');
   const fresh = h('button', { class: 'btn', 'data-action': 'new-key', onclick: () => { key.value = newRelayKey(); } }, 'New Key');
   const address = h('input', { type: 'text', 'data-field': 'relay', 'data-no-i18n': '', value: r0.address, placeholder: 'https://silinx-relay.<you>.workers.dev', autocomplete: 'off', spellcheck: 'false', style: { width: '100%' } });
   const remember = rememberBox(!r0.address || r0.remembered);

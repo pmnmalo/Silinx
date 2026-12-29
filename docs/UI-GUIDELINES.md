@@ -520,6 +520,10 @@ viewer of its own:
   waves' recording limit and Previous / Next Transition's refusals `WARNING` lines, never in its status line alone, #8941). iMPACT's
   bitstream built for another part is a `WARNING: iMPACT: …` line when its page reads the bitstream, once for a bitstream,
   never a mark beside its file (#8954).
+- **A copy the browser refuses says so** (#10853): a copy command (a link, a path, an HDL, a report) says a text is copied only
+  once it is; refused, it is a `WARNING: Not copied: …` line, the text left at hand, selected in the element that shows it or in
+  the line itself, a shared project's link or a key never in the line (`copyText` of `web/js/clipboard.js`). An editor's
+  Copy and Cut, which Paste in Silinx has all the same, say it once a session.
 - **The console follows its end**, and stays where it is when the user has scrolled up; it keeps its last 5000 lines. It is
   moved, and its oldest lines dropped, once a frame for all the lines that came, never at each line: a full console laid
   out at every line slows what writes to it (#11484).

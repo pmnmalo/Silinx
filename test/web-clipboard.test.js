@@ -3,7 +3,7 @@
 // the browser has no clipboard-read permission (Firefox, Safari: their Paste prompt stays open in the way, #888).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readClip, writeClip, canPasteText, READ_WAIT_MS } from '../web/js/clipboard.js';
+import { readClip, writeClip, copyText, canPasteText, READ_WAIT_MS } from '../web/js/clipboard.js';
 
 // a browser's clipboard: readText answering with `read` (a function giving its promise); its clipboard-read
 // permission's state (Chromium), or `perm` 'none': no such permission (Firefox, Safari: the query throws)
@@ -74,4 +74,50 @@ test('#888 nothing copied and the system clipboard not read (Firefox, Safari): a
   C.writeClip('text', 'now copied');
   assert.equal(C.canPasteText(), true);
   assert.equal(await C.readClip('text', 20), 'now copied');
+});
+
+// a browser that refuses the page the clipboard: `how` it does (no API, or a write that fails)
+function refusing(how) {
+  Object.defineProperty(globalThis, 'navigator', { value: { clipboard: how === 'none' ? undefined : { writeText: async () => { throw Object.assign(new Error('refused'), { name: 'NotAllowedError' }); } } }, configurable: true });
+}
+globalThis.addEventListener ??= () => {};   // (ui.js's, on loading)
+const { setMessageSink } = await import('../web/js/ui.js');
+const NOT = 'Not copied: the browser does not let this page use the clipboard. ';
+
+test('#10853 a text\'s copy refused by the browser: said, its text selected in its field or in the line; one done says nothing', async () => {
+  const said = [];
+  setMessageSink((text, level) => said.push([level, text]));
+  browser(async () => '');
+  assert.equal(await copyText('a link', { show: true }), true);
+  assert.deepEqual(said, [], 'a copy done');
+  for (const how of ['none', 'refused']) {
+    refusing(how);
+    assert.equal(await copyText('/top/u1/q', { show: true }), false, how);
+    assert.equal(await copyText('a secret link'), false, how);
+    const did = [];
+    assert.equal(await copyText('hdl', { field: { focus: () => did.push('focus'), select: () => did.push('select') } }), false, how);
+    assert.deepEqual(did, ['focus', 'select'], how);
+    const pre = {};
+    globalThis.getSelection = () => ({ selectAllChildren: el => did.push(el) });
+    try { assert.equal(await copyText('hdl', { field: pre }), false, how); } finally { delete globalThis.getSelection; }
+    assert.equal(did[2], pre, `${how}: the element's text selected`);
+    const selected = ['warning', `${NOT}Its text is selected: Ctrl+C (⌘C on a Mac) copies it.`];
+    assert.deepEqual(said.splice(0), [['warning', `${NOT}Its text: /top/u1/q`], ['warning', `${NOT}Paste in Silinx has it.`], selected, selected], how);
+    browser(undefined, 'none');
+    assert.equal(await readClip('text'), 'hdl', `${how}: the app's own copy kept`);
+  }
+});
+
+test('#10853 an editor\'s copies refused by the browser: said once, Paste in Silinx has them', async () => {
+  const said = [];
+  setMessageSink((text, level) => said.push([level, text]));
+  browser(async () => '');
+  await writeClip('text', 'one');
+  assert.deepEqual(said, []);
+  refusing('refused');
+  await writeClip('text', 'two');
+  await writeClip('fsm', { nodes: [] });
+  assert.deepEqual(said, [['warning', `${NOT}Paste in Silinx has it.`]]);
+  browser(undefined, 'none');
+  assert.deepEqual(await readClip('fsm'), { nodes: [] });
 });

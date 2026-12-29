@@ -20,7 +20,7 @@
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
 import { S, app, history } from './app.js';
-import { writeClip } from './clipboard.js';
+import { copyText } from './clipboard.js';
 import { prefKey } from './prefs.js';
 import { collab } from './collab-state.js';
 import { renderPresence, setPresenceCommands, setPresenceRoles } from './collab-presence.js';
@@ -270,8 +270,8 @@ export const sharedLink = () => share?.link || null;
 export const editorsLink = () => share?.editLink || null;
 
 // a link copied, said in the console
-const copyLink = (link = share.link) => { writeClip('text', link); collabLog('Shared project\'s link copied: whoever opens it follows it live, read only.', 'ok'); };
-const copyEditorLink = (editLink = share.editLink) => { writeClip('text', editLink); collabLog('Shared project\'s editors\' link copied: whoever opens it edits its text files and drawings with you.', 'ok'); };
+const copyLink = async (link = share.link) => { if (await copyText(link)) collabLog('Shared project\'s link copied: whoever opens it follows it live, read only.', 'ok'); };
+const copyEditorLink = async (editLink = share.editLink) => { if (await copyText(editLink)) collabLog('Shared project\'s editors\' link copied: whoever opens it edits its text files and drawings with you.', 'ok'); };
 // (the share's links, Viewer's or Editor's, shown with Copy, Show, Show QR Code: #4851, in place of Copy View Link and Copy Editor Link)
 const showLinks = () => { const s = share; if (s) import('./collab-users.js').then(m => m.sharingLinkDialog(s)); };
 // a participant made an editor or a viewer (#3997): the editors' key given to them, or renewed (the link with it)

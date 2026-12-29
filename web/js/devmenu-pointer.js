@@ -7,7 +7,7 @@
 // clipboard as English text, to be pasted into an issue, and shows it in the window (where the clipboard is not
 // allowed, it can be selected there).
 import { h, dialog } from './ui.js';
-import { writeClip } from './clipboard.js';
+import { copyText } from './clipboard.js';
 import { BUILD, VERSION } from '/core/version.js';
 
 // ui.js longPressMenu's own: held still that long within that many px, a touch or a pen opens the context menu
@@ -152,11 +152,10 @@ export function pointerTestDialog() {
     report.style.display = 'none'; copied.textContent = '';
     redraw(); render();
   };
-  const copy = () => {
+  const copy = async () => {
     const text = snapshot();
-    writeClip('text', text);
     report.textContent = text; report.style.display = '';
-    copied.textContent = 'Report copied to the clipboard';
+    copied.textContent = await copyText(text, { field: report }) ? 'Report copied to the clipboard' : '';
   };
   const th = (...l) => h('tr', {}, ...l.map(s => h('th', { style: { textAlign: 'left', paddingRight: '8px' } }, s)));
   const body = h('div', { class: 'ptr-test' },

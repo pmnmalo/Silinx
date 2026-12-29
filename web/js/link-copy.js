@@ -13,7 +13,7 @@
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
 import { S, app } from './app.js';
-import { writeClip } from './clipboard.js';
+import { copyText } from './clipboard.js';
 import { LINK_LIMITS, encodeDesign, encodeUi, linkModules, makeLink, viewProblem } from '/core/design-link.js';
 import { loadCircuitHdl, needsCircuitHdl } from '/core/circuit-hdl-lazy.js';   // (#9987)
 import { loadCHdl, needsCHdl } from '/core/c-hdl-lazy.js';
@@ -144,11 +144,12 @@ export async function copyLinkDialog({ module = null, view = null, shown = null 
     if (short.checked) account.textContent = text;
   };
   // a link copied: said in the console (its length; a short one's gist), kept as the window's result
-  const copyNow = l => {
-    writeClip('text', l);
+  // (a short one remembered whether or not the browser lets it be copied: its gist is made)
+  const copyNow = async l => {
+    if (short.checked) rememberLink({ id: made.id, link: l, project: name, expires: made.expires || null });   // (the link as copied: its view)
+    if (!await copyText(l)) return;
     copied = l;
     if (short.checked) {
-      rememberLink({ id: made.id, link: l, project: name, expires: made.expires || null });   // (the link as copied: its view)
       collabLog(`${action}: the short link of '${name}' copied, ${l.length} characters (the project in a secret gist of your GitHub account${made?.expires ? `, until ${made.expires.slice(0, 10)}` : ''}).`, 'ok');
       return;
     }
