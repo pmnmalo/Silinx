@@ -2,7 +2,8 @@
 
 What Silinx does when things go wrong (#11260): files damaged, cut, empty or very large, the local server stopped in the middle of a command, a full
 disk, a page closed, cut off or slowed. Tried on a Mac, on `main` at `e591a04ac6` (16.1.0's notes) in Node and at `813ab2c49d` in Chrome. Each fault has
-an issue and a correction.
+an issue, and all but one a correction, merged after 16.1.0 was published: 16.1.0 itself has the faults below. The tables say what was found before
+the corrections.
 
 Contents:
 
@@ -19,11 +20,12 @@ Contents:
 ## Summary
 
 The readers are solid: in about 50,000 damaged files none ran without end, none ended the process, and nearly every one was refused or read with a
-message. Saving a file, the project's versions and every Git command survive a stop at any point. What does not hold is **a command that makes, renames
-or imports a project, stopped half-way**: it leaves a part of it, and nothing says so.
+message. Saving a file, the project's versions and every Git command survive a stop at any point. What did not hold was **a command that makes, renames
+or imports a project, stopped half-way**: it left a part of it, and nothing said so. It is now made aside and moved into place, or noted before its
+first step and finished the next time.
 
-In the browser, a full storage, a project open in two tabs, a slowed page, a class writing in one project and two hours of work in one tab all hold. What does not is a page left open
-while the local server is started again, and a tab closed in the middle of a command.
+In the browser, a full storage, a project open in two tabs, a slowed page, a class writing in one project and two hours of work in one tab all hold. What did not is a page left open
+while the local server is started again, and a tab closed in the middle of a command, which now asks first.
 
 | What was found | What the user sees | Issue | Correction |
 |---|---|---|---|
@@ -38,6 +40,8 @@ while the local server is started again, and a tab closed in the middle of a com
 | A drawing's part of the type `constructor` | a JavaScript error | #11419 | #11422 |
 | An ISE schematic with a name lost | a JavaScript error at import | #11423 | #11425 |
 | A Boolean drawing of 16 inputs and 1000 outputs | the page or the server ends, out of memory | #11424 | #11428 |
+| A new file, the server stopped between its two writes | the file is on the disk, and the project does not list it | #11517 | none yet |
+| Live sharing: a source taken off the project and added again at once | it may not come back | #11495 | #11498 |
 | A project named with a date and a time (`Lab-202612281530`), deleted | gone for good, not kept in the `.trash` | #11431 | #11433 |
 | The local server started again, a page left open | its unsaved changes are never saved, though it says they will be | #11445 | #11448 |
 | A tab closed in the middle of Rename Module or Move to Library | the project left half changed, no question asked | #11446 | #11449 |
@@ -89,17 +93,28 @@ Left without an issue, since no design is so: one VHDL signal given 650,000 assi
 | Git: commit, pull, switch branch | 18; 19; 23 | all |
 | Git: clone | 11 | all, but a hidden folder can stay (#11405) |
 | Delete a project | 7 | all |
-| New file | 5 | 3 (a file not listed stays, #11405) |
+| New file | 5 | 3 (a file not listed stays, #11517) |
 | New project | 19 | 2 (#11405) |
 | Import | 32 | 10 (#11405) |
 | Rename a file; a folder | 4; 6 | 2; 2 (#11406) |
 | Delete a file | 4 | 2 (#11406) |
 | Rename a project | 6 | 4 (#11407) |
 
+With the corrections, every point of a new project, an import, a rename (a file's, a folder's, a project's) and a file's deletion holds, each command
+stopped at each of its changes again by its own test:
+
+- **A new project, an import (#11429):** written in a hidden folder, then moved into place by one rename. A folder that a stop leaves, a clone's too,
+  goes to the workspace's `.trash` after an hour.
+- **A rename, a deletion (#11430):** noted before its first step; the note left by a stop is settled at the next opening, and the console says so. A
+  project's rename is settled before another project is made, imported or cloned too: a new one at the old name, made before the projects were listed,
+  would have left the renamed one without its trust and with its old name.
+
+What is left is the new file (#11517): its text is kept, and writing it again under its name lists it.
+
 ## 5. A full disk
 
 Every command says it, and leaves the project of before or of after it, but for two: a folder's rename refused near its end leaves the bench with the
-new names (it says so, #11406), and a project's rename leaves the new name in `silinx.json` (it says so too). Git's own writes were not covered.
+new names (it says so, #11406), and a project's rename leaves the new name in `silinx.json` (it says so too). With #11430 both are settled at the next opening. Git's own writes were not covered.
 
 ## 6. In the browser
 
@@ -134,6 +149,10 @@ correction takes that away, and a part of the simulation's slowdown with it, not
 process keeps memory that the browser gives back when it is asked to: in a second trial, of 20 minutes, it went from 696 to 795 MB, and back to 686.
 That was not asked at the end of the two hours, whose process was larger.
 
+The class typed in one file. A change of the project's description is another matter: in GitHub's tests, a source that an editor took off the shared
+project and added again at once did not come back (#11495). Repeated with every message delayed by 5, 20 and 60 ms, 48 of 120 were lost; with the
+correction (#11498), none.
+
 The question at closing (#11449) does not cover a tab that ends without being asked: the browser stopped, or a tablet that drops the tab.
 
 ## 7. Not tried
@@ -149,7 +168,7 @@ Two tests stay, for the nightly run: `test/damaged-input.test.js` (2,550 damaged
 commands that hold, stopped at each point, about 11 s).
 
 Each correction has its own test too. The three proposals of this report's first version (a project made aside then moved into place, a rename noted before
-it is done, a limit on a Boolean drawing's tables) are now the drafts #11429, #11430 and #11428.
+it is done, a limit on a Boolean drawing's tables) are done: #11429, #11430 and #11428.
 
-One proposal is left, for the maintainer to decide: **a command of several requests noted on the server before its first one**, as #11430 notes a file's
+Two things are left. The new file (#11517) can be noted as a rename is. And one proposal is for the maintainer to decide: **a command of several requests noted on the server before its first one**, as #11430 notes a file's
 rename, so that a tab that ends in the middle of Rename Module or Move to Library is settled at the next opening.
