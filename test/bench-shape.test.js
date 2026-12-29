@@ -106,3 +106,17 @@ test('#7925 a bench holding no device whose project holds only Library modules, 
   const r = benchChange(pj, bench(), b1, { files: ['lib/bool.bool.json', 'lib/bool.vhd', 'basys2/src/uart.vhd', 'bench.circ.json'] });
   assert.deepEqual([r.to, r.plan.error, r.plan.moves, r.devices.map((d) => d.label)], ['multi', undefined, [], ['xc3s250e', 'pic', 'term']]);
 });
+
+test('#11289 the first FPGA of a bench placed with a name keeps it: its folder, its constraints file; the names placing gives are its board\'s', () => {
+  const c = { ...newProjectJson('A', { start: 'circuit' }), name: 'A' }, b0 = JSON.parse(missingBench(c).text);
+  const place = (type, name, ctx = {}) => benchChange(c, b0, { ...b0, parts: [...b0.parts, part('F1', type, name)] }, { files: ['bench.circ.json'], ...ctx });
+  const got = (r) => [label(r, 'F1').label, label(r, 'F1').constraints];
+  assert.deepEqual(got(place('fpga-basys2', 'aa')), ['aa', 'aa/constraints/top.ucf']);
+  assert.deepEqual(place('fpga-basys2', 'aa').plan.done, ['its folder aa/, its constraints file aa/constraints/top.ucf; no top module yet: the bench\'s own modules stay where they are (a module\'s Move to moves one into it)']);
+  for (const n of ['fpga', 'fpga2', 'basys2', null]) assert.deepEqual(got(place('fpga-basys2', n)), ['basys2', 'basys2/constraints/top.ucf'], String(n));
+  // (asked for by the user, any name)
+  assert.deepEqual(got(place('fpga-basys2', 'fpga', { named: ['F1'] })), ['fpga', 'fpga/constraints/top.ucf']);
+  assert.deepEqual(got(place('chip:xc3s250e-pq208', 'c1', { named: ['F1'] })), ['c1', 'c1/constraints/top.ucf']);
+  // (its board's folder's sources are not its own)
+  assert.deepEqual(got(place('fpga-basys2', 'aa', { files: ['basys2/src/top.vhd', 'bench.circ.json'] })), ['aa', 'aa/constraints/top.ucf']);
+});

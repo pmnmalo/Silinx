@@ -5,6 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { rewrite } from './mcp-rewrite-helper.js';
 
@@ -60,4 +61,32 @@ test('#7925 regression: project_info and list_projects by what the bench holds, 
   assert.match(two.text, /^ {2}devices: /m);
   const drawn = (await ok('list_projects', {})).data.projects.find((p) => p.name === 'Drawn');
   assert.deepEqual([drawn.top, drawn.board, drawn.device], [null, null, null]);
+});
+
+test('#11289 the first FPGA board placed with a label keeps it, as one beside others does: its folder, its constraints file, its new source; another folder\'s sources not taken', async () => {
+  const place = async (project, op) => (await ok('edit_circuit', { project, path: 'bench.circ.json', operations: [{ op: 'add', at: [0, 0], ...op }] })).text;
+  const part = (project) => JSON.parse(fs.readFileSync(path.join(process.env.SILINX_WORKSPACE, project, 'bench.circ.json'), 'utf8')).parts.find((p) => p.id === 'F1');
+  for (const start of ['multi', 'circuit']) {
+    const p = `Named_${start}`;
+    await ok('new_project', { name: p, start });
+    const text = await place(p, { type: 'fpga-basys2', label: 'aa' });
+    assert.match(text, /its folder aa\/, its constraints file aa\/constraints\/top\.ucf/);
+    assert.doesNotMatch(text, /basys2\/|WARNING|ERROR/);
+    assert.deepEqual((await ok('project_info', { project: p })).data.devices.map((d) => d.name), ['aa']);
+    assert.equal(part(p).constraints, 'aa/constraints/top.ucf');
+    const s = await ok('new_source', { project: p, type: 'module', name: 'top', language: 'vhdl-93' });
+    assert.match(s.text, /aa\/src\/top\.vhd/);
+    // (a second one named as asked too)
+    await place(p, { type: 'fpga-basys2', label: 'bb', at: [300, 0] });
+    assert.deepEqual((await ok('project_info', { project: p })).data.devices.map((d) => d.name), ['aa', 'bb']);
+  }
+  // (taken off and another placed, named as placing would name a second one: its own folder, not the board's, whose sources stay out)
+  await ok('new_project', { name: 'Again', start: 'multi' });
+  await place('Again', { type: 'fpga-basys2' });
+  assert.deepEqual((await ok('project_info', { project: 'Again' })).data.devices.map((d) => d.name), ['basys2']);
+  await ok('new_source', { project: 'Again', type: 'module', name: 'old', language: 'vhdl-93' });
+  await ok('edit_circuit', { project: 'Again', path: 'bench.circ.json', operations: [{ op: 'delete', id: 'F1' }] });
+  const text = await place('Again', { type: 'fpga-basys2', label: 'fpga' });
+  assert.doesNotMatch(text, /old\.vhd/);
+  assert.deepEqual((await ok('project_info', { project: 'Again' })).data.devices.map((d) => d.name), ['fpga']);
 });

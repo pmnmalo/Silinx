@@ -12,10 +12,11 @@ import { benchNotWritten, wholeCommand } from './command-store.js';
 
 const SERVER = P;   // (the store of a function given none: no command's, #9369)
 
-// the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
-async function benchShapeChange(name, before, after) {
+// the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model;
+// `named` the ids of its parts placed with a label (#11289)
+async function benchShapeChange(name, before, after, named) {
   const pj = await readProject(name), files = (await P.fileTree(name)).filter((f) => !/^build\//.test(f));
-  return (await import('../core/bench-shape.js')).benchChange(pj, before, after, { files });
+  return (await import('../core/bench-shape.js')).benchChange(pj, before, after, { files, named });
 }
 // the bench's change done (its bench written): its plan's bench (a first FPGA's folder and constraints file named on its
 // part, no file moved, #7925 A3); its lines
@@ -57,7 +58,7 @@ async function placedBack(P, name, before, after, renames) {
 // a single device's bench (`before`, `after`: its texts or models; #7570, the maintainer's, 2026-12-06): its device taken
 // off, its folder's sources out of the project, its top and test bench unset; a device placed on it empty, its folder's
 // sources back, its top found; their lines
-async function singleBench(P, name, before, after) {
+async function singleBench(P, name, before, after, given) {
   const pj = await readProject(name);
   if ((await import('../core/project-devices.js')).systemOnBench(pj)) return [];
   const R = await import('../core/device-remove.js');
@@ -70,7 +71,7 @@ async function singleBench(P, name, before, after) {
     await P.updateProject(name, (x) => ({ ...x, files: r.pj.files, excluded: r.pj.excluded, constraints: r.pj.constraints, top: '', simTop: '' }));
     return [R.removedText(r.removed[0])];
   }
-  const id = !was.length && now.length === 1 ? R.placedFolder(pj, await P.fileTree(name), now[0]) : null;
+  const id = !was.length && now.length === 1 ? R.placedFolder(pj, await P.fileTree(name), { ...now[0], given }) : null;
   const line = id && await addBack(P, name, id, async (top) => P.updateProject(name, (x) => ({ ...x, top })));
   return line ? [line] : [];
 }
@@ -386,6 +387,7 @@ export const CIRCUIT_TOOLS = [
       const benchOnly = bench && S.file === rel, renames = [];
       // (a single device's renamed: its folder with it, #7529, as a node's)
       let singleMove = null;
+      const named = [];   // (the devices placed with a label: their names, #11289)
       for (const [k, op] of operations.entries()) {
         // (a bench-only project's System its bench's as edited so far: an interface added or a node renamed by an operation
         // before, a cable's end, #6590)
@@ -446,6 +448,7 @@ export const CIRCUIT_TOOLS = [
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);
         m = r.model;
         lines.push(r.line);
+        if (op.op === 'add' && op.label) named.push(...m.parts.filter((x) => !had.has(x.id)).map((x) => x.id));
         for (const p of bench && op.op === 'add' ? m.parts.filter((x) => !had.has(x.id)) : []) {
           // (the one device placed on a bench that had no System: labelled by its folder, as the interface's, #7925; several
           // at once named as a System's nodes, fpga, fpga2)
@@ -465,7 +468,7 @@ export const CIRCUIT_TOOLS = [
       }
       // (the bench decides what the project is, #6906: a device placed makes a circuit a single device, a second one a
       // multi-device project; one taken off stays what it is, nothing deleted, its sources out of the project, #7570)
-      const shape = rel === D.BENCH_PATH ? await benchShapeChange(name, text, m) : null;
+      const shape = rel === D.BENCH_PATH ? await benchShapeChange(name, text, m, named) : null;
       if (shape?.plan?.error) throw toolError(`${shape.plan.error} (nothing written)`);
       // (what the project is changed: a version of it kept first, as the interface's Place Device, #7536: `versions`
       // restores it; a warning line when none could be)
@@ -492,7 +495,7 @@ export const CIRCUIT_TOOLS = [
       await P.writeFile(name, rel, JSON.stringify(m, null, 2));
       if (shape) lines.push(...await applyShape(P, name, shape));
       // (a single device's, or one a circuit's device placed again made: its folder's sources back, #7570, #7925)
-      if (rel === D.BENCH_PATH && !benchOnly && (!shape || shape.to === 'single')) lines.push(...await singleBench(P, name, text, m));
+      if (rel === D.BENCH_PATH && !benchOnly && (!shape || shape.to === 'single')) lines.push(...await singleBench(P, name, text, shape?.plan.write ? JSON.parse(shape.plan.write.text) : m, !!shape));
       // (a device placed again in a folder of its name: its sources back, its top its folder's one root, #7570)
       if (benchOnly) lines.push(...await placedBack(P, name, D.readBenchModel(text, { path: rel }).system, D.readBenchModel(JSON.stringify(m), { path: rel }).system, renames));
       // (a Zynq node's PS program named and not in the project: its starter, as the bench's save writes it, #6674, #6590)

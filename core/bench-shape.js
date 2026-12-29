@@ -3,7 +3,7 @@
 // starts as a circuit, a single device or several): its shape read from its bench (bench.circ.json), no device a
 // circuit, one a single device, two or more (or an instrument: a Terminal, an MQTT broker, a System's node) a multi-device
 // project. A device placed on the bench moves no file (#7925 A3, the maintainer's decision: Change Mode's plans gone): a
-// first FPGA or chip placed on a bench that held none gets its folder (its board's name, basys2), its constraints file
+// first FPGA or chip placed on a bench that held none gets its folder (the name given to it, #11289, else its board's, basys2), its constraints file
 // named there and no top module, the bench's own modules staying where they are (a module's Move to, the MCP's
 // move_module, moves one into it); one placed
 // again whose folder holds its sources takes that folder's name, its sources back (#7570). A device taken off the bench
@@ -12,7 +12,8 @@
 import { partDefOf } from './circuit-parts.js';
 import { ON_BENCH } from './project-devices.js';
 import { mcuBoard } from './bench-doc.js';
-import { placedFolder } from './device-remove.js';
+import { isFpga } from './bench-constraints.js';
+import { namedDevice, placedFolder } from './device-remove.js';
 import { deviceFolderName } from './device-folder.js';
 import { PARTS, familyOf, resolveBoard } from './devices.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
@@ -64,7 +65,8 @@ export function chipDevice(type) {
  * null (no device placed, or its shape the bench's before or below it), or { from, to (shapes), added ([device]), plan
  * ({ project (its silinx.json, as it is), moves (none), write (the bench with its first FPGA's or chip's folder named: its
  * label, its constraints file; or null), done (what is done, each said); or { error }), devices (the bench's after,
- * [device]) }. No file is moved (#7925 A3). `ctx`: { files (the project's paths) }.
+ * [device]) }. No file is moved (#7925 A3). `ctx`: { files (the project's paths), named (the ids of the
+ * parts placed with a label of the user's own, whatever it is, #11289) }.
  */
 export function benchChange(pj, before, after, ctx = {}) {
   const r = shapeChange(pj, before, after, ctx);
@@ -88,17 +90,19 @@ function shapeChange(pj, before, after, ctx) {
   const text = typeof after === 'string' ? after : JSON.stringify(after), files = ctx.files ?? [];
   // (placed again whose folder holds its sources, out of the project since it was taken off: they come back, #7570; its
   // folder another name than its label, its board's: that folder its own, its label its name)
-  const again = placedFolder(pj, files, d), ext = constraintsExtOf(dev);
+  // (a name given to it its own, #11289, never its board's folder's)
+  const given = !!d.label && (!!ctx.named?.includes(d.id) || (isFpga(d) && namedDevice(d.label, d.board)));
+  const again = placedFolder(pj, files, { ...d, given }), ext = constraintsExtOf(dev);
   if (again) {
     // (its constraints file named again when its folder holds it)
     const kept = files.find((f) => f.toLowerCase() === `${again}/constraints/top${ext}`.toLowerCase());
     const set = { ...(again !== d.label ? { label: again } : {}), ...(kept ? { constraints: kept } : {}) };
     return { from, to, added, plan: { ...plan, write: Object.keys(set).length ? relabelled(text, d.id, set) : null } };
   }
-  // (its folder, the bench's own modules where they are: its board's name, a free one at the root, its constraints file
+  // (its folder, the bench's own modules where they are: the name given to it, else its board's, a free one at the root, its constraints file
   // named there, no top module, #7925 A3)
   const roots = [...new Set(files.map((f) => String(f).split('/')[0]))];
-  const folder = deviceFolderName(d, roots);
+  const folder = given ? d.label : deviceFolderName(d, roots);
   const constraints = `${folder}/constraints/top${ext}`;
   return { from, to, added, plan: { ...plan, write: relabelled(text, d.id, { label: folder, constraints }),
     done: [`its folder ${folder}/, its constraints file ${constraints}; no top module yet: the bench's own modules stay where they are (a module's Move to moves one into it)`] } };

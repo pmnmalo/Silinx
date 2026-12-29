@@ -40,11 +40,16 @@ export function removeDeviceSources(pj, tree, ids, { single = false } = {}) {
  *  its label. */
 export const singleFolder = (pj, label) => deviceDir(pj) ?? String(label ?? '');
 
+/** Whether `label` is a name given to a device of the board `board` (#11289), not one its placing gives: fpga, fpga2…, its board's
+ *  folder's (basys2, basys2_2…). */
+export const namedDevice = (label, board) => !!label && !/^fpga\d*$/i.test(label) && !(board && new RegExp(`^${folderBase(board)}(_\\d+)?$`, 'i').test(label));
+
 /** The folder whose sources a single device placed on its empty bench (its part `{ label, board }`) brings back: its label's,
- *  else its board's default (basys2), when the project's files (`tree`) hold sources there; else null. */
-export function placedFolder(pj, tree, { label, board }) {
+ *  else, when its label is no name given to it (namedDevice), its board's default (basys2), when the project's files (`tree`) hold
+ *  sources there; else null. */
+export function placedFolder(pj, tree, { label, board, given = false }) {
   const has = (id) => !!id && addDeviceSourcesBack(pj, tree, id).files.length > 0;
-  return [label, board ? folderBase(board) : null].find(has) ?? null;
+  return [label, board && !given && !namedDevice(label, board) ? folderBase(board) : null].find(has) ?? null;
 }
 
 /** The sources of the folder of the device `id` placed again that the project does not hold: { pj (a copy), files }. */
