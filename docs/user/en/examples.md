@@ -100,6 +100,7 @@ benches: it is simulated, never built. New Project offers it under **Circuit**; 
 | Example | What it holds | What it teaches |
 |---|---|---|
 | **isqrt-sim** | isqrt-fpga's C function, `src/isqrt.c` (Silinx HLS), and two SystemVerilog test benches: `sim/tb_isqrt_cov.sv` and `sim/tb_isqrt_uvm.sv` | verifying a design as a verification engineer does: a class-based test bench whose random calls go on until its covergroup's bins are all hit ([functional coverage](systemverilog.md#functional-coverage)), and a UVM test bench, an agent and a scoreboard ([UVM](systemverilog.md#a-uvm-test-bench-of-a-c-function)); its verification plan holds both, **Run Regression** runs them |
+| **reaction-chip** | a reaction timer in four VHDL files, `src/reaction.vhd` its top, and its test bench, `sim/tb_reaction.vhd` | a design made to be a chip: a reset on every register, no FPGA parts, few pins; checked and exported ([From an FPGA to a chip](chips.md)) |
 
 isqrt-fpga is the same C function on an FPGA board, its root on the display.
 

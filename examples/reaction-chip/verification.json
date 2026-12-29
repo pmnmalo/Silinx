@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "game",
+      "module": "reaction",
+      "what": "the reset, a press 23 hundredths of a second after the lamp, one before it, a button that bounces, no press at all, the reset in the middle of a wait",
+      "method": "directed",
+      "check": {
+        "bench": "tb_reaction"
+      }
+    }
+  ]
+}

@@ -78,10 +78,10 @@ export function exampleBoardType(name) {
 export const CIRCUIT_ORDER = ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit'];
 /** Those of the analog parts (#10947): their bench alone, an oscilloscope or a voltmeter on it, solved in volts and in time. */
 export const ANALOG_ORDER = ['rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit'];
-/** The simulation-only examples (#9116), named with the suffix -sim: no device on their bench, their modules and test
+/** The simulation-only examples (#9116), named with the suffix -sim, or -chip for one made to be a chip (#11130): no device on their bench, their modules and test
  *  benches the bench's own (the root's src/ and sim/), simulated, never built; isqrt's C function (Silinx HLS) with a
- *  class-based test bench and its covergroup, and a UVM one. Made with no device, as the Circuit examples. */
-export const SIM_ORDER = ['isqrt-sim'];
+ *  class-based test bench and its covergroup, and a UVM one; a reaction timer with a reset on every register. Made with no device, as the Circuit examples. */
+export const SIM_ORDER = ['isqrt-sim', 'reaction-chip'];
 /** Whether `name` is a simulation-only example (#9116). */
 export const simulationExample = name => SIM_ORDER.includes(name);
 /** The Circuit examples a Circuit project can start from (#5757, roadmap #5753; #7044: the FPGA example gates-fpga a

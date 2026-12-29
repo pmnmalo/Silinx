@@ -18,6 +18,7 @@ board, a program on a microcontroller, and a bench of several devices cabled tog
 - [C and C++ to hardware](hls.md): Silinx HLS, a C function made into a module ([the reference](c-to-hdl.md)).
 - [Simulating](simulating.md): test benches, the waveforms, Try it.
 - [Verifying](verifying.md): a module proved, the logic analyzer on the board, timing and power.
+- [From an FPGA to a chip](chips.md): what a chip needs that an FPGA does not, a layout with LibreLane, Tiny Tapeout.
 
 **Circuits**
 

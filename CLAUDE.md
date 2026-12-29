@@ -45,7 +45,7 @@ the code and the lessons learnt.
   makes of the mode register, trimmed whatever the register's attributes say, #8431; and isqrt-fpga, micro80-fpga and
   selftest-fpga on the Atlys: Place:838, its switch SW7 at 1.8 V and the others at 3.3 V, as the board has them, #10539).
   The simulation-only examples
-  (`-sim`, `SIM_ORDER`: isqrt-sim, #9116) are simulated only: their test benches pass in VHDL and in Verilog, no warnings. A new
+  (`-sim`, or `-chip` for a chip's, `SIM_ORDER`: isqrt-sim, #9116, reaction-chip, #11130) are simulated only: their test benches pass in VHDL and in Verilog, no warnings. A new
   source style or
   feature should be exercised by an example where it fits.
 - **ISE is the oracle** for the open toolchain: byte-identical `.bit` and a clean DRC

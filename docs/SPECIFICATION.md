@@ -4279,6 +4279,9 @@ the check of the reset stops.
 registers. With no error, the design is then neither accepted nor refused: the process fails, saying that (the MCP's `ok` and `checked`
 are false), so that no design is accepted because the computer is slow.
 
+The example reaction-chip (#11130, one of the simulation-only ones) is a design made for a chip: every register reset, none with an initial
+value, 9 outputs. It is accepted with no warning, its VHDL and the Verilog generated from it, and both exports take it.
+
 An accepted design is one where nothing was found, not a proof. The power-ups do not see:
 
 - a wrong state that few power-ups lead to (one value of a wide register where it stays): a few are drawn, always the same;

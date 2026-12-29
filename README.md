@@ -116,7 +116,7 @@ Step by step: [Getting started](docs/user/en/getting-started.md)
     [what a project starts with](docs/user/en/modes.md), [the examples](docs/user/en/examples.md);
   - design and simulate: [designing](docs/user/en/designing.md), [SystemVerilog](docs/user/en/systemverilog.md),
     [C and C++ to hardware](docs/user/en/hls.md), [simulating](docs/user/en/simulating.md),
-    [verifying](docs/user/en/verifying.md);
+    [verifying](docs/user/en/verifying.md), [from an FPGA to a chip](docs/user/en/chips.md);
   - circuits: [circuits on a breadboard, digital and analog](docs/user/en/circuits.md);
   - devices: [Try it](docs/user/en/emulator.md), [FPGA boards and toolchains](docs/user/en/boards.md),
     [processor boards](docs/user/en/processor-boards.md), [a bench of several devices](docs/user/en/bench-devices.md);

@@ -149,7 +149,7 @@ test('example projects (New Project ▸ Start from): sources compile, top and te
     // (a Circuit example of chips alone, #7044: its bench its only source, tested in test/mcp-circuit-example-bench.test.js)
     if (pj.top === '' && !(pj.files ?? []).length) continue;
     // (a simulation-only example, #9116: its UVM test bench needs Accellera's library, which the app adds; its test benches
-    // run in test/isqrt-sim-example.test.js, test/uvm-isqrt.test.js and test/mcp-sim-example.test.js)
+    // run in test/isqrt-sim-example.test.js, test/uvm-isqrt.test.js, test/mcp-sim-example.test.js and test/reaction-chip-example.test.js)
     if (simulationExample(ex)) continue;
     const sources = example(ex).sources.filter((f) => f.lang === 'vhdl' || f.lang === 'verilog');
     // (a Circuit example of drawings alone: no HDL file, a module of the bench having none, #8219; its drawings run by Try

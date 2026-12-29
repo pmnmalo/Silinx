@@ -48,43 +48,10 @@ Verify Equivalence and Verify Assertions are in a module's right-click menu in t
 value once per cycle, a register with no initial value starting at 0, as the FPGA's do. The same proof grades
 exercises: see [Automatic grading](grading.md).
 
-
 ## Checking a design for a chip
 
-A design that works on an FPGA may not work as a chip. An FPGA starts every register at its initial value; a chip starts
-them at any value, so only a reset can set them. **Check for a Chip**, in a module's right-click menu, finds the
-registers your reset leaves out, an output that looks right in the simulation only because a comparison or a `case` hides such a register, a reset made by counting at power-up, a memory that needs its first contents, and the FPGA's own
-parts (`BUFG`, block RAMs, clock managers). It also warns of latches, three-state signals, clocks made by logic and written
-memories, which become flip-flops: 1 KB takes about 0.31 mm² on SKY130, an open process.
-
-Each message has its file and line. The check says which input it took as the reset: make sure it is the one you mean.
-When it takes several resets to set every register, a warning says what each one sets: hold them all when the chip powers up.
-A processor's design takes a few seconds; **Stop** ends the check.
-It tries a few power-ups, not all of them, so a design it accepts can still have a fault: simulate it with its reset too.
-
-### A project for a chip
-
-[LibreLane](https://github.com/librelane/librelane) is a free program that turns Verilog into the layout of a chip. *File ▸ Export
-Project (.zip)…* with **LibreLane (chip)** gives it one module of your design, whatever you drew or wrote it in: choose the **Top module**, the
-**Clock period** and the **Process**. Check for a Chip runs first, and a design with an error makes no file.
-
-Unzip it, and in its folder run the command its `README.md` gives: `librelane --pdk sky130A config.json`. You install LibreLane yourself, on
-Linux or macOS; Silinx does not run it. A small design takes one to two minutes. At the end LibreLane says whether the layout
-keeps the process's rules and matches the design.
-
-- **The timing is not met:** give a longer clock period, in `config.json` or in a new export.
-- **`PDN-0185`, insufficient width:** the design is only a few gates, too small for the power grid. The README has the two settings to add.
-
-### A Tiny Tapeout project
-
-[Tiny Tapeout](https://tinytapeout.com) makes chips that hold many small designs, one of them yours. **Tiny Tapeout (chip)**, in the same window, writes the
-project it takes. Check for a Chip runs first; then you give the title, your name, a description, the size in tiles, the licence and the pin of each port.
-Silinx submits nothing: unzip the project, put it in a GitHub repository of yours, and submit it yourself.
-
-- **It becomes public:** Tiny Tapeout publishes the designs it receives, and the licence you give it cannot be withdrawn.
-- **You write the datasheet**, `info.md` in its folder `docs`: Silinx leaves its three parts empty.
-- **Too many ports:** there are 8 input pins, 8 output pins and 8 that can be either. A display of four digits may not fit.
-- **The reset** of your design is on the pin `rst_n`, whatever its level.
+**Check for a Chip**, in a module's right-click menu, says whether a design that works on an FPGA can be made as a chip, and
+*File ▸ Export Project (.zip)…* writes it for the free tools that make one: see [From an FPGA to a chip](chips.md).
 
 ## Coverage
 
