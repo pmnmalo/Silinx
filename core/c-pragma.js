@@ -9,7 +9,7 @@
 //   readPragma(text after #pragma) -> { name, args, text } | null
 //   tripcountArgs(a LOOP_TRIPCOUNT's text) -> { min?, max?, avg? }: its values' texts
 //   dependenceOf(pragma) -> { variable, inter, raw, war, waw } of a DEPENDENCE saying a dependence is false, else null (#1961)
-//   unrollBy(loop, n, exits) -> the loop with n copies of its body (a 'for'), each after the first, unless `exits` is false (its
+//   unrollBy(loop, n, exits, past) -> the loop with n copies of its body (a 'for'), each after the first, unless `exits` is false (its
 //     count a multiple of n), if its condition holds
 //   constArgs(pragma, value) -> its numeric arguments given by constants (factor=N) their values, in place (#2750)
 
@@ -17,6 +17,8 @@ import { localReshapeIn, reshapeOf } from './c-reshape.js';
 import { checkOpPragma } from './c-op-pragmas.js';
 import { isIdent } from './ident.js';
 import { arrayFifos } from './c-array-fifo.js';
+
+const num = (v, loc) => ({ kind: 'num', value: BigInt(v), text: String(v), loc });
 
 // what Silinx makes of the pragmas it knows
 // (TASK: an hls::task's, core/cpp-lex.js, #1721; AGGREGATE and DISAGGREGATE: of the top's struct arguments, core/c-aggregate.js, #1668)
@@ -209,14 +211,18 @@ export function checkPragmas(ast, funcs, report, top = null, consts = new Map())
   for (const f of funcs.values()) if (f.body) walk(f.body.items, 'function', f.name);
 }
 
-/** `for (init; cond; step) body` with `n` copies of body (and step) an iteration: copy k + 1 runs if cond still holds. */
-export function unrollBy(loop, n, exits = true) {
+/** `for (init; cond; step) body` with `n` copies of body (and step) an iteration: copy k + 1 runs if cond still holds. With `past`
+ *  ({ rest, name, end, up }: a counter that may run past its last value, `end`, #2247), no exit: the copies after the first `rest`
+ *  each run if the counter is not past it, the last iteration's then nothing. */
+export function unrollBy(loop, n, exits = true, past = null) {
   const items = (loop.body?.kind === 'block' ? loop.body.items : [loop.body]).filter((s) => !(s?.kind === 'pragma' && (s.pragma.name === 'UNROLL' || s.pragma.name === 'PIPELINE')));
   const step = loop.step ? [{ kind: 'expr', e: loop.step, loc: loop.loc }] : [];
-  const copies = [];
+  const copies = [], loc = loop.loc;
+  const within = past && { kind: 'binary', op: past.up ? '<' : '>', l: { kind: 'id', name: past.name, loc }, r: num(past.end, loc), loc };
   for (let k = 0; k < n; k++) {
+    if (past && k >= past.rest) { copies.push({ kind: 'if', cond: within, then: { kind: 'block', items: [...items], loc }, else: null, loc }, ...step); continue; }
     if (k && exits) copies.push({ kind: 'if', cond: { kind: 'unary', op: '!', e: loop.cond, loc: loop.loc }, then: { kind: 'break', loc: loop.loc }, else: null, loc: loop.loc });
     copies.push({ kind: 'block', items: [...items], loc: loop.loc }, ...step);
   }
-  return { ...loop, step: null, body: { kind: 'block', items: copies, loc: loop.loc }, unrolledBy: n };
+  return { ...loop, ...(past ? { cond: within } : {}), step: null, body: { kind: 'block', items: copies, loc: loop.loc }, unrolledBy: n };
 }

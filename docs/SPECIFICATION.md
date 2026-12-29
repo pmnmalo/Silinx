@@ -4059,7 +4059,9 @@ cycle, so a loop's II is at least its accesses to that array, and the II's warni
 **A loop unrolled by a factor and pipelined, in Silinx HLS** (#2247): the accesses of its copies to a two-port memory are shared
 between the ports, one then the other, where that lowers the II. Two accesses of a memory hold the II only when they may reach
 the same element: two indexes of one counter and different constants (`i`, `i + 1`) are compared by the counter's step an
-iteration. When the count is a constant and a multiple of the factor there is no exit between the copies. The II's warning says
+iteration. When the count is a constant there is no exit between the copies: when it is no multiple of the factor, the copies past the
+last turn do nothing, for a counter the loop declares that does not wrap there, and a body with no `break`, `continue`, `return` or stream
+that a pipeline makes under a condition (as below); else there is an exit after each copy. The II's warning says
 which it was, the ports (`has two ports, accessed 4 times an iteration`) or a dependence. A module that so takes more multiplier
 blocks than the device has is made on one port, with a warning, when it takes fewer then.
 Such a loop that is not pipelined (`PIPELINE off`) has its copies made together too, an iteration starting once the one before has

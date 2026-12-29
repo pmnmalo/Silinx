@@ -33,7 +33,8 @@ const CASES = {
   'counted down': [loop(4, 'c[i] = a[i] + k;', 'int i = 31; i >= 0; i--'), 2, 19, TWO('a', 4)],
   'counted by two': [loop(4, 'c[i] = a[i + 1] + k;', 'int i = 0; i < 32; i += 2'), 2, 11, TWO('a', 4)],
   'written under a condition': [loop(2, '{ int v = a[i]; if (v & k) c[i] = v; }'), 1, 19],
-  'a count not a multiple: an exit between the copies': [loop(4, 'c[i] = a[i] + k;', 'int i = 0; i < 10; i++'), 3, 12, DEP('c', 'write', 'write')],
+  'a count not a multiple: the copies past it do nothing': [loop(4, 'c[i] = a[i] + k;', 'int i = 0; i < 10; i++'), 2, 9, TWO('a', 4)],
+  'a count not a multiple, a counter of the function: an exit between the copies': [`int i; ${loop(4, 'c[i] = a[i] + k;', 'i = 0; i < 10; i++')}`, 3, 12, DEP('c', 'write', 'write')],
 };
 const said = (g) => g.diagnostics.map((d) => `${d.severity}: ${d.message}`);
 const auto = (ii, why) => (why ? [`warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=${ii} made (${why}); #pragma HLS PIPELINE off in it turns that off`] : []);
@@ -146,7 +147,8 @@ for (const [name, [body, ii, cycles]] of Object.entries(APART)) test(`#2247 an u
 test('#2247 an unrolled loop not pipelined, as before: a branch, an exit between its copies, PIPELINE off alone, few multiplier blocks', () => {
   const made = (body, o = {}) => { const g = cToHdl(SRC(body), { file: 'a.cpp', top: 'f', ...o }); return [g.report.loops[0].depth, said(g)]; };
   assert.deepEqual(made(loop(4, `${OFF}if (a[i] > k) c[i] = a[i];`)), [undefined, []]);
-  assert.deepEqual(made(loop(4, `${OFF}c[i] = a[i] + k;`, 'int i = 0; i < 10; i++')), [undefined, []]);
+  assert.deepEqual(made(loop(4, `${OFF}c[i] = a[i] + k;`, 'int i = 0; i < 10; i++')), [3, []]);   // (a count not a multiple)
+  assert.deepEqual(made(`int i; ${loop(4, `${OFF}c[i] = a[i] + k;`, 'i = 0; i < 10; i++')}`), [undefined, []]);
   assert.deepEqual(made(`for (int i = 0; i < 32; i++) {${OFF}c[i] = a[i] + k; }`), [undefined, []]);
   const mul = loop(4, `${OFF}c[i] = a[i] * k;`), how = { family: 'spartan3e', luts: 1920 };
   assert.deepEqual(made(mul, { ...how, mults: 20 })[1], []);

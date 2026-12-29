@@ -90,8 +90,9 @@ export const bankProofMethods = {
     for (const [n, f] of terms) if (!f) terms.delete(n);
     return { u, c: a.c + r.c, terms };
   },
-  /** The values of an inner loop's counter, an iteration each, when its body does not write it; else null. */
-  counterValues(l) {
+  /** The values of a loop's counter, an iteration each, when its body does not write it; else null (`more`: nor may it wrap in as
+   *  many iterations past the last). */
+  counterValues(l, more = 0) {
     const n = this.tripOf(l), st = l.step;
     const v = l.init?.kind === 'decl' && l.init.vars.length === 1 ? { name: l.init.vars[0].name, e: l.init.vars[0].init }
       : l.init?.kind === 'expr' && l.init.e.kind === 'assign' && l.init.e.op === '=' && l.init.e.l.kind === 'id' ? { name: l.init.e.l.name, e: l.init.e.r } : null;
@@ -102,7 +103,7 @@ export const bankProofMethods = {
     const by = st.kind === 'assign' ? (['+=', '-='].includes(st.op) ? this.constOf(st.r, INT) : null) : 1n;
     if (by === null || by === undefined || writes(l.body)?.has(v.name) !== false) return null;
     const d = Number(by) * (st.op === '-=' || st.op === '--' ? -1 : 1);
-    const last = Number(from) + d * n, half = 2 ** (t.w - (t.s ? 1 : 0));
+    const last = Number(from) + d * (n + more), half = 2 ** (t.w - (t.s ? 1 : 0));
     if (Math.max(Number(from), last) >= half || Math.min(Number(from), last) < (t.s ? -half : 0)) return null;   // (a counter that wraps)
     return { name: v.name, at: Array.from({ length: n }, (_, k) => Number(from) + d * k) };
   },

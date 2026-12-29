@@ -131,6 +131,19 @@ export const pipelineMethods = {
     if (jump) return `a '${jump}' is in it, beside a memory's access`;
     return this.stagesApart(s, true) ? null : this.pipeWhy(s) || this.pipeFullWhy(s) || 'it accesses a memory: an access a state';
   },
+  /** The counter of a loop unrolled by n, its count no multiple of it, that may run past its end (the copies past it do nothing, no exit
+   *  between them, #2247): { rest, name, end, up }, core/c-pragma.js's unrollBy; or null: one the loop does not declare, one that would
+   *  wrap, or a jump, a stream or a call in the body. */
+  pastEnd(s, trip, n) {
+    const rest = trip === null ? 0 : trip % n;
+    if (!rest || s.init?.kind !== 'decl' || hasJumpOut(s.body) || this.hasFifo(s)) return null;
+    // (its body under a condition as a pipeline makes it, in one state)
+    if (this.hasMem(s.body) && !this.flatOk({ kind: 'if', cond: s.cond, then: s.body, else: null, loc: s.loc })) return null;
+    const c = this.counterValues(s, n - rest);
+    if (!c || trip < 2) return null;
+    const d = c.at[1] - c.at[0];
+    return { rest, name: c.name, end: c.at[0] + d * trip, up: d > 0 };
+  },
   /** The II under which a loop is worth its inner loops unrolled, copies of what they compute: a tenth fewer cycles than
    *  its iteration takes, its states and its inner loops' turns. */
   unrolledUnder(l) {
