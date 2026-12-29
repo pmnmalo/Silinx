@@ -161,3 +161,45 @@ uiTest('#9297 Run Regression is a process: one at a time, its project not closed
   await page.openProject('RegOther');
   assert.equal(await page.eval(() => window.Silinx.project.name), 'RegOther');
 }, { timeout: 180000 });
+
+uiTest('#11308 several devices with a test bench of one name: the regression runs each one\'s, an item\'s and an escape\'s Device asked; one device alone: not asked; Portuguese', E, async (page) => {
+  const gate = (op) => `module gate(input a, input b, output y);\n  assign y = a ${op} b;\nendmodule\n`;
+  const TB = 'module tb;\n  reg a = 1, b = 0; wire y;\n  gate u (.a(a), .b(b), .y(y));\n  initial begin #10 if (y !== 1) $error("y is %b", y); $finish; end\nendmodule\n';
+  await makeProject(env, { name: 'VPlanTwo', template: 'uart-two-fpga' });
+  const file = '/api/projects/VPlanTwo/file?path=';
+  const { cables: _, ...own } = JSON.parse(await env.server.api('GET', `${file}bench.circ.json`, undefined, { text: true }));
+  const parts = ['aa', 'bb'].map((label, k) => ({ id: `N${k + 1}`, type: 'fpga-basys2', x: k * 400, y: 0, label, module: 'gate' }));
+  for (const [f, text] of Object.entries({ 'bench.circ.json': JSON.stringify({ ...own, parts, wires: [] }, null, 2), 'aa/src/gate.v': gate('&'), 'bb/src/gate.v': gate('|'), 'aa/sim/tb.v': TB, 'bb/sim/tb.v': TB }))
+    await env.server.api('PUT', file + encodeURIComponent(f), text);
+  await page.openProject('VPlanTwo');
+  const open = () => page.eval(async () => { (await import('/js/verification-plan-ui.js')).verificationPlan(); });
+  const top = (sel) => page.eval((s) => { const el = [...document.querySelectorAll('.dlg-overlay')].at(-1).querySelector(s); return el && [...el.options].map((o) => o.textContent); }, sel);
+  await open();
+  await page.waitDialog('Verification Plan');
+  await page.click('.dlg-overlay .vp-add');
+  await page.waitDialog('Add Plan Item');
+  assert.deepEqual(await top('.vp-node'), ['(not said)', 'aa', 'bb', 'Bench', 'Library']);
+  await setItem(page, { id: 'g', module: 'gate', what: 'its logic', method: 'directed', bench: 'tb', node: 'bb' });
+  await page.dialogButton('OK');
+  await page.waitFor(() => document.querySelectorAll('.dlg-overlay .vp-row').length === 1, [], { what: 'the item added' });
+  assert.deepEqual(await rows(page), [['g', 'gate (bb)', 'Directed', 'tb', 'its logic', 'Not run']]);
+  await page.click('.dlg-overlay .ve-add');
+  await page.waitDialog('Add Escape');
+  assert.deepEqual(await top('.vp-node'), ['(not said)', 'aa', 'bb', 'Bench', 'Library']);
+  await page.dialogButton('Cancel');
+  await page.dialogButton('Save and Run Regression');
+  await page.waitNoDialog();
+  await page.waitConsole(/^Process "Run Regression" failed$/m, { timeout: 60000 });
+  const con = (await page.consoleText()).split('\n');
+  for (const l of ['FAILED: tb (aa) at 10 ns', 'passed: tb (bb) at 10 ns', '  done: g (gate, directed): its test bench passes', 'Regression: 2 checks, 1 passed, 1 failed, 0 did not finish, 0 did not run; the plan: 1 of 1 items done.'])
+    assert.ok(con.some((x) => x.startsWith(l.replace('1 items', '1 item'))), `${l}\n${con.join('\n')}`);
+  assert.deepEqual(JSON.parse(await readWs(env, 'VPlanTwo', 'verification.json')).items[0].node, 'bb');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await open();
+  await page.waitDialog('Plano de Verificação');
+  await page.click('.dlg-overlay .vp-add');
+  await page.waitDialog('Adicionar Item do Plano');
+  assert.deepEqual(await top('.vp-node'), ['(não indicado)', 'aa', 'bb', 'Bancada', 'Biblioteca']);
+  assert.ok(await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].at(-1).textContent.includes('Dispositivo:')));
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+}, { timeout: 120000 });

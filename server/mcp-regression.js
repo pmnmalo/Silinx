@@ -9,13 +9,13 @@ import { benchIds, toolError, readProject, viewSourcesOf, PROJECT, PROJECT_UNTRU
 
 const ITEM = {
   type: 'object', description: 'An item: { id, module, what, method (directed, random, formal), check }; check: a bench\'s { bench, seeds, time_ns, end, mutation (least score, %) }, a proof\'s { proof (equivalence, assertions, property), reference, property, state, outputs, depth }.',
-  properties: { id: { type: 'string' }, module: { type: 'string' }, what: { type: 'string' }, method: { type: 'string', enum: ['directed', 'random', 'formal'] }, check: { type: 'object' } },
+  properties: { id: { type: 'string' }, module: { type: 'string' }, node: { type: 'string', description: 'The device whose module it is, when several have one of the name.' }, what: { type: 'string' }, method: { type: 'string', enum: ['directed', 'random', 'formal'] }, check: { type: 'object' } },
   required: ['id', 'module', 'what', 'method', 'check'],
 };
 
 const ESCAPE = {
-  type: 'object', description: 'An escape: { id, module, seen (what was seen), foundBy (board, teacher, student, other), date (YYYY-MM-DD), cause, test (the bench keeping its case) }.',
-  properties: { id: { type: 'string' }, module: { type: 'string' }, seen: { type: 'string' }, foundBy: { type: 'string', enum: ['board', 'teacher', 'student', 'other'] }, date: { type: 'string' }, cause: { type: 'string' }, test: { type: 'string' } },
+  type: 'object', description: 'An escape: { id, module, node, seen (what was seen), foundBy (board, teacher, student, other), date (YYYY-MM-DD), cause, test (the bench keeping its case) }.',
+  properties: { id: { type: 'string' }, module: { type: 'string' }, node: { type: 'string' }, seen: { type: 'string' }, foundBy: { type: 'string', enum: ['board', 'teacher', 'student', 'other'] }, date: { type: 'string' }, cause: { type: 'string' }, test: { type: 'string' } },
   required: ['id', 'module', 'seen', 'foundBy', 'date', 'cause', 'test'],
 };
 
@@ -38,7 +38,7 @@ function itemLines(plan, last) {
   return plan.items.map(it => {
     const v = verdict.get(it.id);
     const check = it.method === 'formal' ? `${it.check?.proof ?? '?'}${it.check?.reference ? ` with ${it.check.reference}` : ''}` : `${it.check?.bench ?? '?'}${it.check?.seeds?.length ? `, seeds ${it.check.seeds.join(', ')}` : ''}${it.check?.mutation != null ? `, mutation score at least ${it.check.mutation}%` : ''}`;
-    return `${it.id} (${it.module}, ${it.method}: ${check}): ${it.what}${v ? ` [${v.done ? 'done' : 'NOT DONE'}: ${v.why}]` : ' [not run]'}`;
+    return `${it.id} (${it.module}${it.node ? ` of ${it.node}` : ''}, ${it.method}: ${check}): ${it.what}${v ? ` [${v.done ? 'done' : 'NOT DONE'}: ${v.why}]` : ' [not run]'}`;
   });
 }
 
@@ -48,7 +48,7 @@ function escapeLines(plan, last) {
   const verdict = new Map((last?.escapes || []).map(e => [e.id, e]));
   return ['Escapes:', ...plan.escapes.map(e => {
     const v = verdict.get(e.id);
-    return `${e.id} (${e.module}, found by ${e.foundBy} on ${e.date}, test ${e.test}): ${e.seen}; cause: ${e.cause}${v ? ` [${v.kept ? 'kept' : 'BACK'}: ${v.why}]` : ' [not run]'}`;
+    return `${e.id} (${e.module}${e.node ? ` of ${e.node}` : ''}, found by ${e.foundBy} on ${e.date}, test ${e.test}): ${e.seen}; cause: ${e.cause}${v ? ` [${v.kept ? 'kept' : 'BACK'}: ${v.why}]` : ' [not run]'}`;
   })];
 }
 
@@ -105,22 +105,19 @@ export const REGRESSION_TOOLS = [
         runPlan = { ...plan, items: plan.items.filter(i => only.includes(i.id)) };
       }
       // the simulation view's sources, as simulate's (an earlier counterexample's test bench of Verify's left out)
-      const { compile } = await import('../core/compile.js');
       const { isVerifyBench } = await import('../core/verify.js');
       const srcs = (await viewSourcesOf(name, pj, true)).filter(s => !isVerifyBench(s.text));
       const sims = new Set(srcs.filter(s => s.role === 'sim').map(s => s.path));
-      let benches = R.benchesOf(compile(srcs), f => sims.has(f));
-      if (only) benches = benches.filter(b => runPlan.items.some(i => String(i.check?.bench).toLowerCase() === b.module.toLowerCase()));
       const { dataFiles } = await import('./mcp-hdl.js');
       const files = await dataFiles(name, srcs);
       // (a proof by Verify's functions, as the interface's Run Regression: core/regression-prove.js)
       const { proveCheck } = await import('../core/regression-prove.js');
       const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
       const { drawingOf } = await import('./mcp-verify.js');
-      // (each test bench and each proof on its own device's modules, #10308)
-      const { sourcesOfTop } = await import('../core/device-sources.js'), ids = await benchIds(name, pj), srcsOf = m => sourcesOfTop(srcs, m, ids);
-      const prove = c => proveCheck(c, { srcs: srcsOf(c.module), run: yosysNode, drawingOf: m => drawingOf(name, m) });
-      const result = await R.runRegression(runPlan, { benches, srcs, srcsOf, files, prove, onCheck: () => { if (signal?.aborted) throw toolError('cancelled'); } });
+      // (each device's test benches, each and each proof on its own device's modules, #10308, #11308)
+      const { regressionPlaces } = await import('../core/regression-places.js'), { benches, placesOf, srcsOf } = regressionPlaces(srcs, f => sims.has(f), await benchIds(name, pj));
+      const prove = c => proveCheck(c, { srcs: srcsOf(c.module, c.node), run: yosysNode, drawingOf: m => drawingOf(name, m, c.node ?? null) });
+      const result = await R.runRegression(runPlan, { benches, placesOf, rest: !only, srcs, srcsOf, files, prove, onCheck: () => { if (signal?.aborted) throw toolError('cancelled'); } });
       const kept = { at: new Date().toISOString(), ...(only ? { only } : {}), ...result };
       await P.writeFile(name, R.REGRESSION_PATH, `${JSON.stringify(kept, null, 2)}\n`);
       const lines = R.regressionLines(result);

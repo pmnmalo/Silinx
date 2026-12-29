@@ -11,7 +11,7 @@ import { uiLog } from './console.js';
 import { designState } from './state-design.js';
 import { fieldError } from './verify.js';
 import { readPlan, lastRegression, regressionProcess } from './regression-run.js';
-import { mountEscapes } from './verification-escapes-ui.js';
+import { mountEscapes, whose } from './verification-escapes-ui.js';
 import { checkPlan, planText, PLAN_PATH } from '/core/verification-plan.js';
 
 const METHODS = [['directed', 'Directed'], ['random', 'Random'], ['formal', 'Formal']];
@@ -33,6 +33,7 @@ async function editItem(it, others) {
   const c = it?.check || {};
   const id = h('input', { type: 'text', class: 'vp-id', value: it?.id ?? '', style: { width: '200px' } });
   const mod = select(names(false), it?.module ?? names(false)[0]); mod.classList.add('vp-module');
+  const at = whose(it);
   const what = h('input', { type: 'text', class: 'vp-what', value: it?.what ?? '', style: { width: '100%' } });
   const method = select(METHODS, it?.method ?? 'directed'); method.classList.add('vp-method');
   const bench = select(names(true), c.bench ?? names(true)[0]); bench.classList.add('vp-bench');
@@ -71,7 +72,7 @@ async function editItem(it, others) {
       : { bench: bench.value, ...(method.value === 'random' && list(seeds.value).length ? { seeds: list(seeds.value).map(Number) } : {}),
         ...(num(time.value) !== undefined ? { time_ns: num(time.value) } : {}), ...(end.value.trim() ? { end: end.value.trim() } : {}),
         ...(num(mutation.value) !== undefined ? { mutation: num(mutation.value) } : {}) };
-    return { id: id.value.trim(), module: mod.value, what: what.value.trim(), method: method.value, check };
+    return { id: id.value.trim(), module: mod.value, ...at.node(), what: what.value.trim(), method: method.value, check };
   };
   const validate = () => {
     // (this item's problems: those the others do not have already)
@@ -82,7 +83,7 @@ async function editItem(it, others) {
   show();
   const r = await dialog({
     title: it ? 'Edit Plan Item' : 'Add Plan Item', width: 560,
-    body: h('div', {}, h('div', { class: 'form-grid' }, ...field('Name:', id), ...field('Module:', mod), ...field('What is checked:', what), ...field('Method:', method),
+    body: h('div', {}, h('div', { class: 'form-grid' }, ...field('Name:', id), ...field('Module:', mod), ...at.rows, ...field('What is checked:', what), ...field('Method:', method),
       ...Object.values(rows).flat()), err.el),
     buttons: [{ label: 'OK', value: true, primary: true, validate }, { label: 'Cancel', value: null }],
   });
@@ -106,7 +107,7 @@ export async function verificationPlan() {
     tbody.replaceChildren(...items.map((it, k) => {
       const v = verdict.get(it.id);
       const tr = h('tr', { class: `vp-row${k === chosen ? ' selected' : ''}`, onclick: () => { chosen = k; draw(); }, ondblclick: () => edit() },
-        h('td', {}, plain(it.id)), h('td', {}, plain(it.module)), h('td', {}, METHODS.find(m => m[0] === it.method)?.[1] ?? plain(String(it.method))),
+        h('td', {}, plain(it.id)), h('td', {}, plain(it.node ? `${it.module} (${it.node})` : it.module)), h('td', {}, METHODS.find(m => m[0] === it.method)?.[1] ?? plain(String(it.method))),
         h('td', {}, plain(checkWords(it))), h('td', {}, plain(it.what)),
         h('td', { class: `vp-verdict ${v ? (v.done ? 'ok' : 'err') : ''}` }, v ? (v.done ? 'Done' : 'Not done') : 'Not run', v ? h('div', { class: 'hint' }, plain(v.why)) : ''));
       return tr;

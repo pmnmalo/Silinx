@@ -7,7 +7,8 @@
 // follows from the method (core/regression.js itemVerdicts): directed, the bench passes; random, it passes for every
 // seed and every cover point is reached, and its bench's mutation score on the module is at least its `mutation` (#8707);
 // formal, proved. Its escapes: each bug found late (on the board, by a teacher or a student), what was seen, who found it
-// and when, its cause and the test bench that keeps its case, run by every regression. Isomorphic: the MCP's
+// and when, its cause and the test bench that keeps its case, run by every regression. An item's or an escape's `node`:
+// whose its module and its test bench are, when several devices have one of the name (#11308). Isomorphic: the MCP's
 // verification_plan and regression
 // (server/mcp-regression.js), the interface's.
 //
@@ -61,6 +62,7 @@ export function checkPlan(plan) {
     else if (ids.has(it.id.toLowerCase())) out.push(`${at}: id: another item has it`);
     else ids.add(it.id.toLowerCase());
     if (!NAME_RE.test(String(it.module ?? ''))) out.push(`${at}: module: the module it verifies`);
+    if (it.node != null && !NAME_RE.test(String(it.node))) out.push(`${at}: node: the device its module and its test bench are of (bench, lib)`);
     if (!isText(it.what)) out.push(`${at}: what: what is checked, a sentence`);
     if (!METHODS.includes(it.method)) out.push(`${at}: method: ${METHODS.join(', ')}`);
     out.push(...checkOf(it).map(p => `${at}: ${p}`));
@@ -74,6 +76,7 @@ export function checkPlan(plan) {
     else if (eids.has(e.id.toLowerCase())) out.push(`${at}: id: another escape has it`);
     else eids.add(e.id.toLowerCase());
     if (!NAME_RE.test(String(e.module ?? ''))) out.push(`${at}: module: the module the bug was in`);
+    if (e.node != null && !NAME_RE.test(String(e.node))) out.push(`${at}: node: the device its module and its test bench are of (bench, lib)`);
     if (!isText(e.seen)) out.push(`${at}: seen: what was seen, a sentence`);
     if (!FOUND_BY.includes(e.foundBy)) out.push(`${at}: foundBy: ${FOUND_BY.join(', ')}`);
     if (!okDate(e.date)) out.push(`${at}: date: when it was found, YYYY-MM-DD`);

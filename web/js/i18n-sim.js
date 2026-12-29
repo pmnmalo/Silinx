@@ -64,7 +64,7 @@ export const SIM_PT = {
   'What is checked': 'O que é verificado',
   'Method:': 'Método:',
   'Method': 'Método',
-  '(until it ends)': '(até terminar)',
+  '(until it ends)': '(até terminar)', '(not said)': '(não indicado)',
   'Add…': 'Adicionar…',
   'Edit…': 'Editar…',
   'Directed': 'Dirigido',

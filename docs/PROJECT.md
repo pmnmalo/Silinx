@@ -379,8 +379,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     another place has a module of its name, else by the module's name. A project of before keeps them by the name alone and is read
     as it is: every module of that name reads them until its own are drawn, which leave the others' as they were. Rename,
     Move to ▸, Duplicate, a device's rename and a drawing's signal's take the module's own with it; a device's folder deleted
-    takes its modules' away. What still goes by the name alone (#11308): Run Regression (the last device's test bench of
-    the name), a chip added by its module's name, and the FPGA View's names. The MCP's `rename_module`,
+    takes its modules' away. What still goes by the name alone (#11308): a chip added by
+    its module's name, and the FPGA View's names. The MCP's `rename_module`,
     `move_module`, `move_to_library`, `copy_module`, `convert_module`, `read_symbol`, `edit_symbol`, `save_wave_config`, `load_wave_config`, `verify`, `mutation` and `module_spec`, given a
     name several places have, ask whose (`node`), naming them. Two devices whose files declare one name
     (each its own `top`) each use their own (#10308, `core/device-sources.js`): what a device's run (Try it,

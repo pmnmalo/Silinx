@@ -3904,7 +3904,10 @@ version is unchanged). Its items, one per thing to verify, each name:
   the simulation's random seed, #8695: what `$random` and `$urandom` draw from; a Test Bench Wizard's random vectors are
   fixed when it writes them, their seed in its header), its run's `time_ns` and its `end` message, both optional; a formal
   item's proof (`proof`): `equivalence` with a `reference` module, the module's `assertions`, or a state diagram's or ASM
-  chart's `property` (`never`, `reach` or `returns` a `state`, `exclusive` `outputs`), its `depth` optional, as Verify proves them.
+  chart's `property` (`never`, `reach` or `returns` a `state`, `exclusive` `outputs`), its `depth` optional, as Verify proves them;
+- **whose it is** (`node`, optional, #11308): the device its module and its test bench are of (`bench` and `lib` for the bench's and the
+  Library's own), for a name several places of the project have. An escape has it too. With none, it is the only place that has
+  the item's module; when several have it, the check does not run and says whose the name is, to be said in the plan.
 
 isqrt-fpga has one (#8704): a directed item, the display's bench `tb_isqrt` for `isqrt_top`, and a random one, the
 C function's constrained-random bench `tb_isqrt_random` for `isqrt` (its three cover points); a project made from it
@@ -3920,7 +3923,8 @@ a formal item, proved (bounded is not done).
 
 The **regression** (`core/regression.js`) runs every check of a project in one run: each plan item's (its test bench, a
 random one once per seed; its proof), then every other test bench of the project once (a module with no ports of a
-simulation file), on the simulation view's sources, Accellera's UVM library before them when a test bench uses it, as Simulate's, each test
+simulation file; of a name several devices have, each device's, #11308, `core/regression-places.js`, run on its own device's
+modules and reported with it, `tb (aa)`), on the simulation view's sources, Accellera's UVM library before them when a test bench uses it, as Simulate's, each test
 bench compiled with it only when its hierarchy uses it (#9117) (#9113: a UVM
 test bench is a test bench as any other, its `UVM_ERROR`s its failures). A test bench **fails** (#11306, `core/bench-verdict.js`, the
 one judgement of a test bench's run: the regression's, the mutation check's, MCP `simulate`'s `failed`, an exercise's `testbench` test's
@@ -3943,7 +3947,7 @@ item's verdict (done or NOT DONE, and why), each escape's (kept or BACK), and th
 shown against it. A proof runs by Verify's functions (`core/regression-prove.js`), its messages Verify's warnings and
 errors. In the interface the Simulation tab's menus (a test bench's and the hierarchy's empty space's) hold **Verification
 Plan…**, a dialog that shows the plan against its last regression (each item Done, Not done or Not run, and why; each escape Kept, Back or Not run),
-adds, edits and removes its items and its escapes (an item's fields as its method and proof need them, a wrong one refused beside them with the
+adds, edits and removes its items and its escapes (an item's fields as its method and proof need them, its Device when places have modules of one name, a wrong one refused beside them with the
 plan's problem) and saves it, or saves it and runs the regression; and **Run Regression**, its report in the console
 (each check's lines as it ends, a failure an error, a check that did not finish or run a warning; the process completed,
 with warnings when an item is not done or a check did not finish, or failed). It is a process as an implementation is

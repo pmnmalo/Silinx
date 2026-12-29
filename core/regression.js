@@ -48,10 +48,20 @@ const lc = s => String(s ?? '').toLowerCase();
 /** The checks of a regression, in order: each plan item's (its test bench once, or once for each of its seeds; its
  *  proof), each escape's test bench (#8704: a bug found late, its case kept as a permanent test), then each test bench
  *  no item or escape names, once. A check: { id, kind: 'bench' | 'proof', items, escapes (their ids), module, bench,
- *  seed, timeNs, end, proof }; one whose bench is not a test bench of the project: kind 'missing'. */
-export function regressionChecks(plan, benches) {
-  const known = new Map(benches.map(b => [lc(b.module), b]));
+ *  seed, timeNs, end, proof }; one whose bench is not a test bench of the project: kind 'missing', `why` when several
+ *  places have one of its name and nothing says whose (#11308: `node`, the place of a bench of several of its name; an item's
+ *  and an escape's; else the only place of its module, `placesOf`). `rest` false: the plan's alone (some of its items run). */
+export function regressionChecks(plan, benches, { placesOf = () => [], rest = true } = {}) {
   const checks = [], byKey = new Map(), named = new Set();
+  const nodeOf = x => x.node ?? (placesOf(x.module).length === 1 ? placesOf(x.module)[0] : null);
+  // (a device's own test bench of the name, else the Library's)
+  const benchOf = (name, x) => {
+    const of = benches.filter(b => lc(b.module) === lc(name)), node = nodeOf(x);
+    if (of.length < 2 && !of[0]?.node) return { b: of[0] };
+    const b = of.find(o => lc(o.node) === lc(node)) ?? of.find(o => o.node === 'lib');
+    return b ? { b } : { why: node != null && x.node != null ? `no test bench ${name} in ${node} (${of.map(o => o.node).join(', ')})` : `${name} is a test bench of ${of.map(o => o.node).join(' and of ')}: say whose in the plan (its device)` };
+  };
+  const keyOf = (name, b, x = null) => `bench:${b?.node || (!b && x?.node) ? `${lc((b ?? x).node)}/` : ''}${lc(name)}`;
   const add = (key, check, item, escape = null) => {
     const had = byKey.get(key);
     if (had) { if (item) had.items.push(item.id); if (escape) had.escapes.push(escape.id); return; }
@@ -62,24 +72,25 @@ export function regressionChecks(plan, benches) {
   for (const it of plan.items || []) {
     const c = it.check || {};
     if (it.method === 'formal') {
-      add(`proof:${it.id}`, { kind: 'proof', module: it.module, proof: { ...c } }, it);
+      const at = placesOf(it.module), many = at.length > 1 && it.node == null;
+      add(`proof:${it.id}`, { kind: 'proof', module: it.module, proof: { ...c }, ...(it.node != null ? { node: it.node } : {}), ...(many ? { why: `${it.module} is a module of ${at.join(' and of ')}: say whose in the plan (its device)` } : {}) }, it);
       continue;
     }
-    const b = known.get(lc(c.bench));
-    named.add(lc(c.bench));
+    const { b, why } = benchOf(c.bench, it), its = keyOf(c.bench, b, it);
+    named.add(its);
     const seeds = it.method === 'random' && c.seeds?.length ? c.seeds : [null];
     for (const seed of seeds) {
       const run = { timeNs: c.time_ns ?? null, end: c.end ?? null };
-      const key = `bench:${lc(c.bench)}${seed != null ? `#${seed}` : ''}${run.timeNs != null ? `@${run.timeNs}` : ''}${run.end != null ? `~${run.end}` : ''}`;
-      add(key, b ? { kind: 'bench', module: it.module, bench: b.module, file: b.file, seed, ...run } : { kind: 'missing', module: it.module, bench: c.bench, seed }, it);
+      const key = `${its}${seed != null ? `#${seed}` : ''}${run.timeNs != null ? `@${run.timeNs}` : ''}${run.end != null ? `~${run.end}` : ''}`;
+      add(key, b ? { kind: 'bench', module: it.module, bench: b.module, file: b.file, ...(b.node ? { node: b.node } : {}), seed, ...run } : { kind: 'missing', module: it.module, bench: c.bench, seed, ...(why ? { why } : {}) }, it);
     }
   }
   for (const e of plan.escapes || []) {
-    const b = known.get(lc(e.test));
-    named.add(lc(e.test));
-    add(`bench:${lc(e.test)}`, b ? { kind: 'bench', module: e.module, bench: b.module, file: b.file, seed: null, timeNs: null, end: null } : { kind: 'missing', module: e.module, bench: e.test, seed: null }, null, e);
+    const { b, why } = benchOf(e.test, e), key = keyOf(e.test, b, e);
+    named.add(key);
+    add(key, b ? { kind: 'bench', module: e.module, bench: b.module, file: b.file, ...(b.node ? { node: b.node } : {}), seed: null, timeNs: null, end: null } : { kind: 'missing', module: e.module, bench: e.test, seed: null, ...(why ? { why } : {}) }, null, e);
   }
-  for (const b of benches) if (!named.has(lc(b.module))) add(`bench:${lc(b.module)}`, { kind: 'bench', module: null, bench: b.module, file: b.file, seed: null, timeNs: null, end: null }, null);
+  if (rest) for (const b of benches) if (!named.has(keyOf(b.module, b))) add(keyOf(b.module, b), { kind: 'bench', module: null, bench: b.module, file: b.file, ...(b.node ? { node: b.node } : {}), seed: null, timeNs: null, end: null }, null);
   return checks;
 }
 
@@ -137,23 +148,23 @@ function pointsOf(cov) {
 }
 
 /** Every check of `plan` and of the project's test benches run, then each item's verdict. `ctx`: { benches (benchesOf),
- *  srcs (the simulation's sources; srcsOf(bench): a test bench's own device's, #10308), files, prove(check) (a proof's run: { status: proved | bounded | failed | timeout |
+ *  srcs (the simulation's sources; srcsOf(bench, node): a test bench's own device's, #10308), placesOf and rest (regressionChecks'), files, prove(check) (a proof's run: { status: proved | bounded | failed | timeout |
  *  error, messages }), onCheck(check, result) (after each), onMutant(m) (after each mutant of an item's mutation check: both awaited, what
  *  they throw ends the run, #9297), limits, now }. { checks: [{ ...check, status, endedNs,
  *  messages, coverage: { summary, totals } }], items: [{ id, module, method, done, why }], escapes: [{ id, module, foundBy, date,
  *  cause, kept, why }], counts }. */
-export async function runRegression(plan, { benches, srcs, srcsOf = () => srcs, files, prove, onCheck, onMutant, limits, now } = {}) {
+export async function runRegression(plan, { benches, srcs, srcsOf = () => srcs, placesOf, rest, files, prove, onCheck, onMutant, limits, now } = {}) {
   const checks = [];
   const points = new Map();
-  for (const c of regressionChecks(plan, benches)) {
+  for (const c of regressionChecks(plan, benches, { placesOf, rest })) {
     let r;
-    if (c.kind === 'missing') r = { status: 'error', messages: [`no test bench ${c.bench} in the project`] };
+    if (c.kind === 'missing' || c.why) r = { status: 'error', ...(c.kind === 'proof' ? { outcome: 'error' } : {}), messages: [c.why ?? `no test bench ${c.bench} in the project`] };
     else if (c.kind === 'proof') {
       try { r = await prove(c); } catch (e) { r = { status: 'error', messages: [e.message] }; }
       // (bounded: no failure found, the check passes; not proved, the item is not done)
       r = { status: r.status === 'proved' || r.status === 'bounded' ? 'passed' : r.status === 'failed' ? 'failed' : r.status === 'error' ? 'error' : 'timeout', outcome: r.status, messages: r.messages || [] };
     } else {
-      r = runBench(srcsOf(c.bench), c.bench, { seed: c.seed, timeNs: c.timeNs, end: c.end, files, limits, now });
+      r = runBench(srcsOf(c.bench, c.node), c.bench, { seed: c.seed, timeNs: c.timeNs, end: c.end, files, limits, now });
       points.set(c.id, pointsOf(r.coverage));
       r = { ...r, coverage: r.coverage ? { summary: r.coverage.summary, totals: r.coverage.totals } : null };
     }
@@ -165,13 +176,13 @@ export async function runRegression(plan, { benches, srcs, srcsOf = () => srcs, 
   for (const it of plan.items || []) {
     const mine = checks.filter(c => c.items.includes(it.id));
     // (a least mutation score: its bench's mutation check on the item's module, once its bench passes, #8707)
-    const mutation = it.check?.mutation != null && mine.length && mine.every(c => c.status === 'passed') ? await mutationOf(it, mine[0], { srcs: srcsOf(mine[0].bench), files, onMutant }) : null;
+    const mutation = it.check?.mutation != null && mine.length && mine.every(c => c.status === 'passed') ? await mutationOf(it, mine[0], { srcs: srcsOf(mine[0].bench, mine[0].node), files, onMutant }) : null;
     items.push({ id: it.id, module: it.module, method: it.method, ...itemVerdict(it, mine, points, mutation), ...(mutation ? { mutation } : {}) });
   }
   // (each escape kept when its test passes: the bug has not come back)
   const escapes = (plan.escapes || []).map(e => {
     const c = checks.find(x => x.escapes.includes(e.id));
-    return { id: e.id, module: e.module, foundBy: e.foundBy, date: e.date, cause: e.cause, kept: c?.status === 'passed', why: c?.status === 'passed' ? 'its test passes' : `${e.test} ${STATUS_WORDS[c?.status ?? 'error']}` };
+    return { id: e.id, module: e.module, foundBy: e.foundBy, date: e.date, cause: e.cause, kept: c?.status === 'passed', why: c?.status === 'passed' ? 'its test passes' : `${e.test}${c?.node ? ` (${c.node})` : ''} ${STATUS_WORDS[c?.status ?? 'error']}` };
   });
   const counts = Object.fromEntries(STATUSES.map(s => [s, checks.filter(c => c.status === s).length]));
   counts.done = items.filter(i => i.done).length;
@@ -202,7 +213,7 @@ function itemVerdict(it, mine, points, mutation) {
 // an item's verdict from its benches' runs: { done, why }
 function benchVerdict(it, mine, points) {
   const not = mine.filter(c => c.status !== 'passed');
-  const name = c => `${c.bench ?? it.check?.proof}${c.seed != null ? ` (seed ${c.seed})` : ''}`;
+  const name = c => `${c.bench ?? it.check?.proof}${c.node ? ` (${c.node})` : ''}${c.seed != null ? ` (seed ${c.seed})` : ''}`;
   if (it.method === 'formal') {
     const c = mine[0];
     if (c?.outcome === 'proved') return { done: true, why: 'proved' };
@@ -224,7 +235,7 @@ function benchVerdict(it, mine, points) {
 export function regressionLines({ checks, items, escapes = [], counts }) {
   const lines = [];
   for (const c of checks) {
-    const what = c.kind === 'proof' ? `${c.module}: ${c.proof.proof}${c.proof.reference ? ` with ${c.proof.reference}` : ''}${c.proof.property ? ` ${c.proof.property}${c.proof.state ? ` ${c.proof.state}` : ''}` : ''}` : `${c.bench}${c.seed != null ? ` (seed ${c.seed})` : ''}`;
+    const what = c.kind === 'proof' ? `${c.module}${c.node ? ` (${c.node})` : ''}: ${c.proof.proof}${c.proof.reference ? ` with ${c.proof.reference}` : ''}${c.proof.property ? ` ${c.proof.property}${c.proof.state ? ` ${c.proof.state}` : ''}` : ''}` : `${c.bench}${c.node ? ` (${c.node})` : ''}${c.seed != null ? ` (seed ${c.seed})` : ''}`;
     const how = c.kind === 'proof' ? ` (${c.outcome})` : c.status === 'error' ? '' : c.endedNs != null ? ` at ${c.endedNs} ns` : ' (nothing left to happen)';
     lines.push(`${STATUS_WORDS[c.status]}: ${what}${how}${c.coverage ? `; ${c.coverage.summary.replace(/^Coverage of \S+: /, 'coverage: ')}` : ''}`);
     for (const m of c.messages || []) lines.push(`  ${m}`);

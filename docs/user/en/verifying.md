@@ -177,6 +177,9 @@ proved. It is a file of the project, `verification.json`:
 }
 ```
 
+With several devices that each have a module or a test bench of the same name, an item says whose it is: `"node": "aa"`
+(**Device** in the dialog). A regression runs the test bench of every device, and its report names it: `passed: tb (aa)`.
+
 The isqrt-fpga example has a plan: its display's test bench and the C function's random one.
 
 A **regression** runs every check of the plan and every other test bench of the project (a UVM one too, with
