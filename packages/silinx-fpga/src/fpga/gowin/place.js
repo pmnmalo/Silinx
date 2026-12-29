@@ -246,7 +246,6 @@ function iobAttrs(ctx, iob, inBank) {
   return [io, b, lvds];
 }
 
-/** The I/O banks' standards and the I/O buffers' fuses; then the configuration pins' (place's last part). */
 // a drive asked for that the GW5A has no fuses for at its standard (24 mA at LVCMOS33, a Tang Nano's), refused, never written as none (#11466)
 function knownDrive({ db, device }, name, { IO_TYPE, DRIVE }, ttyp, table) {
   const codeOf = (k, v) => db.logicinfo.get('IOB').get(`${ATTRIDS.iob.ids[k]},${ATTRIDS.iob.vals[v]}`), std = codeOf('IO_TYPE', IO_TYPE);
@@ -254,6 +253,8 @@ function knownDrive({ db, device }, name, { IO_TYPE, DRIVE }, ttyp, table) {
   const has = ['2', '4', '6', '8', '12', '16', '20', '24'].filter(d => records.some(k => k.includes(codeOf('DRIVE', d))));
   if (has.length && !has.includes(DRIVE)) throw new Error(`gowin_pack: ${name}: the ${device} has no DRIVE=${DRIVE} at ${IO_TYPE}: ${has.join(', ')} (mA)`);
 }
+
+/** The I/O banks' standards and the I/O buffers' fuses; then the configuration pins' (place's last part). */
 function ioBanks(ctx) {
   const { db } = ctx;
   let inBank = {};
