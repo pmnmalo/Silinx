@@ -101,6 +101,6 @@ function mountEcp5(ctx) {
 
 export const ECP5 = {
   id: 'ecp5', mount: mountEcp5, steps: ECP5_STEPS, constraints: LPF,
-  synth: scriptSynthesis({ script: top => `synth_ecp5 -top ${top}`, utilization: ecp5Utilization, pads: PAD_CELLS.trellis }),
+  synth: scriptSynthesis({ script: top => `synth_ecp5 -top ${top}`, utilization: ecp5Utilization, pads: PAD_CELLS.trellis, offBuffers: true }),
   synthName: (id, resource) => resource?.report || NAMES[id] || id,
 };

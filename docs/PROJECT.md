@@ -975,7 +975,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   record's field, an array's word, a task or a procedure, a module's inout. A net copied to several pins has a tri-state buffer on each. Inside the device there is no tri-state:
   a net that logic reads is made of logic, as XST makes it (Xst:2041), with the warning "signal <n>: a tri-state net that logic reads is made of logic: it reads 1 when nothing
   drives it"; one with several drivers is the OR of those that are on, 1 when none is (Xst:2039), "signal <n>: its tri-state drivers are made one, in logic: the OR
-  of those that are on, 1 when none is". What reads an `inout` port of the design reads the pin. The simulation stays as the language says: Z, read as X. A Z
+  of those that are on, 1 when none is". What reads an `inout` port of the design reads the pin.
+  An `inout` port that nothing drives, or that is given only a constant Z (`ps2c <= 'Z';`, in a module below too), is an input: its build is that of an `in` port, with
+  no message (#11647); of a bus driven in part, each bit that nothing drives is read from its pin. The simulation stays as the language says: Z, read as X. A Z
   given by a function, a task or a procedure that cannot be written in its caller's place (one that calls itself a number of times that is not known; a function that assigns a
   signal and is called in one choice alone) is not followed: "signal <n>: the synthesis does not follow its tri-state, given by '<name>': a pin of it may be driven when it should be off".
 * **A pin that a pad cell drives and that is read directly too** (#10882), on the Spartan-3E and the Spartan-6 with the Silinx toolchain: a pin with an

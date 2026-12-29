@@ -14,21 +14,28 @@ export function genericUtilization(counts) {
   return { luts: sum(/^\$lut$/), flipFlops: sum(/^\$_(S?DFFE?|DFFSRE?|ALDFFE?)_/), latches: sum(/^\$_(DLATCH|SR)_/), ios: 0, cells: sum(/./) };
 }
 
+// (a black box to the synthesis, which leaves its net alone, and Yosys's three-state buffer after it)
+const OFF = 'silinx_off_buffer';
+const withOffBuffers = (text, idle) => `${text.replace(/\nendmodule\s*$/, () => `\n${idle.map(({ port, bit }, i) => `  ${OFF} ${OFF}_${i} (.A(1'b0), .E(1'b0), .Y(\\${port} [${bit}]));`).join('\n')}\nendmodule\n`)}
+(* blackbox *) module ${OFF}(input A, input E, output Y); endmodule
+`;
+
 /**
  * The synthesis of a script: script(top, opts) -> the Yosys commands after the flat module is read (e.g. `synth -flatten -top
  * ${top}`; opts: the synthesis's options, and text: the flat Verilog); files: what the script reads besides ({ name: text }); utilization(counts): the resources of the netlist's
  * cells (genericUtilization); quiet: the RegExps of Yosys's messages that say nothing about the design; pads: the family's pad cells (pad-cells.js), what
- * reads a pin beside its pad cell read through it (#10899). Returns
+ * reads a pin beside its pad cell read through it (#10899); offBuffers: its synthesis drops the bits of an inout bus that nothing drives (abc9 gives them 0):
+ * each of the input's `idle` gets a three-state buffer that is always off (#11647). Returns
  * async (input, { run, onLine }) -> { top, files, cells, util, warnings, log }.
  */
-export function scriptSynthesis({ script, files = {}, utilization = genericUtilization, quiet = [], pads = null }) {
+export function scriptSynthesis({ script, files = {}, utilization = genericUtilization, quiet = [], pads = null, offBuffers = false }) {
   if (typeof script !== 'function') throw new Error('a synthesis script needs script(top)');
   return async (input, opts = {}) => {
     const { run, onLine = () => {} } = opts;
     const { text, top, warnings = [] } = input;
     if (scriptTopError(top)) throw new Error(scriptTopError(top));   // (#3416)
-    const log = [];
-    const out = await run(['-q', '-p', `read_verilog -sv ${top}_syn.v; ${script(top, { ...opts, text })}; ${outputs(top)}`], { ...files, [`${top}_syn.v`]: text },
+    const log = [], off = offBuffers && input.idle?.length;
+    const out = await run(['-q', '-p', `read_verilog -sv ${top}_syn.v; ${script(top, { ...opts, text })}; ${off ? `chtype -set $_TBUF_ t:${OFF}; ` : ''}${outputs(top)}`], { ...files, [`${top}_syn.v`]: off ? withOffBuffers(text, input.idle) : text },
       l => { if (!quiet.some(re => re.test(l))) { log.push(l); onLine(l); } });
     const json = asText(out[`${top}.json`]);
     const cells = cellCounts(json, top);

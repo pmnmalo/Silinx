@@ -58,12 +58,9 @@ function padsOf(routed, netlist) {
     [...new Set(cells.filter(c => Object.values(c.connections).flat().includes(b)).map(c => c.attributes.NEXTPNR_BEL.replace(/(\/IOB_X\d+Y\d+)\..*$/, '$1')))].join(' ')])));
 }
 
-/** The test of a family: spec (its device), nextpnr (io.nextpnr's), ext (its constraints' extension), pins (two inputs' and y's two bits', then the inout's; four, a family
- *  with no inout), line (a port's
- *  pin as its constraints say it), io (its io's other entries), header (the bitstream's bytes that change from run to run),
- *  byName: its router's ways follow the nets' names (y[3], y), so a bitstream compares only between designs of the same names. */
-export function rangesTest(name, { spec, nextpnr, ext, pins, line, io = {}, header = 0, byName = false }) {
-  const build = async (d, places, engines = nextpnr) => {
+/** The builds of a family: build(d, places, engines) -> the flow's files, d a design ({ lang, text }), places its ports by their pins; no warning in it. */
+export function familyBuild({ spec, nextpnr, ext, line, io = {} }) {
+  return async (d, places, engines = nextpnr) => {
     const files = {}, log = [];
     const r = await runOpenFlow({ top: 'top', steps: ['synth', 'translate', 'par', 'bitgen'], ...spec }, { log: l => log.push(l), sources: () => [{ path: d.lang === 'vhdl' ? 'top.vhd' : 'top.v', lang: d.lang, text: d.text }],
       ucf: places.map(([p, x]) => line(p, x)).join(''), ucfName: `top.${ext}`, yosys: yosysNode, nextpnr: engines, write: (n, x) => { files[n] = x; return n; }, read: n => files[n] ?? null, save: () => {}, ...io });
@@ -71,14 +68,24 @@ export function rangesTest(name, { spec, nextpnr, ext, pins, line, io = {}, head
     assert.deepEqual(log.filter(l => /warning/i.test(l)), []);
     return files;
   };
-  const bitstreamOf = files => {
-    const bit = Object.keys(files).filter(n => /\.(bit|bin|fs|rbf)(\.b64)?$/.test(n)).at(-1);
-    assert.ok(bit, `no bitstream: ${Object.keys(files).join(' ')}`);
-    const x = files[bit];
-    return typeof x === 'string' ? x.split('\n').filter(l => !l.startsWith('//')).join('\n') : Buffer.from(x).subarray(header).toString('base64');
-  };
+}
+
+/** The bitstream of a build's files, but its header (its comments, the bytes that change from run to run). */
+export function bitstreamOf(files, header = 0) {
+  const bit = Object.keys(files).filter(n => /\.(bit|bin|fs|rbf)(\.b64)?$/.test(n)).at(-1);
+  assert.ok(bit, `no bitstream: ${Object.keys(files).join(' ')}`);
+  const x = files[bit];
+  return typeof x === 'string' ? x.split('\n').filter(l => !l.startsWith('//')).join('\n') : Buffer.from(x).subarray(header).toString('base64');
+}
+
+/** The test of a family: spec (its device), nextpnr (io.nextpnr's), ext (its constraints' extension), pins (two inputs' and y's two bits', then the inout's; four, a family
+ *  with no inout), line (a port's
+ *  pin as its constraints say it), io (its io's other entries), header (the bitstream's bytes that change from run to run),
+ *  byName: its router's ways follow the nets' names (y[3], y), so a bitstream compares only between designs of the same names. */
+export function rangesTest(name, { spec, nextpnr, ext, pins, line, io = {}, header = 0, byName = false }) {
+  const build = familyBuild({ spec, nextpnr, ext, line, io });
   test(`${name}: a port of any declared range has its own pins, the bitstream that of (1 downto 0), no warning`, { timeout: 600000 }, async () => {
-    const bitstream = async d => bitstreamOf(await build(d, pinsOf(d, pins)));
+    const bitstream = async d => bitstreamOf(await build(d, pinsOf(d, pins)), header);
     const [down, swapped] = [await bitstream(DOWN), await bitstream(SWAPPED)];
     assert.ok(down !== swapped, 'the two bits swapped: another bitstream');
     for (const [range, d] of Object.entries(RANGES)) assert.ok(await bitstream(d) === down, `y${range}: its bits are not on their own pins`);
@@ -99,7 +106,7 @@ export function rangesTest(name, { spec, nextpnr, ext, pins, line, io = {}, head
   };
   test(`${name}: ports of one bit of another index have their pins, ${byName ? 'the pads' : 'the bitstream'} of scalars, no warning`, { timeout: 600000 }, async () => {
     const at = d => d.pins.map((p, k) => [p, pins[k]]);
-    const bitstream = async d => { if (!byName) return bitstreamOf(await build(d, at(d))); const pads = await padsIn(d, at(d)); return d.pins.map(p => pads[p]).join(' '); };
+    const bitstream = async d => { if (!byName) return bitstreamOf(await build(d, at(d)), header); const pads = await padsIn(d, at(d)); return d.pins.map(p => pads[p]).join(' '); };
     const scalars = await bitstream(SCALARS);
     assert.equal(byName ? new Set(scalars.split(' ').filter(Boolean)).size : 4, 4, scalars);
     for (const [k, d] of Object.entries(ONE_BIT)) assert.ok(await bitstream(d) === scalars, k);

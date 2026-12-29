@@ -100,7 +100,7 @@ test('#10757 a design with none of them is the same object; its text says each b
   const d = design(T('input a, output q', 'assign q = a;'));
   assert.equal(pullsToPads(d).design, d);
   const { text } = synthesisInput(design(T('input a, inout [2:0] y, output q', 'PULLUP p (.O(y[2]));\nKEEPER k (.O(y[0]));\nassign q = ^y ^ a;')));
-  assert.match(text, /\(\* pad_pull = "PULLUP,NONE,KEEPER" \*\) inout /);
+  assert.match(text, /\(\* pad_pull = "PULLUP,NONE,KEEPER" \*\) input /);
 });
 
 test('#10864 KEEPER in the simulation: the net\'s last value while nothing drives it, weakly', () => {
