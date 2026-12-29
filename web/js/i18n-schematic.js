@@ -163,6 +163,7 @@ export const SCH_PT_PATTERNS = [
   // a COMP's connected output unticked (#1555)
   [/^Unticking (\w+) removes the output \1 of (.+) and the wires connected to it\.$/, 'Desmarcar $1 remove a saída $1 de $2 e os fios ligados a ela.'],
   // a name refused by Rename… (core/schname.js, #1546)
+  [/^'(.*)' is not an array of instances: its range is of 2 to (\d+) copies\.$/, "'$1' não é um conjunto de instâncias: o seu intervalo é de 2 a $2 cópias."],
   [/^'(.*)' is not a valid name: use a letter, then letters, digits and single _ \(not at the end\)\.$/, "'$1' não é um nome válido: use uma letra, seguida de letras, dígitos e _ simples (não no fim)."],
   [/^'(.*)' is already the name of (another instance|an instance|another I\/O marker|an I\/O marker): choose another name\.$/, (m, n, w) =>
     `'${n}' já é o nome de ${{ 'another instance': 'outra instância', 'an instance': 'uma instância', 'another I/O marker': 'outro marcador de E/S', 'an I/O marker': 'um marcador de E/S' }[w]}: escolha outro nome.`],

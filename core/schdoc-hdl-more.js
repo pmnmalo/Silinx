@@ -116,8 +116,15 @@ export function mountSymbolCasesMore(ctx) {
       case 'slice': {
         // (a tap whose bit wire is driven by something else drives those bits of its bus, as in ISE, #1796)
         const onet = nl.pinNet.get(`${s.id}/O`), bnet = inNet(s, 'I');
+        // (its wire named with the bits it takes, a(0) of a, as ISE names it, #1688: those bits themselves, nothing to
+        // write, whichever drives the other, #10821; other bits of the same bus: an error)
+        if (onet?.part && bnet && onet.part.bus === bnet) {
+          const m = int(p.msb, 0), l = int(p.lsb, 0);
+          if (onet.part.msb !== m || onet.part.lsb !== l) diags.push({ severity: 'error', message: `bus tap ${s.name} takes ${m === l ? `bit ${m}` : `bits ${m}..${l}`} of '${bnet.name}' but its wire is named ${onet.name}`, ref: { kind: 'symbol', id: s.id } });
+          break;
+        }
         if (onet?.tapsIn?.includes(s.id) && bnet) {
-          const b = netName(bnet), m = int(p.msb, 0), l = int(p.lsb, 0), one = m === l;
+          const b = outRead.get(bnet) || netName(bnet), m = int(p.msb, 0), l = int(p.lsb, 0), one = m === l;
           if (ci) body.push(`${bnet.width === 1 ? b : one ? `${b}(${m})` : `${b}(${m} downto ${l})`} <= ${netName(onet)};`);
           else assign(bnet.width === 1 ? b : one ? `${b}[${m}]` : `${b}[${m}:${l}]`, netName(onet));
           break;
@@ -129,13 +136,6 @@ export function mountSymbolCasesMore(ctx) {
         const outIsVec = ci ? clsOf(o) !== 'sl' : true;
         // (a tap of bit 0 of a net of one bit, a scalar: the net itself, no index, #859)
         const n1 = inNet(s, 'I');
-        // (its wire named with the bits it takes, a(0) of a, as ISE names it, #1688: those bits themselves, nothing to
-        // write; other bits of the same bus: an error)
-        const on = nl.pinNet.get(`${s.id}/O`);
-        if (on?.part && n1 && on.part.bus === n1) {
-          if (on.part.msb !== msb || on.part.lsb !== lsb) diags.push({ severity: 'error', message: `bus tap ${s.name} takes ${msb === lsb ? `bit ${msb}` : `bits ${msb}..${lsb}`} of '${n1.name}' but its wire is named ${on.name}`, ref: { kind: 'symbol', id: s.id } });
-          break;
-        }
         if (msb === 0 && lsb === 0 && n1?.width === 1 && (!ci || clsOf(i) === 'sl')) {
           if (ci) body.push(`${outIsVec ? `${o}(0)` : o} <= ${i};`); else assign(o, i);
           break;
@@ -157,7 +157,7 @@ export function mountSymbolCasesMore(ctx) {
         const q = perQ ? (qBits.some(Boolean) ? fresh(`${s.name}_q`) : null) : OUTN(s, 'Q');
         if (!q) { diags.push({ severity: 'warning', message: `${s.name}: output Q not connected, skipped`, ref: { kind: 'symbol', id: s.id } }); return; }
         const has = nm => def.pins.some(x => x.name === nm);
-        const c = INN(s, 'C');
+        const c = INN(s, 'C', true);   // (an open one a signal at 0, #10822)
         const d = has('D') ? INN(s, 'D') : null;
         // unconnected controls: CLR / R inactive, CE always enabled (left out of the logic)
         const ctl = nm => {
@@ -227,7 +227,7 @@ export function mountSymbolCasesMore(ctx) {
         // (an arrayed instance, reg(3:0), #3755: its copies one by one, reg_3 … reg_0, each pin sliced or shared)
         const arr = arrayOf(s), lo = arr ? Math.min(arr.msb, arr.lsb) : 0;
         // (a net of a bus's bits, a(7:4): those bits of the bus, #1688)
-        const at0 = (a, n) => (n.part ? [n.part.bus ? netName(n.part.bus) : n.part.base, Math.min(n.part.msb, n.part.lsb)] : [a, n.range?.lsb ?? 0]);
+        const at0 = (a, n) => (n.part ? [n.part.bus ? outRead.get(n.part.bus) || netName(n.part.bus) : n.part.base, Math.min(n.part.msb, n.part.lsb)] : [a, n.range?.lsb ?? 0]);
         const copyConns = i => conns.map(([k, a, sl]) => [k, a && sl ? sliceOf(...at0(a, sl.n), i - lo, sl.w, ci) : a]);
         for (const [label, cs0] of arr ? arr.indices.map(i => [copyName(arr, i), copyConns(i)]) : [[s.name, conns]]) {
           if (ci) {

@@ -68,6 +68,8 @@ export const INK_PT = {
   'Create Schematic': 'Criar Esquemático', 'Input:': 'Entrada:', 'Output:': 'Saída:',
   'Nothing drawn: draw the circuit on the pad.': 'Nada desenhado: desenhe o circuito na área de escrita.',
   'No gate found: draw the gates larger than the names, their inputs on the left.': 'Nenhuma porta encontrada: desenhe as portas maiores do que os nomes, as suas entradas à esquerda.',
+  'An input has no name: type one.': 'Uma entrada não tem nome: escreva um.',
+  'An output has no name: type one.': 'Uma saída não tem nome: escreva um.',
   'A wire end touches nothing.': 'Uma ponta de fio não toca em nada.',
   // New Source: a truth table from an expression
   'Expression:': 'Expressão:', "optional, e.g. F = A·B' + C": "opcional, p.ex. F = A·B' + C",

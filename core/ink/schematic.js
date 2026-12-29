@@ -18,6 +18,7 @@ import { builtinTemplates } from './templates.js';
 import { recognizeWords } from './expression.js';
 import { findFlipFlops, ffSymbol } from './flipflops.js';
 import { isName } from '../ident.js';
+import { renameError } from '../schname.js';
 
 const median = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 // the farthest a gate's template may be (held-out gates: 0.84 at most; letters: 1.5 and more, an o 0.9)
@@ -130,9 +131,14 @@ function names(text, Hg, templates) {
 /** The errors of a circuit read (or as the user corrected its names): readSchematic's, then the names'. */
 export function circuitErrors(circuit) {
   const errors = [...circuit.errors], seen = new Set();
+  const symbols = circuit.gates.flatMap(g => [g.id, ...(g.outputs?.QN ? [`${g.id}_QN`] : [])]).map(name => ({ name }));
   for (const n of circuit.nets) {
-    if (!n.name) continue;
+    // (a name cleared in the dialog: its marker has none, #10824)
+    if (!n.name) { if (n.dir) errors.push(n.dir === 'in' ? 'An input has no name: type one.' : 'An output has no name: type one.'); continue; }
+    // (what Rename… refuses, #10824: a reserved word, a_ or a__b, an instance's name)
+    const why = isName(n.name) && renameError({ symbols }, 'port', null, n.name);
     if (!isName(n.name)) errors.push(`'${n.name}' is not a name: correct it.`);
+    else if (why) errors.push(why);
     else if (seen.has(n.name.toLowerCase())) errors.push(`The name ${n.name} is on two nets.`);
     seen.add(n.name.toLowerCase());
   }

@@ -82,6 +82,16 @@ uiTest('Handwritten… (schematic): a half adder drawn with the mouse, a finger 
   await page.waitFor((d) => [...document.querySelectorAll(`${d} .ink-gate code`)].map((c) => c.textContent).join() === '(A, B) → S,(A, B) → C', [D], { what: 'the circuit read', timeout: 15000 });
   assert.deepEqual(await listed(page), { gates: ['U1 xor2 (A, B) → S', 'U2 and2 (A, B) → C'], names: ['A', 'B', 'S', 'C'] });
   assert.equal(await message(page), '');
+  // the carry's name emptied, or one Rename… refuses (#10824): said, and Create Schematic waits; its name again, nothing said
+  const carry = (v) => page.eval((d, x) => { const i = document.querySelectorAll(`${d} .ink-net-name`)[3]; i.value = x; i.dispatchEvent(new Event('input')); }, D, v);
+  for (const [v, why] of [['', 'An output has no name: type one.'], ['signal', "'signal' is a reserved word of VHDL: choose another name."]]) {
+    await carry(v);
+    assert.equal(await message(page), why);
+    await page.dialogButton('Create Schematic');
+    assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay').length), 1);
+  }
+  await carry('C');
+  assert.equal(await message(page), '');
   // corrected: the AND an OR, the carry named Cout; while the pad's reading is still pending (Undo and Redo read the pad
   // again, a moment later), then Create Schematic at once: the corrections kept, not the reading made over them (#2389)
   assert.equal(await page.eval((d) => {
@@ -158,6 +168,9 @@ uiTest('Handwritten… (schematic): in Portuguese, a drawing that is not a circu
     assert.equal(await message(page), 'U1 (AND): nenhum fio sai da sua saída.\nO nome Q não está na ponta de nenhum fio.');
     await page.dialogButton('Criar Esquemático');
     assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay').length), 1);
+    // an input's name emptied (#10824)
+    await page.eval((d) => { const i = document.querySelector(`${d} .ink-net-name`); i.value = ''; i.dispatchEvent(new Event('input')); }, D);
+    assert.equal(await message(page), 'U1 (AND): nenhum fio sai da sua saída.\nUma entrada não tem nome: escreva um.\nO nome Q não está na ponta de nenhum fio.');
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
     assert.equal(await page.eval(() => window.Silinx.active.schEditor.getDoc().symbols.length), 0);

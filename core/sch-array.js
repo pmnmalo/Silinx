@@ -6,7 +6,7 @@
 // the copies drives its net N times: an error. Isomorphic (no DOM).
 
 const RANGE = /^([A-Za-z][A-Za-z0-9_]*)\s*[([]\s*(\d+)\s*:\s*(\d+)\s*[)\]]$/;
-const MAX_COPIES = 1024;
+export const MAX_COPIES = 1024;
 
 /** An instance name with a range: { base, msb, lsb, n, indices (msb first) }, else null. */
 export function arrayName(name) {
@@ -17,6 +17,9 @@ export function arrayName(name) {
   const step = msb >= lsb ? -1 : 1;
   return { base: m[1], msb, lsb, n, indices: Array.from({ length: n }, (_, k) => msb + k * step) };
 }
+
+/** Is `name` one with a range that makes no array: one copy, reg(2:2), or more than MAX_COPIES (#10823)? */
+export const noArray = name => RANGE.test(String(name ?? '').trim()) && !(arrayName(name)?.n > 1);
 
 /** The array of an instance (a module's, named with a range of 2 copies or more), else null. */
 export function arrayOf(sym) {

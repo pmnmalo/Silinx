@@ -9,7 +9,7 @@
 // Isomorphic module (browser + Node).
 import { parseNetName } from './schdoc.js';
 import { reservedError } from './reserved.js';
-import { arrayName } from './sch-array.js';
+import { arrayName, MAX_COPIES, noArray } from './sch-array.js';
 
 const IDENT = /^[A-Za-z](?:_?[A-Za-z0-9])*$/;
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -23,6 +23,8 @@ export function renameError(doc, kind, id, name) {
   const v = String(name ?? '').trim();
   if (!v) return kind === 'sym' ? null : 'Type a name.';   // (an instance's: its automatic name, #3300)
   const sym0 = kind === 'sym' && (doc.symbols || []).find(s => s.id === id);
+  // (a range of one copy, or past the copies an instance has, is no array, #10823)
+  if (sym0?.type === 'module' && noArray(v)) return `'${v}' is not an array of instances: its range is of 2 to ${MAX_COPIES} copies.`;
   const base = kind === 'label' ? parseNetName(v).base : sym0?.type === 'module' && arrayName(v) ? arrayName(v).base : v;
   if (!IDENT.test(base)) return `'${base}' is not a valid name: use a letter, then letters, digits and single _ (not at the end).`;
   // (an arrayed instance's base, reg of reg(3:0), is never written alone: its copies are reg_3 … reg_0)

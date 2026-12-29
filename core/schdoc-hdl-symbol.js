@@ -169,7 +169,7 @@ export function mountSymbolHdl(ctx) {
       const qNet = nl.pinNet.get(`${s.id}/Q`);
       const iv = String(p.init ?? S.params[0].default) === '1' ? '1' : '0';
       const W = def.pins.find(x => x.name === 'Q')?.width || 1;
-      const c = INN(s, 'C');
+      const c = INN(s, 'C', true);   // (an open one a signal at 0: a literal is no clock, rising_edge('0') does not compile, #10822)
       const has = nm => def.pins.some(x => x.name === nm);
       // an unconnected control input is inactive: CLR / PRE / R / S never act, CE always enables
       // (it is left out of the logic, not tied to a constant in a sensitivity list)

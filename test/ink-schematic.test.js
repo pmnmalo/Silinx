@@ -128,6 +128,24 @@ test('the names corrected: a name that is not one, a name twice', () => {
   assert.deepEqual(built(c).tt.outputs.sort(), ['carry', 's']);
 });
 
+test('#10824 the names corrected: one emptied is said, its marker not lost; the others checked as Rename… checks them', () => {
+  const c = readSchematic(writeSchematic(CIRCUITS.halfAdder, { seed: 9, amount: 0.4 }).strokes);
+  const net = (name) => c.nets.find((n) => n.name === name), carry = net('C'), a = net('A');
+  assert.deepEqual(c.gates.map((g) => g.id), ['U1', 'U2']);
+  const bad = (n) => `'${n}' is not a valid name: use a letter, then letters, digits and single _ (not at the end).`;
+  for (const [name, why] of [['', 'An output has no name: type one.'], ['a_', bad('a_')], ['a__b', bad('a__b')],
+    ['signal', "'signal' is a reserved word of VHDL: choose another name."], ['Wire', "'Wire' is a reserved word of Verilog: choose another name."],
+    ['u2', "'u2' is already the name of an instance: choose another name."], ['U3', null], ['a_b', null], ['C', null]]) {
+    carry.name = name;
+    assert.deepEqual(circuitErrors(c), why ? [why] : [], name || '(empty)');
+  }
+  a.name = ''; carry.name = '';
+  assert.deepEqual(circuitErrors(c).sort(), ['An input has no name: type one.', 'An output has no name: type one.']);
+  // a net between two gates has no name and needs none
+  const inner = readSchematic(writeSchematic(CIRCUITS.norAndNot, { seed: 9, amount: 0.4 }).strokes);
+  assert.deepEqual(circuitErrors(inner), []);
+});
+
 test('an AND2 drawn as on a tablet (#1750): A and B at its pins, a third of a gate apart, its leads half a gate long or more', () => {
   const names = [];
   for (const lead of [0.5, 0.6, 1.2]) {

@@ -378,6 +378,8 @@ export function netlist(docIn, { modules = {} } = {}) {
     else diags.push({ severity: 'warning', message: `net name '${l.net}' is not attached to a wire`, ref: { kind: 'label', id: l.id }, x: l.x, y: l.y });
     const pn = parseNetName(l.net);
     if (pn.bad) diags.push({ severity: 'error', message: `invalid net name '${l.net}'`, ref: { kind: 'label', id: l.id }, x: l.x, y: l.y });
+    // (a bus named ascending, d(4:7), #2903, #10823: the same bus as d(7:4), whatever other names it has on the sheet)
+    if (pn.msb < pn.lsb) [pn.msb, pn.lsb] = [pn.lsb, pn.msb];
     labelOf.set(id, { label: l, ...pn });
   }
   // a name of some bits of a bus, a(0) or a(3:2) of the bus a (#1688, as ISE names a bus tap's wire): a net of its own,
@@ -563,7 +565,8 @@ export function netlist(docIn, { modules = {} } = {}) {
       diags.push({ severity: 'error', message: `bus '${bus.name}' is driven by ${bus.drivers.map(e => epName(e, symById, doc)).join(', ')} and, through bus tap${ids.length > 1 ? 's' : ''} ${ids.map(i => symById.get(i).name).join(', ')}, by ${ids.length > 1 ? 'their' : 'its'} bit wire${ids.length > 1 ? 's' : ''}`, ref: { kind: 'symbol', id: s.id }, x: s.x, y: s.y, net: bus.name });
     }
     bus.tapsDrive = ids;
-    for (let i = diags.length - 1; i >= 0; i--) if (diags[i].net === bus.name && /^net '.*' has no driver/.test(diags[i].message)) diags.splice(i, 1);
+    const its = new Set([bus.name, ...parts.filter(n => n.part.bus === bus).map(n => n.name)]);   // (its bits' names too, #10821)
+    for (let i = diags.length - 1; i >= 0; i--) if (its.has(diags[i].net) && /^net '.*' has no driver/.test(diags[i].message)) diags.splice(i, 1);
   }
   // unconnected pins
   for (const s of doc.symbols) {
