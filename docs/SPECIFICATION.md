@@ -628,7 +628,7 @@ written) or `circuitpython`: Adafruit's CircuitPython (11.0.1, MIT), pinned and 
   (`test/system-sim-circuitpython.test.js`): `board`, `digitalio` (pulls too), `analogio.AnalogIn` (its circuit's voltage, else 0 V or 3.3 V),
   `pwmio.PWMOut`, `time`, `busio.UART`; `busio.SPI` and `busio.I2C` on its SPI and I²C cables, as MicroPython's (#9095:
   `test/system-rp2040-buses.test.js`; an absent I²C address is ENODEV, "No such device", as CircuitPython says it).
-- **A real Pico** (Program Device, MCP `program_board`, `server/circuitpy-copy.js`): the local server copies the program as
+- **A real Pico** (its **Program**, MCP `program_board`, `server/circuitpy-copy.js`): the local server copies the program as
   `code.py` and its folder's other `.py` files to the CIRCUITPY drive mounted (macOS `/Volumes`, Linux's media folders,
   Windows' drives; told by its `boot_out.txt`); CircuitPython runs it again. None mounted, or the browser edition: the
   console says how to copy them by hand.
@@ -664,7 +664,7 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/boards-mcu.js`).
   before the image's last one, as elf2uf2 writes it) as its RPI-RP2 drive takes it: the Build writes the `.hex`
   alone, and takes away the `.uf2` Program made of the build before. Its
   memory report is the flash's 2 MB and the SRAM, no file system.
-- **Its Program** (Program Device, Program All, the MCP's `program_board`) gives its `.uf2`; Silinx does not write it on the board.
+- **Its Program** (its row's, Program All, the MCP's `program_board`) gives its `.uf2`; Silinx does not write it on the board.
   The firmware is built first when it is not, or out of date, then its `.hex` is checked as its ELF is (the flash, boot2 and
   its CRC: `rp2040HexUf2`, `core/rp2040-compile.js`) and made a `.uf2`. No board needs to be connected. The local server writes
   it in the folder's `build/`, named as the `.hex` (`<id>/build/<id>.uf2`; of a `pico/mine.hex`, `pico/build/mine.uf2`), never
@@ -1194,7 +1194,7 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   - **What is refused:** a file in a subfolder (the micro:bit's file system has no folders), and files that leave no
     room.
   - **Its memory report** counts its files against the file system's 20 KiB.
-  - **Program** (Program Device, the MCP's `program_board`) copies the .hex onto the micro:bit's MICROBIT drive
+  - **Program** (the MCP's `program_board`) copies the .hex onto the micro:bit's MICROBIT drive
     (`server/microbit-drive.js`: the drive whose DETAILS.TXT is DAPLink's, as CIRCUITPY's is found; `SILINX_MICROBIT`
     names a folder instead). The micro:bit's interface chip writes it into its flash and the micro:bit starts the
     program. With none mounted, the error says how to copy it by hand; the browser edition says so too. Program is off
@@ -1472,8 +1472,8 @@ device whose program is C or assembly (#6648). Its device kind is `mcu:msp430`.
   their silkscreen names, J3's 5V and GND; the G2ET's MSP430G2553 in its DIP-20 socket, S1 on its left edge, its crystal,
   D1 with J6, the RGB D3 with J8, D2 with J7; the FR2433's MSP430FR2433, S1 and S2 on its edges, its crystal, LED1, LED2
   and the supercapacitor's place. The circuit editor's parts are `msp-exp430g2et` and `msp-exp430fr2433` (J1, J2, J3).
-- **Programming** (#6648, `core/msp430-program.js`, `server/msp430-program.js`): Program All and Program Device program
-  the device's .hex over the board's eZ-FET by the local server's mspdebug (its `tilib` driver: TI's MSP430 library, which
+- **Programming** (#6648, `core/msp430-program.js`, `server/msp430-program.js`): Program All and the device's **Program** program
+  its .hex over the board's eZ-FET by the local server's mspdebug (its `tilib` driver: TI's MSP430 library, which
   mspdebug needs beside it) or else TI's MSP430Flasher, written and verified; `config.json`'s `paths.mspdebug` or
   `paths.msp430flasher` name one, else the PATH's is used; Silinx installs neither. Both LaunchPads have the eZ-FET's
   USB id (2047:0013), and neither tool picks a board by its serial number: the first one found is programmed (a NOTE
@@ -6159,7 +6159,7 @@ What Configure Target Device does besides programming the FPGA, and its MCP tool
 | Device | How it is programmed |
 |---|---|
 | FPGA | as today: the Silinx toolchain, Vivado or Quartus, then WebUSB or the server |
-| AVR | over **Web Serial**, with the Arduino bootloader's STK500 protocol (#5448: `core/stk500.js`, tested against a simulated Optiboot, `core/stk500-sim.js`; an Uno's and a Nano's: a Mega 2560 and a Leonardo are refused there, said, #10168; the browser edition's Program Device, and the local server's when the user chooses Web Serial for a board it does not see); from the server, arduino-cli's upload (avrdude) on its serial port |
+| AVR | over **Web Serial**, with the Arduino bootloader's STK500 protocol (#5448: `core/stk500.js`, tested against a simulated Optiboot, `core/stk500-sim.js`; an Uno's and a Nano's: a Mega 2560 and a Leonardo are refused there, said, #10168; the browser edition's Program, and the local server's when the user chooses Web Serial for a board it does not see); from the server, arduino-cli's upload (avrdude) on its serial port |
 | STM32 | OpenOCD over its ST-Link from the server; WebUSB or Web Serial in the browser |
 | MSP430 | mspdebug or MSP430Flasher over its eZ-FET, from the server |
 | PIC24 | MPLAB IPE's `ipecmd` over the board's PKOB4, from the server (#8492); the browser reaches no PKOB4: its `.hex` offered for MPLAB IPE |
@@ -6178,7 +6178,7 @@ Arduino's USB ids, `MCU_USB`; the Explorer 16/32's USB-UART, its MCP2221A, 04d8:
 shows the board's bytes as the simulation's text (`bytesText`), so a class compares the simulation, the emulation and the
 board, and the line typed goes to the board; Disconnect, or the board unplugged (said), gives it back to the emulation.
 The local server does the same for the MCP's `serial_terminal` (`server/serial-monitor.js`) through arduino-cli's monitor
-(no serial library of Silinx's): a device's board (`device`) matched by its USB id as Program Device's and Program's, or a port given. An Explorer 16/32's port is its USB-UART's, its PKOB4
+(no serial library of Silinx's): a device's board (`device`) matched by its USB id as Program's, or a port given. An Explorer 16/32's port is its USB-UART's, its PKOB4
 connected or not; with none connected, several, or two Explorers on the bench and one USB-UART, it is refused, said: the
 port is given.
 A device of a project not trusted (imported, made by an assistant) is refused until the user trusts it, as programming a board is. A port
@@ -7402,8 +7402,8 @@ release never shows it as it starts.
   Set as Top Module on the bench (the MCP's `set_top` with `bench.circ.json`) makes it the project's top again
   (`core/bench-top.js`, #5402); a System document of before is no top (#7925): only the migration reads it, and
   `set_top` refuses one that was not migrated, as not the project's bench. A top module is a device's, not the bench's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
-  module of an FPGA device's folder makes it that device's top module (its `module`, which Build Node, Implement and
-  Program Device use), and the bench stays the project's top. A Library module is a device's top too (#8228): Set as Top
+  module of an FPGA device's folder makes it that device's top module (its `module`, which its processes and
+  Configure Target Device use), and the bench stays the project's top. A Library module is a device's top too (#8228): Set as Top
   Module on its row under a device makes it that device's (the device listing it), the MCP's `set_top` with `node`, the
   device (with none, the one board listing it, else refused, the boards named). A module in no device's folder nor
   in the Library, another device's, or a microcontroller's, is refused. Unset as Top Module (`unset_top` with `top`, its

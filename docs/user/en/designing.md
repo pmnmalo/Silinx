@@ -164,10 +164,10 @@ Processes to open it; once open, it follows each run. The Implementation tab
 starts with the same hierarchy as the Design pane, its rows drawn as its rows: the bench (the project's name and its
 [Circuit] badge, which opens the bench; a bench of several devices' runs and menu on it), its devices named as in the Design
 pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then its top module with its processes under it. The Simulation
-tab lists the test benches alone, one under the other, as the simulator lists them: each names the module it tests beside
-its own name (`tb_counter (counter)`), its unit under test always under it (`uut : counter`) and the instances under that;
+tab has the same rows down to the devices, then the test benches, one under the other: each names the module it tests after
+its own name (`tb_counter : counter`), its unit under test always under it (`uut : counter`) and the instances under that;
 on a bench of several devices each FPGA device's test benches are under that device's row. Sources are
-added in the Design pane: these trees have no [Add].
+added in the Design pane; the Simulation tab's one [Add], on the project's row, makes a test bench.
 
 The tab follows the document you bring to the front: a test bench's source or a simulation brings the **Simulation** tab
 forward, a drawing or a design source (VHDL, Verilog, C) the **Design** tab, the Design Summary or iMPACT the

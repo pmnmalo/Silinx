@@ -49,7 +49,7 @@ only.
 
 ## Building
 
-The *Implement* task has the steps, as in ISE: *Synthesize*, *Implement
+The side panel's *Implementation* tab has the steps, as in ISE, each with its state's mark after its name: *Synthesize*, *Implement
 Design* (Translate, Map, Place & Route), *Generate Programming File*. Then:
 
 - the **Design Summary**: the resources used, the timing, the warnings;
