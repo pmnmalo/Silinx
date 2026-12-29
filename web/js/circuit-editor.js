@@ -138,8 +138,7 @@ export function mountCircuitEditor(container, opts = {}) {
   const applyEdit = (r, select) => { if (trying()) return false; if (r.error) { status(r.error, true); return false; } M = r.model; if (select) pick.set(select); commit(); return true; };
 
   function setTool(t) {
-    const why = t.startsWith('place:') && opts.chipRefusal?.(t.slice(6)); if (why) { status(why, true); t = 'select'; }   // (#11308)
-    tool = t = vt.fits(t) ? t : 'select'; draft = null; ghost = null; cables?.reset();   // (the other view's tool: none, #8552; the placing preview, the wire's draft, the cable's first end gone, #9081)
+    const why = t.startsWith('place:') && opts.chipRefusal?.(t.slice(6)); if (why) { status(why, true); t = 'select'; } /* (#11308) */ tool = t = vt.fits(t) ? t : 'select'; draft = null; ghost = null; cables?.reset();   // (the other view's tool: none, #8552; the placing preview, the wire's draft, the cable's first end gone, #9081)
     for (const [k, b] of Object.entries(tools)) b.classList.toggle('active', k === t);
     svg.classList.toggle('circ-adding', t !== 'select');
     render();
