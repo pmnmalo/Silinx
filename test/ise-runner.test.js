@@ -413,6 +413,7 @@ test('workflows: only ise.yml and quality.yml reach the ISE runner, as the hook 
       const v = lines[at].replace(/^ {4}runs-on:\s*/, '').replace(/\s+#.*/, '');
       assert.notEqual(v, '', `${f}:${name}: runs-on as a group / labels map`);
       if (v === '[self-hosted, ise]') { reach.push(`${f}:${name}`); continue; }
+      if (/ci-mac/.test(v)) { assert.match(`${f}:${name}`, /^(ci\.yml:unit|ci-mac-probe\.yml:probe)$/); assert.doesNotMatch(v, /self-hosted|\bise\b/); continue; }   // (the CI Mac, another machine, #11442: test/ci-mac.test.js)
       if (v === '${{ matrix.os }}') {
         // the matrix's operating systems: GitHub's runners only
         const body = lines.join('\n');

@@ -306,6 +306,15 @@ read that user's files has the server too.
   any folder Docker Desktop shares; Silinx's own `docker run` options protect only its own containers. So the
   machine's Docker Desktop must share only the runner's work and cache folders (Settings ▸ Resources ▸ File sharing),
   never the whole of `/Users`.
+- The project's own Mac for part of CI's macOS unit tests (#11442, `scripts/ci-mac/`), another machine, runs only `ci.yml`'s
+  unit parts, by a tag `v*` or `main`'s scheduled run, and the probe `ci.yml` starts on `main`: a hook refuses every other
+  job before its first step, a pull request's too, whatever its own copy of a workflow says (`test/ci-mac.test.js`,
+  `test/workflows.test.js`). Each job has a virtual machine of its own, cloned from a clean image and deleted after it, with
+  nothing of the Mac's shared. The job's user there has no administrator's rights and no password, and the machine's packet
+  filter, which that user cannot change, lets it reach the Internet but not the network the Mac is on, nor the Mac but for its
+  DNS. What a job can read of the project's: its runner's configuration, which only takes jobs of that label, and the job's
+  read-only token. The Mac keeps no other credential of GitHub's. A flaw of macOS that gives a job the machine's
+  administrator would open the Mac's network to it: that is this runner's real boundary.
 - On GitHub, secret scanning and push protection refuse a token or key at push time, and private
   vulnerability reporting is on.
 

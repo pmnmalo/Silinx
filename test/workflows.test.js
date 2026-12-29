@@ -122,6 +122,11 @@ const SELF_HOSTED = '[self-hosted, ise]';
 const SELF_HOSTED_EVENTS = ['schedule', 'workflow_dispatch'];
 const SELF_HOSTED_IF = "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.repository_id == '1407836659' && github.ref == 'refs/heads/main'";
 
+// The project's own Mac for CI's macOS parts (#11442): two jobs only, each as it is written here. ci.yml's unit, whose workflow
+// runs on tags, main's schedule and by hand, never a pull request; and the probe it starts on main
+const CI_MAC_UNIT = "${{ matrix.os == 'macos-latest' && github.run_attempt == 1 && contains(fromJSON(needs.parts.outputs.mac || '[]'), matrix.shard) && 'ci-mac' || matrix.os }}";
+const CI_MAC_PROBE_IF = "    if: github.repository_id == '1407836659' && github.ref == 'refs/heads/main'";
+
 /** The line of the key a job's line i is under (the nearest line above it with less indentation), '' if none. */
 function parentOf(lines, i) {
   const indent = lines[i].search(/\S/);
@@ -148,6 +153,12 @@ export function selfHostedProblems(f, yml) {
     if (!runsOn.length) continue;
     const on = runsOn[0].trim();
     let labels;
+    if (/ci-mac/.test(on)) {
+      const ok = f === 'ci.yml' && name === 'unit' ? on === CI_MAC_UNIT && events.every(e => ['push', 'schedule', 'workflow_dispatch'].includes(e)) && !/^ {4}branches/m.test(head)
+        : f === 'ci-mac-probe.yml' && name === 'probe' && on === 'ci-mac' && events.join() === 'workflow_dispatch' && lines.includes(CI_MAC_PROBE_IF) && /\npermissions:\n {2}contents: read(\n(?! )|$)/.test(head) && !/uses:/.test(body);
+      if (!ok) problems.push(`${f}:${name}: on the CI Mac (${on}), but for ci.yml's unit and its probe as they are (#11442)`);
+      continue;
+    }
     if (on === '${{ matrix.os }}') {
       // the matrix's operating systems: GitHub's runners only, whatever the event
       const os = lines.map(l => /^ {8}os: (.*)$/.exec(l)?.[1]).find(Boolean) ?? '';
@@ -205,6 +216,15 @@ test('workflows: no pull request\'s code can reach the self-hosted ISE runner (#
   assert.deepEqual(selfHostedProblems('m.yml', wf('  pull_request:\n', `    strategy:\n      matrix:\n        os: [ubuntu-latest, windows-latest]\n${job('${{ matrix.os }}')}`)), []);
   assert.deepEqual(selfHostedProblems('x.yml', wf('  pull_request:\n', job('${{ inputs.runner }}'))), ['x.yml:j0: runs-on from an expression (${{ inputs.runner }})']);
   assert.deepEqual(selfHostedProblems('u.yml', wf('  pull_request:\n', '    uses: someone/else/.github/workflows/x.yml@main\n')), ['u.yml:j0: a reusable workflow from elsewhere (someone/else/.github/workflows/x.yml@main)']);
+  // the CI Mac (#11442): no other job, workflow, event or expression
+  for (const [f, on, runsOn] of [['pr.yml', '  pull_request:\n', 'ci-mac'], ['pr.yml', SCHED, '[ci-mac]'], ['ci.yml', '  pull_request:\n', 'ci-mac'], ['ci-mac-probe.yml', '  pull_request:\n', 'ci-mac'], ['pr.yml', '  pull_request:\n', CI_MAC_UNIT]])
+    assert.equal(selfHostedProblems(f, wf(on, job(runsOn))).length, 1, `${f} ${runsOn}`);
+  const CI = read('ci.yml'), PROBE = read('ci-mac-probe.yml');
+  for (const [f, yml, a, b] of [['ci.yml', CI, "  schedule:\n", "  pull_request:\n  schedule:\n"], ['ci.yml', CI, "    tags: ['v*'", "    branches: [main]\n    tags: ['v*'"], ['ci.yml', CI, 'github.run_attempt == 1 && contains', 'contains'],
+    ['ci-mac-probe.yml', PROBE, CI_MAC_PROBE_IF + '\n', ''], ['ci-mac-probe.yml', PROBE, '  contents: read', '  contents: write'], ['ci-mac-probe.yml', PROBE, '      - run: sw_vers', '      - uses: a/b@c'], ['ci-mac-probe.yml', PROBE, '  workflow_dispatch:\n', '  push:\n  workflow_dispatch:\n']]) {
+    assert.ok(yml.includes(a), a);
+    assert.equal(selfHostedProblems(f, yml.replace(a, b)).length, 1, `${f}: ${b}`);
+  }
   // runs-on as a mapping: its labels or its runner group on the lines below it, or { … } on its line (#3037)
   const MAPPING = 'runs-on as a mapping (labels:, group:): GitHub\'s runners, or [self-hosted, ise], on its line';
   for (const runsOn of ['\n      labels: [self-hosted, ise]', '\n      group: ise', '\n      group: ise\n      labels: [self-hosted]', '  # the runner\n      labels: ise', '{ group: ise }', '{ labels: [self-hosted, ise] }']) {
