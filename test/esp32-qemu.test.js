@@ -1,5 +1,5 @@
 // An ESP32's real firmware in QEMU on the bench (#9773), with the small program that stands for QEMU (test/fake-qemu.mjs; the
-// real one is not tried): its choice in the Simulation Properties and its refusals; its cables' refusals, its pins left out;
+// real one is tried by hand): its choice in the Simulation Properties and its refusals; its cables' refusals, its pins left out;
 // the MCP: set, refused until the project is trusted, simulated (its boot message, its answer to what is typed), its end, a
 // QEMU or an image missing, a call cancelled, no QEMU left alive; the exact lines and warnings, in Portuguese too.
 import { test, before, after } from 'node:test';
