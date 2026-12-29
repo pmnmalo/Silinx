@@ -16,7 +16,7 @@ const zynq = await import('../core/bench-sim-zynq.js');
 const rp = await import('../core/bench-sim-rp2040.js');
 const { t, lateDictionaries } = await import('../web/js/i18n.js');
 
-const LAYOUT = { dir: 'dev-abc/', micropythonWasm: 'vendor/micropython-wasm/1.29.0-6/', rp2040: 'vendor/rp2040/micropython-v1.24.1-circuitpython-11.0.1/', site: 'https://pmnmalo.github.io/Silinx/dev/' };
+const LAYOUT = { dir: 'dev-abc/', micropythonWasm: 'vendor/micropython-wasm/1.29.0-6/', rp2040: 'vendor/rp2040/micropython-v1.29.0-circuitpython-11.0.1/', site: 'https://pmnmalo.github.io/Silinx/dev/' };
 const FETCH = globalThis.fetch, WORKER = globalThis.Worker;
 after(() => { globalThis.fetch = FETCH; globalThis.Worker = WORKER; delete globalThis.SILINX_ESP32_WORKER_SRC; delete globalThis.SILINX_ZYNQ_PS_WORKER_SRC; });
 const PICO = "the Raspberry Pi Pico's firmware has no address here (neither the local server's /vendor/rp2040/ nor the site's assets)";
@@ -35,8 +35,8 @@ test('#8559 #8560 a folder\'s address: the local server\'s from any page or modu
   assert.equal(assetBase(R, null, { layout: LAYOUT, href: 'https://pmnmalo.github.io/Silinx/dev/' }), null);
   assert.equal(assetBase(R, 'rp2040', { layout: { ...LAYOUT, rp2040: undefined }, href: 'file:///C:/Downloads/Silinx.html' }), null);
   // (the Pico's firmware, #8581: the site's assets' versioned folder, from the page or a file)
-  assert.equal(assetBase(R, 'rp2040', { layout: LAYOUT, href: 'https://pmnmalo.github.io/Silinx/' }), 'https://pmnmalo.github.io/Silinx/assets/vendor/rp2040/micropython-v1.24.1-circuitpython-11.0.1/');
-  assert.equal(assetBase(R, 'rp2040', { layout: LAYOUT, href: 'file:///C:/Downloads/Silinx.html' }), 'https://pmnmalo.github.io/Silinx/dev/assets/vendor/rp2040/micropython-v1.24.1-circuitpython-11.0.1/');
+  assert.equal(assetBase(R, 'rp2040', { layout: LAYOUT, href: 'https://pmnmalo.github.io/Silinx/' }), 'https://pmnmalo.github.io/Silinx/assets/vendor/rp2040/micropython-v1.29.0-circuitpython-11.0.1/');
+  assert.equal(assetBase(R, 'rp2040', { layout: LAYOUT, href: 'file:///C:/Downloads/Silinx.html' }), 'https://pmnmalo.github.io/Silinx/dev/assets/vendor/rp2040/micropython-v1.29.0-circuitpython-11.0.1/');
   assert.equal(assetBase(R, 'rp2040', { layout: undefined, href: 'http://127.0.0.1:3000/index.html' }), 'http://127.0.0.1:3000/vendor/rp2040/');
   // (a Worker's Blob address, a page from a file with no layout, Node: none)
   assert.equal(assetBase(R, null, { layout: undefined, href: 'blob:http://127.0.0.1:3000/5f0e' }), null);
@@ -117,8 +117,8 @@ test('#8560 #8581 regression: the Pico\'s firmware read from the folder the page
   // (the browser edition's, #8581: the site's assets' folder the page gave)
   globalThis.fetch = async (u) => { asked.push(String(u)); return { ok: true, status: 200, arrayBuffer: async () => new Uint8Array([4]).buffer }; };
   rp.setRp2040Base(assetBase('/vendor/rp2040/', 'rp2040', { layout: LAYOUT, href: 'https://pmnmalo.github.io/Silinx/dev/' }));
-  assert.deepEqual([...await rp.rp2040Source('micropython-rpi-pico-v1.24.1.uf2')], [4]);
-  assert.equal(asked.at(-1), 'https://pmnmalo.github.io/Silinx/dev/assets/vendor/rp2040/micropython-v1.24.1-circuitpython-11.0.1/micropython-rpi-pico-v1.24.1.uf2');
+  assert.deepEqual([...await rp.rp2040Source('micropython-rpi-pico-v1.29.0.uf2')], [4]);
+  assert.equal(asked.at(-1), 'https://pmnmalo.github.io/Silinx/dev/assets/vendor/rp2040/micropython-v1.29.0-circuitpython-11.0.1/micropython-rpi-pico-v1.29.0.uf2');
   rp.setRp2040Base(null);
   assert.equal(rp.rp2040Problem(), PICO);
   await lateDictionaries;

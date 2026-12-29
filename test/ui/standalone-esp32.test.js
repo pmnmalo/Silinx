@@ -125,6 +125,6 @@ uiTest('#8560 #8581 regression: the browser edition: clock-pico\'s Try it runs i
   assert.ok(problems.length <= 1 && problems.every((l) => RATE.test(l)), problems.join('\n'));
   // (its MicroPython and the RP2040's bootrom from the site's assets' versioned folder, #8581; no other firmware)
   const asked = site.served.filter((p) => /rp2040/.test(p));
-  assert.deepEqual([...new Set(asked)].sort(), [`${PICO_DIR}micropython-rpi-pico-v1.24.1.uf2`, `${PICO_DIR}rp2040-bootrom-b1.bin`]);
+  assert.deepEqual([...new Set(asked)].sort(), [`${PICO_DIR}micropython-rpi-pico-v1.29.0.uf2`, `${PICO_DIR}rp2040-bootrom-b1.bin`]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { url: () => 'about:blank', timeout: 600000 });

@@ -1,5 +1,5 @@
 // MicroPython's own firmware for the Raspberry Pi Pico 2 on the emulated RP2350 (#7038, phase 3;
-// packages/silinx-cortexm/src/rp2350.js, rp2350-usb.js, rp2350-usb-host.js, rp2350-dcp.js): RPI_PICO2 v1.24.1's .uf2 (MIT,
+// packages/silinx-cortexm/src/rp2350.js, rp2350-usb.js, rp2350-usb-host.js, rp2350-dcp.js): RPI_PICO2 v1.29.0's .uf2 (MIT,
 // pinned by its SHA-256: core/rp2040-firmware.js RP2350_FILES), downloaded once into a folder the tests share
 // (server/rp2040-firmware.js, SILINX_RP2040_CACHE), booted by the emulated boot ROM through its IMAGE_DEF; its USB
 // enumerated by the computer's side (its configuration descriptor's CDC interfaces, SET_CONFIGURATION, DTR) and its
@@ -38,7 +38,7 @@ function pico2() {
   };
 }
 
-const BANNER = 'MicroPython v1.24.1 on 2024-11-29; Raspberry Pi Pico2 with RP2350\r\nType "help()" for more information.\r\n>>> ';
+const BANNER = 'MicroPython v1.29.0 on 2026-08-24; Raspberry Pi Pico2 with RP2350\r\nType "help()" for more information.\r\n>>> ';
 
 test('#7038 the firmware booted: its USB enumerated as a CDC serial port, the REPL\'s banner, an expression, a traceback; no warnings', () => {
   const p = pico2();

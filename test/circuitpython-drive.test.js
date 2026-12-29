@@ -50,9 +50,9 @@ test('#5697 a run\'s traceback: from its first line to its error\'s; none withou
 
 test('#5697 the firmwares: MicroPython\'s the default, CircuitPython\'s pinned with its boot_out.txt; both followed by the Pins workflow', () => {
   assert.deepEqual(RP2040_RUNTIMES, ['micropython', 'circuitpython']);
-  assert.equal(runtimeFiles().uf2.file, 'micropython-rpi-pico-v1.24.1.uf2');
+  assert.equal(runtimeFiles().uf2.file, 'micropython-rpi-pico-v1.29.0.uf2');
   const cp = runtimeFiles('circuitpython');
   assert.deepEqual([cp.uf2.file, cp.uf2.bootOut, cp.bootrom.file], ['circuitpython-rpi-pico-v11.0.1.uf2', BOOT_OUT, 'rp2040-bootrom-b1.bin']);
   assert.throws(() => runtimeFiles('lua'), { message: 'no RP2040 firmware \'lua\' (micropython, circuitpython)' });
-  assert.deepEqual(PINNED.map(p => [p.kind, p.tag ?? p.sha256]), [['tag', 'v1.24.1'], ['tag', '11.0.1'], ...RP2040_FILES.map(f => ['sha256', f.sha256]), ...RP2350_FILES.map(f => ['sha256', f.sha256])]);
+  assert.deepEqual(PINNED.map(p => [p.kind, p.tag ?? p.sha256]), [['tag', 'v1.29.0'], ['tag', '11.0.1'], ...RP2040_FILES.map(f => ['sha256', f.sha256]), ...RP2350_FILES.map(f => ['sha256', f.sha256])]);
 });

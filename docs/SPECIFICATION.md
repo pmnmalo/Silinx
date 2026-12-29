@@ -548,15 +548,18 @@ the project is opened, as the MCP's tools give it (`adoptDrawing`); its C has no
 
 A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a microcontroller device in MicroPython:
 
-- **Its engine** is rp2040js (MIT, Wokwi's) running MicroPython's own firmware for the Pico (v1.24.1) and the RP2040's
+- **Its engine** is rp2040js (MIT, Wokwi's) running MicroPython's own firmware for the Pico (v1.29.0) and the RP2040's
   bootrom. Its time is rp2040js's simulation clock, so the device runs as the scheduler says. MicroPython boots in about 0.3 s
   of the bench's time: what reaches its UART before is lost, as on the board.
 - **Its firmware** (`core/rp2040-firmware.js`) is not in the release's zip: the local server downloads the `.uf2` and the
   bootrom once, from their pinned addresses, checks their SHA-256 and keeps them in `~/.silinx/rp2040/`
-  (`server/rp2040-firmware.js`); the page reads them at `/vendor/rp2040/`. The browser edition's site publishes them with
+  (`server/rp2040-firmware.js`); the page reads them at `/vendor/rp2040/`. MicroPython's two `.uf2` files come from a release of
+  Silinx's repository, `micropython-pico-v1.29.0` (`MICROPYTHON_PICO_RELEASE`, #11271), which keeps them as micropython.org
+  publishes them, since that site asks automated tools not to fetch them; a new version's are downloaded by hand and put in a
+  release of its own. The browser edition's site publishes them with
   its assets (#8581): the Pico's and the Pico 2's MicroPython and CircuitPython `.uf2` (MIT) and the RP2040's bootrom
   (BSD-3-Clause; its float library, mufplib, under the GPL-2.0 its author also gives it), in a folder named by their
-  releases, `assets/vendor/rp2040/micropython-v1.24.1-circuitpython-11.0.1/` (`RP2040_FIRMWARE_RELEASE`), the build's copies
+  releases, `assets/vendor/rp2040/micropython-v1.29.0-circuitpython-11.0.1/` (`RP2040_FIRMWARE_RELEASE`), the build's copies
   of the local server's (about 5 MB, read only by a Pico's run, never at the page's start), with a `NOTICE.txt` of each
   file's origin and licence, the licences' texts and mufplib's source (pico-bootrom-rp2040's tag `b1`). So a Pico runs in
   the browser edition as with the local server. The page gives the bench's Web Worker the folder's address
@@ -983,7 +986,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
 A Raspberry Pi Pico 2 (`board: 'pico2'`, #6644) is a microcontroller device in MicroPython. Since #7038 its RP2350 is
 **emulated** (`core/bench-sim-rp2350-emu.js`) by silinx-cortexm (`packages/silinx-cortexm`, MIT: core 0, its Cortex-M33
 at 150 MHz, instruction by instruction; its boot ROM emulated, not run; the GPIO, the UARTs, the timers, the USB) on
-**MicroPython's own firmware** for it (`RPI_PICO2` v1.24.1's .uf2, MIT: pinned in `core/rp2040-firmware.js`
+**MicroPython's own firmware** for it (`RPI_PICO2` v1.29.0's .uf2, MIT: pinned in `core/rp2040-firmware.js`
 `RP2350_FILES`, downloaded once by the local server into `~/.silinx/rp2040/`, as the Pico's, not in the release's zip,
 and published with the browser edition's site's assets, #8581), as the
 Pico's runs on rp2040js: its REPL is its USB serial port, the program typed into its raw REPL, its console the device's
@@ -1011,7 +1014,7 @@ answers the Pico SDK's start-up (the flash's status registers, its JEDEC ID); an
 this way too, is said and changes nothing: the boot ROM's functions, which MicroPython and CircuitPython call, write the flash. The DMA's four pacing timers (#9144) pace a channel at X / Y of clk_sys's rate, as CircuitPython's
 `audiopwmio` moves its samples to the PWM. Its double-precision coprocessor (#11444, `src/rp2350-dcp.js`) runs every
 instruction the datasheet lists, a cycle each: the Pico SDK's sequences give IEEE 754's results to nearest even, denormals
-flushed to 0 (CircuitPython's `2**0.5` uses it; MicroPython 1.24.1 only starts it); an encoding it has not is said, a UsageFault. PIO, the DMA's other DREQs (PIO's, HSTX's…) and the second core are not
+flushed to 0 (CircuitPython's `2**0.5` uses it; MicroPython 1.29.0 only starts it); an encoding it has not is said, a UsageFault. PIO, the DMA's other DREQs (PIO's, HSTX's…) and the second core are not
 modelled yet: a program that reaches one is told so (a warning).
 
 Its Python firmware is the Pico's choice (`runtime`, New Project's and its Properties' **Python Firmware**, the MCP's
@@ -1506,7 +1509,7 @@ A bench's devices talk over a network (#5500, `core/bench-mqtt.js`, `core/microp
   `MQTTException: no broker answered`. A frame that is no message is a warning (`its network: a frame that is no
   message: …`).
 - **A Pico 2 W** (`board: 'pico2-w'`, #7038, the Pico 2's emulated device) is a client the same way: MicroPython's
-  RPI_PICO2 firmware (v1.24.1, emulated) with Silinx's `network` and `umqtt.simple`, its frames on its USB serial port;
+  RPI_PICO2 firmware (v1.29.0, emulated) with Silinx's `network` and `umqtt.simple`, its frames on its USB serial port;
   no CYW43439 is emulated. A real Pico 2 W runs MicroPython's RPI_PICO2_W firmware (v1.25.0 or later, its own
   `network`), its file system 2.5 MiB of its 4 MiB flash.
 - **An ESP32** (the DevKitC, the ESP32 DevKit V1, the ESP32-C3, the ESP32-S3, the XIAO ESP32C3 and ESP32S3, the ESP32-C3 SuperMini, the Arduino Nano ESP32, the D1 mini, the NodeMCU: #9038, its behavioural MicroPython) is a client the same way:
