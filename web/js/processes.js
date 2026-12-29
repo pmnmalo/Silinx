@@ -571,7 +571,7 @@ export async function restoreImplStatus({ fromReports = false } = {}) {
   if (!top) return;
   let saved = null;
   if (fromReports) for (const id of IMPL_IDS) delete procState.status[id];
-  else try { saved = JSON.parse(await api.readFile(S.project.name, STATUS_FILE)); } catch { /* none */ }
+  else try { saved = JSON.parse(await api.readFile(S.project.name, STATUS_FILE, { ifAny: true })); } catch { /* none */ }
   await loadUcfText();
   let status = {};
   runState.synthDone = saved?.top === top && saved.synth?.fingerprint ? saved.synth : null;

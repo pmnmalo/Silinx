@@ -32,7 +32,7 @@ const show = (key, mark) => { if (mark) procState.sims[key] = mark; else delete 
 async function textsOf(paths) {
   const name = S.project.name, texts = new Map(designState.sources.filter(s => isHdl(s) && !isCircuit(s.path)).map(s => [s.path, s.text]));
   await Promise.all([...new Set(paths)].filter(p => !texts.has(p)).map(async p => {
-    try { texts.set(p, await api.readFile(name, p)); } catch { /* no such file */ }
+    try { const t = await api.readFile(name, p, { ifAny: true }); if (t !== null) texts.set(p, t); } catch { /* not read */ }
   }));
   return p => texts.get(p);
 }
@@ -67,12 +67,14 @@ async function compare() {
   if (JSON.stringify(procState.sims) !== before) renderProcesses();
 }
 
+// the runs kept in the project's file: none before its first (#11496: asked as a file that may not be there)
+const keptRuns = async name => readSimStatus(await api.readFile(name, SIM_STATUS_FILE, { ifAny: true }).catch(() => null));
 /** The open project's runs read from build/simulation.json, their marks drawn. */
 export async function loadSimStatus() {
   const name = S.project?.name;
   if (!name) return;
   if (name !== project) { project = name; runs = {}; active.clear(); }
-  const kept = readSimStatus(await api.readFile(name, SIM_STATUS_FILE).catch(() => ''));
+  const kept = await keptRuns(name);
   if (S.project?.name !== name || project !== name) return;
   runs = kept;
   await compare();
@@ -86,7 +88,7 @@ function keep(key, run) {
   runs = { ...runs, [key]: run };
   return (writing = writing.then(async () => {
     try {
-      const kept = readSimStatus(await api.readFile(name, SIM_STATUS_FILE).catch(() => ''));
+      const kept = await keptRuns(name);
       await api.writeFile(name, SIM_STATUS_FILE, simStatusText({ ...kept, [key]: run }));
     } catch { /* best effort, as the processes' marks */ }
   }));

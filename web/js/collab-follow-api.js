@@ -98,8 +98,10 @@ export function followApi(api, doc, { warn = () => {}, activity = () => null } =
     devices: async () => (await import('/core/devices.js')).getDeviceDb(),
     toolchain: async () => ({ ise: { mode: 'silinx', available: false, reason: `following ${collab.owner}'s project: its processes run in their Silinx` }, programmers: {} }),
     project: async name => { const { project, fileTree } = check(name); return { ...structuredClone(project), fileTree }; },
-    readFile: async (name, path) => {
+    // (ifAny: null for a file that is not there, as the server's, #11496)
+    readFile: async (name, path, { ifAny = false } = {}) => {
       check(name);
+      if (ifAny) return out.readFile(name, path).catch(e => { if (e.status === 404) return null; throw e; });
       if (reportPath(path)) return report(path);
       const g = gated(path);
       if (g.reason) throw notFound(`file '${path}' not shown: ${g.reason}`);
