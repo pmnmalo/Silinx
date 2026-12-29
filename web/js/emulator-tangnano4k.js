@@ -19,7 +19,7 @@ const pinNames = (row, y) => row.map((p, j) => text(PIN_X(j), y, p, { size: 8, w
 // where the parts are (their centres, on the board)
 const POWER = [118, 170];
 const BTN_AT = [[30, 42], [30, 299]];                      // KEY1 (P7's side), KEY2 (P6's): btn[0..1]
-const LED_AT = [640, 66];                                  // the LED (led_board), on DP's line (pin 10)
+const LED_AT = [640, 66];                                  // the LED (led_board, pin 10)
 // under P6, each part under its pin: LD0..LD7, SW0..SW3, BTN2, BTN3; over P7, the display AN3..AN0 or the VGA connector
 const BOT_Y = T + BH + 52;
 
@@ -56,12 +56,12 @@ export function tangnano4kPlaces(board) {
     at('btn', x, y - 12, { k, part: `btn${k}`, cls: 'emu-btn tn9-btn', w: 24, h: 24, look: 'grey' });
     at('port', x + 62, y + (k ? -34 : 34), { res: 'btn', k });
   }
-  // its LED (led_board, active high): lit by what its pin carries, a display's point or a VGA's green its port or not (#10299)
+  // its LED (led_board, active high): lit by what its pin carries, a VGA's green or an older project's point its port or not (#10299)
   at('led', LED_AT[0], LED_AT[1] - 5, { k: 0, num: ledNumbers(board).led_board, part: 'led_board', cls: 'emu-led b2-led tn4-led', w: 14, h: 10 });
   return out;
 }
 
-/** P7's breadboard over the board: the 4-digit display (its segments and DP on P7's pins 15..5, its anodes on 4..1), or a VGA
+/** P7's breadboard over the board: the 4-digit display (its segments on P7's pins, its anodes on 4..1, its DP on P6's pin 1), or a VGA
  *  connector (on P7's pins 1..10), as the board's data has them, each wired to its pin. */
 
 /** P6's breadboard under the board: LD0..LD7, SW0..SW3, BTN2 and BTN3, each under its pin, wired to it. */

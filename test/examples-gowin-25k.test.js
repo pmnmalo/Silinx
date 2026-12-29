@@ -1,4 +1,4 @@
-// The examples on the Tang Primer 25K (#6642, its GW5A-25A): each example's CST made from the board's pins (its LEDs on J4, its
+// The examples on the Tang Primer 25K (#6642, its GW5A-25A): each example's CST made from the board's pins (its LEDs the Dock's two, #9792, then on J4, its
 // switches on J5, its buttons on J6, its display on J6 and J3; vga on the tangprimer25k-vga), built by the Silinx toolchain
 // through nextpnr-himbaechel-gowin and gowin_pack (Silinx's port, #6864) to its .fs, the board's 50 MHz met; the .fs byte for
 // byte Apicula 0.32's but for the used pins' fuses (test/fixtures/gowin-pack/apicula-0.32-gw5a-25a.json: its SHA-256, and the routed design's it was made

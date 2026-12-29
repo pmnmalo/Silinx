@@ -1,5 +1,5 @@
-// The examples on the Tang Nano 4K (#6961, its GW1NSR-4C): each example's CST made from the board's pins (its display on P7,
-// its LEDs, switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys; vga on the tangnano4k-vga, on P7), each pin at its bank's
+// The examples on the Tang Nano 4K (#6961, its GW1NSR-4C): each example's CST made from the board's pins (its display on P7, its
+// point on P6; its first LED the board's, #9792, the others, its switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys; vga on the tangnano4k-vga, on P7), each pin at its bank's
 // voltage, built by the Silinx toolchain through nextpnr-himbaechel-gowin and gowin_pack (Silinx's port) to its .fs, the board's
 // 27 MHz met; the .fs byte for byte Apicula 0.32's (test/fixtures/gowin-pack/apicula-0.32-gw1ns-4.json: its SHA-256, and the
 // routed design's it was made from). No warnings. Not isqrt nor micro80 (8 switches: the board's headers have room for 4), nor

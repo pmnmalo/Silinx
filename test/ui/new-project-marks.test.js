@@ -44,10 +44,10 @@ for (const lang of ['en', 'pt']) {
     try {
       await toPage(page, l);
       await shows(page, l, '', []);
-      await shows(page, l, 'tangnano1k', EXAMPLE_ORDER);
-      await shows(page, l, 'tangnano4k', EXAMPLE_ORDER.filter(n => n !== 'gates-fpga'));
+      await shows(page, l, 'papilio-one', NO_UART);
+      await shows(page, l, 'tangnano4k', ['vga-fpga']);
       await shows(page, l, 'basys2', []);
-      await shows(page, l, 'tangprimer25k', NO_UART);
+      await shows(page, l, 'tangprimer25k', ['vga-fpga']);
       await shows(page, l, 'tangnano9k', ['vga-fpga']);
       // (the same board chosen with its VGA: the picture is there, #10891)
       await shows(page, l, 'tangnano9k-vga', []);

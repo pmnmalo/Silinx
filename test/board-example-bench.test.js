@@ -76,7 +76,7 @@ test('#10324 blinky on every board: each part on one header pin, no two pins of 
 });
 
 test('#10324 what each board lacks: all on a Tang Primer 25K, two switches and two digits on an Arty Z7, nothing on a Basys2, a Nexys2 or a Nexys3', async () => {
-  assert.deepEqual(count(await benchOf('blinky-fpga', 'tangprimer25k')), { 'logic-switch': 4, button: 2, 'pull-down': 2, led: 8, 'seg7-ca': 4, 7404: 1 });
+  assert.deepEqual(count(await benchOf('blinky-fpga', 'tangprimer25k')), { 'logic-switch': 4, button: 2, 'pull-down': 2, led: 6, 'seg7-ca': 4, 7404: 1 });
   const z = await benchOf('blinky-fpga', 'arty-z7');
   assert.deepEqual(count(z), { 'logic-switch': 2, 'seg7-ca': 2, 7404: 1 });
   assert.deepEqual(z.parts.filter((p) => /^sw/.test(p.label ?? '')).map((p) => p.label), ['sw2', 'sw3']);   // (the board's own the first two)
@@ -139,7 +139,7 @@ test('#10324 blinky tried on the bench: the display\'s zeros on the Tang Nano 20
   // (its four digits at once, though the design lights one at a time, #10483)
   const nano = await tried('blinky-fpga', 'tangnano20k', 6);
   assert.deepEqual([...nano.lit].sort(), [0, 1, 2, 3].flatMap((k) => [...'abcdef'].map((x) => `digit${k}_${x}`)), nano.text);
-  for (const [b, bench, own] of [['tangnano9k', [], 'LD8'], ['upduino', [], 'LD8'], ['tangprimer25k', ['led[0]'], 'LD0']]) {
+  for (const [b, bench, own] of [['tangnano9k', [], 'LD8'], ['upduino', [], 'LD8'], ['tangprimer25k', [], 'LD8'], ['tangnano4k', [], 'LD8'], ['tangnano1k', [], 'LD8']]) {
     const r = await tried('blinky-fpga', b, 1);
     assert.deepEqual([[...r.lit].filter((x) => /^led/.test(x)), ownLeds(r)], [bench, own], b);
   }

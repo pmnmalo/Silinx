@@ -252,6 +252,10 @@ and 8 are noted 3.3 V, no resistor is on SCL or SDA and nothing else is on the f
 the note alone. An I²C FeatherWing on SCL and SDA would see the LEDs' levels as a bus and could pull SDA against the FPGA: none with them.
 Not tried on a real board.
 
+**Added since (#9792).** The board's own LEDs are the examples' first on the Tang Nano 4K, the Tang Nano 1K and the Tang Primer 25K, with
+and without VGA, so that every example but `vga` shows something there with no part wired. The 4K's point and the 1K's AN0 to AN2 are on
+the header pins this frees. Not tried on a real board: that a design lights the 25K Dock's READY and DONE is not verified.
+
 **On pins another part has (#10932).** Switches 4–7 on the STEP-MXO2 (with and without VGA), the Tang Nano 1K and the Tang Nano 4K, and the
 serial port on the Tang Nano 1K, are there only while the design leaves those pins free. Six pairs then have all they use:
 `isqrt`, `micro80` and `selftest` on the STEP-MXO2, `isqrt` and `uart` on the Tang Nano 1K, `isqrt` on the Tang Nano 4K. `micro80` and

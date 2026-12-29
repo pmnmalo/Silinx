@@ -85,7 +85,7 @@ test('#8356 every FPGA board, each variant: no package pin on two of its parts, 
     }
   }
   assert.deepEqual(shared, ['tangnano20k 42 led an<0>', 'tangnano20k 41 led an<1>', 'tangnano20k 56 led an<2>', 'tangnano20k 54 led an<3>',
-    'tangnano4k 10 led_board dp<0>', 'tangnano4k-vga 10 led_board vga_green<1>', 'tangnano1k 9 rgb_n an<0>', 'tangnano1k 11 rgb_n an<1>', 'tangnano1k 10 rgb_n an<2>']);
+    'tangnano4k 30 led dp<0>', 'tangnano4k-vga 10 led_board vga_green<1>', 'tangnano1k 31 led an<0>', 'tangnano1k 30 led an<1>', 'tangnano1k 29 led an<2>']);
 });
 
 test('#8356 every board drawn with its chip (Show inside): each point a part of its I/O list (its resource, its pin)', () => {

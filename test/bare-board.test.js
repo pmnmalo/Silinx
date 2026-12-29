@@ -31,7 +31,7 @@ test('#9792 the rule marks what the boards\' records call N, on every board and 
 
 test('#9792 no mark for a processor board, an unknown one, none, or an example that is not an FPGA\'s', () => {
   for (const b of ['pico', 'arduino-uno', 'nothere', '', null, undefined]) assert.deepEqual(marked(b), [], String(b));
-  for (const n of ['blinky-pico', 'gates-circuit', 'uart-avr', 'empty', undefined]) assert.equal(showsNothing(n, 'tangnano4k'), false, n);
+  for (const n of ['blinky-pico', 'gates-circuit', 'uart-avr', 'empty', undefined]) assert.equal(showsNothing(n, 'papilio-one'), false, n);
 });
 
 test('#9792 vga-fpga on a board whose clock is slower than a pixel\'s: marked with that, unless the pixels\' clock is made there (#10609, VGA_CLOCKS); the other examples there, and a board whose outputs have no pin, as before', () => {
@@ -60,10 +60,10 @@ test('#10891 vga-fpga on the boards chosen with their VGA ("+ VGA"): no mark, bu
   assert.deepEqual(BOARDS.filter(b => aloneMark('vga-fpga', b.id) === NOTHING_ALONE).map(b => b.id), ['panologic-g1', 'atlys', 'cmod-s6', 'papilio-one', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7',
     'arty-z7', 'pynq-z1', 'pynq-z2', 'cora-z7', 'boolean', 'urbana', 'icebreaker', 'icestick', 'upduino', 'ulx3s', 'orangecrab', 'colorlight-i5', 'step-mxo2', 'machxo3-sk', 'crosslink-nx-evn',
     'certus-nx-versa', 'tangnano9k', 'tangnano20k', 'tangprimer20k', 'tangprimer25k', 'tangnano4k', 'tangnano1k', 'gatemate-evb', 'de10-nano', 'de0-nano']);
-  // the other examples' marks: these boards' alone, the Tang Primer 25K + VGA's and the Papilio One + VGA's (#10936) their other parts still on the headers
+  // the other examples' marks: the Papilio One's alone, its + VGA's (#10936) other parts still on the headers
   const others = EXAMPLE_ORDER.filter(n => n !== 'vga-fpga'), but = x => others.filter(n => n !== x);
   assert.deepEqual(Object.fromEntries(BOARDS.map(b => [b.id, others.filter(n => aloneMark(n, b.id))]).filter(([, l]) => l.length)), {
-    'papilio-one': but('uart-fpga'), 'papilio-one-vga': but('uart-fpga'), tangprimer25k: but('uart-fpga'), 'tangprimer25k-vga': but('uart-fpga'), tangnano4k: but('gates-fpga'), tangnano1k: others });
+    'papilio-one': but('uart-fpga'), 'papilio-one-vga': but('uart-fpga') });
 });
 
 test('#9792 a part of the board\'s own: not a header\'s, nor one its label says is on a breadboard or a Pmod, but the first bits of a bus that has both', () => {
@@ -76,15 +76,14 @@ test('#9792 a part of the board\'s own: not a header\'s, nor one its label says 
   assert.deepEqual([['led', 'rgb0'], ['led', 'sw'], ['vga_red', 'vga_green'], ['tx', 'uart_tx'], ['tx', 'led']].map(([p, name]) => isKind(p, { name })), [true, false, true, true, false]);
 });
 
-test('#9792 the user guide\'s boards: every example on the Tang Nano 1K, all but gates-fpga on the Tang Nano 4K, all but uart-fpga on the Tang Primer 25K and the Papilio One, elsewhere vga-fpga alone', () => {
+test('#9792 the user guide\'s boards: all but uart-fpga on the Papilio One, elsewhere vga-fpga alone', () => {
   const but = x => EXAMPLE_ORDER.filter(n => n !== x), noUart = but('uart-fpga');
-  // (the Tang Nano 4K and 1K + VGA: their own LEDs, #10299)
-  const want = { tangnano4k: but('gates-fpga'), tangnano1k: EXAMPLE_ORDER, tangprimer25k: noUart, 'tangprimer25k-vga': noUart.filter(n => n !== 'vga-fpga'), 'papilio-one': noUart, 'papilio-one-vga': noUart.filter(n => n !== 'vga-fpga') };
+  const want = { 'papilio-one': noUart, 'papilio-one-vga': noUart.filter(n => n !== 'vga-fpga') };
   for (const { id } of BOARDS) {
     const w = want[id];
     if (w) assert.deepEqual(marked(id), w, id); else assert.ok(marked(id).every(n => n === 'vga-fpga'), `${id}: ${marked(id)}`);
   }
   const guide = fs.readFileSync(new URL('../docs/user/en/examples.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
   assert.ok(guide.includes(`**(${NOTHING_ALONE})**`));
-  assert.ok(guide.includes('every example on the Tang Nano 1K, every one but gates-fpga on the Tang Nano 4K, every one but uart-fpga (its serial port) on the Tang Primer 25K and the Papilio One, and vga-fpga on a board with no VGA connector of its own, unless you choose the board with its VGA (the ones named "+ VGA" or "+ PmodVGA")'));
+  assert.ok(guide.includes('every one but uart-fpga (its serial port) on the Papilio One, and vga-fpga on a board with no VGA connector of its own, unless you choose the board with its VGA (the ones named "+ VGA" or "+ PmodVGA")'));
 });
