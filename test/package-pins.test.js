@@ -14,6 +14,7 @@
 // boards' pins among them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { PACKAGE_IO } from '../core/package-io.js';
 import { PACKAGE_IO_S6 } from '../core/package-io-s6.js';
 import { PACKAGE_IO_XC7 } from '../core/package-io-xc7.js';
@@ -45,7 +46,10 @@ import { chipType, partPins } from '../core/circuit-parts.js';
 const dev = (part, pkg) => ({ part, package: pkg });
 
 test('#8049 every package known: its bonded user I/O the datasheet\'s count, each pin once, in natural order', () => {
-  assert.deepEqual(Object.keys(PACKAGE_IO).sort(), ['xc3s100e-cp132', 'xc3s1200e-fg320', 'xc3s250e-cp132', 'xc3s500e-fg320', 'xc6slx16-csg324', 'xc6slx45-csg324', 'xc6slx9-csg324', 'xc6slx9-tqg144']);
+  assert.deepEqual(Object.keys(PACKAGE_IO).sort(), ['xc3s100e-cp132', 'xc3s1200e-fg320', 'xc3s1600e-fg320', 'xc3s250e-cp132', 'xc3s500e-fg320', 'xc6slx16-csg324', 'xc6slx45-csg324', 'xc6slx9-csg324', 'xc6slx9-tqg144']);
+  // (those of the device descriptions shipped, each: scripts/gen-package-io.mjs run again when one is added)
+  const shipped = fs.readdirSync(new URL('../packages/silinx-fpga/devices/', import.meta.url)).map((f) => /^(xc\d[a-z]+\d+e?)([a-z]+\d+)-\d+\.json\.(?:gz|br)$/.exec(f)).filter(Boolean).map((m) => `${m[1]}-${m[2]}`);
+  assert.deepEqual([...new Set(shipped)].sort(), Object.keys(PACKAGE_IO).sort());
   for (const k of Object.keys(PACKAGE_IO)) {
     const [part, pkg] = k.split('-'), p = packagePins(dev(part, pkg));
     assert.equal(p.io.length + p.input.length, findPart(part).packages[pkg].userIo, k);
@@ -228,12 +232,12 @@ test('#8212 every Spartan-3 family package by its pinout table: the datasheet\'s
   // (a -3AN's pins its -3A's, a Spartan-3L's its Spartan-3's, the XC3S500E VQ100's the XC3S250E's)
   for (const [a, b] of [['xc3s50an-tqg144', 'xc3s50a-tq144'], ['xc3s700an-fgg484', 'xc3s700a-fg484'], ['xc3s1400an-fgg676', 'xc3s1400a-fg676'],
     ['xc3s1000l-fg456', 'xc3s1000-fg456'], ['xc3s500e-vq100', 'xc3s250e-vq100']]) assert.deepEqual(PACKAGE_IO_S3[a], PACKAGE_IO_S3[b], a);
-  // (the same pins as the device descriptions', ISE's bonded IOBs: the Basys2's and Nexys2's packages)
+  // (the same pins as the device descriptions', ISE's bonded IOBs: the Basys2's, the Nexys2's and the Pano Logic G1's packages)
   for (const k of Object.keys(PACKAGE_IO).filter((x) => PACKAGE_IO_S3[x])) {
     assert.deepEqual([PACKAGE_IO[k].io.split(' ').sort(), (PACKAGE_IO[k].input ?? '').split(' ').filter(Boolean).sort()],
       [PACKAGE_IO_S3[k].io.split(' ').sort(), PACKAGE_IO_S3[k].input.split(' ').filter(Boolean).sort()], k);
   }
-  assert.equal(Object.keys(PACKAGE_IO).filter((x) => PACKAGE_IO_S3[x]).length, 4);
+  assert.equal(Object.keys(PACKAGE_IO).filter((x) => PACKAGE_IO_S3[x]).length, 5);
   // (every board's pins a user I/O of its package, an output never on an input-only pin: the Elbert V2's header P5's P123
   // and P140, input only, an input resource of their own, #8216)
   const onInput = [];
