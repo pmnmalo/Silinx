@@ -3,8 +3,8 @@
 Whether a device looks and behaves the same whatever else is on the bench. The rule: a difference between a device alone and
 the same device beside others is written in the specification, or it is a fault.
 
-The marks are of `main` at `e14ccf304`. No fault was corrected in this audit; each has its issue. What was not checked is in
-section 8.
+The marks are of `main` at `e14ccf304`, on the day of the audit, and are kept as they were. Each fault has its issue; what has been
+corrected since, and in which version, is in section 9. What was not checked is in section 8.
 
 Contents:
 
@@ -18,12 +18,17 @@ Contents:
 - [6. On screen](#6-on-screen)
 - [7. Code written twice](#7-code-written-twice)
 - [8. What was not checked](#8-what-was-not-checked)
+- [9. Since the audit](#9-since-the-audit)
 
 ---
 
 ## Sumário executivo
 
-**Veredicto.** Os builds de um dispositivo são os mesmos sozinho e ao lado de outros, e
+**Estado a 29 de dezembro de 2026.** As nove falhas graves estão corrigidas em `main`. Quatro já o estão na versão 16.1.0
+(#11286, #11292, #11301 e #11302), e a #11287 em parte; as outras vão na versão seguinte. As outras sete também
+estão corrigidas, para a versão seguinte (secção 9).
+
+**Veredicto no dia da auditoria.** Os builds de um dispositivo são os mesmos sozinho e ao lado de outros, e
 vários dispositivos iguais, com os mesmos nomes em tudo, não se confundem nos builds. À volta deles há 16 falhas, nove graves:
 
 1. **Uma placa de processador perde as peças ligadas a ela** na simulação, assim que há outro dispositivo na bancada (#11285).
@@ -45,7 +50,11 @@ pelo Import Source ou escrevendo no editor): a #11301 aparece mais.
 
 ## Executive summary
 
-**Verdict.** A device's build is the same alone and beside others, and several
+**State on 29 December 2026:** the nine serious faults are corrected in `main`. Four of them are in version 16.1.0 (#11286, #11292,
+#11301 and #11302), and #11287 in part; the others go in the next version. The other seven are corrected
+too, for the next version (section 9).
+
+**Verdict on the day of the audit.** A device's build is the same alone and beside others, and several
 identical devices with the same names everywhere are not taken for one another in their builds. Around the builds there are
 16 faults, nine of them serious:
 
@@ -118,8 +127,8 @@ the name in the editor; New Source, Block Memory and Rename refuse them, and `ma
 #11301, are more likely in 16.1. The others were not run on it. Every command, view and tool that finds a
 module by its name alone, with its file and line, is listed in a comment of #11301.
 
-**To be decided**: what a copied device is (#11299), which folder a new source goes to (#11291), and one menu for an FPGA's
-row or the differences written (#11304).
+**To be decided** on that day, and decided since (section 9): what a copied device is (#11299), which folder a new source goes to
+(#11291), and one menu for an FPGA's row or the differences written (#11304).
 
 ## 3. A device alone and beside others
 
@@ -212,3 +221,50 @@ On the local server, in the built-in browser, in English unless said:
 - **The processors' programs of a Zynq**: their compiler is not on the computer used.
 - **A real board.**
 - **ISE, Vivado and Quartus.** None was run.
+
+## 9. Since the audit
+
+The state on 29 December 2026. "Next version" is the one after 16.1.0: in `main`, not in a release yet.
+
+| Issue | Severity | State | Pull request |
+|---|---|---|---|
+| #11286 | high | corrected in 16.1.0 | #11298 |
+| #11292 | high | corrected in 16.1.0 | #11298 |
+| #11301 | high | corrected in 16.1.0 | #11305 |
+| #11302 | high | corrected in 16.1.0 | #11338 |
+| #11287 | high | corrected in 16.1.0, but for New Source's test bench: next version | #11298, #11305, #11345 |
+| #11285 | high | corrected, next version | #11372 |
+| #11295 | high | corrected, next version | #11397 |
+| #11297 | high | corrected, next version | #11370 |
+| #11299 | high | corrected, next version | #11543 |
+| #11291 | low | corrected, next version | #11542 |
+| #11296 | medium | corrected, next version | #11396 |
+| #11288 | medium | corrected, next version | #11545 |
+| #11290 | medium | corrected, next version | #11576 |
+| #11289 | low | corrected, next version | #11571 |
+| #11303 | low | corrected, next version | #11535 |
+| #11304 | low | corrected, next version | #11569 |
+
+**What was decided**
+
+- A copied board is a device of its own, with its own copies of the original's files in a folder of its own (#11299).
+- A new source of an FPGA goes to its folder's `src/`, beside other devices as alone (#11291).
+- An FPGA's row has one menu, alone and beside other devices, but for Design Properties…, which is
+  the project's while the FPGA is alone; the specification says so (#11304).
+- A Library module that an FPGA uses and does not list is added to its Modules by its build, which says so (#11288).
+
+**Found while correcting them**, each corrected in `main`, for the next version:
+
+| Issue | Fault | Pull request |
+|---|---|---|
+| #11362 | A device's rename brought by a pull, a switch of branch or a merge left its board's serial number and its build to another device | #11398 |
+| #11363 | The same for a device renamed inside a sub-circuit of the bench | #11399 |
+| #11511 | A renamed device's implemented design, its rows' marks and its open views stayed under its old name | #11397 |
+| #11521 | A device placed or taken off with the Implementation tab in front: the tab's rows changed only when it was opened again | #11524 |
+| #11522 | In Portuguese, the console named a bench's device's process in English | #11524 |
+| #11539 | The MCP's `new_source`: a second device's first source was written in the first device's folder | #11542 |
+| #11586 | The MCP's `edit_circuit` `copy` ignored the `label` given to it, with no message | #11596 |
+
+Of what section 1 left out, #11282 (the Simulation tab) is corrected for the next version (#11293), and #11281 (the Implementation tab)
+is still open. In section 3, the rows of #11285, #11286, #11291, #11292, #11297 and #11304 are the same alone and beside others now,
+but for that one item of #11304.
