@@ -1484,7 +1484,7 @@ rename of src/a.vhd to src/b.vhd, stopped halfway, was finished."):
 * a project's: `project-renames.json` in Silinx's configuration folder, never in the workspace, `{ "version": 1, "renames": [{ "ws",
   "from", "to", "via", "ino", "id", "key" }] }`: the workspace, the two names, the hidden folder a change of case goes through, the
   folder's number on the disk, the project's id and the key of its trust record. It is settled when the projects are listed, one opens,
-  or before another is made or renamed: what is not done yet (the folder's name, `silinx.json`'s, the trust record, the back-ups', GitHub's) is
+  or before another is made, imported, cloned or renamed: what is not done yet (the folder's name, `silinx.json`'s, the trust record, the back-ups', GitHub's) is
   done, and when a step fails all of it is taken back, with a WARNING. **A note gives no trust**: it moves the record that
   the project's old folder has, if it has one, and only to that very folder (its number and its project's id); another folder at the new name, or
   one at the old name again, ends the note with nothing done.

@@ -13,12 +13,13 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { takenName } from '../core/project-create.js';
 import { sayTakenBack } from '../core/take-back.js';
-import { HttpError, exists, lockProject, projectPlace, renameOver, tellChanged, whileMoving, workspaceDir } from './projects.js';
+import { HttpError, exists, lockProject, projectPlace, renameOver, settleRenames, tellChanged, whileMoving, workspaceDir } from './projects.js';
 import { making, whileMaking } from './project-making.js';
 
 /** The project folder `dir` filled by fill(tmp) in a folder of its own, then moved into place after place(). */
 export async function intoNewProjectDir(dir, fill, place = async () => {}) {
   const ws = workspaceDir();
+  await settleRenames().catch(() => {});   // (a rename left halfway: its old name is not taken over, #11407)
   await fsp.mkdir(ws, { recursive: true });
   const tmp = path.join(ws, `.silinx-clone-${crypto.randomBytes(6).toString('hex')}`);
   try {
@@ -47,6 +48,7 @@ async function hiddenFolder(name) {
 export async function madeAside(name, make, { place = async () => {}, unplace = async () => {} } = {}) {
   if (making(name)) return make();
   const dir = projectPlace(name);   // (no project's name: refused, no lock)
+  await settleRenames().catch(() => {});   // (as above, before the lock: it takes two)
   return lockProject(name, async () => {
     const taken = () => new HttpError(409, takenName(name, [], true));
     const tmp = await hiddenFolder(name);
