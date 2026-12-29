@@ -14,7 +14,8 @@ export function sharedPath(p) {
   return parts[0].toLowerCase() !== 'build' && p.toLowerCase() !== 'silinx.json';
 }
 
-/** The text files an editor may change (#3182, phase 2): HDL, constraints, C / C++ (Silinx HLS), notes; never a
+/** The text files an editor may change (#3182, phase 2): HDL, constraints, C / C++ (Silinx HLS), a processor's
+ *  programs (a sketch, assembly, a linker script, Python and its data files, #11642), notes; never what a build makes (a .hex), a
  *  drawing (phase 3, #3183) nor the project's settings. */
-const EDITABLE_RE = new RegExp(`\\.(vhd|vhdl|v|vh|sv|${CONSTRAINTS_ALT}|c|cc|cpp|h|hpp|txt|md)$`, 'i');   // (every family's constraints, #4733: the formats' registry's, #6071)
+const EDITABLE_RE = new RegExp(`\\.(vhd|vhdl|v|vh|sv|${CONSTRAINTS_ALT}|c|cc|cpp|cxx|h|hh|hpp|ino|s|asm|ld|py|toml|csv|txt|md)$`, 'i');   // (every family's constraints, #4733: the formats' registry's, #6071)
 export const editablePath = p => sharedPath(p) && EDITABLE_RE.test(String(p));
