@@ -156,6 +156,20 @@ test('#10308 Set as Top Module of a name two devices have: the device said its o
   assert.deepEqual([r.isError, r.text], [true, 'set_top: \'top\' is a module of fa and of fb: say which board\'s top it is (node)']);
 });
 
+test('#11328 a module of the bench moved into a device, then its top (node): that device\'s, another\'s of its name before or after it', async () => {
+  for (const last of [false, true]) {
+    const name = `move_top_${last}`, own = ['src/gate.v', HDL.v('gate', 'led', 1, 2)], other = ['fa/gate.v', HDL.v('gate', 'led', 0, 1)];
+    await bench(name, { 'fa/top.v': HDL.v('top', 'led', 0, 1), 'fb/top.v': HDL.v('top', 'led', 1, 2) });
+    for (const [path, text] of last ? [own, other] : [other, own]) await ok('write_file', { project: name, path, text });
+    await ok('move_module', { project: name, module: 'gate', node: 'bench', to: 'fb' });
+    const r = await ok('set_top', { project: name, top: 'gate', node: 'fb' });
+    assert.deepEqual([r.data.node, r.data.nodeTop], ['fb', 'gate']);
+    const { parts } = JSON.parse(await P.readFile(name, 'bench.circ.json'));
+    assert.deepEqual(parts.map((p) => [p.label, p.module]), [['fa', 'top'], ['fb', 'gate']]);
+    assert.deepEqual([await P.readFile(name, 'fa/gate.v'), await P.readFile(name, 'fb/src/gate.v').catch(() => P.readFile(name, 'fb/gate.v'))], [other[1], own[1]]);
+  }
+});
+
 test('#10308 check_syntax of a device\'s own module of the name (node)', async () => {
   await bench('same_check', { 'fa/top.v': HDL.v('top', 'led', 0, 1), 'fb/top.v': HDL.v('top', 'led', 1, 1).replace('n[0];', 'nothing;') });
   const of = async (node) => { const r = await ok('check_syntax', { project: 'same_check', top: 'top', node }); return [r.data.errors.map((e) => e.file), r.data.warnings]; };

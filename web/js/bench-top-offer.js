@@ -28,8 +28,10 @@ const decline = (k) => { try { localStorage.setItem(KEY, JSON.stringify([...decl
 /** Move to ▸'s move of the bench's module `mod` into the FPGA `to`: whether it is there then (refused, said in the console, or
  *  a copy of another name left there instead: no). */
 export async function moveIntoFpga(mod, to) {
+  const isIn = () => placeOfFile(moduleAt(mod, to)?.file) === to;
+  const had = isIn();   // (one of its own of the name already: the move is refused, and that one is not what was asked for, #11328)
   await (await import('./library-moves-ui.js')).moveModuleCmd(mod, to, 'bench');
-  return placeOfFile(moduleAt(mod, to)?.file) === to;
+  return !had && isIn();
 }
 
 /** The project open: its FPGAs' tops that are the bench's, each offered its move in the console, as said above. */
