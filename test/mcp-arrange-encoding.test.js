@@ -90,6 +90,11 @@ test('#8614 set_output_logic from_module: Algebra from Module, the table replace
   const t = await saved(pj, T);
   assert.deepEqual([t.name, t.inputs, t.outputs, t.table, t.exprs], ['tt', ['a', 'b'], ['y'], { y: '0001' }, {}]);
   assert.match((await ok('read_file', { project: pj, path: H })).text, /module tt/);
+  // 13 input bits: more than a test bench's 4096 vectors (#10817)
+  await ok('write_file', { project: pj, path: 'src/par.v', text: 'module par(input [12:0] a, output y); assign y = ^a; endmodule\n' });
+  const w = { ...await saved(pj, T), name: 'wide' };
+  await ok('write_file', { project: pj, path: 'src/wide.bool.json', text: JSON.stringify(w) });
+  assert.equal((await ok('set_output_logic', { project: pj, path: 'src/wide.bool.json', from_module: 'par' })).text.split('\n')[0], "src/wide.bool.json: truth table of 'par' (8192 rows, exhaustive simulation).");
   // refused, nothing written
   assert.equal(await no('set_output_logic', { project: pj, path: T, from_module: 'tt' }), `set_output_logic: Algebra from Module: 'tt' is the module of ${T} itself`);
   assert.match(await no('set_output_logic', { project: pj, path: T, from_module: 'cnt' }), /^set_output_logic: Algebra from Module: 'cnt' is sequential \(it has clocked logic: clk\); a truth table needs a combinational module$/);

@@ -21,7 +21,7 @@ import { reservedWarning } from './asm.js';
 import { DRAWING_NESTING, DRAWING_NESTING_MESSAGE, deeperThanLimit, overlineToSlash } from './asm-expr.js';
 import { compile, elaborate, simulate } from './compile.js';
 import { clocksOf, latchGates } from './schematic.js';
-import { tbPorts, generateTestbench, expectedFromTrace } from './testbench.js';
+import { MAX_VECTORS, tbPorts, generateTestbench, expectedFromTrace } from './testbench.js';
 import { gateForm } from './logic-sch.js';
 import { circuitCost, costOrder, leastCandidates } from './logic-cost.js';
 import { formOf, normalizeChoices, newOutputForms, solutionOf } from './logic-choice.js';
@@ -612,6 +612,8 @@ export function validateTable(doc, { maxInputs = MAX_INPUTS } = {}) {
   const errs = [];
   const e = m => errs.push({ severity: 'error', message: m });
   if (!NAME_RE.test(doc.name) || RESERVED.has(doc.name.toLowerCase())) e(`'${doc.name}' is not a valid module name`);
+  // (VHDL's identifiers have no __ and no _ at the end, #10819; Verilog's may)
+  else if (doc.lang !== 'verilog' && /__|_$/.test(doc.name)) e(`'${doc.name}' is not a valid VHDL module name (a letter, then letters, digits and single _, not at the end)`);
   else if (reservedWarning(doc.name)) errs.push({ severity: 'warning', message: reservedWarning(doc.name) });
   if (doc.inputs.length < 1 || doc.inputs.length > maxInputs) e(`a truth table has 1 to ${maxInputs} inputs`);
   if (doc.outputs.length < 1) e('a truth table has at least 1 output');
@@ -781,7 +783,7 @@ const DC_RE = /don't cares?:\s*([A-Za-z][A-Za-z0-9_]*)\s*=\s*d\(([^)]*)\)/gi;
  */
 export function generateTableHdl(docIn, lang = docIn.lang || 'vhdl', { form, source } = {}) {   // (form: every output's; else each its own, #2951)
   const doc = normalizeTable(docIn);
-  const errs = validateTable(doc).filter(x => x.severity === 'error');
+  const errs = validateTable({ ...doc, lang }).filter(x => x.severity === 'error');
   if (errs.length) throw new Error(errs.map(x => x.message).join('; '));
   const c = lang === 'verilog' ? '//' : '--';
   const n = doc.inputs.length;
@@ -874,11 +876,16 @@ export function truthTableFromModule(sources, moduleName, { maxInputs = MAX_INPU
   }
   const tbName = `silinx_tt_${moduleName}`.slice(0, 60);
   const tbLang = lang === 'verilog' ? 'verilog' : 'vhdl';
-  const text = generateTestbench({ name: tbName, lang: tbLang, uut: { name: top.mod?.name || moduleName, params: [] }, ports, vectors, settleNs: 10, trace: true });
-  const tb = { path: `${tbName}.${tbLang === 'vhdl' ? 'vhd' : 'v'}`, lang: tbLang, text };
-  const r = simulate([...sources, tb], tbName, { until: 1e15 });
-  if (r.errors.length) throw new Error(`cannot simulate '${moduleName}': ${r.errors.slice(0, 3).map(e => e.message).join('; ')}`);
-  const exp = expectedFromTrace(r.sim.log.map(l => l.text), outs, vectors.length);
+  // (a bench of MAX_VECTORS at most: over 12 input bits, one after another, #10817)
+  const exp = [];
+  for (let from = 0; from < vectors.length; from += MAX_VECTORS) {
+    const part = vectors.slice(from, from + MAX_VECTORS);
+    const text = generateTestbench({ name: tbName, lang: tbLang, uut: { name: top.mod?.name || moduleName, params: [] }, ports, vectors: part, settleNs: 10, trace: true });
+    const tb = { path: `${tbName}.${tbLang === 'vhdl' ? 'vhd' : 'v'}`, lang: tbLang, text };
+    const r = simulate([...sources, tb], tbName, { until: 1e15 });
+    if (r.errors.length) throw new Error(`cannot simulate '${moduleName}': ${r.errors.slice(0, 3).map(e => e.message).join('; ')}`);
+    exp.push(...expectedFromTrace(r.sim.log.map(l => l.text), outs, part.length));
+  }
   if (exp.some(e => !e)) throw new Error(`the simulation of '${moduleName}' did not reach every input combination`);
   const table = Object.fromEntries(outputs.map(o => [o, '']));
   let unknown = 0;
