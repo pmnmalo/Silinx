@@ -7,6 +7,7 @@ import { ecp5BitInfo, gowinFsInfo, gowinFsChecksum, checkOpenBitstream, idHex, E
 import { MACHXO2_PARTS, MACHXO3_PARTS } from '../packages/silinx-fpga/src/open-flow-steps.js';
 import { ECP5_PARTS, GOWIN_PARTS } from '../packages/silinx-fpga/src/index.js';
 import { ecp5Bit, gowinFs, gowinFsConf } from './fixtures/open-bitstreams.js';
+import { asApicula032 } from './gowin-fs-lib.mjs';
 
 test('an ECP5 .bit: its part from the comment, its IDCODE from VERIFY_ID, its size', () => {
   const r = ecp5BitInfo(ecp5Bit());
@@ -107,6 +108,7 @@ test('#7043 a real GW5A-25A .fs\'s checksum (the 25K\'s counter, gowin_pack\'s p
   const db = loadChipdb(await apyculaDatabase(i => installedPackageFile('@yowasp/nextpnr-himbaechel-gowin', gowinResourcePart(i)), 'GW5A-25A'));
   const routed = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('./fixtures/gowin-pack/count-gw5a-25a.routed.json.gz', import.meta.url))));
   const text = gowinPack(routed, db, 'GW5A-25A', { sspi: true, cpu: true });
-  assert.equal(gowinFsChecksum(text), 0xc9f1);
+  // (0xc9f1 of Apicula 0.32's own .fs, its used pins with an unused pin's fuses too, #11466)
+  assert.equal(gowinFsChecksum(await asApicula032(text, JSON.stringify(routed))), 0xc9f1);
   assert.equal(idHex(gowinFsInfo(text).idcode), '0x0001281b');
 });

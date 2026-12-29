@@ -1,7 +1,7 @@
 // The Tang Primer 25K (#6642): its pins (LiteX's board and its Dock, Sipeed's constraint files) in the board data, a project's
 // constraints made from them as a CST (every bank at 3.3 V, the keys pulled down), placed and routed by nextpnr-himbaechel-gowin
 // and packed by gowin_pack (Silinx's port, the GW5A-25A, #6864) with the Dock's LEDs on the FPGA's READY and DONE pins (their
-// pack as GPIO, the .fs Apicula's byte for byte); its IDCODE; the Board Emulator's places of its keys and LEDs
+// pack as GPIO, the .fs Apicula's byte for byte, but for the used pins' fuses, #11466); its IDCODE; the Board Emulator's places of its keys and LEDs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -15,6 +15,7 @@ import { GOWIN_IDCODES, gowinFsInfo, idHex } from '../core/open-bitstream.js';
 import { PRIMER25K_PMODS, PRIMER25K_J3 } from '../core/boards-tangnano9k.js';
 import { BOARDS } from '../core/boards.js';
 import { boardAutoAssign, boardConstraintsText, GOWIN_DEVICES, CST, runFlow, nextpnrGowinNode, yosysNode } from '../packages/silinx-fpga/src/node.js';
+import { asApicula032 } from './gowin-fs-lib.mjs';
 
 // the Dock's Pmods J4, J5, J6 and its header J3's pins 1..10 (LiteX's TangPrimer25KDock), the board's own pins
 const [J4, J5, J6] = [['G11', 'D11', 'B11', 'C11', 'G10', 'D10', 'B10', 'C10'], ['A11', 'E11', 'K11', 'L5', 'A10', 'E10', 'L11', 'K5'], ['F5', 'G7', 'H8', 'H5', 'G5', 'G8', 'H7', 'J5']];
@@ -101,7 +102,7 @@ test('a project on the Tang Primer 25K: its LEDs on READY and DONE, its .fs the 
     assert.deepEqual(r.report.par.fmax.map(f => [f.clock, f.constraint]), [['clk', 50]]);
     assert.ok(log.includes('Netlist of <top> read; constraints: top.cst, 6 pin location(s), 1 PERIOD constraint(s).'), log.join('\n'));
     assert.equal(sha(files['open/routed.json'] ?? ''), ROUTED);
-    assert.equal(sha(files['top.fs']), APICULA);
+    assert.equal(sha(await asApicula032(files['top.fs'], files['open/routed.json'])), APICULA);
     const info = gowinFsInfo(new TextDecoder().decode(files['top.fs']));
     assert.deepEqual([idHex(info.idcode), info.frames], ['0x0001281b', 11090]);
   } finally {
