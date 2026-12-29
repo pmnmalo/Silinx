@@ -51,8 +51,10 @@ function hooks(P, name, lines) {
     // its constraints' lines its own: Design Properties' of a file not converted, or of a chip's pins to check, left out)
     async setSingle(r) {
       const t = r.target, { SETTINGS_TOOLS } = await import('./mcp-settings.js');
+      // (a chip's speed grade not given: its default, as beside other devices, #11644)
+      const speed = t.board ? null : t.device.speed ?? (await import('../core/bench-shape.js')).chipDevice(t.part.type)?.speed;
       const set = await SETTINGS_TOOLS.find((x) => x.name === 'set_design_properties').run({ project: name,
-        ...(r.same ? {} : t.board ? { board: t.board.id, ...(t.variant ? { variant: t.variant } : {}) } : { board: 'none', part: t.device.part, package: t.device.package, ...(t.device.speed ? { speed: t.device.speed } : {}) }),
+        ...(r.same ? {} : t.board ? { board: t.board.id, ...(t.variant ? { variant: t.variant } : {}) } : { board: 'none', part: t.device.part, package: t.device.package, ...(speed ? { speed } : {}) }),
         ...(r.lang ? { preferred_language: r.lang } : {}) }, { store: P });
       // (a device on its own chip: its pins' line the change's, #8078: chosen by Silinx, or kept to check; on a board, its
       // constraints remapped after: the old file's ports on another kind's part not said, #8356)
@@ -99,7 +101,7 @@ export const DEVICE_CHANGE_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, device: STR('The device: its name on the bench (with several devices, its folder\'s); default the bench\'s one device.'),
       board: STR('The new board (list_devices), or none: a device on its own chip (part, package, speed).'), variant: STR('Its variant (default the board\'s default).'),
-      part: STR('With board none: the device, e.g. xc3s500e.'), package: STR('With board none: its package, e.g. fg320.'), speed: STR('With board none: its speed grade, e.g. -4.'),
+      part: STR('With board none: the device, e.g. xc3s500e.'), package: STR('With board none: its package, e.g. fg320.'), speed: STR('With board none: its speed grade, e.g. -4 (default the chip\'s first).'),
       preferred_language: { type: 'string', enum: LANGUAGE_IDS, description: 'An FPGA\'s language: vhdl-93, vhdl-2008, verilog or systemverilog (default its own).' },
       runtime: { type: 'string', enum: ['micropython', 'circuitpython'], description: 'A processor board\'s Python firmware, a Pico\'s (default its own when the new board has it).' },
     }, required: ['project'], additionalProperties: false },
