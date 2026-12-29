@@ -15,6 +15,9 @@ const tmp = await scratchEnv('silinx-serials-project-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const { setLocalSerial } = await import('../server/board-serials.js');
+const { moveProjectSerials } = await import('../server/board-serials.js');
+const { noteRename, notedRenames } = await import('../server/change-note.js');
+const { folderKey } = await import('../server/trust-store.js');
 const { boardSerials } = await import('../server/board-identify.js');
 const BENCH = 'bench.circ.json';
 const PAIR = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'verilog', wires: [],
@@ -50,6 +53,27 @@ test('the local server: a rename that fails leaves them under the name it had', 
   await assert.rejects(P.renameProject('c', 'd', { after: async () => { throw new Error('stopped'); } }), /stopped/);
   const now = fs.existsSync(path.join(process.env.SILINX_WORKSPACE, 'c')) ? 'c' : 'd';
   assert.deepEqual(await boardSerials(now), KEPT);
+});
+
+test('#10853 the local server: a rename that a stop left halfway, settled at the next opening: finished or taken back, they are with the name the project has', async () => {
+  const ws = process.env.SILINX_WORKSPACE, at = n => path.join(ws, n);
+  let i = 0;
+  // (the stop before they were moved, or after; a step that fails at the settling, or none)
+  for (const moved of [false, true]) for (const failAt of [null, 'moved', 'json']) {
+    const from = `h${++i}`, to = `k${i}`, what = `${moved ? 'moved' : 'not moved'}, ${failAt ? `fails at ${failAt}` : 'finished'}`;
+    await whole(from);
+    await remember(from);
+    await noteRename({ ws: folderKey(ws), from, to, via: null, ino: String(fs.statSync(at(from), { bigint: true }).ino), id: null, key: folderKey(at(from)) });
+    fs.renameSync(at(from), at(to));
+    if (moved) await moveProjectSerials(from, to);
+    P.RENAME_TESTING.failAt = failAt;
+    try { await P.settleRenames(); } finally { P.RENAME_TESTING.failAt = null; }
+    const [now, other] = failAt ? [from, to] : [to, from];
+    assert.deepEqual([fs.existsSync(at(now)), fs.existsSync(at(other)), notedRenames(folderKey(ws))], [true, false, []], what);
+    assert.deepEqual(await boardSerials(now), KEPT, what);
+    await whole(other);
+    assert.deepEqual(await boardSerials(other), NONE, `${what}: another project of the other name has none`);
+  }
 });
 
 test('the local server: one that is given an id has them still, renamed too; what it keeps next is by its id', async () => {

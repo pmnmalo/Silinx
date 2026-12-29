@@ -23,7 +23,7 @@ import * as P from './projects.js';
 import { configRecords } from './config-records.js';
 import { readOwn, removeOwn, writeOwn } from './own-files.js';
 import { renameEntries, deleteEntries, registerWritten } from '../core/project-entries.js';
-import { changeFinished, changeTakenBack, changeUnsettled } from '../core/change-note.js';
+import { changeFinished, changeLeft, changeTakenBack, changeUnsettled } from '../core/change-note.js';
 import { applyChange, readChange, settleWhole } from '../core/whole-change.js';
 import { untrash } from './command-store.js';
 
@@ -132,8 +132,8 @@ async function settleChange(name) {
       const [a, b] = [await placeOf(P.projectDir(name), n.from), await placeOf(P.projectDir(name), n.to)];
       if (a && b && !a.there && b.there) {
         try { if (await described(name, pj => { renameEntries(pj, n.from, n.to); })) line = changeFinished(name, n); } catch (e) {
-          await fsp.mkdir(path.dirname(a.full), { recursive: true });
-          await P.renameOver(b.full, a.full);   // (its failure thrown: the note stays, for the next time)
+          // (its failure thrown, with the first one: the note stays, for the next time)
+          try { await fsp.mkdir(path.dirname(a.full), { recursive: true }); await P.renameOver(b.full, a.full); } catch (x) { throw Object.assign(x, { first: e }); }
           line = changeTakenBack(name, n, e.code || e.message);
         }
       } else if (a && b && a.there && !b.there) await described(name, backTo(n));
@@ -197,11 +197,31 @@ export const forgetRename = r => records.change(s => { s.renames = s.renames.fil
 const said = new Map();
 export const sayAtOpening = (name, line) => { const k = name.toLowerCase(); said.set(k, [...(said.get(k) ?? []), line]); };
 
+// the projects' renames left as they are, neither finished nor taken back (#10853): said at each opening of theirs until they are
+// settled, of any project when the folder has the hidden name of a change of case, which no list shows
+const unsettled = new Map();
+const renameKey = ({ from, to }) => JSON.stringify([from, to]);
+/** The rename `r` left as it is, `line` saying so, its folder named `at` (null: a hidden one). */
+export const renameLeft = (r, at, line) => { unsettled.set(renameKey(r), { at, line }); };
+// (settled since, by this process or another: its note is gone)
+const stillLeft = k => {
+  const noted = new Set(records.read().renames.map(renameKey));
+  for (const r of unsettled.keys()) if (!noted.has(r)) unsettled.delete(r);
+  return [...unsettled.values()].filter(u => u.at === null || u.at.toLowerCase() === k).map(u => u.line);
+};
+// a file's change whose settling failed: said, its note there still (#10853)
+async function leftNoted(name, e) {
+  const n = await readNote(name).catch(() => null);
+  if (!n?.op) return null;
+  const why = x => x.code || x.message.split('\n')[0];
+  return changeLeft(name, n, e.first ? `${why(e.first)}; ${why(e)}` : why(e), (e.first ?? e).code);
+}
+
 /** What a stop left halfway settled as the project `name` opens: the workspace's renames, then its own note -> the lines
  *  the console says. */
 export async function settleOnOpen(name) {
   await P.settleRenames().catch(() => {});
-  const own = await settleChange(name).catch(() => null), whole = await settleCommand(name).catch(() => null), k = String(name).toLowerCase(), lines = [...(said.get(k) ?? []), ...[whole ?? own].filter(Boolean)];   // (a command's step left with it: said by the command)
+  const own = await settleChange(name).catch(e => leftNoted(name, e)), whole = await settleCommand(name).catch(() => null), k = String(name).toLowerCase(), lines = [...(said.get(k) ?? []), ...[whole ?? own].filter(Boolean)];   // (a command's step left with it: said by the command)
   said.delete(k);
-  return lines;
+  return [...lines, ...stillLeft(k)];
 }

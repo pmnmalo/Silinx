@@ -236,6 +236,91 @@ test('#10853 GitHub\'s record that cannot be moved at the settling: the rename f
   assert.deepEqual([fs.readFileSync(file, 'utf8'), fs.existsSync(await metaFile('Hub2')), await open('Hub2')], ['{"repo":"a/b"}', false, null]);
 });
 
+test('#10853 a project\'s rename that can be neither finished nor put back: its note kept, said at each opening under the name its folder has, the other renames settled; then finished', async () => {
+  await P.createProject({ name: 'Other', template: 'gates-fpga' });
+  for (const name of ['Stuck', 'After']) await P.createProject({ name, template: 'gates-fpga' });
+  for (const name of ['Stuck', 'After']) await halfway(name, `${name}2`);
+  const { projectRenameUnsettled } = await import('../core/change-note.js');
+  const { rename, readdir } = fsp, stuck = p => path.basename(String(p)) === 'Stuck2', refused = code => { throw Object.assign(new Error('busy'), { code }); };
+  fsp.rename = async (a, b) => (stuck(a) ? refused('EPERM') : rename(a, b));
+  fsp.readdir = async (d, ...o) => (stuck(d) ? refused('EIO') : readdir(d, ...o));
+  try {
+    const line = projectRenameUnsettled('Stuck2', 'Stuck', 'Stuck2', 'EIO', 'Stuck2 → Stuck (EPERM)');
+    for (let i = 0; i < 2; i++) assert.deepEqual(await N.settleOnOpen('Stuck2'), [line], 'each time');
+    assert.deepEqual(await N.settleOnOpen('Other'), [], 'another project\'s opening: nothing');
+    assert.deepEqual(await N.settleOnOpen('After2'), ['Project "After2": its rename from "After", stopped halfway, was finished.']);
+    assert.deepEqual(N.notedRenames(trust.folderKey(ws())).map(r => r.from), ['Stuck']);
+  } finally { Object.assign(fsp, { rename, readdir }); }
+  assert.equal(await open('Stuck2'), 'Project "Stuck2": its rename from "Stuck", stopped halfway, was finished.');
+  assert.deepEqual([await open('Stuck2'), N.notedRenames(trust.folderKey(ws())).length], [null, 0]);
+});
+
+test('#10853 a rename of the case alone left under its hidden name, that no list shows: said as any project opens, with the folder to look at', async () => {
+  await P.createProject({ name: 'Any', template: 'gates-fpga' });
+  await P.createProject({ name: 'Caso', template: 'gates-fpga' });
+  const dir = path.join(ws(), 'Caso'), via = '.rename-CASO-1', id = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')).id ?? null;
+  await N.noteRename({ ws: trust.folderKey(ws()), from: 'Caso', to: 'CASO', via, ino: String(fs.statSync(dir, { bigint: true }).ino), id, key: trust.folderKey(dir) });
+  fs.renameSync(dir, path.join(ws(), via));
+  const { rename } = fsp;
+  fsp.rename = async (a, b) => { if (path.basename(String(a)) === via) throw Object.assign(new Error('busy'), { code: 'EBUSY' }); return rename(a, b); };
+  try {
+    assert.deepEqual(await N.settleOnOpen('Any'), [`WARNING: Project "CASO": its rename from "Caso" to "CASO", stopped halfway, could be neither finished (EBUSY) nor taken back (${via} → Caso (EBUSY)). To finish it, close the program that has the workspace's folder ${via} open, then open the project again.`]);
+  } finally { fsp.rename = rename; }
+  assert.deepEqual(await N.settleOnOpen('Any'), [], 'free again: finished, nothing more of it');
+  assert.equal(await open('CASO'), 'Project "CASO": its rename from "Caso", stopped halfway, was finished.');
+});
+
+test('#10853 a file\'s change that can be neither finished nor taken back at the opening: said, its note kept, finished at the next', async () => {
+  await P.createProject({ name: 'Held', template: 'gates-fpga' });
+  const from = (await P.readProject('Held')).files[0].path, to = from.replace(/[^/]+$/, 'new.vhd'), at = p => path.join(ws(), 'Held', p);
+  const text = fs.readFileSync(at('silinx.json'), 'utf8'), { rename } = fsp;
+  const settle = async () => {
+    fs.writeFileSync(at('silinx.json'), '<<<<<<< a conflict');   // (nothing is saved over it)
+    fsp.rename = async (a, b) => { if (path.basename(String(a)) === 'new.vhd') throw Object.assign(new Error('busy'), { code: 'ENOSPC' }); return rename(a, b); };
+    try { return await N.settleOnOpen('Held'); } finally { fsp.rename = rename; fs.writeFileSync(at('silinx.json'), text); }
+  };
+  fs.renameSync(at(from), at(to));
+  await put('Held', { version: 1, op: 'rename', from, to });
+  const [said, ...others] = await settle();
+  assert.ok(said.startsWith(`WARNING: Project "Held": the rename of ${from} to ${to}, stopped halfway, could be neither finished nor taken back (`), said);
+  assert.match(said, /; ENOSPC\): look for both names in its files\. To finish it, check that silinx\.json is whole and can be read and written, then open the project again\.$/);
+  assert.deepEqual(others, []);
+  assert.deepEqual([fs.existsSync(at(to)), fs.existsSync(noteOf('Held'))], [true, true]);
+  assert.equal(await open('Held'), `Project "Held": the rename of ${from} to ${to}, stopped halfway, was finished.`);
+  // (a deletion that the description cannot say)
+  fs.rmSync(at(to));
+  await put('Held', { version: 1, op: 'delete', path: to });
+  const [line, ...more] = await settle();
+  assert.match(line, /^WARNING: Project "Held": the deletion of \S+new\.vhd, stopped halfway, could not be finished \([\s\S]+\)\. To finish it, check that silinx\.json is whole and can be read and written, then open the project again\.$/);
+  assert.deepEqual([more, fs.existsSync(noteOf('Held'))], [[], true]);
+});
+
+test('#10853 a Move to Library stopped within one of its files\' moves, that nothing can settle: said once at each opening, both notes kept, finished at the next', async () => {
+  const { plannedChange } = await import('../core/whole-change.js');
+  const { moveToLibrary } = await import('../core/library-moves.js');
+  await P.createProject({ name: 'HeldLib', template: 'pong-fpga' });
+  await open('HeldLib');
+  const at = p => path.join(ws(), 'HeldLib', p), command = at('.silinx/command.json');
+  const { change } = await plannedChange(P, 'HeldLib', { op: 'library', from: 'debounce', to: 'lib' }, W => moveToLibrary(W, 'HeldLib', 'debounce', { submodules: true }));
+  const [from, to] = change.moves[0], text = fs.readFileSync(at('silinx.json'), 'utf8');
+  fs.mkdirSync(path.dirname(at(to)), { recursive: true });
+  fs.renameSync(at(from), at(to));
+  await put('HeldLib', { version: 1, op: 'rename', from, to });
+  fs.writeFileSync(command, await N.noteText('HeldLib', { change }, '.silinx/command.json'));
+  const { rename } = fsp;
+  for (const opening of ['first', 'second']) {
+    fs.writeFileSync(at('silinx.json'), '<<<<<<< a conflict');   // (nothing is saved over it)
+    fsp.rename = async (a, b) => { if (String(a) === at(to)) throw Object.assign(new Error('busy'), { code: 'EBUSY' }); return rename(a, b); };
+    let lines;
+    try { lines = await N.settleOnOpen('HeldLib'); } finally { fsp.rename = rename; fs.writeFileSync(at('silinx.json'), text); }
+    assert.equal(lines.length, 1, `${opening}: ${lines.join('\n')}`);
+    assert.match(lines[0], /^WARNING: Project "HeldLib": the move of the module debounce to the Library, stopped halfway, could be neither finished nor taken back \([\s\S]+\): look for its files in both places\.$/, opening);
+    assert.deepEqual([fs.existsSync(at(to)), fs.existsSync(at(from)), fs.existsSync(noteOf('HeldLib')), fs.existsSync(command)], [true, false, true, true], opening);
+  }
+  assert.equal(await open('HeldLib'), 'Project "HeldLib": the move of the module debounce to the Library, stopped halfway, was finished.');
+  assert.deepEqual([fs.existsSync(noteOf('HeldLib')), fs.existsSync(command)], [false, false]);
+});
+
 test('#11407 a rename left halfway is finished before a project is made, imported or cloned at its old name: its trust and its name are its own', async () => {
   const { importXiseProject } = await import('../server/impl-routes.js');
   const { intoNewProjectDir } = await import('../server/new-project-dir.js');
@@ -270,6 +355,19 @@ test('its lines in Portuguese', async () => {
   assert.equal(t(M.changeTakenBack('A', n, 'src/a.v, src/b.v changed since by another program')), 'WARNING: Projeto "A": a mudança de nome do módulo old para now, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: src/a.v, src/b.v): foi desfeita.');
   assert.equal(t(M.changeUnsettled('A', n, 'ENOSPC')), 'WARNING: Projeto "A": a mudança de nome do módulo old para now, parada a meio, não pôde ser terminada nem desfeita (ENOSPC): procure os dois nomes nos seus ficheiros.');
   assert.equal(t('\'src/a.v\' was changed meanwhile (by another window, tab or tool): nothing was renamed; try again'), '\'src/a.v\' foi alterado entretanto (por outra janela, separador ou ferramenta): não foi mudado nenhum nome; tente de novo');
+  // (#10853: what the person does, by the system's code)
+  const del = { op: 'delete', path: 'src/a.vhd' }, left = 'WARNING: Projeto "A": a eliminação de src/a.vhd, parada a meio, não pôde ser terminada';
+  for (const [code, en, pt] of [
+    ['ENOSPC', 'free some space on the disk of silinx.json', 'liberte espaço no disco de silinx.json'],
+    ['EBUSY', 'close the program that has silinx.json open', 'feche o programa que tem silinx.json aberto'],
+    ['EACCES', 'close the program that has silinx.json open, or give back the right to write in it', 'feche o programa que tem silinx.json aberto, ou devolva-lhe o direito de escrita'],
+    ['EIO', 'check that silinx.json is whole and can be read and written', 'verifique que silinx.json está completo e pode ser lido e escrito'],
+  ]) {
+    assert.ok(M.changeLeft('A', del, code, code).endsWith(` could not be finished (${code}). To finish it, ${en}, then open the project again.`), code);
+    assert.equal(t(M.changeLeft('A', del, code, code)), `${left} (${code}). Para a terminar, ${pt}, e volte a abrir o projeto.`);
+  }
+  assert.equal(t(M.changeLeft('A', { op: 'rename', from: 'a.vhd', to: 'b.vhd' }, 'ENOSPC; EPERM', 'ENOSPC')), 'WARNING: Projeto "A": a mudança de nome de a.vhd para b.vhd, parada a meio, não pôde ser terminada nem desfeita (ENOSPC; EPERM): procure os dois nomes nos seus ficheiros. Para a terminar, liberte espaço no disco de silinx.json, e volte a abrir o projeto.');
+  assert.equal(t(M.projectRenameUnsettled('B', 'A', 'B', 'EBUSY', 'B → A (EPERM)')), 'WARNING: Projeto "B": a mudança do seu nome de "A" para "B", parada a meio, não pôde ser terminada (EBUSY) nem desfeita (B → A (EPERM)). Para a terminar, feche o programa que tem a pasta B da área de trabalho aberta, e volte a abrir o projeto.');
   assert.equal(t(M.projectRenameFinished('A', 'B')), 'Projeto "B": a mudança do seu nome, antes "A", parada a meio, foi terminada.');
   assert.equal(t(M.projectRenameTakenBack('A', 'B', 'EPERM')), 'WARNING: Projeto "A": a mudança do seu nome para "B", parada a meio, não pôde ser terminada (EPERM): foi desfeita.');
 });

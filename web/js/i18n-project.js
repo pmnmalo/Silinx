@@ -11,6 +11,14 @@ const counts = (s) => s.replace(/(\d+) source file\(s\)/g, '$1 ficheiro(s) de fo
 // a part of Rename's line: a module renamed, or a file moved (core/rename-module.js, web/js/rename.js)
 const halfway = (kind, what) => (/^the module /.test(what) ? `a mudança de nome do módulo ${what.slice(11).replace(' to ', ' para ')}` : kind === 'deletion' ? `a eliminação de ${what}` : kind === 'addition' ? `a adição de ${what}` : `a mudança de nome de ${what.replace(' to ', ' para ')}`);
 const halfwayWhy = why => why.replace(/^(.+) changed since by another program$/, 'alterado entretanto por outro programa: $1');
+// (what the person does for a change left halfway to be finished, #10853: core/change-note.js toFinish)
+const heldPt = w => w.replace(/^the workspace's folder (.+)$/, 'a pasta $1 da área de trabalho');
+const toFinishPt = s => {
+  const g = /^the workspace's/.test(s.replace(/^.*?(the workspace's|silinx\.json)/, '$1'));   // (a pasta, o ficheiro)
+  return s.replace(/^free some space on the disk of (.+)$/, (_, w) => `liberte espaço no disco ${g ? heldPt(w).replace(/^a /, 'da ') : `de ${w}`}`)
+    .replace(/^close the program that has (.+) open(, or give back the right to write in it)?$/, (_, w, r) => `feche o programa que tem ${heldPt(w)} ${g ? 'aberta' : 'aberto'}${r ? ', ou devolva-lhe o direito de escrita' : ''}`)
+    .replace(/^check that (.+) is whole and can be read and written$/, (_, w) => `verifique que ${heldPt(w)} está ${g ? 'completa' : 'completo'} e pode ser ${g ? 'lida e escrita' : 'lido e escrito'}`);
+};
 const renamed = (p) => p.replace(/^module '(.+)' renamed to '(.+)' \((\d+) file\(s\) updated\)$/, "módulo '$1' passou a chamar-se '$2' ($3 ficheiro(s) atualizado(s))");
 
 // the kinds of source a device takes (#7863, core/source-guard.js): a file's kind, a kind of device, the kinds it takes
@@ -88,6 +96,10 @@ export const PROJECT_PT_PATTERNS = [
   [/^'(.+)' was changed meanwhile \(by another window, tab or tool\): nothing was moved; try again$/, '\'$1\' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi movido; tente de novo'],
   [/^'(.+)' was changed meanwhile \(by another window, tab or tool\): nothing was renamed; try again$/, '\'$1\' foi alterado entretanto (por outra janela, separador ou ferramenta): não foi mudado nenhum nome; tente de novo'],
   [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could be neither finished nor taken back \((.+)\): look for both names in its files\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada nem desfeita (${halfwayWhy(why)}): procure os dois nomes nos seus ficheiros.`],
+  // (left halfway still, #10853, and what the person does)
+  [/^WARNING: Project "([^"]+)": the (deletion|addition) of (.+), stopped halfway, could not be finished \((.+)\)\.$/, (_, p, k, w, why) => `WARNING: Projeto "${p}": ${halfway(k, w)}, parada a meio, não pôde ser terminada (${halfwayWhy(why)}).`],
+  [/^WARNING: Project "([^"]+)": its rename from "([^"]+)" to "([^"]+)", stopped halfway, could be neither finished \((.+)\) nor taken back \((.+)\)\.$/, 'WARNING: Projeto "$1": a mudança do seu nome de "$2" para "$3", parada a meio, não pôde ser terminada ($4) nem desfeita ($5).'],
+  [/^(WARNING: Project .+, stopped halfway, .+) To finish it, (.+), then open the project again\.$/, (_, line, what) => `${t(line)} Para a terminar, ${toFinishPt(what)}, e volte a abrir o projeto.`],
   // (the configuration folder's files that cannot be read, #11552: server/damaged-files.js)
   [/^WARNING: Silinx's settings could not be read \(config\.json: (.+)\): their defaults are used\. The file was kept as (.+), beside it\.$/, (_, w, k) => `WARNING: as definições do Silinx não puderam ser lidas (config.json: ${w === 'damaged' ? 'danificado' : w}): são usadas as de origem. O ficheiro foi guardado como ${k}, ao lado.`],
   [/^WARNING: Silinx's file (.+) could not be read \((.+)\): what it held is not known\. It was kept as (.+), beside it\.$/, (_, f, w, k) => `WARNING: o ficheiro ${f} do Silinx não pôde ser lido (${w === 'damaged' ? 'danificado' : w}): o que guardava não é conhecido. Foi guardado como ${k}, ao lado.`],
