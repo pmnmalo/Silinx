@@ -74,6 +74,7 @@ function resolve(L, ctx, out) {
       resolve(L.base, ctx, base);
       const b = base[0];
       let lo, w = L.t.w;
+      if (L.against) throw new SimError(L.against);
       if (L.k === 'slice') lo = L.lo;
       else if (L.k === 'bit') {
         const i = evalE(L.index, ctx);

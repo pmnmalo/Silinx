@@ -31,6 +31,13 @@ export function dasliceRange(n, ctx) {
   return { off: Math.min(a, b) - (n.base.t.lo ?? 0), len: Math.abs(a - b) + 1 };
 }
 
+/** What is said of the slice l dir r of the vector `base` whose direction is the other one: null when it is its own, or not known. */
+export const againstMessage = ({ t, name, k, dyn }, dir, l, r) => (t.kind !== 'logic' || t.left === undefined || t.moving || dyn || (dir === 'downto') === !!t.desc ? null
+  : `slice ${l} ${dir} ${r} of '${name ?? (k === 'call' ? 'the result' : 'the value')}' against its direction (${t.left} ${t.desc ? 'downto' : 'to'} ${t.right})`);
+
+/** Whether the slice x is one against its vector's direction. */
+export const againstSlice = x => !!x.against || (x.k === 'dslice' && !!x.dir && !!againstMessage(x.base, x.dir, 0, 0));
+
 export class SimError extends Error {
   constructor(msg, loc) { super(msg); this.loc = loc; }
 }
@@ -126,6 +133,7 @@ export function evalE(n, ctx) {
     }
     case 'slice': {
       if (n.inRange) checkWithin(n.inRange, ctx);
+      if (n.against && !ctx.probe) throw new SimError(n.against);
       const v = V.getBits(evalE(n.base, ctx), n.lo, n.t.w);
       return { ...(n.t.two && v.x ? V.twoState(v) : v), s: n.t.s };   // (a 2-state member of a 4-state struct, IEEE 1800-2017 7.2.1, #10529)
     }
@@ -294,6 +302,8 @@ const esign = n => n.es ?? n.t.s;
 // bits is made (#11432); one read or written, as an index outside it is
 export function checkSlice(n, l, r, ctx) {
   if (!n.dir || ctx.probe) return;
+  const against = l !== r && againstMessage(n.base, n.dir, l, r);
+  if (against) throw new SimError(against);
   const { t } = n.base, size = t.kind === 'array' ? t.len : t.w, at = i => (t.kind === 'array' ? i - t.lo : bitpos(t, i));
   if ([l, r].every(i => at(i) >= 0 && at(i) < size)) return;
   throw sliceError(l, r, n.dir, t);
@@ -308,6 +318,7 @@ export function checkWithin(w, ctx) {
   if (at.some(x => x.x)) return;
   const [l, r, left, right] = at.map(x => V.toNum(x));
   if (w.dir && nullSlice(w.dir, l, r)) return;
+  if (w.dir && l !== r && (w.dir === 'downto') !== w.desc) throw new SimError(`slice ${l} ${w.dir} ${r} of '${w.name ?? 'the value'}' against its direction (${left} ${w.desc ? 'downto' : 'to'} ${right})`);
   const [lo, hi] = w.desc ? [right, left] : [left, right];
   if ([l, r].every(i => i >= lo && i <= hi)) return;
   throw w.dir ? sliceError(l, r, w.dir, { left, right, desc: w.desc }) : indexError(l, { left, right, desc: w.desc });

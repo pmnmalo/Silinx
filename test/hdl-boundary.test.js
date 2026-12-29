@@ -21,6 +21,7 @@ const FRONT_END = new Set([
   'bound-walk.js', 'compile.js',   // (bound-walk.js: #2577)
   'instance-count.js',   // (#10643)
   'pad-attrs.js',   // (a pad's settings given in the source: #10901)
+  'elab-bounds.js',   // (the bounds of a VHDL expression's value: #11339)
   'elab-call.js', 'elab-defparam.js', 'elab-expr.js', 'elab-instance.js', 'elab-stmt.js', 'elaborate.js',
   'elab-sign.js', 'elab-length.js',   // (the sign of VHDL's vectors, out of elab-expr.js: #9952)
   'elab-division.js',   // (numeric_std's division by an integer that does not fit the vector, out of elab-expr.js: #11206)
@@ -144,7 +145,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 120);
+  assert.equal(FRONT_END.size, 121);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710): an old path in core/, where one is left (#11032), re-exports its module
   for (const f of FRONT_END) { const old = `core/${f.slice(HDL.length)}`; assert.equal(moved(old), fs.existsSync(path.join(ROOT, old)) ? f : old); }

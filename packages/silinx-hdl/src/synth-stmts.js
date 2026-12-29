@@ -3,7 +3,7 @@
 // guarding the rest of a block (synthesis needs structured code), procedure calls inlined with their own variables,
 // whole-array copies. The values come from toVerilog's translator. Isomorphic (no DOM, no Node APIs).
 import * as V from './values.js';
-import { bitpos, opposed, psliceLo } from './interp.js';
+import { againstMessage, bitpos, opposed, psliceLo } from './interp.js';
 import { lengthOf } from './elab-sign.js';
 import { overSpan } from './elab-length.js';
 import { leaveFlags, leaves, mountLeave } from './synth-leave.js';
@@ -114,9 +114,11 @@ export function mountStatements(ctx) {
         const p = L.index.k === 'c' ? bitpos(L.base.t, V.toNum(L.index.val)) : posExpr(L.base.t, L.index, ctx);
         return partOf(b, p, 1, p, L.index.t?.w);
       }
-      case 'slice': { const b = lvalue(L.base, ctx); return partOf(b, L.lo, L.t.w, `${L.lo + L.t.w - 1}:${L.lo}`); }
+      case 'slice': { if (L.against) fail(L.against, L); const b = lvalue(L.base, ctx); return partOf(b, L.lo, L.t.w, `${L.lo + L.t.w - 1}:${L.lo}`); }
       case 'dslice': {
         const b = lvalue(L.base, ctx);
+        const against = L.against ?? (L.dir && againstMessage(L.base, L.dir, ...(L.written ?? ['l', 'r'])));
+        if (against) fail(against, L);
         if (L.left.k === 'c' && L.right.k === 'c') {
           const p1 = bitpos(L.base.t, V.toNum(L.left.val)), p2 = bitpos(L.base.t, V.toNum(L.right.val));
           return partOf(b, Math.min(p1, p2), L.t.w, `${Math.max(p1, p2)}:${Math.min(p1, p2)}`);

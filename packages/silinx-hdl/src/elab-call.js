@@ -15,6 +15,7 @@ import { namedTask } from './elab-disable.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
+import { commonBounds, withBounds } from './elab-bounds.js';
 import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -509,8 +510,8 @@ export function bindCall(E, entry, rawArgs, name, loc) {
     const n = strVec(E, bindExpr(E, a, aggregateParamType(entry, k, a), loc));
     // a std_logic string literal (kept as a string in report messages) for a vector parameter
     const pt = decl.params[k].type;
-    if (E.lang === 'vhdl' && n.t.kind === 'str' && pt && (pt.kind === 'logic' || (pt.kind === 'named' && stdTypeName(pt.name)?.kind === 'logic'))) return strAsLogic(n, { t: { kind: 'logic' } });
-    return textActual(E, n, a, pt, loc);
+    if (E.lang === 'vhdl' && n.t.kind === 'str' && pt && (pt.kind === 'logic' || (pt.kind === 'named' && stdTypeName(pt.name)?.kind === 'logic'))) return openBounds(entry, k, strAsLogic(n, { t: { kind: 'logic' } }), a);
+    return openBounds(entry, k, textActual(E, n, a, pt, loc), a);
   });
   checkCallNesting(E, loc);
   if (E.lang === 'vhdl' && args.some(hasLength)) return withLengthsOf(E, entry, args, loc);
@@ -540,6 +541,9 @@ function withLengthsOf(E, entry, args, loc) {
   };
   return bound.lengths ? chooseLength(bound, call) : call(bound);
 }
+
+/** n, the actual (written a) of parameter k: with its bounds when the parameter has none of its own (#11339). */
+export const openBounds = (entry, k, n, a) => (entry.E?.lang === 'vhdl' && n.t.kind === 'logic' && !n.t.scalar && openParam(entry)(k) ? withBounds(n, a) : n);
 
 /** Whether parameter k of a VHDL subprogram takes its actual's length: an unconstrained vector it reads. */
 export const openParam = entry => k => {
@@ -671,7 +675,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
         walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) open.push(x.value), ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
         // (its calls of itself had the provisional width)
         if (fn.recursive && (ws.size > 1 || !ws.has(fn.retT.w))) fn.differs = true;
-        if (ws.size === 1 && !ws.has(-1)) fn.retT = { ...vecT([...ws][0], !!FE.retArray.s), ...markOf(open.some(x => x.t.moving) ? { moving: true } : FE.retArray) };
+        if (ws.size === 1 && !ws.has(-1)) fn.retT = { ...vecT([...ws][0], !!FE.retArray.s), ...commonBounds(open.filter(x => x.fn !== fn)), ...markOf(open.some(x => x.t.moving) ? { moving: true } : FE.retArray) };
       }
       if (retArray) {
         // (an unconstrained array's: the first returned one's bounds, the others' elements left to right with its, #10271)

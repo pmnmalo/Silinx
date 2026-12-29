@@ -26,7 +26,7 @@ const either = (head, cond, last, next) => [[' with an else', `else return ${nex
   .map(([name, rest]) => [name, `${head} is begin if ${cond} then return ${last}; ${rest} end f;`]);
 const LOW = either(`function f(v : ${S}; n : natural) return ${S}`, 'n = 0', 'v(0 downto 0)', 'v(n downto n) & f(v, n - 1)');
 const REVERSE = either(`function f(v : ${S}) return ${S}`, "v'length = 1", 'v', "f(v(v'left - 1 downto v'right)) & v(v'left)");
-const TURN = either(`function f(v : ${S}; n : natural) return ${S}`, 'n = 0', 'v', 'f(v(3 downto 0) & v(4), n - 1)');
+const TURN = either(`function f(v : ${S}; n : natural) return ${S}`, 'n = 0', 'v', `f(${S}(rotate_left(unsigned(v), 1)), n - 1)`);
 const PARITY = either(`function f(v : ${S}; n : integer) return std_logic`, 'n = 0', 'v(0)', 'v(n) xor f(v, n - 1)');
 const EACH = (e) => `process (c) begin for i in 0 to 4 loop y(i) <= ${e}; end loop; end process;`;
 const parities = (c) => [0, 1, 2, 3, 4].reduce((r, i) => r | (parity(low(c, i + 1)) << i), 0);

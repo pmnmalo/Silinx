@@ -8,18 +8,19 @@ import { bindBlock } from './elab-stmt.js';
 import * as V from './values.js';
 import { weakTold } from './interp-weak.js';
 import { edgeOperand, partOf, walk, watched } from './bound-walk.js';
-import { evalE, strToVal, bitpos, locFrame } from './interp.js';
+import { againstMessage, evalE, strToVal, bitpos, locFrame } from './interp.js';
 import { dashBits, mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_ELEMENTS } from './util.js';
 import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
-  enumChar, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
+  enumChar, exprText, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
 import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given, isText, joins, openText, ownVector, positional, stringOf, svMethod, textAggregate, turnTo, vectorRule } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ofPrefix, ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
+import { noteBounds } from './elab-bounds.js';
 import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, orderedArrays, toArray, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
 import { packedElem, packedSlice, partNode } from './elab-packed.js';
@@ -84,6 +85,7 @@ export function bindExpr(E, e, expect = null, loc) {
   if (qn) return qn;
   if (E.lang === 'vhdl' && isText(e, expect)) e = textAggregate(e, expect, e.loc || loc);   // (an array of std_logic's "0110", #11311)
   const n = bindExpr0(E, e, expect, loc);
+  if (E.lang === 'vhdl') noteBounds(E, e, n);
   // (an integral value where a SystemVerilog string is expected, {3{"ab"}}, 8'h41: its text, #8782)
   if (expect?.kind === 'str' && E.lang === 'verilog' && (n.t.kind === 'logic' || n.t.kind === 'int')) return stringOf(n);
   return expect ? turnTo(n, expect) : n;   // (its elements left to right, #10271)
@@ -450,7 +452,7 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   // a slice of a string (s(1 to n), n known at run time too): a string
   if (base.t.kind === 'str') return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: STR };
   if (base.t.kind === 'array') return arraySliceNode(E, base, left, right, loc, dir);
-  if (base.own) return ownSlice(E, base, left, right, loc, dir);
+  if (base.own) return ownSlice(E, base, left, right, loc, dir, () => [leftE, rightE].map(exprText));
   const inPrefix = ofPrefix(base, b => sliceNode(E, b, leftE, rightE, loc, dir), left, right, dir);
   if (inPrefix) return inPrefix;
   if (base.t.packed) return packedSlice(E, base, left, right, loc);
@@ -468,16 +470,19 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
       diag(E, E.lang === 'vhdl' ? `slice ${l} ${dir || (l > r ? 'downto' : 'to')} ${r} of '${base.name}' against its direction (${base.t.left} ${d} ${base.t.right})`
         : `part-select [${l}:${r}] of '${base.name}' in the opposite order of its range [${base.t.left}:${base.t.right}]`, loc);
     }
-    if (lo < 0 || lo + w > base.t.w) diag(E, `slice out of range for '${base.name || 'expression'}'`, loc, 'warning');
+    const against = E.lang === 'vhdl' && dir && base.k !== 'sig' && w > 1 && againstMessage(base, dir, V.toNum(left.val), V.toNum(right.val));   // (an error where it is reached, #11339)
+    if (!against && (lo < 0 || lo + w > base.t.w)) diag(E, `slice out of range for '${base.name || 'expression'}'`, loc, 'warning');
     // (Verilog: a part-select is unsigned, even of a signed vector; VHDL: a slice keeps the type)
     // (VHDL: a slice's indices are its own range's, `a(11 downto 4)(7)` is a(7), #9735)
     const own = E.lang === 'vhdl' && dir ? { left: V.toNum(left.val), right: V.toNum(right.val), desc: dir === 'downto' } : {};
-    return { k: 'slice', base, lo, t: { ...vecT(w, base.t.kind === 'logic' && E.lang === 'vhdl' ? base.t.s : false), ...own, ...(base.t.mark ? { mark: base.t.mark } : {}) } };
+    return { k: 'slice', base, lo, ...(against && { against }), t: { ...vecT(w, base.t.kind === 'logic' && E.lang === 'vhdl' ? base.t.s : false), ...own, ...(base.t.mark ? { mark: base.t.mark } : {}) } };
   }
   // dynamic slice: width from a probe evaluation (loop variables at their initial values)
   // A VHDL slice keeps its direction: against it, it is null (`v(i + N - 1 downto i)` with N = 0,
   // #61): no element, nothing read or written
   const vdir = E.lang === 'vhdl' && dir ? dir : undefined;
+  // (against its vector's direction, #11339: its bounds as they are written, for the synthesis's message)
+  const written = vdir && againstMessage(base, vdir, 0, 0) ? { written: [exprText(leftE), exprText(rightE)] } : {};
   let w, l, r;
   try {
     // (probe: loop variables are not at real values yet, so no run-time checks)
@@ -497,10 +502,10 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
     // (unless its width does not depend on them: a 1-bit `par(a * 1 + 0 downto a * 1)` with a at integer'low, #4487)
     const fw = fixedWidth(E, left, right, vdir);
     moving = fw == null;
-    if (moving) return { k: 'dslice', base, left, right, t: { ...vecT(base.t.w, base.t.s), ...markOf({ ...base.t, moving: false }), moving }, dir: vdir, dyn: true };
+    if (moving) return { k: 'dslice', base, left, right, t: { ...vecT(base.t.w, base.t.s), ...markOf({ ...base.t, moving: false }), moving }, dir: vdir, dyn: true, ...written };
     w = fw;
   }
-  return { k: 'dslice', base, left, right, t: { ...vecT(w, E.lang === 'vhdl' && base.t.s), ...markOf(base.t) }, ...(vdir ? { dir: vdir } : {}) };   // (VHDL: its prefix's type, #9952)
+  return { k: 'dslice', base, left, right, t: { ...vecT(w, E.lang === 'vhdl' && base.t.s), ...markOf(base.t) }, ...(vdir ? { dir: vdir, ...written } : {}) };   // (VHDL: its prefix's type, #9952)
 }
 
 // A slice of an array (`mem(0 to 3)` of an array of vectors, #11): the elements of a constant
