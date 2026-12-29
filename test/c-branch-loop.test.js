@@ -71,7 +71,7 @@ test('#2247 what the if writes read after it, by its condition, and by the next 
 });
 
 test('#2247 a count that is no multiple of the factor: its last iterations right', () => {
-  for (const [n, factor, cycles] of [[30, 4, 27], [31, 4, 27], [32, 3, 25], [29, 8, null]]) {
+  for (const [n, factor, cycles] of [[30, 4, 19], [31, 4, 19], [32, 3, 25], [29, 8, null]]) {
     const r = run(EACH, { n, pragmas: ['PIPELINE II=1', `UNROLL factor=${factor}`] });
     if (cycles !== null && n !== 31) assert.equal(r.cycles, cycles, `${n} by ${factor}`);
   }

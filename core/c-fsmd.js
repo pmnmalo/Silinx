@@ -229,8 +229,9 @@ class SeqFlow extends Flow {
             } else if (n > 1) {
               const bad = s.kind === 'do' ? 'a do-while' : hasContinue(s.body) ? "a 'continue' is in it" : hasLoop(s.body) ? 'a loop is in it' : null;
               if (bad) this.warn(s.loc, `#pragma HLS UNROLL factor=${n}: this loop is not unrolled: ${bad}`);
-              // (a count a multiple of the factor: no copy past the last turn, no exit between them, #2247)
-              else { const exits = info.trip === null || info.trip % n !== 0; s = unrollBy(s, n, exits); info.unroll = n; info.apart = !exits && this.pairs && (!pp || !!pp.off) && this.stagesApart(s); }
+              // (a count a multiple of the factor: no copy past the last turn, no exit between them; else, where it can, those past it
+              // do nothing, #2247)
+              else { const past = hasSub(s.body) ? null : this.pastEnd(s, info.trip, n), exits = !past && (info.trip === null || info.trip % n !== 0), plain = this.stagesApart(s); s = unrollBy(s, n, exits, past); info.unroll = n; info.apart = !exits && this.pairs && (!pp || !!pp.off) && plain && this.stagesApart(s, !!past); }
             }
           }
           // (its copies scheduled together, an iteration starting when the one before has ended: when that takes fewer cycles, #2247)
