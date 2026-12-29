@@ -349,7 +349,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     drawing's code for its pins (`core/bench-fpga-project.js` listedFiles, `core/listed-code.js`; a microcontroller lists drawn modules alone, a hand-written HDL module dropped
     on it refused and said, #7413); an FPGA's top module is a module of its folder, whether it is alone on the bench or not (#10770, the
     maintainer's decision): one the bench alone has is refused, naming the move into the FPGA, which the Design pane offers
-    (*Move to basys2*, then its top); a project saved with such a top opens with it, still built, nothing in it changed: a warning in the console
+    (*Move to basys2*, then that FPGA's top, whichever other device has a module of its name; refused when that FPGA has one of the name, its top then as it was, #11328); a project saved with such a top opens with it, still built, nothing in it changed: a warning in the console
     offers the move once, *Move to basys2* (Move to ▸'s, one Undo; refused when the folder has a file of that name) or *Not Now*, remembered in that browser,
     never in the project, and then silent; not offered in a project followed or read-only, nor before an untrusted one is
     trusted (`web/js/bench-top-offer.js`); a circuit, which no FPGA takes (#8042), has no move to offer: the refusal and the warning name its
