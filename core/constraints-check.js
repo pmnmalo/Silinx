@@ -9,6 +9,7 @@
 // The names are the interface's model's (x<1>), nextpnr's in the messages (x[1]).
 import { PCF, LPF, CST, CCF, PDC, XDC, QSF, ucfPattern, CONSTRAINTS_FORMATS, constraintsFormatOf, deviceFamily, familyName } from '../packages/silinx-fpga/src/parts.js';
 import { bothPartsSaid } from './spare-parts.js';
+import { notAPin } from './package-pin-names.js';
 
 const FORMATS = { pcf: PCF, lpf: LPF, cst: CST, ccf: CCF, pdc: PDC, xdc: XDC, qsf: QSF };
 // a format's command that places a port, and the keyword of an I/O standard, a drive and a slew: the messages' (the
@@ -74,6 +75,8 @@ export function packagePinError(pin, pkg) {
   if (k === 'fbga324') return /^IO_[NESW][A-C]_[AB][0-8]$/i.test(p) ? null : `${p} is not a GPIO of the ${k} package (its GPIOs look like IO_SB_A8, IO_EB_B1)`;
   const balls = /^(qn84|cm|cb|bg|ct|uwg|swg|cabga|csfbga|mg|pg|ug|ub)/.test(k);
   const numbered = !balls && /^(sg|qn|tq|tg|vq|lq|eq|pq|tqfp)(\d+)/.exec(k);   // (tg: the MachXO2's TQFPs, #6184)
+  // (a Xilinx package, an XDC's: its pins as a UCF's, #10807)
+  if (/^(cpg|csg|ftg|fgg|fbg|ffg|sbg|clg|rf|flg)\d/.test(k)) return /^[A-Z]{1,2}\d{1,2}$/i.test(p) ? null : `${p} is not a pin of the ${k} package (its balls look like A1, B12, AA3)`;
   if (numbered) return /^\d+$/.test(p) && +p >= 1 && +p <= +numbered[2] ? null : `${p} is not a pin of the ${k} package (1…${numbered[2]})`;
   if (balls) return /^[A-Z]{1,2}\d{1,2}$/i.test(p) ? null : `${p} is not a pin of the ${k} package (its balls look like A1, B12, AA3)`;
   return null;
@@ -97,8 +100,8 @@ function boardPins(board) {
 /** The diagnostics of a constraints text of format `id` (pcf, lpf, cst, ccf, xdc, qsf): [{ severity, line, message }].
  *  ports: the top's (ucfPort's: name, width, msb, lsb), its names checked; top: its name, the ports with no pin warned;
  *  device: its package's pins checked; board: its resources' pins and their banks' voltages; iostandards: the family's (a QSF's
- *  checked against them, #5376). */
-export function constraintsDiagnostics(id, text, { ports = [], top = null, device = null, board = null, iostandards = null } = {}) {
+ *  and an XDC's checked against them, #5376, #10807); pinNames: the package's pins (core/package-pin-names.js), null: their names' form alone. */
+export function constraintsDiagnostics(id, text, { ports = [], top = null, device = null, board = null, iostandards = null, pinNames = null } = {}) {
   const format = FORMATS[id];
   let model;
   try { model = format.read(text); } catch (e) {
@@ -111,18 +114,23 @@ export function constraintsDiagnostics(id, text, { ports = [], top = null, devic
     if (!firstLines) { firstLines = new Map(); lines.forEach((l, i) => { for (const w of namesIn(l)) if (!firstLines.has(w)) firstLines.set(w, i + 1); }); }
     return firstLines.get(net) ?? 0;
   };
-  const out = id === 'xdc' ? [] : pinDiagnostics(id, model, { device, board, lineOf, iostandards });
+  const out = pinDiagnostics(id, model, { device, board, lineOf, iostandards, pinNames });
   if (ports.length) {
     const known = new Set(bitsOf(ports));
     const nets = id === 'xdc' ? [...model.netStatements.map(n => n.net), ...model.clocks.map(c => c.net)] : Object.keys(model.assignments);
     // (#9384: a whole bus, led, or a pattern, led[*], names its bits; a pattern that matches none, no port; a PCF's names no bit: nextpnr-ice40
     // takes each port's own name, #9469)
     const ofPorts = n => known.has(toModel(n)) || (id === 'pcf' ? false : /[*?]/.test(n) ? [...known].some(k => ucfPattern(toNextpnr(n)).test(toNextpnr(k))) : [...known].some(k => k.startsWith(`${n}<`)));
+    // (a pin goes to a bit: a whole bus given one is no port, #10807)
+    const bits = [...known], busOnPin = n => id !== 'pcf' && model.assignments[n]?.loc && !known.has(toModel(n)) && bits.find(k => k.startsWith(`${n}<`));
+    for (const n of [...new Set(nets)].filter(busOnPin)) out.push({ severity: 'warning', message: `${command} ${n}: the top has no such port of one bit: a pin goes to a bit of ${n}, as ${toNextpnr(busOnPin(n))}`, line: lineOf(n) });
     for (const n of [...new Set(nets)].filter(x => !ofPorts(x))) out.push({ severity: 'warning', message: `${command} ${toNextpnr(n)}: the top has no such port`, line: lineOf(toNextpnr(n)) });
     // (as checkUcf: only when the file places pins at all)
     const placed = new Set(Object.entries(model.assignments || {}).filter(([, a]) => a?.loc).map(([n]) => toModel(n)));
     const missing = [...known].filter(n => !placed.has(n));
-    if (top && id !== 'xdc' && placed.size && missing.length) {
+    // (an XDC's pin a loop, a condition or a filter sets is not read: none said missing)
+    const unread = id === 'xdc' && model.other.some(o => /\bget_ports\b/.test(o) && /\b(PACKAGE_PIN|LOC)\b/i.test(o));
+    if (top && !unread && placed.size && missing.length) {
       out.push({ severity: 'warning', line: Math.max(1, lines.length - (String(text).endsWith('\n') ? 1 : 0)),
         message: `${missing.length} port bit(s) of '${top}' have no pin (${command}): ${missing.slice(0, 10).map(toNextpnr).join(', ')}${missing.length > 10 ? ', …' : ''}` });
     }
@@ -131,18 +139,19 @@ export function constraintsDiagnostics(id, text, { ports = [], top = null, devic
 }
 
 // an I/O standard as the format writes it: IO_TYPE=LVCMOS33; a QSF's IO_STANDARD "3.3-V LVTTL"
-const stdText = (id, v) => (id === 'qsf' ? `${KEYS.qsf.iostandard} "${v}"` : `${KEYS[id].iostandard}=${v}`);
+const stdText = (id, v) => (id === 'qsf' ? `${KEYS.qsf.iostandard} "${v}"` : id === 'xdc' ? `${KEYS.xdc.iostandard} ${v}` : `${KEYS[id].iostandard}=${v}`);
 
 // the pins of a PCF's, an LPF's or a CST's model: of the package, once each, on the board, at its bank's voltage; the
 // attributes the family has
-function pinDiagnostics(id, model, { device, board, lineOf, iostandards }) {
+function pinDiagnostics(id, model, { device, board, lineOf, iostandards, pinNames }) {
   const out = [], attrs = PIN_ATTRS[id], keys = KEYS[id] || {}, onBoard = board ? boardPins(board) : null;
   const taken = new Map();
   for (const st of model.netStatements) {
     const net = toNextpnr(st.net), a = st.attrs || {}, line = st.line || lineOf(net);   // (a QSF's model x<1>, its text x[1])
     const err = message => out.push({ severity: 'error', line, message }), warn = message => out.push({ severity: 'warning', line, message });
-    if (a.loc) {
-      const pin = String(a.loc).toUpperCase(), bad = device && packagePinError(a.loc, device.package);
+    // (an XDC's commands run in order: a pin set again is on the last)
+    if (a.loc && (id !== 'xdc' || model.assignments[st.net]?.loc === a.loc)) {
+      const pin = String(a.loc).toUpperCase(), bad = device && (packagePinError(a.loc, device.package) || notAPin(pinNames, a.loc, device.package));
       if (bad) err(`${PIN_COMMAND[id]} ${net}: ${bad}`);
       const prev = taken.get(pin);
       if (prev && prev.net !== net) err(`${PIN_COMMAND[id]} ${net}: the pin ${a.loc} is given to ${prev.net} too (line ${prev.line})${bothPartsSaid(board, pin, [prev.net, net])}`);
@@ -151,11 +160,11 @@ function pinDiagnostics(id, model, { device, board, lineOf, iostandards }) {
     }
     if (a.iostandard && keys.iostandard) {
       const std = String(a.iostandard).toUpperCase();
-      if (id === 'qsf' && iostandards && !iostandards.some(s => s.toUpperCase() === std)) warn(`${stdText(id, a.iostandard)} of ${net}: not an I/O standard Silinx knows of the ${familyName(deviceFamily(device))} (${iostandards.slice(0, 4).map(s => `"${s}"`).join(', ')}…)`);
+      if ((id === 'qsf' || id === 'xdc') && iostandards && !iostandards.some(s => s.toUpperCase() === std)) warn(`${stdText(id, a.iostandard)} of ${net}: not an I/O standard Silinx knows of the ${familyName(deviceFamily(device))} (${iostandards.slice(0, 4).map(s => (id === 'qsf' ? `"${s}"` : s)).join(', ')}…)`);
       if (Array.isArray(attrs.iostandard) && !attrs.iostandard.includes(std)) warn(`${keys.iostandard}=${a.iostandard} of ${net}: not an I/O standard Silinx knows of the ${device ? familyName(deviceFamily(device)) : id === 'lpf' ? 'ECP5' : 'Gowin'} (${attrs.iostandard.slice(0, 6).join(', ')}…)`);
     }
-    if (a.drive !== undefined && keys.drive && attrs.drive && !attrs.drive.includes(String(a.drive))) err(`${keys.drive}=${a.drive} of ${net}: ${attrs.drive.slice(0, -1).join(', ')} or ${attrs.drive.at(-1)} mA`);
-    if (a.slew && keys.slew && !attrs.slew.includes(String(a.slew).toLowerCase())) err(`${keys.slew}=${a.slew} of ${net}: ${attrs.slew.map(s => s.toUpperCase()).join(' or ')}`);
+    if (a.drive !== undefined && keys.drive && attrs.drive && !attrs.drive.includes(String(a.drive))) err(`${keys.drive}${id === 'xdc' ? ' ' : '='}${a.drive} of ${net}: ${attrs.drive.slice(0, -1).join(', ')} or ${attrs.drive.at(-1)} mA`);
+    if (a.slew && keys.slew && !attrs.slew.includes(String(a.slew).toLowerCase())) err(`${keys.slew}${id === 'xdc' ? ' ' : '='}${a.slew} of ${net}: ${attrs.slew.map(s => s.toUpperCase()).join(' or ')}`);
   }
   // an I/O standard at its bank's voltage: the board's for its pin (the last statements', as the back end reads them)
   if (onBoard && keys.iostandard) {

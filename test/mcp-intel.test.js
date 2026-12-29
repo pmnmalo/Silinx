@@ -108,7 +108,7 @@ test('new_source, pin_planning and check_constraints on the DE1-SoC: QSF files, 
   assert.equal(clean.text, `Started : "Check Constraints" of ${F}.\nProcess "Check Constraints" completed successfully`);
   await ok('write_file', { project: 's1', path: 'de1_soc/constraints/bad.qsf', text: [
     'set_location_assignment PIN_AF14 -to clk', 'set_location_assignment PIN_AF14 -to sw[0]', 'set_instance_assignment -name IO_STANDARD "2.5 V" -to sw[0]',
-    'set_location_assignment PIN_A1 -to sw[1]', 'set_instance_assignment -name IO_STANDARD "3.3-V FOO" -to led[0]', 'set_location_assignment PIN_V16 -to nope', ''].join('\n') });
+    'set_location_assignment PIN_A3 -to sw[1]', 'set_instance_assignment -name IO_STANDARD "3.3-V FOO" -to led[0]', 'set_location_assignment PIN_V16 -to nope', ''].join('\n') });
   const bad = await call('check_constraints', { project: 's1', file: 'de1_soc/constraints/bad.qsf' });
   assert.deepEqual(bad.data.errors.map(e => [e.line, e.message]), [
     [2, 'set_location_assignment sw[0]: the pin PIN_AF14 is given to clk too (line 1)'],
@@ -117,7 +117,7 @@ test('new_source, pin_planning and check_constraints on the DE1-SoC: QSF files, 
   assert.deepEqual(bad.data.warnings.map(e => [e.line, e.message]), [
     // (sw[0] on the clock's pin: a part of another kind, #8356)
     [2, 'sw<0> on PIN_AF14, the Terasic DE1-SoC\'s CLK, not a switch or a button: its pins are another board\'s (Update Constraints, or I/O Pin Planning)'],
-    [4, 'set_location_assignment sw[1]: the pin PIN_A1 is on no resource of the Terasic DE1-SoC'],
+    [4, 'set_location_assignment sw[1]: the pin PIN_A3 is on no resource of the Terasic DE1-SoC'],
     [5, 'IO_STANDARD "3.3-V FOO" of led[0]: not an I/O standard Silinx knows of the Cyclone V ("3.3-V LVTTL", "3.3-V LVCMOS", "3.0-V LVTTL", "3.0-V LVCMOS"…)'],
     [6, 'set_location_assignment nope: the top has no such port'],
     [6, '2 port bit(s) of \'top\' have no pin (set_location_assignment): led[0], led[1]'],

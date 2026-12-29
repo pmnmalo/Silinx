@@ -76,7 +76,7 @@ function portProperty(attrs, name, value, fail) {
 }
 
 // one command (its words); returns false when it is not one of the portable ones
-function command(m, ws, fail) {
+function command(m, ws, fail, line) {
   const [cmd, ...args] = ws;
   if (cmd.text === 'set_property') {
     const dict = args[0]?.text === '-dict';
@@ -90,7 +90,7 @@ function command(m, ws, fail) {
       const pairs = Array.from({ length: kv.length / 2 }, (_, k) => [kv[2 * k], kv[2 * k + 1]]);
       // (a property the model has not is kept as a command of its own: the others, the pin among them, are read, #9400)
       const unknown = pairs.filter(([k, v]) => !portProperty(attrs, k, v, fail));
-      if (Object.keys(attrs).length) for (const net of objects) setPort(m, net, attrs);
+      if (Object.keys(attrs).length) for (const net of objects) setPort(m, net, attrs, line);
       if (unknown.length) m.other.push(`set_property -dict { ${unknown.flat().map(w => (/[\s{}[\]"]/.test(w) || !w ? `{${w}}` : w)).join(' ')} } [${args[2].text}]`);
       return true;
     }
@@ -102,7 +102,7 @@ function command(m, ws, fail) {
     if (!objects) return false;
     const attrs = {};
     if (!portProperty(attrs, args[0].text, args[1].text, fail)) return false;
-    for (const net of objects) setPort(m, net, attrs);
+    for (const net of objects) setPort(m, net, attrs, line);
     return true;
   }
   if (cmd.text === 'create_clock') {
@@ -128,40 +128,68 @@ function command(m, ws, fail) {
   return false;
 }
 
-function setPort(m, net, attrs) {
+function setPort(m, net, attrs, line) {
   const n = toModel(net);
-  m.netStatements.push({ net: n, attrs: { ...attrs } });
+  m.netStatements.push({ net: n, attrs: { ...attrs }, line });
   setByName(m.assignments, n, { ...byName(m.assignments, n), ...attrs });
 }
 
-// a text's lines, one that ends in a backslash with the next, Tcl's way (#9400; a comment's too): [{ raw, line: its first's number }]
-function continued(text) {
-  const out = [];
-  let open = false;
-  String(text).split(/\r?\n/).forEach((l, i) => {
-    const more = /(^|[^\\])(\\\\)*\\$/.test(l), raw = more ? l.slice(0, -1) : l;
-    if (open) out.at(-1).raw += ` ${raw.trimStart()}`; else out.push({ raw, line: i + 1 });
-    open = more;
-  });
+/**
+ * The commands of an XDC text with their places in it, Tcl's way: [{ text, start, end, line }]. A command ends at a line's end or a
+ * ';', but inside {…}, […] or "…" (a get_ports of several lines, a loop's or a condition's block) and at a line that ends in a
+ * backslash (#9400). A '#' at a command's start is a comment to its line's end; comments: those that start a line too, { comment: true }
+ * (a QSF's clocks). The text's own characters, its backslashes too.
+ */
+export function commandsAt(text, { comments = false } = {}) {
+  const src = String(text), out = [], n = src.length;
+  let i = 0, line = 1;
+  while (i < n) {
+    const c = src[i];
+    if (c === '\n') line++;
+    if (/[\s;]/.test(c) || (c === '\\' && /[\r\n]/.test(src[i + 1] ?? ''))) { i++; continue; }
+    const start = i;
+    i = c === '#' ? commentEnd(src, i) : commandEnd(src, i);
+    const raw = src.slice(start, i), t = raw.trimEnd();
+    if (c !== '#') out.push({ text: t, start, end: start + t.length, line });
+    else if (comments && !src.slice(src.lastIndexOf('\n', start - 1) + 1, start).trim()) out.push({ text: t, start, end: start + t.length, line, comment: true });
+    line += raw.split('\n').length - 1;
+  }
   return out;
 }
+/** A command's text on one line where a backslash ends a line of it. */
+export const joined = raw => raw.replace(/\\\r?\n[ \t]*/g, ' ').trim();
+// (past a backslash and what it takes: a line's end, \r\n too)
+const past = (src, i) => i + (src[i + 1] === '\r' && src[i + 2] === '\n' ? 3 : 2);
+function commentEnd(src, i) {
+  while (i < src.length && src[i] !== '\n') i = src[i] === '\\' ? past(src, i) : i + 1;
+  return Math.min(i, src.length);
+}
+function commandEnd(src, start) {
+  const open = [];   // the brackets and quotes open
+  let i = start;
+  while (i < src.length) {
+    const c = src[i], top = open.at(-1);
+    if (c === '\\') { i = past(src, i); continue; }
+    if (!top && (c === '\n' || c === ';')) break;
+    if (top === '{') { if (c === '{') open.push(c); else if (c === '}') open.pop(); }
+    else if (c === '[') open.push(c);
+    else if (top === '"') { if (c === '"') open.pop(); }
+    else if (c === ']') { if (top === '[') open.pop(); }
+    else if ((c === '{' || c === '"') && (i === start || /[\s[;]/.test(src[i - 1]))) open.push(c);   // (at a word's start alone)
+    i++;
+  }
+  return Math.min(i, src.length);
+}
 
-/** The model of an XDC text: { assignments, netStatements, clocks, config, other }. Throws 'line N: …' where Vivado would stop. */
+/** The model of an XDC text: { assignments, netStatements ([{ net, attrs, line }]), clocks, config, other }. Throws 'line N: …' where Vivado would stop. */
 export function readXdc(text) {
   const m = { assignments: {}, netStatements: [], clocks: [], config: {}, other: [] };
-  for (const { raw, line } of continued(text)) {
+  for (const { text: raw, line } of commandsAt(text)) {
     const fail = msg => { throw new Error(`line ${line}: ${msg}`); };
-    // (a '#' starts a comment at a command's start: after a ';' too)
-    for (const part of raw.split(';')) {
-      const cmd = part.trim();
-      if (!cmd || cmd.startsWith('#')) {
-        if (cmd.startsWith('#')) break;
-        continue;
-      }
-      try {
-        if (!command(m, words(cmd), fail)) m.other.push(cmd);
-      } catch (e) { throw /^line \d+: /.test(e.message) ? e : new Error(`line ${line}: ${e.message}`); }
-    }
+    const cmd = joined(raw);
+    try {
+      if (!command(m, words(cmd), fail, line)) m.other.push(cmd);
+    } catch (e) { throw /^line \d+: /.test(e.message) ? e : new Error(`line ${line}: ${e.message}`); }
   }
   return m;
 }

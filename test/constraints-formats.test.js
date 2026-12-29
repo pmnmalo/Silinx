@@ -23,7 +23,7 @@ test('#6070 each format\'s pin command, its messages\' keywords and its bus name
     lpf: ['LOCATE COMP', { iostandard: 'IO_TYPE', drive: 'DRIVE', slew: 'SLEWRATE' }, 'nextpnr'],
     cst: ['IO_LOC', { iostandard: 'IO_TYPE', drive: 'DRIVE' }, 'nextpnr'],
     ccf: ['NET', { drive: 'DRIVE', slew: 'SLEW' }, 'nextpnr'],
-    xdc: ['get_ports', null, 'model'],
+    xdc: ['get_ports', { iostandard: 'IOSTANDARD', drive: 'DRIVE', slew: 'SLEW' }, 'model'],
     qsf: ['set_location_assignment', { iostandard: 'IO_STANDARD' }, 'model'],
     pdc: ['ldc_set_location', { iostandard: 'IO_TYPE', drive: 'DRIVE', slew: 'SLEWRATE' }, 'nextpnr'],
   });

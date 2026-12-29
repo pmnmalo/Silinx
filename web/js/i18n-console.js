@@ -116,6 +116,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^NET "([\s\S]*)" has no constraint$/, 'NET "$1" não tem nenhuma restrição'],
   [/^a pin set inside '(\w+)' may be ([\s\S]+)'s: change it in the text$/, 'um pino dado dentro de um \'$1\' pode ser o de $2: altere-o no texto'],
   [/^the ports this command sets cannot be told, ([\s\S]+) may be one: change it in the text$/, 'não se sabe que portos este comando altera, $1 pode ser um deles: altere-o no texto'],
+  [/^a comment is inside this statement: change it in the text$/, 'há um comentário dentro desta instrução: altere-a no texto'],
+  [/^([\s\S]+) cannot be written: ([\s\S]+)$/, (m, n, e) => `não é possível escrever ${n}: ${t(e)}`],
   [/^the clock of ([\s\S]+) is set together with another's: change it in the text$/, 'o relógio de $1 é dado em conjunto com o de outro: altere-o no texto'],
   [/^([\s\S]+) cannot be changed without changing (its other properties|the clocks|the configuration|another statement|a line of several pins|\S+): change (?:it|them) in the text$/,
     (m, n, w) => `não é possível alterar ${n} sem alterar ${{ 'its other properties': 'as suas outras propriedades', 'the clocks': 'os relógios', 'the configuration': 'a configuração', 'another statement': 'outra instrução', 'a line of several pins': 'uma linha de vários pinos' }[w] || w}: faça-o no texto`],

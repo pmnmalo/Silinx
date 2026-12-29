@@ -465,12 +465,28 @@ function sharedPins(res, byName, ports, named, levels) {
 
 // Each pin's I/O standard is its board's in a UCF, by the file it goes in, `kept` (pin-standards.js, #10539).
 export function boardAutoAssign(ports, board, opts = {}) {
-  const r = assignPins(ports, board, opts);
+  const r = leavingOthers(ports, board, opts);
   withStandards(board, r.assignments, opts.kept);
   return r;
 }
 
-function assignPins(ports, board, { byDirection = false, generics = [], kept = {} }) {
+// A pin of a net that is not moved, in the file or given, is left to it (#10808): with one on the pins found, assigned again without them,
+// until none is (a port left with no pin keeps the one it had, another's no more).
+function leavingOthers(ports, board, opts) {
+  const kept = Object.entries(opts.kept || {}).filter(([, a]) => a?.loc), held = new Map();   // pin -> its nets
+  for (let k = 0; ; k++) {
+    const r = assignPins(ports, board, { ...opts, held });
+    const on = new Map(Object.entries(r.assignments).map(([net, a]) => [String(a.loc).toUpperCase(), net]));
+    const stay = kept.filter(([net, a]) => a.given || !byName(r.assignments, net)).map(([net, a]) => [String(a.loc).toUpperCase(), net]);
+    const taken = stay.filter(([pin, net]) => on.has(pin) && on.get(pin) !== net);
+    if (!taken.length || k > kept.length) return r;
+    for (const [pin, net] of stay) held.set(pin, [...new Set([...(held.get(pin) || []), net])]);
+  }
+}
+
+function assignPins(ports, board, { byDirection = false, generics = [], kept = {}, held = new Map() }) {
+  // (a pin another net stays on)
+  const isHeld = (pin, net) => (held.get(String(pin).toUpperCase()) || []).some(n => n !== net);
   const assignments = {}, clocks = [], matched = [], unmatched = [], directed = [];
   const res = board?.resources || [];
   const byName = new Map(res.map(r => [r.name.toLowerCase(), r]));
@@ -507,20 +523,21 @@ function assignPins(ports, board, { byDirection = false, generics = [], kept = {
     };
     const width = p.width || 1, taken = shared.get(r.name) ?? new Set();
     if (width === 1 && (p.msb === null || p.msb === undefined)) {
-      if (taken.has(r.pins[at])) { unmatched.push(p.name); continue; }
+      if (taken.has(r.pins[at]) || isHeld(r.pins[at], bitName(p.name))) { unmatched.push(p.name); continue; }
       setByName(assignments, bitName(p.name), attrs(r.pins[at]));
       if (r.group === 'Clock') clocks.push({ net: bitName(p.name), period: periodNs(r.extra?.period || '20 ns'), duty: 50 });
     } else {
       const lo = Math.min(p.msb, p.lsb);
-      const pins = r.pins.filter(pin => !taken.has(pin));
+      const pins = r.pins.filter((pin, i) => !taken.has(pin) && (i < at || !isHeld(pin, null)));
+      if (held.size && pins.length <= at) { unmatched.push(p.name); continue; }
       if (width > pins.length) unmatched.push(`${p.name}[${lo + pins.length}..]`);
       for (let i = 0; i < Math.min(width, pins.length - at); i++) setByName(assignments, bitName(p.name, lo + i), attrs(pins[at + i]));
     }
     matched.push(p.name);
   }
-  if (!byDirection) return onHeaders(onSpare({ assignments, clocks, matched, unmatched, byDirection: directed }, ports, board?.spare, kept), ports, res);
+  if (!byDirection) return onHeaders(onSpare({ assignments, clocks, matched, unmatched, byDirection: directed }, ports, board?.spare, kept), ports, res, held);
   // the ports left: by direction, on the pins no port took by name
-  const used = new Set(Object.values(assignments).map(a => String(a.loc).toUpperCase()));
+  const used = new Set([...Object.values(assignments).map(a => String(a.loc).toUpperCase()), ...held.keys()]);
   const free = groups => res.filter(r => groups.includes(r.group)).sort((x, y) => groups.indexOf(x.group) - groups.indexOf(y.group))
     .flatMap(r => r.pins.map((pin, i) => ({ r, pin, label: r.pins.length > 1 ? `${r.name}<${i}>` : r.name })));
   const pools = { in: free(['Switches', 'Buttons']), out: free(['LEDs']) };
@@ -562,7 +579,7 @@ function assignPins(ports, board, { byDirection = false, generics = [], kept = {
     directed.push({ port: p.name, nets });
     matched.push(p.name);
   }
-  return onHeaders(onSpare({ assignments, clocks, matched, unmatched: left, byDirection: directed }, ports, board?.spare, kept), ports, res);
+  return onHeaders(onSpare({ assignments, clocks, matched, unmatched: left, byDirection: directed }, ports, board?.spare, kept), ports, res, held);
 }
 
 // The port bits no part of the board is left for, on the board's spare parts (#10932, `spare`: [{ name, at, pins, dir, pull }], the
@@ -597,11 +614,11 @@ function onSpare(r, ports, spare, kept) {
 // what no header pin is left for stays in unmatched. A header that `holds` a display (#8997: the Spartan-3E Starter Kit's J1, J2
 // and J4, the ones that take a wire) is a display's ports' while the design has one left: the others on the other headers first.
 // A header's `names`: its pins' own (its FX2 connector's FX2_IO21), else its resource's name and the pin's index.
-function onHeaders(r, ports, res) {
+function onHeaders(r, ports, res, stays) {
   const pool = res.filter(x => x.group === 'Headers').flatMap(x => x.pins.map((pin, i) => ({ r: x, pin, label: x.names?.[i] ?? (x.pins.length > 1 ? `${x.name}<${i}>` : x.name) })));
   r.onHeaders = [];
   if (!pool.length || !r.unmatched.length) return r;
-  const used = new Set(Object.values(r.assignments).map(a => String(a.loc).toUpperCase()));
+  const used = new Set([...Object.values(r.assignments).map(a => String(a.loc).toUpperCase()), ...stays.keys()]);
   const left = [], portOf = entry => entry.replace(/\[\d+\.\.\]$/, '');
   const shows = n => ['seg', 'dp', 'an'].includes((Object.hasOwn(ALIASES, n.toLowerCase()) && ALIASES[n.toLowerCase()]) || n.toLowerCase());
   const held = r.unmatched.some(e => shows(portOf(e))) && pool.some(s => s.r.holds === 'display');
@@ -679,7 +696,7 @@ export function backAnnotateUcf(ucfText, pinsText, { ports, tool = 'pin2ucf', da
 // ---------------------------------------------------------------------------------------------
 // Constraint check (the UCF part of ISE's NGDBuild "ConstraintSystem" checks, before any build).
 //
-// checkUcf(text, { top, ports, lang, iostandards, board, package })
+// checkUcf(text, { top, ports, lang, iostandards, board, package, pinNames }) (pinNames: the package's pins, a Set; null: their names' form alone, #10807)
 //   ports: [{ name, dir, width, msb, lsb }] of the top module (from elaboration)
 //   iostandards: the device family's I/O standards (optional)
 //   board: a board of server/devices.js (optional: pins not on it are reported)
@@ -693,7 +710,7 @@ const NET_ATTRS = new Set(['LOC', 'IOSTANDARD', 'PULLUP', 'PULLDOWN', 'KEEPER', 
 const IO_ATTRS = new Set(['LOC', 'IOSTANDARD', 'PULLUP', 'PULLDOWN', 'KEEPER', 'DRIVE', 'SLEW', 'IOB', 'IN_TERM', 'OUT_TERM', 'DIFF_TERM', 'FAST', 'SLOW']);
 const DRIVES = new Set([2, 4, 6, 8, 12, 16, 24]);
 
-export function checkUcf(text, { top = '', ports = [], lang = 'vhdl', iostandards = null, board = null, package: pkg = '' } = {}) {
+export function checkUcf(text, { top = '', ports = [], lang = 'vhdl', iostandards = null, board = null, package: pkg = '', pinNames = null } = {}) {
   const diags = [];
   const src = String(text);
   const { list } = statementsAt(src);
@@ -775,7 +792,7 @@ export function checkUcf(text, { top = '', ports = [], lang = 'vhdl', iostandard
           anyLoc = true;
           const pin = val.toUpperCase();
           const pp = at(st, val);
-          const wrongPin = xilinxPinError(val, pkg);
+          const wrongPin = xilinxPinError(val, pkg) || (pinNames && !pinNames.has(pin) ? `${pin} is not a user I/O pin of the ${pkg} package` : null);
           if (wrongPin) add('error', pp, wrongPin);
           else if (boardPins && !boardPins.has(pin)) add('warning', pp, `pin ${pin} is not connected to any resource of the ${board.name}`);
           const prev = locs.get(pin);
