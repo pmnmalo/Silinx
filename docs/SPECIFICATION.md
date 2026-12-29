@@ -5325,8 +5325,8 @@ shows the bench's tree where it said "No top module is set":
   Design its Implement Design, asked first. Each has its own device's state, right after its name: this session's run, else its last
   build's reports; it goes out of date with its own sources or the Library's, never with another device's. A device renamed keeps them
   under its new name (#11511, `web/js/device-follow.js`), whoever renames it, two devices exchanging their names too: its rows' states,
-  its open views and its build's files open in an editor; those of a device taken off, or left under a name now another's, are closed, and a
-  device placed starts with none. A process asked for keeps to its device from the click to its end: renamed meanwhile (by the save the
+  its open views and its build's files open in an editor, the side pane's tab left as it is; those of a device taken off, or left under a name now another's, are closed, and a
+  device placed starts with none, its rows there once the bench is saved (#11521), as those of one taken off go. A process asked for keeps to its device from the click to its end: renamed meanwhile (by the save the
   process starts with, say), it goes on under the new name; taken off, it stops and the console says that the device is no longer on the bench. An FPGA device with no
   top module has no processes: under its row, why, and Set Top Module…, which asks among its own modules and the Library's; alone too, under
   the project's row and the device's; a Zynq with no module of its own, the row of the top Silinx
@@ -5334,8 +5334,9 @@ shows the bench's tree where it said "No top module is set":
   A run of its build starts with Check Syntax, as alone, with the same messages: its top module's hierarchy, of its own folder's files
   and the Library's alone; with an error the run stops there and nothing is built. Implement Bench, Build All and Program All do
   not: the build says the compiler's errors itself.
-  Translate and Map run alone, as Place & Route does; Back-annotate Pin Locations (the Xilinx families') writes to the device's own
-  constraints file, made and named on the bench when it has none. Not on a bench of several yet: the logic analyzer's;
+  Translate and Map run alone, as Place & Route does; Back-annotate Pin Locations (the Xilinx families') reads the device's own
+  constraints file. A device beside others is on a board, whose build refuses a port with no pin and says which (I/O Pin Planning gives it
+  one): so there it finds every port with its pin, says it and writes nothing. Not on a bench of several yet: the logic analyzer's;
 - a processor device's Implement (#6542, `web/js/bench-implement-tree.js`, the FPGA's shape): its **Build** (an Arduino's or
   a PIC24's program to its `.hex`; a Python device's program checked by MicroPython's compiler; its firmware, when it is
   given and has no sources) with its **View Memory Report** under it, and its **Program** (a PIC24's disabled, its tip why: MPLAB

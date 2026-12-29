@@ -37,8 +37,8 @@ const build = async () => (await import('./bench-build-ui.js'));
 
 // the plan of the open project, as it was last said: { project, nodes, built } (nodes null: not asked yet, or failed; built: each
 // FPGA's steps' marks, its build's reports', #11281); the
-// question asked now, { project }, or null
-let plan = { project: null, nodes: null }, asking = null;
+// question asked now, { project }, or null; planOf: the devices on the bench then
+let plan = { project: null, nodes: null }, asking = null, planOf = '';
 
 /** The plan to be asked again (the design or a build changed it: an answer still to come is of before, dropped, #7988;
  *  `draw`: the tree drawn again now, then once it is). */
@@ -52,6 +52,7 @@ addEventListener('silinx:project-closed', () => names.forget());
 function entries() {
   const name = S.project?.name;
   if (!name) return {};
+  if (planOf !== ids().join()) { planChanged(); planOf = ids().join(); }   // (one placed or taken off since: asked again, #11521)
   if (plan.project === name) return Object.fromEntries((plan.nodes || []).map(e => [e.id, e]));
   if (asking?.project !== name) {
     const mine = asking = { project: name };

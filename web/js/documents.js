@@ -8,7 +8,7 @@ import { isLabFile } from '/core/labs.js';
 import { uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
-import { markStale } from './processes.js';
+import { markStale, renderProcesses } from './processes.js';
 import { renderHierarchy } from './design.js';
 import { refreshSteps } from './menus.js';
 import { docEditorItems } from './open-editor.js';
@@ -16,6 +16,7 @@ import { placeSplit, splitClosed, splitItems, tabInSight, tabTip } from './split
 import { saveViewState } from './view-state.js';
 import { following } from './collab-state.js';
 import { docsState } from './state-docs.js';
+import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
 import { S, circuitsReady, compileProject, history } from './app.js';
 
@@ -134,7 +135,7 @@ export async function flushDoc(doc, opts) {
         designState.viewTexts = { ...(designState.viewTexts || {}), [vp]: await api.readFile(S.project.name, vp) };
         await circuitsReady();   // (the text saved: a bench's first chip, #9987)
         compileProject();
-        if (await adoptDrawnHdl()) { await reloadProject(false); markStale(); } else { await drawnHdlClashes(); renderHierarchy(); }
+        if (await adoptDrawnHdl()) { await reloadProject(false); markStale(); } else { await drawnHdlClashes(); renderHierarchy(); if (panes.leftPage === 'impl') renderProcesses(); }   // (its devices' rows there, #11521)
       } catch { /* read later */ }
     }
   } catch (e) {
