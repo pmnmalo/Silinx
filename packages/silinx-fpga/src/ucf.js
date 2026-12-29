@@ -485,7 +485,8 @@ function leavingOthers(ports, board, opts) {
 }
 
 function assignPins(ports, board, { byDirection = false, generics = [], kept = {}, held = new Map() }) {
-  // (a pin another net stays on)
+  // (a pin another net stays on; of a bus's bits, another port's)
+  const portOf = n => n.replace(/<-?\d+>$/, ''), isHeldFrom = (pin, port) => (held.get(String(pin).toUpperCase()) || []).some(n => portOf(n) !== port);
   const isHeld = (pin, net) => (held.get(String(pin).toUpperCase()) || []).some(n => n !== net);
   const assignments = {}, clocks = [], matched = [], unmatched = [], directed = [];
   const res = board?.resources || [];
@@ -528,10 +529,13 @@ function assignPins(ports, board, { byDirection = false, generics = [], kept = {
       if (r.group === 'Clock') clocks.push({ net: bitName(p.name), period: periodNs(r.extra?.period || '20 ns'), duty: 50 });
     } else {
       const lo = Math.min(p.msb, p.lsb);
-      const pins = r.pins.filter((pin, i) => !taken.has(pin) && (i < at || !isHeld(pin, null)));
+      const pins = r.pins.filter((pin, i) => !taken.has(pin) && (i < at || !isHeldFrom(pin, bitName(p.name))));
       if (held.size && pins.length <= at) { unmatched.push(p.name); continue; }
       if (width > pins.length) unmatched.push(`${p.name}[${lo + pins.length}..]`);
-      for (let i = 0; i < Math.min(width, pins.length - at); i++) setByName(assignments, bitName(p.name, lo + i), attrs(pins[at + i]));
+      // (a bit whose pin another of its bits stays on: one no bit has, or none)
+      const bits = Array.from({ length: Math.min(width, pins.length - at) }, (_, i) => ({ net: bitName(p.name, lo + i), pin: pins[at + i] })), own = new Set(bits.map(b => b.pin));
+      const spare = pins.filter((pin, i) => i >= at && !own.has(pin) && !isHeld(pin, null));
+      for (const b of bits) { const pin = isHeld(b.pin, b.net) ? spare.shift() : b.pin; if (pin) setByName(assignments, b.net, attrs(pin)); }
     }
     matched.push(p.name);
   }
@@ -696,7 +700,7 @@ export function backAnnotateUcf(ucfText, pinsText, { ports, tool = 'pin2ucf', da
 // ---------------------------------------------------------------------------------------------
 // Constraint check (the UCF part of ISE's NGDBuild "ConstraintSystem" checks, before any build).
 //
-// checkUcf(text, { top, ports, lang, iostandards, board, package, pinNames }) (pinNames: the package's pins, a Set; null: their names' form alone, #10807)
+// checkUcf(text, { top, ports, lang, iostandards, board, package, pinNames }) (pinNames: the package's pins, { problem(pin): { severity, message } or null }; null: their names' form alone, #10807)
 //   ports: [{ name, dir, width, msb, lsb }] of the top module (from elaboration)
 //   iostandards: the device family's I/O standards (optional)
 //   board: a board of server/devices.js (optional: pins not on it are reported)
@@ -792,8 +796,8 @@ export function checkUcf(text, { top = '', ports = [], lang = 'vhdl', iostandard
           anyLoc = true;
           const pin = val.toUpperCase();
           const pp = at(st, val);
-          const wrongPin = xilinxPinError(val, pkg) || (pinNames && !pinNames.has(pin) ? `${pin} is not a user I/O pin of the ${pkg} package` : null);
-          if (wrongPin) add('error', pp, wrongPin);
+          const form = xilinxPinError(val, pkg), wrongPin = form ? { severity: 'error', message: form } : pinNames?.problem(pin);
+          if (wrongPin) add(wrongPin.severity, pp, wrongPin.message);
           else if (boardPins && !boardPins.has(pin)) add('warning', pp, `pin ${pin} is not connected to any resource of the ${board.name}`);
           const prev = locs.get(pin);
           if (prev && prev.net !== net) {

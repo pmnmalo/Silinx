@@ -9,7 +9,6 @@
 // The names are the interface's model's (x<1>), nextpnr's in the messages (x[1]).
 import { PCF, LPF, CST, CCF, PDC, XDC, QSF, ucfPattern, CONSTRAINTS_FORMATS, constraintsFormatOf, deviceFamily, familyName } from '../packages/silinx-fpga/src/parts.js';
 import { bothPartsSaid } from './spare-parts.js';
-import { notAPin } from './package-pin-names.js';
 
 const FORMATS = { pcf: PCF, lpf: LPF, cst: CST, ccf: CCF, pdc: PDC, xdc: XDC, qsf: QSF };
 // a format's command that places a port, and the keyword of an I/O standard, a drive and a slew: the messages' (the
@@ -151,8 +150,9 @@ function pinDiagnostics(id, model, { device, board, lineOf, iostandards, pinName
     const err = message => out.push({ severity: 'error', line, message }), warn = message => out.push({ severity: 'warning', line, message });
     // (an XDC's commands run in order: a pin set again is on the last)
     if (a.loc && (id !== 'xdc' || model.assignments[st.net]?.loc === a.loc)) {
-      const pin = String(a.loc).toUpperCase(), bad = device && (packagePinError(a.loc, device.package) || notAPin(pinNames, a.loc, device.package));
-      if (bad) err(`${PIN_COMMAND[id]} ${net}: ${bad}`);
+      const pin = String(a.loc).toUpperCase(), form = device && packagePinError(a.loc, device.package);
+      const bad = form ? { severity: 'error', message: form } : pinNames?.problem(a.loc);
+      if (bad) out.push({ severity: bad.severity, line, message: `${PIN_COMMAND[id]} ${net}: ${bad.message}` });
       const prev = taken.get(pin);
       if (prev && prev.net !== net) err(`${PIN_COMMAND[id]} ${net}: the pin ${a.loc} is given to ${prev.net} too (line ${prev.line})${bothPartsSaid(board, pin, [prev.net, net])}`);
       else taken.set(pin, { net, line });

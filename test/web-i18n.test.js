@@ -605,6 +605,10 @@ test('#2082 the FSM and ASM wizards\' messages in Portuguese (the UCF Wizard\'s 
 
 test('#2296 the PCF, LPF and CST constraints\' refusals in Portuguese (Check Constraints\')', () => {
   const T = {
+    'get_ports tx: D2 is not a user I/O pin of the cpg236 package.': 'get_ports tx: D2 não é um pino de E/S do utilizador do encapsulamento cpg236.',   // (#10807)
+    'P2 is not a user I/O pin of the cp132 package.': 'P2 não é um pino de E/S do utilizador do encapsulamento cp132.',
+    'get_ports a: ZZ99 is not a pin of the cpg236 package.': 'get_ports a: ZZ99 não é um pino do encapsulamento cpg236.',
+    'ZZ9 is not a pin of the cp132 package.': 'ZZ9 não é um pino do encapsulamento cp132.',
     'set_io led[0]: 50 is not a pin of the sg48 package (1…48).': 'set_io led[0]: 50 não é um pino do encapsulamento sg48 (1…48).',
     'LOCATE COMP led[0]: 12 is not a pin of the cabga381 package (its balls look like A1, B12, AA3).': 'LOCATE COMP led[0]: 12 não é um pino do encapsulamento cabga381 (as suas esferas são como A1, B12, AA3).',
     'IO_TYPE=LVCMOS33 of led_n[0]: the pin 10 (led_n<0>) is in a bank at 1.8 V on the Sipeed Tang Nano 9K (LVCMOS18), not 3.3 V.':

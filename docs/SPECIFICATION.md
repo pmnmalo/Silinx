@@ -6884,7 +6884,8 @@ Which line of a pin has the last word, by format, and where the rule comes from:
 | A syntax error | error, each one | error, the first only |
 | A name that is no port of the top | error; a timing constraint's, a warning | warning |
 | One pin given to two ports | error | error |
-| A pin the package does not have, by its form or by the package's own list of pins (#10807) | error | error |
+| A pin the package does not have, by its form or by its place in the package (`ZZ9`, #10807) | error | error |
+| A pin of the package that is no user I/O: a transceiver's, a Zynq's PS's, a supply's, the configuration's, which the makers' tools may take (#10807) | warning | warning |
 | A pin on no resource of the board | warning | warning |
 | An I/O standard the family does not have | error | warning |
 | An I/O standard of another voltage than the pin's bank | – | error, with a board |
@@ -6913,7 +6914,8 @@ of the same name has (#11532): the interface's check, the check as it is typed, 
 - It refuses, and leaves the file as it was, for:
   - a pin given to two nets; a net that is not of the top; a property of a net with no pin;
   - a property the format does not have, or a drive, slew or pull outside the table above;
-  - a pin name not of the package's form or range;
+  - a pin the package does not have, of those it gives or moves (one of its pins that is no user I/O is taken, and warned of); one the file
+    had already stops no other's edit, unless its name has not the package's form (#10807);
   - in every format but the UCF and the XDC, an I/O standard of another voltage than the pin's bank's;
   - a file it cannot read, or cannot change with certainty, with the line
     ([Changing a file written by hand](#changing-a-file-written-by-hand));

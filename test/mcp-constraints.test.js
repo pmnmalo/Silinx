@@ -56,13 +56,16 @@ test('iCE40: I/O Pin Planning on the iCEBreaker, a pull-up; checked; a file edit
   assert.equal(c.text, ['Started : "Check Constraints" of icebreaker/constraints/wiz.pcf.',
     'ERROR:ConstraintSystem - "icebreaker/constraints/wiz.pcf" Line 2: set_io sw[1]: 49 is not a pin of the sg48 package (1…48)',
     'ERROR:ConstraintSystem - "icebreaker/constraints/wiz.pcf" Line 3: set_io sw[2]: the pin 43 is given to sw[0] too (line 1)',
-    'ERROR:ConstraintSystem - "icebreaker/constraints/wiz.pcf" Line 4: set_io led[0]: 1 is not a user I/O pin of the sg48 package',   // (a supply's, #10807)
+    'WARNING:ConstraintSystem - "icebreaker/constraints/wiz.pcf" Line 4: set_io led[0]: 1 is not a user I/O pin of the sg48 package',   // (a supply's, #10807)
     'WARNING:ConstraintSystem - "icebreaker/constraints/wiz.pcf" Line 5: set_io sw[3]: the pin 12 is on no resource of the 1BitSquared iCEBreaker',
     'WARNING:ConstraintSystem - "icebreaker/constraints/wiz.pcf" Line 6: set_io nope: the top has no such port',
     'WARNING:ConstraintSystem - "icebreaker/constraints/wiz.pcf" Line 6: 1 port bit(s) of \'gates\' have no pin (set_io): led[1]',
-    'Process "Check Constraints" failed (3 error(s), 3 warning(s))'].join('\n'));
+    'Process "Check Constraints" failed (2 error(s), 4 warning(s))'].join('\n'));
   assert.equal(c.data.ok, false);
-  assert.deepEqual(c.data.errors.map(e => [e.line, e.tool]), [[2, 'ConstraintSystem'], [3, 'ConstraintSystem'], [4, 'ConstraintSystem']]);
+  assert.deepEqual(c.data.errors.map(e => [e.line, e.tool]), [[2, 'ConstraintSystem'], [3, 'ConstraintSystem']]);
+  // a pin that is no user I/O: taken, and said (#10807)
+  assert.match((await ok('pin_planning', { project: 'ice', pins: { 'led<1>': '1' } })).text, /\nWARNING: led<1>: 1 is not a user I\/O pin of the sg48 package\.$/);
+  await ok('pin_planning', { project: 'ice', pins: { 'led<1>': '25' } });
   // the refusals: an attribute a PCF has not, a pin of no package, a pin twice, a net not of the top
   const F = 'icebreaker/constraints/gates.pcf';
   await refused('ice', F, { attributes: { 'led<0>': { iostandard: 'LVCMOS33' } } }, 'attributes: a PCF has no I/O standard');

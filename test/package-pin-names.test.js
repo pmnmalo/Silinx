@@ -3,7 +3,7 @@
 // checks as the other formats'; a whole bus given a pin no port.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { notAPin, packagePinNames } from '../core/package-pin-names.js';
+import { packagePinNames } from '../core/package-pin-names.js';
 import { constraintsFileDiagnostics } from '../core/constraints-diagnostics.js';
 import { planPins } from '../core/pin-planning.js';
 import { BOARDS, findFamily, findPart, resolveBoard } from '../core/devices.js';
@@ -24,23 +24,24 @@ test('#10807 every board\'s pins are pins of its package\'s table; a package of 
       try { constraintsFormatOf(r.device); } catch { continue; }
       const names = await packagePinNames(r.device);
       assert.ok(names, `${b.id}: ${r.device.part}-${r.device.package}`);
-      assert.deepEqual(r.resources.flatMap(x => x.pins).filter(p => notAPin(names, p, r.device.package)), [], b.id);
+      assert.deepEqual(r.resources.flatMap(x => x.pins).filter(p => names.problem(p)), [], b.id);
       n++;
     }
   }
   assert.ok(n > 90, `${n} boards`);
   assert.equal(await packagePinNames({ part: 'xc3s250e', package: 'zz9' }), null);
   assert.equal(await packagePinNames(null), null);
-  assert.equal(notAPin(null, 'ZZ9', 'cp132'), null);
+  // (a package drawn unlike its I/O pins, the LIFCL-17's UWG72: its pins' names' form alone)
+  assert.equal((await packagePinNames({ part: 'lifcl-17', package: 'uwg72' })).problem('ZZ9'), null);
 });
 
 test('#10807 a pin of the package\'s form that it has not: an error in each format', async () => {
   const a = [port('a')];
-  assert.deepEqual(await check('basys2', 'NET "a" LOC = "ZZ9" ;\n', a), ['error:1: ZZ9 is not a user I/O pin of the cp132 package']);
-  assert.deepEqual(await check('basys3', 'set_property -dict { PACKAGE_PIN ZZ99 IOSTANDARD LVCMOS33 } [get_ports a]\n', a), ['error:1: get_ports a: ZZ99 is not a user I/O pin of the cpg236 package']);
-  assert.deepEqual(await check('ulx3s', 'LOCATE COMP "a" SITE "ZZ99";\n', a), ['error:1: LOCATE COMP a: ZZ99 is not a user I/O pin of the cabga381 package']);
-  assert.deepEqual(await check('crosslink-nx-evn', 'ldc_set_location -site {ZZ99} [get_ports {a}]\n', a), [`error:1: ldc_set_location a: ZZ99 is not a user I/O pin of the ${resolveBoard('crosslink-nx-evn').device.package} package`]);
-  assert.deepEqual(await check('de10-lite', 'set_location_assignment PIN_ZZ99 -to a\n', a), [`error:1: set_location_assignment a: PIN_ZZ99 is not a user I/O pin of the ${resolveBoard('de10-lite').device.package} package`]);
+  assert.deepEqual(await check('basys2', 'NET "a" LOC = "ZZ9" ;\n', a), ['error:1: ZZ9 is not a pin of the cp132 package']);
+  assert.deepEqual(await check('basys3', 'set_property -dict { PACKAGE_PIN ZZ99 IOSTANDARD LVCMOS33 } [get_ports a]\n', a), ['error:1: get_ports a: ZZ99 is not a pin of the cpg236 package']);
+  assert.deepEqual(await check('ulx3s', 'LOCATE COMP "a" SITE "ZZ99";\n', a), ['error:1: LOCATE COMP a: ZZ99 is not a pin of the cabga381 package']);
+  assert.deepEqual(await check('crosslink-nx-evn', 'ldc_set_location -site {ZZ99} [get_ports {a}]\n', a), [`error:1: ldc_set_location a: ZZ99 is not a pin of the ${resolveBoard('crosslink-nx-evn').device.package} package`]);
+  assert.deepEqual(await check('de10-lite', 'set_location_assignment PIN_ZZ99 -to a\n', a), [`error:1: set_location_assignment a: PIN_ZZ99 is not a pin of the ${resolveBoard('de10-lite').device.package} package`]);
 });
 
 test('#10807 an XDC is checked as the other formats: the family\'s standards and drives, the bank\'s voltage, a pin given twice, the ports with none', async () => {
@@ -79,7 +80,38 @@ test('#10808 Auto-assign leaves out a pin another net stays on: the next one, or
   assert.equal(plan({ text: null }).assignments['led<0>'].loc, 'M5');
 });
 
-test('#10807 pin_planning refuses a pin the package has not', async () => {
+test('#10807 a pin of the package that is no user I/O (a transceiver\'s, a PS\'s, a supply\'s) is a warning, never an error', async () => {
+  // (Basys 3's CPG236: D2 a transceiver's output, B8 its reference clock)
+  assert.deepEqual(await check('basys3', 'set_property PACKAGE_PIN D2 [get_ports tx]\nset_property PACKAGE_PIN B8 [get_ports ref]\nset_property PACKAGE_PIN U16 [get_ports a]\n', [port('tx'), port('ref', 1, 'in'), port('a')]),
+    ['warning:1: get_ports tx: D2 is not a user I/O pin of the cpg236 package', 'warning:2: get_ports ref: B8 is not a user I/O pin of the cpg236 package']);
+  // (the Zynq's PS's E7; the CP132's P2 in a UCF, the SG48's 1 in a PCF)
+  assert.deepEqual((await packagePinNames({ part: 'xc7z020', package: 'clg400' })).problem('E7'), { severity: 'warning', message: 'E7 is not a user I/O pin of the clg400 package' });
+  assert.deepEqual(await check('basys2', 'NET "a" LOC = "P2" ;\n', [port('a')]), ['warning:1: P2 is not a user I/O pin of the cp132 package']);
+  assert.deepEqual(await check('icebreaker', 'set_io a 1\n', [port('a')]), ['warning:1: set_io a: 1 is not a user I/O pin of the sg48 package']);
+});
+
+test('#10807 pin_planning refuses a pin the package has not, of those given alone; says one that is no user I/O', async () => {
   const r = resolveBoard('basys2'), pinNames = await packagePinNames(r.device);
-  assert.throws(() => planPins({ device: r.device, board: null, top: 't', ports: [port('a')], text: null, pins: { a: 'ZZ9' }, pinNames }), /^Error: ZZ9 is not a user I\/O pin of the cp132 package\.$/);
+  const plan = more => planPins({ device: r.device, board: null, top: 't', ports: [port('a'), port('b')], text: null, pinNames, ...more });
+  assert.throws(() => plan({ pins: { a: 'ZZ9' } }), /^Error: ZZ9 is not a pin of the cp132 package\.$/);
+  assert.deepEqual(plan({ pins: { a: 'P2' } }).warnings, ['a: P2 is not a user I/O pin of the cp132 package']);
+  // (one the file has already, not moved: the other's edit is made, nothing said)
+  for (const pin of ['ZZ9', 'P2']) {
+    const p = plan({ text: `NET "a" LOC = "${pin}" ;\n`, pins: { b: 'M5' } });
+    assert.equal(p.text, `NET "a" LOC = "${pin}" ;\nNET "b" LOC = "M5" ;\n`);
+    assert.deepEqual(p.warnings, []);
+  }
+  const b3 = resolveBoard('basys3'), x = 'set_property PACKAGE_PIN D2 [get_ports a]\n';
+  const p = planPins({ device: b3.device, board: null, top: 't', ports: [port('a'), port('b')], text: x, pins: { b: 'U16' }, pinNames: await packagePinNames(b3.device) });
+  assert.ok(p.text.startsWith(x), p.text);
+  assert.equal(p.assignments.b.loc, 'U16');
+});
+
+test('#10808 a bus with some of its bits given: the others keep theirs, one whose pin a given bit takes goes to a free one', async () => {
+  const r = resolveBoard('basys2'), b = { ...r.board, resources: r.resources, device: r.device }, led = r.resources.find(x => x.name === 'led').pins;
+  const plan = pins => Object.entries(planPins({ device: b.device, board: b, top: 't', ports: [port('led', 8)], generics: [], auto: true, text: null, pins }).assignments).sort().map(([, a]) => a.loc);
+  assert.deepEqual(plan({ 'led<0>': led[0], 'led<1>': led[1] }), led);
+  const moved = plan({ 'led<0>': led[3] });
+  assert.equal(new Set(moved).size, moved.length, moved.join(' '));
+  assert.equal(moved[0], led[3]);
 });
