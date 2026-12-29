@@ -187,14 +187,14 @@ request it leaves the file moved and the rest not done.
 
 | Trial | WebKit | Imitated tablet |
 |---|---|---|
-| The page closed between two requests of a command | Rename Module: yes, with #11549, one request; Move to Library: no, as in Chrome | not run |
+| The page closed between two requests of a command | the close asks. Left anyway: Move Folder, yes; Rename Module, yes with #11549, one request each; Move to Library, no, as in Chrome | not run |
 | The tab closed or reloaded just after typing, both editions | yes: the close asks; 3 s later the text is saved | not run |
 | The browser edition's storage full, or refused | yes, as in Chrome with #11471 | not run |
 | The local server stopped, then started again | yes: the text kept, and saved once the new address is opened in another tab | not run |
 | One project in two tabs: the same file edited; the project renamed or deleted in the other | yes: a question each time | not run |
 | A class: a teacher and four students | yes: 590 lines, none lost or doubled | not run |
 | Ten minutes in one tab: 642 edits, 107 simulations, 107 changes of project | yes: no error, the same times to the end, 412 to 538 MB | not run |
-| The page ended without a word, 3 s after an edit | not run | yes, in WebKit (both editions) and in Chrome (the local server) |
+| The page ended without a word, 3 s after an edit | not run | yes, in WebKit and in Chrome, both editions |
 | The page ended at once after an edit | not run | no: the last 0.8 s are lost; with #11579 they are saved as the page goes behind another app |
 | The page stopped for 60 s; the network lost for 20 s | not run | yes, in WebKit and in Chrome |
 
@@ -202,8 +202,6 @@ request it leaves the file moved and the rest not done.
 
 - **Firefox:** the build on the Mac used is not the one its Playwright drives.
 - **Safari itself, a real iPad and a real Android tablet:** WebKit was Playwright's build, and the tablet was imitated.
-- **Two browser trials:** the browser edition's page ended without a word on an imitated tablet in Chrome, and a Move Folder closed in the middle in
-  WebKit: the trials' own scripts were wrong.
 - **Windows:** the stops are not run yet on Windows; their tests were skipped there, and with #11556 the nightly run has them. The imitated power cuts
   are skipped on Windows.
 - **A full disk on Linux.** The stops themselves ran on Linux, in GitHub's tests, none skipped.
