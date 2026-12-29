@@ -83,7 +83,7 @@ export class Declarer {
   }
   read(d, scope) {
     switch (d.k) {
-      case 'obj': scope.add(d.name, { d: 'obj', t: this.sub(d.sub, scope), cls: d.cls }); break;
+      case 'obj': scope.add(d.name, { d: 'obj', t: this.sub(d.sub, scope), cls: d.cls, dir: d.dir }); break;
       case 'type': this.type(d, scope); break;
       case 'subtype': scope.add(d.name, { d: 'type', t: this.sub(d.sub, scope) }); break;
       case 'fn': scope.add(d.name, { d: 'fn', name: d.name, params: this.params(d.params, scope), ret: d.ret ? this.sub(d.ret, scope) : null, node: d, file: this.w.file });   // (file: null, a standard package's)

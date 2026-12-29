@@ -54,12 +54,44 @@ function filesOf(lib, insts) {
   return files;
 }
 
-const CHECK = { 'mixed-logic': 'operator-brackets', 'declared-operator': 'declared-operator', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice', 'port-length': 'port-length', 'component-length': 'port-length' };
+// (an attribute of an object that is no value of it: its length, its bounds)
+const BOUNDS = new Set(['length', 'range', 'reverse_range', 'left', 'right', 'low', 'high', 'ascending']);
+/** The output ports an expression reads, each its name as written, where it is. */
+function outReads(e, scope, out = []) {
+  if (!e || typeof e !== 'object') return out;
+  if (Array.isArray(e)) { for (const x of e) outReads(x, scope, out); return out; }
+  if (e.k === 'id') { const d = scope.lookup(e.n)[0]; if (d?.d === 'obj' && d.dir === 'out') out.push(e); return out; }
+  if (e.k === 'attr' && BOUNDS.has(e.a)) return out;
+  // (r.f is of r, f(p => q) of q: neither the field nor the parameter is a name of here)
+  for (const [k, v] of Object.entries(e)) if (k !== 'f') outReads(v, scope, out);
+  return out;
+}
+/** An output port connected to an instance's input, which reads it (#11584): refused in VHDL-93 as a reading by a statement
+ *  is, legal in VHDL-2008. From the port maps as written: the elaborated design makes one signal of what a net joins (#4048). */
+function outPortsRead(passes) {
+  const found = new Map();
+  for (const pass of passes) {
+    if (pass.std !== '93') continue;
+    for (const { s, scope, io, file } of pass.instances) s.ports.forEach((a, k) => {
+      let f = a.f;
+      while (f?.p) f = f.p;
+      const port = f ? io?.ports.find(x => x.name === f.n) : io?.ports[k];
+      if (port?.k !== 'obj' || !['in', 'inout'].includes(port.dir)) return;
+      for (const e of outReads(a.e, scope)) {
+        const key = `${file}:${e.line}:${e.n}`;
+        if (!found.has(key)) found.set(key, { file, line: e.line, col: e.col, rule: 'mode-out', severity: 'error', message: `Object <${e.s}> of mode OUT can not be read.` });
+      }
+    });
+  }
+  return [...found.values()];
+}
+
+const CHECK = { 'mode-out': 'mode-out', 'mixed-logic': 'operator-brackets', 'declared-operator': 'declared-operator', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice', 'port-length': 'port-length', 'component-length': 'port-length' };
 const checkOf = rule => CHECK[rule] || 'expression-type';
 /** The rule's errors and warnings added (`add`: designChecks'), but on a line where another rule has said an error already:
  *  one mistake, one message. `insts`: the design's instances; `lint`: its warnings too; `taken(file, line)`. */
 export function vhdlTypeRules(lib, insts, { add, lint, sources, taken }) {
-  const { findings: all, passes } = checkedOf(lib, sources), lengths = portLengthFindings(insts, passes);
+  const { findings: all, passes } = checkedOf(lib, sources), lengths = [...portLengthFindings(insts, passes), ...outPortsRead(passes)];
   if (!all.length && !lengths.length) return;
   const files = filesOf(lib, insts);
   for (const f of [...all, ...lengths]) {
