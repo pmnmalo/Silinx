@@ -140,7 +140,7 @@ test('#4700 #6590 a System edited on its bench by edit_circuit: operations in or
     { op: 'add', type: 'arduino-uno', at: [0, 40], label: 'mcu' }, { op: 'cable', a: 'mcu.Serial', b: 'fpga.uart' },
   ] });
   assert.deepEqual(r.text.split('\n'), ['serial deleted', 'F1 (device fpga): fpga.uart removed', 'F1 (device fpga): fpga.uart added', 'A1 (arduino-uno) added', 'mcu: on the bench, its Arduino Uno (A1, labelled mcu)',
-    'c1: a cable from mcu.Serial to fpga.uart', 'WARNING: M1 (Arduino Uno) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 1 warning(s).']);
+    'c1: a cable from mcu.Serial to fpga.uart', 'WARNING: uno (Arduino Uno) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 1 warning(s).']);
   const warn = "c1: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider";
   const low = "c1: fpga's tx (pin A3), a 3.3 V output, drives mcu's D0, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter";
   const c = await ok('check_drawing', { project: 'eb', file: B });

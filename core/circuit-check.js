@@ -1,6 +1,6 @@
 // A circuit's check (#3897, #3899, docs/CIRCUITS.md): its errors and warnings, as the console says them (the editor
 // after every change and on Check, the MCP server's check_drawing), each pointing at its part or wire. Isomorphic module.
-import { mcuBoard } from './bench-doc.js';
+import { isNodePart, mcuBoard } from './bench-doc.js';
 import { partDef, partPins, partDefOf, pullAt } from './circuit-parts.js';
 import { circuitNets, netSupply, netText, isSupplyPin } from './circuit-net.js';
 import { portName, partInputs, partLamps, busOf } from './circuit-io.js';
@@ -21,8 +21,17 @@ import { misplacedSignals, misplacedText } from './board-constraints.js';
 // name the generated VHDL uses itself
 const badName = (n) => !isName(n) || !!reservedError(n) || /^(std_logic|ieee)$/i.test(n);
 const isSupply = isSupplyPin;
-const pinText = (q) => `${q.part} ${q.name}`;
+const pinText = (q) => `${q.who ?? q.part} ${q.name}`;
 const part = (id) => ({ kind: 'part', id });
+// what a message calls a part: a device of the bench (a board, a chip, an instrument) by its name, as the Design pane's tree and the
+// drawing do (#11303), another part by its id (its label is its port's)
+const nameOf = (p) => (p.label && isNodePart(partDefOf(p)) ? p.label : p.id);
+// the nets with their devices' pins named so (`who`)
+function namedNets(m, nets) {
+  const names = new Map(m.parts.filter((p) => nameOf(p) !== p.id).map((p) => [p.id, nameOf(p)]));
+  const named = (pins) => (pins.some((q) => names.has(q.part)) ? pins.map((q) => (names.has(q.part) ? { ...q, who: names.get(q.part) } : q)) : pins);
+  return names.size ? { ...nets, nets: nets.nets.map((n) => ({ ...n, pins: named(n.pins) })), at: new Map([...nets.at].map(([k, s]) => [k, { ...s, pins: named(s.pins) }])) } : nets;
+}
 
 /** The circuit's problems: [{ severity: 'error' | 'warning', message, ref: { kind: 'part' | 'wire', id } }]. */
 // (`modules`: the project's, a KiCad part modelled by one of them checked against it, #4283; `runner`: their live models,
@@ -64,13 +73,14 @@ export function unbridgedPins(m, nets = circuitNets(m)) {
   return m.parts.flatMap((p) => (partDefOf(p)?.pins ?? []).filter((q) => q.unbridged).flatMap((q) => {
     const net = nets.nets[nets.pinNet.get(`${p.id}.${q.n}`)];
     if (!net || (!net.wires.length && !net.pins.some((x) => x.part !== p.id))) return [];
-    return [{ part: p.id, message: `${p.label || p.id} (${partDefOf(p).title}): ${q.name} reaches only the ST-LINK's serial port on the board as shipped, not ${q.unbridged}: for it to reach the header, close the solder bridges SB62 and SB63 and open SB13 and SB14` }];
+    return [{ part: p.id, message: `${nameOf(p)} (${partDefOf(p).title}): ${q.name} reaches only the ST-LINK's serial port on the board as shipped, not ${q.unbridged}: for it to reach the header, close the solder bridges SB62 and SB63 and open SB13 and SB14` }];
   }));
 }
 
 export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null, circuitChips = null, bench = null, signals = null, device = null, clocks = null } = {}) {
   const out = (device ?? []).map((message) => ({ severity: 'error', message }));   // (its lone Zynq's PS's problems, #9683)
   for (const message of clocks ?? []) out.push({ severity: 'warning', message });   // (its clock sources against its design, #11163: core/bench-clock-check.js)
+  nets = namedNets(m, nets);
   const say = { err: (message, ref) => out.push({ severity: 'error', message, ref }), warn: (message, ref) => out.push({ severity: 'warning', message, ref }) };
   // (`bench`: the project's bench's module, lower case, #7780: a chip of it said)
   const ids = checkNames(m, say, bench);
@@ -121,7 +131,7 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
   // an LED's on the VGA connector's pin: its constraints another board's)
   for (const p of signals ? m.parts : []) {
     const d = partDefOf(p), b = d?.kind === 'board' ? BOARDS.find((x) => x.id === d.board) : null;
-    for (const x of misplacedSignals(b, signals[p.id])) say.warn(`${p.id} (${d.title}): ${misplacedText(x)}: its constraints are another board's (Update Constraints, or I/O Pin Planning)`, part(p.id));
+    for (const x of misplacedSignals(b, signals[p.id])) say.warn(`${nameOf(p)} (${d.title}): ${misplacedText(x)}: its constraints are another board's (Update Constraints, or I/O Pin Planning)`, part(p.id));
   }
   // (its own module's chips said above: refused, their module none of the project's then, a drawing of the bench's, #8219)
   const own = (p) => partDefOf(p)?.module?.toLowerCase() === String(m.name ?? '').toLowerCase();
@@ -217,7 +227,7 @@ function bootWarnings(m, nets) {
     for (const [name, needs] of Object.entries(boot ?? {})) {
       const q = d.pins.find((x) => x.name === name), i = q && nets.pinNet.get(`${p.id}.${q.n}`);
       const by = i == null ? null : pinHolder(m, nets, typeOf, i, 1 - needs);
-      if (by) out.push({ part: p.id, text: `${p.id}'s ${name} (pin ${q.n}) is held at ${1 - needs} by ${by}: the ${d.title} reads it as it starts, and runs its program only if it is ${needs}` });
+      if (by) out.push({ part: p.id, text: `${nameOf(p)}'s ${name} (pin ${q.n}) is held at ${1 - needs} by ${by}: the ${d.title} reads it as it starts, and runs its program only if it is ${needs}` });
     }
   }
   return out;
@@ -347,7 +357,7 @@ function checkOther(p, d, nets, { warn }, cabled = new Set()) {
   if (cabled.has(String(p.label || p.id).toLowerCase())) return;
   // (a board's pins joined inside it, its GNDs, #5215: its own pins only)
   const alone = (net) => (d.kind === 'board' ? net.pins.every((q) => q.part === p.id) : net.pins.length < 2) && !net.wires.length;
-  if (partPins(p).every((q) => alone(netOf(q.n)))) { warn(`${p.id} (${d.title}) joins nothing`, part(p.id)); return; }
+  if (partPins(p).every((q) => alone(netOf(q.n)))) { warn(`${nameOf(p)} (${d.title}) joins nothing`, part(p.id)); return; }
   const base = d.kicad ? d.behaves : p.type;   // (a KiCad part behaving as the library's, #4349)
   if (base === 'led') {
     const a = netOf(1), k = netOf(2), sa = netSupply(a), sk = netSupply(k);

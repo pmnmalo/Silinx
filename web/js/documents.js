@@ -5,6 +5,7 @@ import { api } from './api.js';
 import { icon } from './icons.js';
 import { h, confirmDlg, popupMenu, longPressMenu } from './ui.js';
 import { isLabFile } from '/core/labs.js';
+import { tabPlaces } from '/core/tab-names.js';
 import { uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
@@ -43,10 +44,22 @@ function docTab(doc) {
   return tab;
 }
 
+// whose each tab's document is, where two open have one title (#11303): after the title, in an element of its own (the title
+// as it is, translated as before; a device's name never)
+function nameTabs() {
+  tabPlaces(docsState.docs).forEach((at, i) => {
+    const l = docsState.docs[i].tab.querySelector('.tlabel'), old = l.querySelector('.tplace'), text = at == null ? '' : ` (${at})`;
+    if ((old?.textContent ?? '') === text) return;
+    old?.remove();
+    if (text) l.append(h('span', { class: 'tplace', 'data-no-i18n': '' }, text));
+  });
+}
+
 /** The document `doc` under another `id` and `title`, its tab too (a view of a device renamed, web/js/device-follow.js). */
 export function retitleDoc(doc, { id, title }) {
   Object.assign(doc, { id, title });
   doc.tab.querySelector('.tlabel').textContent = title;
+  nameTabs();
   doc.tab.title = tabTip(doc);
   saveViewState();
 }
@@ -66,6 +79,7 @@ export function openDoc(spec) {
   doc.tab = docTab(doc);
   $('doc-tabs').append(doc.tab);
   docsState.docs.push(doc);
+  nameTabs();
   activateDoc(doc, spec);
   Object.assign(doc, spec.create(doc.el, doc) || {});
   doc.onActivate?.();
@@ -160,6 +174,7 @@ export async function closeDoc(doc, { saved = null } = {}) {   // (`saved`: whet
   doc.destroy?.();
   doc.el.remove(); doc.tab.remove();
   docsState.docs = docsState.docs.filter(d => d !== doc);
+  nameTabs();
   const other = splitClosed(doc);   // (its side's next document in front, #1619, #1652)
   if (docsState.active === doc) { const last = other || docsState.docs[docsState.docs.length - 1]; if (last) activateDoc(last); else docsState.active = null; }
   saveViewState();

@@ -66,6 +66,6 @@ export const isSupplyPin = (q) => (q.dir === 'vcc' || q.dir === 'gnd') && (!!q.s
 
 /** A net's name in a message: its pins ("U1 pin 3 (1Y), D1 A"), at most four. */
 export function netText(net) {
-  const s = net.pins.slice(0, 4).map((q) => (/^\d/.test(q.name) || q.name === 'VCC' || q.name === 'GND' ? `${q.part} pin ${q.n} (${q.name})` : `${q.part} ${q.name}`));
+  const s = net.pins.slice(0, 4).map((q) => (/^\d/.test(q.name) || q.name === 'VCC' || q.name === 'GND' ? `${q.who ?? q.part} pin ${q.n} (${q.name})` : `${q.who ?? q.part} ${q.name}`));
   return s.join(', ') + (net.pins.length > 4 ? ', …' : '');
 }
