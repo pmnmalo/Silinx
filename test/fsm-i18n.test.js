@@ -95,3 +95,17 @@ test('#3883 a look\'s messages (Check\'s, with the state or the transition, and 
     'Default (name bold)', 'Regular', 'Bold', 'Italic', 'Bold italic', 'Sans-serif', 'Serif', 'Monospace', 'Solid', 'Dashed', 'Dotted', 'Default look',
     'Back to the colour of the theme', 'Draw it with the default look, in the colours of the theme']) assert.notEqual(t(l), l, l);
 });
+
+test('#10815, #10818 the refusal of a chart with errors, and the Petri net Analysis\'s clock steps, in Portuguese', () => {
+  const missing = t("Decision 'x' has no 0 (false) branch");
+  assert.notEqual(missing, "Decision 'x' has no 0 (false) branch");
+  assert.equal(t("c.asm.json cannot be shown as a state diagram: the chart has 1 error: Decision 'x' has no 0 (false) branch"), `c.asm.json não pode ser representado como diagrama de estados: o fluxograma tem 1 erro: ${missing}`);
+  assert.equal(t("c.asm.json cannot be shown as a state diagram: a state diagram's inputs and outputs have at most 32 bits (w: 40)"), 'c.asm.json não pode ser representado como diagrama de estados: as entradas e saídas de um diagrama de estados têm no máximo 32 bits (w: 40)');
+  assert.equal(t('The token game and the clock step, whatever the inputs (the guards are not taken into account): 5 reachable markings.'),
+    'O jogo das marcas e o passo de relógio, sejam quais forem as entradas (as guardas não são tidas em conta): 5 marcações alcançáveis.');
+  assert.equal(t('after t1+t2, t3'), 'depois de t1+t2, t3');
+  assert.equal(t('after t1 (in the token game, not by the clock step)'), 'depois de t1 (no jogo das marcas, não pelo passo de relógio)');
+  assert.equal(t('the net can reach a deadlock, no transition able to fire: after t1+t2 (in the token game, not by the clock step)'),
+    'a rede pode chegar a um bloqueio, sem nenhuma transição capaz de disparar: depois de t1+t2 (no jogo das marcas, não pelo passo de relógio)');
+  assert.equal(t('the net can reach a deadlock, no transition able to fire: at once'), 'a rede pode chegar a um bloqueio, sem nenhuma transição capaz de disparar: logo de início');
+});

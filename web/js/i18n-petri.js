@@ -77,15 +77,16 @@ export const PETRI_PT = {
   'an arc joins a place to a transition or a transition to a place': 'um arco liga um lugar a uma transição ou uma transição a um lugar',
   'an inhibitor arc goes from a place to a transition': 'um arco inibidor vai de um lugar para uma transição',
 };
+const GAME_ONLY = ' (no jogo das marcas, não pelo passo de relógio)';
 export const PETRI_PT_PATTERNS = [
   [/^\((\d+) states?(, the first (\d+): the state space is larger)?\)$/, (m, n, more, max) => `(${n} ${n === '1' ? 'estado' : 'estados'}${more ? `, os primeiros ${max}: o espaço de estados é maior` : ''})`],
-  [/^The token game, whatever the inputs \(the guards are not taken into account\): (\d+)(\+?) reachable markings?( \(stopped at (\d+): the results are partial\))?\.$/,
-    (m, n, plus, part, max) => `O jogo das marcas, sejam quais forem as entradas (as guardas não são tidas em conta): ${n}${plus} ${n === '1' ? 'marcação alcançável' : 'marcações alcançáveis'}${part ? ` (parou em ${max}: os resultados são parciais)` : ''}.`],
+  [/^The token game( and the clock step)?, whatever the inputs \(the guards are not taken into account\): (\d+)(\+?) reachable markings?( \(stopped at (\d+): the results are partial\))?\.$/,
+    (m, step, n, plus, part, max) => `O jogo das marcas${step ? ' e o passo de relógio' : ''}, sejam quais forem as entradas (as guardas não são tidas em conta): ${n}${plus} ${n === '1' ? 'marcação alcançável' : 'marcações alcançáveis'}${part ? ` (parou em ${max}: os resultados são parciais)` : ''}.`],
   [/^(\d+)-bounded$/, '$1-limitada'], [/^(\d+) bits$/, '$1 bits'], [/^(\d+) or more$/, '$1 ou mais'], [/^(\d+) bits or more$/, '$1 bits ou mais'],
   [/^unknown \(partial graph\): at most (\d+) tokens? in a place in the markings explored$/, (m, n) => `desconhecido (grafo parcial): no máximo ${n} ${n === '1' ? 'marca' : 'marcas'} num lugar nas marcações exploradas`],
   [/^(\d+) \(reached\)$/, '$1 (atingida)'],
   [/^(at least )?(\d+) reachable markings? where no transition can fire$/, (m, least, n) => `${least ? 'pelo menos ' : ''}${n} ${n === '1' ? 'marcação alcançável' : 'marcações alcançáveis'} onde nenhuma transição pode disparar`],
-  [/^after ([A-Za-z]\w*(?:, [A-Za-z]\w*)*)$/, 'depois de $1'],
+  [/^after ([A-Za-z]\w*(?:(?:, |\+)[A-Za-z]\w*)*)( \(in the token game, not by the clock step\))?$/, (m, a, game) => `depois de ${a}${game ? GAME_ONLY : ''}`],   // (t1+t2: at one clock step, #10818)
   [/^(\d+) places · (\d+) transitions · (\d+) arcs$/, '$1 lugares · $2 transições · $3 arcos'],
   [/^(\d+) tokens?$/, (m, n) => `${n} marca${n === '1' ? '' : 's'}`],   // (the status line's, #2763)
   [/^Place ([A-Za-z]\w*)$/, 'Lugar $1'], [/^Transition ([A-Za-z]\w*)$/, 'Transição $1'], [/^Arc ([A-Za-z]\w*|\?) → ([A-Za-z]\w*|\?)$/, 'Arco $1 → $2'],
@@ -114,6 +115,6 @@ export const PETRI_PT_PATTERNS = [
   [/^transition (\S+) never fires: no reachable marking enables it$/, 'transição $1 nunca dispara: nenhuma marcação alcançável a habilita'],
   [/^(\S+): '(.*)' is not an output of the net$/, "$1: '$2' não é uma saída da rede"],
   [/^(\S+): (\S+) = (.*) is not a constant$/, '$1: $2 = $3 não é uma constante'],
-  [/^the net can reach a deadlock, no transition able to fire: (?:after (.+)|at once)$/, (m, a) => `a rede pode chegar a um bloqueio, sem nenhuma transição capaz de disparar: ${a ? `depois de ${a}` : 'logo de início'}`],
+  [/^the net can reach a deadlock, no transition able to fire: (?:after (.+?)|at once)( \(in the token game, not by the clock step\))?$/, (m, a, game) => `a rede pode chegar a um bloqueio, sem nenhuma transição capaz de disparar: ${a ? `depois de ${a}` : 'logo de início'}${game ? GAME_ONLY : ''}`],
 ];
 const WHAT = { 'the clock': 'o relógio', 'the reset': 'o reset', input: 'a entrada', output: 'a saída', place: 'o lugar', transition: 'a transição' };

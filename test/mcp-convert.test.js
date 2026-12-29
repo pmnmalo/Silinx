@@ -172,3 +172,15 @@ test('#10798 convert_drawing: the user-defined state codes, which an ASM chart d
   await ok('set_fsm', { action: 'encoding', project: 'codes', path, encoding: 'binary' });
   assert.deepEqual((await ok('convert_drawing', { project: 'codes', path, to: 'asm' })).data.warnings, []);
 });
+
+test('#10815 convert_drawing and related_view: an ASM chart with errors refused, with them; nothing written', async () => {
+  await ok('new_project_from_example', { name: 'bad', example: 'traffic-fpga' });
+  const path = (await ok('convert_drawing', { project: 'bad', path: 'basys2/src/traffic.fsm.json', to: 'asm' })).data.made[0];
+  const chart = JSON.parse(read('bad', path)), d = chart.nodes.find((n) => n.type === 'decision');
+  chart.edges = chart.edges.filter((e) => !(e.from === d.id && e.port === 'false'));
+  await ok('write_file', { project: 'bad', path, text: JSON.stringify(chart) });
+  const why = `traffic_asm.asm.json cannot be shown as a state diagram: the chart has 1 error: Decision '${d.cond}' has no 0 (false) branch`;
+  await fails('convert_drawing', { project: 'bad', path, to: 'fsm' }, why);
+  assert.throws(() => read('bad', 'basys2/src/traffic_asm_fsm.fsm.json'), { code: 'ENOENT' });
+  await fails('related_view', { project: 'bad', path, view: 'fsm' }, why);
+});

@@ -770,6 +770,10 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
       arcs: [A('a1', 'p1', 'p2'), A('a2', 't1', 'p2', { inhibitor: true }), A('a3', 't2', 'p3'), A('a4', 'p3', 't3', { weight: 2 }), A('a5', 't3', 'p2', { weight: 2 })] },
     { name: 'signal' }, { name: 'context', places: [P('p1')], transitions: [P('t1')], arcs: [A('a1', 'p1', 't1')] },
     { name: 'net', places: [P('p1', { tokens: 1 }), P('p2')], transitions: [P('t1')], arcs: [A('a1', 'p1', 't1'), A('a2', 't1', 'p2')] },
+    // (#10818: a deadlock of the token game, not of the clock step)
+    { name: 'net', places: [P('p1', { tokens: 1 }), P('p2', { tokens: 1 }), P('p3'), P('p4')], transitions: [P('t1'), P('t2'), P('t3')],
+      arcs: [A('a1', 'p1', 't1'), A('a2', 't1', 'p3'), A('a3', 'p4', 't1', { inhibitor: true }), A('a4', 'p2', 't2'), A('a5', 't2', 'p4'), A('a6', 'p3', 't2', { inhibitor: true }),
+        A('a7', 'p3', 't3'), A('a8', 'p4', 't3'), A('a9', 't3', 'p1'), A('b1', 't3', 'p2')] },
     // (#10793: its guards' names, an else, a value too wide, arcs doubled)
     { name: 'net', inputs: [{ name: 'go' }], outputs: [{ name: 'z' }], places: [P('p1', { tokens: 1, outputs: { z: '2' } }), P('p2')], transitions: [P('t1', { guard: 'go && zz' }), P('t2', { guard: 'z' }), P('t3', { guard: 'else' })],
       arcs: [A('a1', 'p1', 't1'), A('a2', 'p1', 't1'), A('a3', 't1', 'p2'), A('a4', 't1', 'p2'), A('a5', 'p2', 't2'), A('a6', 'p2', 't3')] },
@@ -785,7 +789,7 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
     assert.deepEqual(English[k].filter((x) => !list.some((m) => m.includes(x))), [], `${k}: the parts no message has`);
     assert.deepEqual(list.map((m) => [m, t(m)]).filter(([m, pt]) => pt === m || English[k].some((x) => x.length > 5 && x !== 'bit(s)' && pt.includes(x))), [], `${k}: English left`);   // (bit(s): the same in Portuguese)
   }
-  assert.deepEqual([CIRCUIT.length, PETRI.length], [106, 28]);
+  assert.deepEqual([CIRCUIT.length, PETRI.length], [106, 29]);
   // (the issue's, exactly; a guard's error and Try it's reason are the parser's and the simulator's own, as they come)
   const T = {
     'the net can reach a deadlock, no transition able to fire: after fail1, fail2, fail3': 'a rede pode chegar a um bloqueio, sem nenhuma transição capaz de disparar: depois de fail1, fail2, fail3',
