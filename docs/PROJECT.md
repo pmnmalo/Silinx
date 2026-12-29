@@ -190,7 +190,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   list follows. Another device's module of that name, its instances, its top and its files stay as they are. A Library
   module that instantiates a name only the devices have, each its own, is left as it is, with a WARNING. `rename_module`,
   given a name several places have, asks for `node` (a device's id, `bench` or `lib`), naming them. A device changed (Change…, `change_device`) keeps its file's name, its
-  extension its new family's (`uart.ucf` → `uart.xdc`); New Project names it `top` before any top, renamed after the
+  extension its new family's (`uart.ucf` → `uart.xdc`), and what changes is said once its bench is written: a change refused (a
+  followed project's) says its refusal alone (#11687, `core/device-change-apply.js`); New Project names it `top` before any top, renamed after the
   first (above). The guided labs' texts name a project's file after its top (the stopwatch's
   `constraints/stopwatch.ucf`).
 * **A port on a part of its kind, or on none** (#8356): a top port named after a kind of the boards' parts (`clk`, `led`,
