@@ -127,7 +127,8 @@ const sameKind = (pj, a, b, opts) => {
 /**
  * A file or a folder renamed or copied from `from` to `to` (Rename, Duplicate, Rename Folder, rename_file): why a file
  * it carries cannot be a source where it goes (pathRefusal's for the first of them), or null; one that keeps its kind in
- * its place never refused. `files` the project's paths (a folder's files among them).
+ * its place never refused. `files` the project's paths (a folder's files among them). The folder of a device of several, or of
+ * one alone, is its name: refused, renamed with its device (#11645), but to that very name.
  */
 export function renameRefusal(pj, from, to, opts = {}) {
   const a = String(from ?? '').replace(/\/+$/, ''), b = String(to ?? '').replace(/\/+$/, '');
@@ -136,6 +137,9 @@ export function renameRefusal(pj, from, to, opts = {}) {
     const why = sameKind(pj, x, y, opts) ? null : pathRefusal(pj, y, opts);
     if (why) return why;
   }
+  const its = a.includes('/') ? null : (opts.files ?? []).find(f => f.startsWith(`${a}/`));
+  const at = its ? placeOfPath(pj, its, opts) : null, device = at && !['bench', 'lib'].includes(at.id) && at.id.toLowerCase() === a.toLowerCase() ? at.id : null;
+  if (device != null && b !== device) return `${a} is the folder of the device ${device}: rename the device in its Properties (Name), its folder goes with it`;
   return null;
 }
 
