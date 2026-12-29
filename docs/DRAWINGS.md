@@ -505,7 +505,8 @@ in [PROJECT.md](PROJECT.md), its Try it in [SPECIFICATION.md](SPECIFICATION.md#a
 - A table has at most 2 097 152 values in all, outputs × 2^inputs: 32 outputs of 16 inputs, 2048 of 10 (#11424). A larger one
   opens, to be corrected, with the error "the truth table has 65536000 values (outputs × 2^inputs), more than the limit of
   2097152": no HDL, schematic or Try it is made of it. A change that would make one is refused, in the editor and in the MCP.
-- An input's or an output's name is a letter, then letters, digits and single `_`, not ending in `_`.
+- An input's or an output's name is a letter, then letters, digits and single `_`, not ending in `_`. So is the module's
+  in VHDL; in Verilog it may have `__` or end in `_`.
   The module, the inputs and the outputs have different names, letter case ignored. A new
   input's or output's name is not a reserved word of VHDL, Verilog or SystemVerilog.
 - With errors, the table's generated file is left as it was, and the table is not tried.
@@ -522,7 +523,7 @@ in [PROJECT.md](PROJECT.md), its Try it in [SPECIFICATION.md](SPECIFICATION.md#a
 - A column moved sorts the rows again in the new order; the function, the expressions and the forms stay.
 - A change refused (no input, more than 16, no output, a name not valid) changes nothing; the console says why.
 - **Algebra from Module** gives the table the inputs, the outputs and the rows of a combinational module, simulated for
-  every input combination, one name per bit of a vector (`a_1`, `a_0`), and clears the expressions. An output value
+  every input combination (up to the table's 16 inputs), one name per bit of a vector (`a_1`, `a_0`), and clears the expressions. An output value
   that is neither 0 nor 1 becomes `X`, with a warning. It refuses a module that does not compile, one with a clock, with
   latches, with too many input bits or values in all, with no input or output, or with an `inout`, `integer` or `boolean` port.
 - **The wizard** takes the names, or one expression: `F = A·B' + C` gives the output `F`, the inputs

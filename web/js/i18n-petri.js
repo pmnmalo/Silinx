@@ -96,6 +96,7 @@ export const PETRI_PT_PATTERNS = [
   [/^PNML: (.+): not a PNML file \(\.pnml or \.xml\)$/, 'PNML: $1: não é um ficheiro PNML (.pnml ou .xml)'],
   // its Check's errors and warnings (core/petri.js validatePetri, core/petri-analysis.js checkPetri, #5185)
   [/^'(.*)' is not a valid module name$/, "'$1' não é um nome de módulo válido"],
+  [/^'(.*)' is not a valid VHDL module name \(a letter, then letters, digits and single _, not at the end\)$/, "'$1' não é um nome de módulo VHDL válido (uma letra, depois letras, algarismos e _ simples, não no fim)"],   // (a truth table's, #10819)
   [/^(the clock|the reset|input|output|place|transition) '(.*)' is not a valid (VHDL|VERILOG) name$/, (m, w, n, l) => `${WHAT[w][0].toUpperCase()}${WHAT[w].slice(1)} '${n}' não é um nome ${l} válido`],
   // (a name used twice: i18n-wizards.js's, the same message)
   [/^place (\S+): (\d+) initial tokens, more than its capacity (\d+)$/, 'lugar $1: $2 marcas iniciais, mais do que a sua capacidade $3'],
