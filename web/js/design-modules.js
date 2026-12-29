@@ -93,7 +93,8 @@ function hierarchySide(hier) {
   if (hier.dataset.modsSide) return;
   hier.dataset.modsSide = '1';
   const target = (e) => e.target.closest?.('.row[data-key="project"], .row[data-key="device"], .row[data-key^="node:"], .row[data-key="library"]');
-  hier.addEventListener('click', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) markInstances(r.dataset.module, r.source?.file ?? null); });
+  // (the row selected, by a click on its name, a badge, a tag or its menu, whose clicks stop there, #11331)
+  hier.addEventListener('rowselect', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) markInstances(r.dataset.module, r.source?.file ?? null); });
   hier.addEventListener('dblclick', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) affects(r.dataset.module, r); });
   hier.addEventListener('dragstart', (e) => { const r = e.target.closest?.('.row[data-module]'); if (!r) return; dragRow = r; e.dataTransfer.setData(DRAG, r.dataset.module); e.dataTransfer.effectAllowed = 'copyMove'; });
   hier.addEventListener('dragover', (e) => {

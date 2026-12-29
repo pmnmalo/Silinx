@@ -488,6 +488,7 @@ function selectRow(row, key, onSelect, keep = false) {
   if (!keep) selectOne(row);
   markSelRow(row);
   if (row.closest('#hier')) panes.selKey = key;
+  row.dispatchEvent(new CustomEvent('rowselect', { bubbles: true }));   // (its module's rows marked, #11331: design-modules.js)
   onSelect?.();
 }
 function markSelRow(row) {
