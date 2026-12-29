@@ -34,7 +34,7 @@ function hierarchyEntities(top, device = null) {
 }
 /** View Implemented Design (FPGA) of the project's top, or of a bench's device's (`device` its id, `mod` its module, #11281: a
  *  document of its own, its own build's design; `run(steps)` its build, `par` its Place & Route's mark). */
-export async function openFpgaView(mod = S.project?.top, { device = null, run = steps => runImpl(mod, steps), par = procState.status.par } = {}) {
+export async function openFpgaView(mod = S.project?.top, { device = null, now = null, run = steps => runImpl(mod, steps), par = procState.status.par } = {}) {
   if (!S.project || !mod) return;
   const title = 'View Implemented Design (FPGA)';
   let m = await api.fpgaView(S.project.name, device).catch(e => ({ available: false, reason: 'error', error: e.message }));
@@ -46,6 +46,8 @@ export async function openFpgaView(mod = S.project?.top, { device = null, run = 
     if (!routed && !await confirmDlg(title, 'The FPGA view shows the design after Place & Route. Run Implement Design (Synthesize, Translate, Map, Place & Route) now?')) return;
     if (!await run(routed ? ['fpgaview'] : [...FLOW_UP_TO.par, 'fpgaview'])) return;
     par = null;
+    // (renamed meanwhile, or gone, which `now` says: web/js/device-views.js)
+    if (now && (device = now()) === null) return;
     m = await api.fpgaView(S.project.name, device).catch(e => ({ available: false, error: e.message }));
     if (!m.available) { commandError(title, `The implemented design could not be read${m.error ? `: ${m.error}` : ''}.`); return; }
   }
@@ -53,12 +55,13 @@ export async function openFpgaView(mod = S.project?.top, { device = null, run = 
   const id = fpgaViewId(device), old = findDoc(id);
   if (old) await closeDoc(old);
   const top = device == null ? S.project.top : mod;
-  const of = device == null ? top : `${device}: ${top}`;
-  openDoc({ id, title: `FPGA (${of})`, icon: 'chip', printFit: 'page', tooltip: `${title}: ${m.device.part}`,
-    create: el => {
+  // (`device`, `named`: a renamed device's, web/js/device-follow.js)
+  const named = dev => { const of = dev == null ? top : `${dev}: ${top}`; return { id: fpgaViewId(dev), title: `FPGA (${of})` }; };
+  openDoc({ ...named(device), device, named, icon: 'chip', printFit: 'page', tooltip: `${title}: ${m.device.part}`,
+    create: (el, d) => {
       const view = mountFpgaView(el, { model: m, top, entities: hierarchyEntities(top, device), stale: par === 'stale',
-        onSelectModule: path => selectHierarchyPath(path, top, device) });
-      return { view, device, top, destroy: () => view.destroy() };
+        onSelectModule: path => selectHierarchyPath(path, top, d.device) });
+      return { view, top, destroy: () => view.destroy() };
     } });
   syncFpgaView(panes.sel);
 }
@@ -100,7 +103,8 @@ export async function openSummary({ background = false, wanted, node = null } = 
   const id = node ? `summary:${node}` : 'summary';
   const old = findDoc(id);
   if (keep && old) { await old.refresh?.(); return; }
-  const d = openDoc({ id, title: node ? `Design Summary (${node})` : 'Design Summary', icon: 'summary', background: background || !!keep, create: el => mountSummary(el, { node }) });
+  const named = dev => ({ id: dev ? `summary:${dev}` : 'summary', title: dev ? `Design Summary (${dev})` : 'Design Summary' });   // (a renamed device's, web/js/device-follow.js)
+  const d = openDoc({ ...named(node), device: node, named, icon: 'summary', background: background || !!keep, create: (el, doc) => mountSummary(el, { of: () => doc.device }) });
   const drawn = d.refresh?.();
   if (keep && docsState.docs.includes(keep)) activateDoc(keep);
   await drawn;

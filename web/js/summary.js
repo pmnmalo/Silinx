@@ -22,9 +22,9 @@ function nodeView(id) {
   return n ? { ...nodeProject(S.project, n, nodeConstraintsPath(n)), system: s.file, alone: psAlone(n), ps: n.ps, psMap: n.psMap, psFn: n.psFn, psEmio: n.psEmio } : null;   // (the top it is built from, #9245)
 }
 
-/** The Design Summary in `el`: the project's, or a System's FPGA node's (`node`, its id: its build folder's reports,
- *  #5632). */
-export function mountSummary(el, { node = null } = {}) {
+/** The Design Summary in `el`: the project's, or a System's FPGA node's (`of()`, its id now: its build folder's
+ *  reports, #5632). */
+export function mountSummary(el, { of = () => null } = {}) {
   // (a document as the others, #8954: no title, its name the tab's; its status line last, the implementation's state and
   // the target device)
   const page = h('div', { class: 'page' }), line = statusLine();
@@ -34,7 +34,7 @@ export function mountSummary(el, { node = null } = {}) {
   let asked = 0, latest = null;
   const refresh = () => (latest = draw(++asked));
   const draw = async (n) => {
-    const pj = node ? nodeView(node) : S.project;
+    const node = of(), pj = node ? nodeView(node) : S.project;
     if (!pj) return;
     const built = pj.alone ? psTopName(psAloneName(pj)) : builtTop(pj);   // (a Zynq with no module of its own, #9657)
     let rep = null;

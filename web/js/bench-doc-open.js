@@ -15,13 +15,17 @@ let reopening = 0;
  *  the side panel's tab as it is (#9591). */
 export async function reopenSystemDoc(file) {
   const d = systemDocOf(file);
-  if (!d || d.dirty) return;
-  const front = docsState.active === d ? null : docsState.active, html = document.documentElement;
+  if (d && !d.dirty) return reopened(async () => { await closeDoc(d); await openFile(file); }, docsState.active === d ? null : docsState.active);
+}
+
+/** `work` closes and opens documents, not asked for by the user: the one in front, `front`, kept there, and the side panel's tab
+ *  as it is (a renamed device's build's files too, web/js/bench-implement-tree.js, #11511). */
+export async function reopened(work, front = docsState.active) {
+  const html = document.documentElement;
   reopening++;
   html.dataset.reopening = '';
   try {
-    await closeDoc(d);
-    await openFile(file);
+    await work();
     if (front && docsState.docs.includes(front)) activateDoc(front);
     await new Promise(r => setTimeout(r, 0));   // (the documents' tabs' change is seen a tick later)
   } finally { if (!--reopening) delete html.dataset.reopening; }

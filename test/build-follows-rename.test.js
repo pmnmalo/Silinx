@@ -202,11 +202,12 @@ test('the browser edition: a renamed device\'s build and its records under its n
       build.files[`build/nodes/${n}/build/top.bin`] = Uint8Array.of(n === 'd1' ? 1 : 2);
       build.files[`build/nodes/${n}/ps/out/${n}.elf`] = Uint8Array.of(3);
     }
-    Object.assign(build, { nodeReports: { d1: 'R1', d2: 'R2' } }).files['build/top.bin'] = 'own';
+    Object.assign(build, { nodeReports: { d1: 'R1', d2: 'R2' }, nodeViews: { d1: 'V1', d2: 'V2' } }).files['build/top.bin'] = 'own';
     const read = f => ops.readFile('B', `build/nodes/${f}`);
     // (swapped)
     await ops.writeFile('B', BENCH, bench(part('A', 'd2'), part('B', 'd1')));
     assert.deepEqual(build.nodeReports, { d2: 'R1', d1: 'R2' }, store.kind);
+    assert.deepEqual(build.nodeViews, { d2: 'V1', d1: 'V2' }, store.kind);   // (its implemented design, #11281)
     assert.deepEqual([...build.files['build/nodes/d2/build/top.bin'], ...build.files['build/nodes/d1/build/top.bin']], [1, 2]);
     assert.ok(build.files['build/nodes/d2/ps/out/d2.elf'] && !build.files['build/nodes/d2/ps/out/d1.elf']);
     assert.equal(build.files['build/top.bin'], 'own');
@@ -232,7 +233,7 @@ test('the browser edition: a renamed device\'s build and its records under its n
     }
     // (one renamed, the other removed)
     await ops.writeFile('B', BENCH, bench(part('A', 'x')));
-    assert.deepEqual(build.nodeReports, { x: 'R1' });
+    assert.deepEqual([build.nodeReports, build.nodeViews], [{ x: 'R1' }, { x: 'V1' }]);
     assert.deepEqual(Object.keys(build.files).sort(), ['build/nodes/x/build/top.bin', 'build/nodes/x/ps/out/x.elf', 'build/top.bin']);
     assert.match(await read('x/built-from.json'), /"x\/src\/top\.v"/);
     for (const n of ['d1', 'd2']) await assert.rejects(read(`${n}/built-from.json`));

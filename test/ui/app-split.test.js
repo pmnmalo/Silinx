@@ -20,7 +20,7 @@ uiTest('#10853 documents.js, text-doc.js and edit-clip.js: app.js\'s own functio
     }
     return out;
   });
-  assert.deepEqual(same, { 'edit-clip': ['textClip'], documents: ['docPath'], 'text-doc': [] });
+  assert.deepEqual(same, { 'edit-clip': ['textClip'], documents: ['docPath', 'retitleDoc'], 'text-doc': [] });
   await makeProject(env, { name: 'Split', top: 'a', files: { 'xc3s250e/src/a.v': A } });
   await page.openProject('Split');
   await page.waitFor(() => window.Silinx.modules?.some((m) => m.name === 'a'), [], { what: 'the module' });

@@ -18,13 +18,13 @@ export async function openCModel(mod, device = null) {   // (`device`: its place
     return null;
   }
   log(r.message, 'ok');
-  const id = `cmodel:${moduleKey(mod, device)}`;
+  const named = dev => ({ id: `cmodel:${moduleKey(mod, dev)}`, title: r.name }), { id } = named(device);   // (a renamed device's: web/js/device-follow.js)
   const old = findDoc(id);
   if (old) await closeDoc(old);
   const { createEditor } = await import('./editor.js');   // (the editor loaded when first used, #5093)
   const name = r.name;
   return openDoc({
-    id, title: name, tooltip: `${name}, the C model of ${mod}`, icon: 'file',
+    ...named(device), device, named, tooltip: `${name}, the C model of ${mod}`, icon: 'file',
     create(el, d) {
       const bar = h('div', { class: 'editor-bar' }, h('span', { class: 'gen-banner read-only' }, `Read-only, the C model of ${mod}`));   // (no name: the tab's, #2710)
       const host = h('div', { class: 'editor-host' });

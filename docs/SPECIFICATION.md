@@ -5316,7 +5316,11 @@ shows the bench's tree where it said "No top module is set":
   on its own device: its views open its own build's (`build/nodes/<id>/build/`), in documents of its own, though another device
   has a module of the same name; View Technology Schematic runs its Synthesize first when it is not up to date, View Implemented
   Design its Implement Design, asked first. Each has its own device's state, right after its name: this session's run, else its last
-  build's reports; it goes out of date with its own sources or the Library's, never with another device's. An FPGA device with no
+  build's reports; it goes out of date with its own sources or the Library's, never with another device's. A device renamed keeps them
+  under its new name (#11511, `web/js/device-follow.js`), whoever renames it, two devices exchanging their names too: its rows' states,
+  its open views and its build's files open in an editor; those of a device taken off, or left under a name now another's, are closed, and a
+  device placed starts with none. A process asked for keeps to its device from the click to its end: renamed meanwhile (by the save the
+  process starts with, say), it goes on under the new name; taken off, it stops and the console says that the device is no longer on the bench. An FPGA device with no
   top module has no processes: under its row, why, and Set Top Module…, which asks among its own modules and the Library's; alone too, under
   the project's row and the device's; a Zynq with no module of its own, the row of the top Silinx
   writes, and no process of a module's source. A device alone lacks nothing a bench's has: the two steps' reports are in both.

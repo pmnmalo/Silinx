@@ -43,6 +43,14 @@ function docTab(doc) {
   return tab;
 }
 
+/** The document `doc` under another `id` and `title`, its tab too (a view of a device renamed, web/js/device-follow.js). */
+export function retitleDoc(doc, { id, title }) {
+  Object.assign(doc, { id, title });
+  doc.tab.querySelector('.tlabel').textContent = title;
+  doc.tab.title = tabTip(doc);
+  saveViewState();
+}
+
 export function findDoc(id) { return docsState.docs.find(d => d.id === id); }
 
 // doc: { id, title, icon, create(el) -> controller }, controller: { onActivate, save, destroy, editor }

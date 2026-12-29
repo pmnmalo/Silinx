@@ -65,11 +65,12 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
   const layout = await (await import('./elk.js')).elkLayout();
   // (a tab for each place's of one name, #11301; a device's netlist its own build's, #11281)
   const at = netlist ? device : twinPlace(mod, moduleAt(mod, device)?.file);
-  const id = `${netlist ? 'tech' : 'rtl'}:${moduleKey(mod, at)}`;
-  const existing = findDoc(id);
+  // (`device`, `named`: a renamed device's, web/js/device-follow.js; one named by its module alone keeps its name)
+  const named = dev => { const p = at == null ? null : dev; return { id: `${netlist ? 'tech' : 'rtl'}:${moduleKey(mod, p)}`, title: `${mod}${p == null ? '' : ` (${p})`} (${kindName})` }; };
+  const { id } = named(at), existing = findDoc(id);
   if (existing) await closeDoc(existing);
   openDoc({
-    id, title: `${mod}${at == null ? '' : ` (${at})`} (${kindName})`, icon: 'schematic', task: task || undefined,
+    ...named(at), device: at ?? device, named, icon: 'schematic', task: task || undefined,
     create(el, docRef) {
       const host = h('div', { class: 'doc-body' });
       el.append(host);
@@ -88,7 +89,7 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
       let want = null;   // the instance asked for last (its drawing being laid out)
       const show = async inst => {
         want = inst;
-        const info = moduleAt(inst.module, device ?? at);
+        const info = moduleAt(inst.module, docRef.device);
         try {
           const doc = await schematicFromHdl(inst, { sources, modules, layout, lang: info?.lang || 'vhdl' });
           if (want !== inst || docRef.closed) return;
