@@ -14,8 +14,9 @@ import { pageStore } from './page-store.js';
 import { allOrNothing } from '/core/take-back.js';
 import { renameSettingsIn } from '/core/project-entries.js';
 
-/** The single device's part `part` (its label its folder's) renamed `to`, its folder with it; the bench opened again on it. */
-export async function renameSingleDevice(part, to) {
+/** The single device's part `part` (its label its folder's) renamed `to`, its folder with it; the bench opened again on it
+ *  (`show` false, Rename Folder's, #11666: only where it was open). */
+export async function renameSingleDevice(part, to, { show = true } = {}) {
   const { deviceRename, renamedDevicePart } = await import('/core/device-folder.js');
   const { BENCH_PATH } = await import('/core/bench-doc.js');
   const r = deviceRename(S.project, to, filesState.fileTree || [], part.label || part.id);
@@ -47,7 +48,7 @@ export async function renameSingleDevice(part, to) {
     commandError('Rename', e.message);
     if (S.project?.name === name) await (await import('./project.js')).reloadProject();
   }
-  if (S.project?.name !== name) return;
+  if (S.project?.name !== name || (!show && !doc)) return;
   const { openCircuit } = await import('./drawings.js');
   await openCircuit(BENCH_PATH);
   findDoc(`circ:${BENCH_PATH}`)?.circuitEditor?.select({ id: part.id });

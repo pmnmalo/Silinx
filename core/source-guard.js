@@ -13,6 +13,8 @@ import { projectBenchModel } from './project-bench-model.js';
 import { benchPlaceOf } from './bench-devices.js';
 import { nodeOfPath, relInNode, inLibrary, baseLang } from './bench-layout.js';
 import { deviceDir } from './import-source.js';
+import { deviceRename } from './device-folder.js';
+import { oneDevice } from './project-devices.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard, benchFileOf } from './bench-doc.js';
 import { isPsPath, PS_IMPORTS } from './zynq-ps.js';
 import { TABLE_RE } from './drawing-kinds.js';
@@ -127,8 +129,9 @@ const sameKind = (pj, a, b, opts) => {
 /**
  * A file or a folder renamed or copied from `from` to `to` (Rename, Duplicate, Rename Folder, rename_file): why a file
  * it carries cannot be a source where it goes (pathRefusal's for the first of them), or null; one that keeps its kind in
- * its place never refused. `files` the project's paths (a folder's files among them). The folder of a device of several, or of
- * one alone, is its name: refused, renamed with its device (#11645), but to that very name.
+ * its place never refused. `files` the project's paths (a folder's files among them). The folder of a device is its name: one of
+ * several refused, renamed with its device (#11645), but to that very name; one alone on its bench, renamed with its device
+ * (#11666, folderDevice), refused where the device's own rename is (deviceRename: a name reserved, taken, no name).
  */
 export function renameRefusal(pj, from, to, opts = {}) {
   const a = String(from ?? '').replace(/\/+$/, ''), b = String(to ?? '').replace(/\/+$/, '');
@@ -137,10 +140,33 @@ export function renameRefusal(pj, from, to, opts = {}) {
     const why = sameKind(pj, x, y, opts) ? null : pathRefusal(pj, y, opts);
     if (why) return why;
   }
-  const its = a.includes('/') ? null : (opts.files ?? []).find(f => f.startsWith(`${a}/`));
-  const at = its ? placeOfPath(pj, its, opts) : null, device = at && !['bench', 'lib'].includes(at.id) && at.id.toLowerCase() === a.toLowerCase() ? at.id : null;
-  if (device != null && b !== device) return `${a} is the folder of the device ${device}: rename the device in its Properties (Name), its folder goes with it`;
-  return null;
+  const device = deviceOfFolder(pj, a, opts);
+  if (device == null || b === device) return null;
+  const lone = loneRename(pj, a, b, opts);
+  if (lone) return lone.error ?? null;
+  return `${a} is the folder of the device ${device}: rename the device in its Properties (Name), its folder goes with it`;
+}
+
+// the device whose own folder `a` is (its name), or null
+function deviceOfFolder(pj, a, opts) {
+  const its = a.includes('/') ? null : (opts.files ?? []).find(f => f.startsWith(`${a}/`)), at = its ? placeOfPath(pj, its, opts) : null;
+  return at && !['bench', 'lib'].includes(at.id) && at.id.toLowerCase() === a.toLowerCase() ? at.id : null;
+}
+
+// the device alone on its bench named as its folder `a`, renamed `b`: { part (its part's id), from, to }, { error } or null
+function loneRename(pj, a, b, opts) {
+  if (!oneDevice(pj) || deviceOfFolder(pj, a, opts) !== a) return null;
+  let part = null;
+  try { part = JSON.parse(opts.texts?.[BENCH_PATH] ?? 'null')?.parts?.find(p => String(p.label ?? '') === a); } catch { /* no bench to read */ }
+  const r = part ? deviceRename(pj, b, opts.files, a) : null;
+  return r && (r.error || r.from === a) ? { ...r, part: part.id } : null;
+}
+
+/** The device alone on its bench that a folder's rename from `from` to `to` renames (#11666: its folder is its name, as its
+ *  Properties' Name): { part, from, to }, or null (another folder, a device of several, one refused: renameRefusal's). */
+export function folderDevice(pj, from, to, opts = {}) {
+  const r = loneRename(pj, String(from ?? '').replace(/\/+$/, ''), String(to ?? '').replace(/\/+$/, ''), opts);
+  return r && !r.error ? r : null;
 }
 
 // a drawing's generated file (its code, its HDL): next to it, named as it (traffic.fsm.json: traffic.vhd, traffic.c)

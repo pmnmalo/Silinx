@@ -197,7 +197,12 @@ export const SOURCE_TOOLS = [
       // (a kind its new place does not take: its end changed, or another device's folder, #7863)
       const G = await import('../core/source-guard.js'), g = await G.guardContext(P, name), why = G.renameRefusal(g.pj, a, b, g);
       if (why) throw toolError(why);
-      try { await P.renameFile(name, a, b); } catch (e) { throw toolError(e.message); }
+      // (the folder of a device alone on its bench: the device renamed, its folder with it, as edit_circuit's label, #11666)
+      const device = G.folderDevice(g.pj, a, b, g);
+      if (device) {
+        const { CIRCUIT_TOOLS } = await import('./mcp-circuit.js');
+        await CIRCUIT_TOOLS.find(t => t.name === 'edit_circuit').run({ project: name, path: 'bench.circ.json', operations: [{ op: 'set', id: device.part, label: device.to }] });
+      } else try { await P.renameFile(name, a, b); } catch (e) { throw toolError(e.message); }
       // the drawings linked to a renamed HDL file (or to one in a renamed folder) follow it
       const tree = await P.fileTree(name);
       const remap = p => (p === a ? b : p?.startsWith(`${a}/`) ? b + p.slice(a.length) : null);
@@ -205,13 +210,15 @@ export const SOURCE_TOOLS = [
       for (const f of tree.filter(f => VIEW_RE.test(f))) {
         let d;
         try { d = JSON.parse(await P.readFile(name, f)); } catch { continue; }
+        // (a device's: followed already)
+        if (device && d.generatedFile?.startsWith(`${b}/`)) links.push(f);
         const np = remap(d.generatedFile);
         if (!np) continue;
         d.generatedFile = np;
         await P.writeFile(name, f, drawingText(f, d));
         links.push(f);
       }
-      return { text: `Rename: ${a} → ${b}${links.length ? ` (the link of ${links.join(', ')} updated)` : ''}.`, data: { project: name, from: a, to: b, links } };
+      return { text: `Rename: ${a} → ${b}${links.length ? ` (the link of ${links.join(', ')} updated)` : ''}.${device ? ` The device ${device.from} renamed ${device.to}, its folder with it.` : ''}`, data: { project: name, from: a, to: b, links } };
     },
   },
   {

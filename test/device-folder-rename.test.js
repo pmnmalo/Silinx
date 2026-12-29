@@ -1,7 +1,7 @@
 // Copyright 2026 Pedro Maló
 // SPDX-License-Identifier: AGPL-3.0-only
-// A device's own folder is not renamed by hand (#11645): rename_file (Rename Folder's guard) refuses it, of two devices and
-// of one alone, nothing changed, and the device renamed on the bench takes it along; a bench whose device's folder went
+// A device's own folder is not renamed by hand (#11645): rename_file (Rename Folder's guard) refuses it, of two devices,
+// nothing changed, and the device renamed on the bench takes it along; of a device alone it renames the device (#11666); a bench whose device's folder went
 // away (another program's rename) has Check Bench, Try it and Simulate say that its top is another device's. Before, the folder was
 // renamed with no message, and Try it ran the other device's module of that name.
 import { test, before, after } from 'node:test';
@@ -29,13 +29,15 @@ async function make(project, devices) {
 }
 const refusal = d => `rename_file: ${d} is the folder of the device ${d}: rename the device in its Properties (Name), its folder goes with it`;
 
-test('#11645 the folder of a device, one of two and one alone: refused, nothing changed; a folder in it renamed', async () => {
+test('#11645 the folder of a device, one of two: refused, nothing changed; a folder in it renamed, of one alone too', async () => {
   for (const [p, devices, d] of [['two', ['d1', 'd2'], 'd2'], ['one', ['d1'], 'd1']]) {
     await make(p, devices);
     const files = await P.fileTree(p), bench = await P.readFile(p, BENCH);
-    const r = await call('rename_file', { project: p, from: d, to: 'other' });
-    assert.deepEqual([r.isError, r.text], [true, refusal(d)], p);
-    assert.deepEqual([await P.fileTree(p), await P.readFile(p, BENCH)], [files, bench], p);
+    if (p === 'two') {
+      const r = await call('rename_file', { project: p, from: d, to: 'other' });
+      assert.deepEqual([r.isError, r.text], [true, refusal(d)], p);
+      assert.deepEqual([await P.fileTree(p), await P.readFile(p, BENCH)], [files, bench], p);
+    }
     await ok('rename_file', { project: p, from: `${d}/src`, to: `${d}/hdl` });
     assert.ok((await P.fileTree(p)).includes(`${d}/hdl/top.v`), p);
   }
@@ -60,4 +62,44 @@ test('#11645 the device\'s folder taken away by another program: Check Bench say
   assert.deepEqual(await say(), [`ERROR: ${why}`]);
   await ok('rename_file', { project: 'away', from: 'two', to: 'd2' });
   assert.deepEqual(await say(), []);
+});
+
+test('#11666 the folder of a device alone renamed: the device with it, as edit_circuit\'s label; it is checked, built and run as before; a name no device takes refused', async () => {
+  const part = async p => JSON.parse(await P.readFile(p, BENCH)).parts[0];
+  const said = (from, to, links = '') => `Rename: ${from} → ${to}${links}. The device ${from} renamed ${to}, its folder with it.`;
+  const nothing = async (p) => { const r = await call('check_drawing', { project: p, file: BENCH }); assert.doesNotMatch(r.text, /ERROR|WARNING/, p); };
+  await make('alone', ['d1']);
+  await ok('pin_planning', { project: 'alone', pins: { sw: 'P11', led: 'M5' } });
+  await make('same', ['d1']);
+  await ok('pin_planning', { project: 'same', pins: { sw: 'P11', led: 'M5' } });
+  assert.equal((await ok('rename_file', { project: 'alone', from: 'd1', to: 'lab3' })).text, said('d1', 'lab3'));
+  // (the same as by the device's name)
+  await ok('edit_circuit', { project: 'same', path: BENCH, operations: [{ op: 'set', id: (await part('same')).id, label: 'lab3' }] });
+  assert.deepEqual([await part('alone'), await P.fileTree('alone')], [await part('same'), await P.fileTree('same')]);
+  const { label, constraints } = await part('alone'), pj = await P.readProject('alone');
+  assert.deepEqual([label, constraints, pj.constraints, pj.top, pj.files.map(f => f.path)], ['lab3', 'lab3/constraints/top.ucf', 'lab3/constraints/top.ucf', 'top', ['lab3/src/top.v']]);
+  await nothing('alone');
+  const built = await ok('run_process', { project: 'alone', process: 'bitstream' });
+  assert.doesNotMatch(built.text, /ERROR|WARNING/);
+  assert.equal((await call('try_it', { project: 'alone', device: 'lab3', time_ns: 1000 })).isError, false);
+  // (names the device cannot have: as its own rename, nothing changed)
+  const before = [await P.fileTree('alone'), await P.readFile('alone', BENCH)];
+  for (const [to, why] of [['lab-3', /^rename_file: 'lab-3' is no device's name: a letter, then letters, digits and _$/], ['build2/x', /^rename_file: 'build2\/x' is no device's name/], ['labs', /^rename_file: labs is a reserved name of the project/]]) {
+    const r = await call('rename_file', { project: 'alone', from: 'lab3', to });
+    assert.equal(r.isError, true, to);
+    assert.match(r.text, why);
+  }
+  assert.deepEqual([await P.fileTree('alone'), await P.readFile('alone', BENCH)], before);
+  // (a processor board: its program with it, which its part named in the folder gone)
+  await ok('new_project', { name: 'mcu', start: 'single', board: 'pico' });
+  assert.equal((await ok('rename_file', { project: 'mcu', from: 'pico', to: 'blinker' })).text, said('pico', 'blinker'));
+  const m = await part('mcu');
+  assert.deepEqual([m.label, m.firmware], ['blinker', 'blinker/main.py']);
+  assert.ok((await P.fileTree('mcu')).includes('blinker/main.py'));
+  await nothing('mcu');
+  // (its drawings' links followed, and said)
+  await ok('new_project_from_example', { example: 'traffic-fpga', name: 'drawn' });
+  await ok('project_info', { project: 'drawn' });
+  assert.equal((await ok('rename_file', { project: 'drawn', from: 'basys2', to: 'lab3' })).text, said('basys2', 'lab3', ' (the link of lab3/src/lamps.bool.json, lab3/src/traffic.fsm.json updated)'));
+  assert.equal(JSON.parse(await P.readFile('drawn', 'lab3/src/traffic.fsm.json')).generatedFile, 'lab3/src/traffic.vhd');
 });
