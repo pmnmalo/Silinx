@@ -546,8 +546,9 @@ export const CIRCUIT_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name, chip, device, keep = null }) {
       await readProject(name);
+      const { noted } = await import('./mcp-library-moves.js');   // (one noted change, #11672)
       let r;
-      try { r = await (await import('../core/implement-in-apply.js')).implementIn(P, name, chip, device, { keep }); } catch (e) { throw toolError(e.message); }
+      try { r = await (await import('../core/implement-in-apply.js')).implementIn(await noted(), name, chip, device, { keep }); } catch (e) { throw toolError(e.message); }
       return { text: r.lines.join('\n'), data: { project: name, chip, device: r.device, module: r.module, moved: r.moved, constraints: r.constraints } };
     },
   },

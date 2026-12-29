@@ -7,8 +7,8 @@
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 
-// (a module's move or copy: one noted change, #11608, #11619)
-const noted = async () => ({ ...P, commitChange: (await import('./change-note.js')).commitChange });
+/** The store of a command made as one noted change (core/whole-change.js): a module's move or copy (#11608, #11619), implement_in (#11672). */
+export const noted = async () => ({ ...P, commitChange: (await import('./change-note.js')).commitChange });
 
 const MODULE = STR('The module\'s name.');
 const NODE = STR('Whose, when several places have the name: a device\'s name, bench or lib.');

@@ -6,7 +6,9 @@
 // microcontroller's alike; one the bench still uses (another chip of it) asked about first, as Move to ▸ asks (`keep`: a
 // copy <module>_<device> for the device, or the module into the Library, the device listing it); a Library module listed
 // by the device (#7428); a drawing's code made again in its language (core/drawing-sync.js). The device's top not
-// changed. All of it or nothing (core/take-back.js): a write that fails has the others taken back. Isomorphic module.
+// changed. All of it or nothing (core/take-back.js): a write that fails has the others taken back; in a store with
+// `commitChange`, one noted change (core/whole-change.js, #11672): one a stop leaves halfway is settled at the project's next
+// opening. Isomorphic module.
 import { implementInPlan, benchDevices, IMPLEMENT_IN } from './implement-in.js';
 import { normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';
@@ -15,6 +17,7 @@ import { nodeConstraintsPath, pinsText } from './bench-constraints.js';
 import { systemOnBench } from './project-devices.js';
 import { sourceTypesOf } from './source-types.js';
 import { allOrNothing } from './take-back.js';
+import { asOneChange } from './whole-change.js';
 import { VIEW_RE as VIEW } from './drawing-kinds.js';
 
 const LANGS = { vhdl: 'vhdl', verilog: 'verilog' };
@@ -24,7 +27,10 @@ const LANGS = { vhdl: 'vhdl', verilog: 'verilog' };
  * ([from, to]), constraints (its path, or null) }; an Error with the plan's refusal, nothing written,
  * or of the write that failed, what was done before it taken back.
  */
-export const implementIn = (P, name, chip, device, opts) => allOrNothing(P, name, (p) => implement(p, name, chip, device, opts));
+export function implementIn(P, name, chip, device, opts) {
+  const run = (p) => implement(p, name, chip, device, opts);
+  return P.commitChange ? asOneChange(P, name, (r) => ({ op: 'implement', from: r.module, to: r.device }), run) : allOrNothing(P, name, run);
+}
 
 async function implement(P, name, chip, device, { keep = null } = {}) {
   const pj = await P.readProject(name);

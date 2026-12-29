@@ -46,8 +46,8 @@ const noteAt = name => path.join(P.projectDir(name), '.silinx', 'command.json');
 const leaveNote = async (name, change) => { fs.mkdirSync(path.dirname(noteAt(name)), { recursive: true }); fs.writeFileSync(noteAt(name), await N.noteText(name, { change }, '.silinx/command.json')); };
 const noting = asked => ({ ...P, commitChange: (n, c) => { asked.push(c); return N.commitChange(n, c); } });
 
-for (const [title, { make, run, what }] of Object.entries(CASES)) {
-  test(`#11619 ${title}: the same project as step by step, in one request`, async () => {
+for (const [title, { make, run, what, issue = 11619 }] of Object.entries(CASES)) {
+  test(`#${issue} ${title}: the same project as step by step, in one request`, async () => {
     const [a, b] = [await project(make), await project(make)], asked = [];
     assert.deepEqual(await run(noting(asked), b), await run(P, a));
     assert.deepEqual(await all(P, b), await all(P, a));
@@ -87,8 +87,8 @@ async function inBrowser(kind, from) {
   await ops.project('p');
   return { store, kept, notes, ops };
 }
-for (const [title, { make, run, what }] of Object.entries(CASES)) for (const kind of /to the bench|^Make Local Copy$/.test(title) ? ['browser', 'folder'] : ['browser']) {
-  test(`#11619 the browser edition (${kind}) stopped before each write of ${title}: finished at the next opening, said once`, async () => {
+for (const [title, { make, run, what, issue = 11619 }] of Object.entries(CASES)) for (const kind of /to the bench|^Make Local Copy$|the bench's module$/.test(title) ? ['browser', 'folder'] : ['browser']) {
+  test(`#${issue} the browser edition (${kind}) stopped before each write of ${title}: finished at the next opening, said once`, async () => {
     const from = await project(make), whole = await inBrowser(kind, from), counted = stopping(whole.store, 0);
     await run(pageOf(projectOps(() => counted.store, {}, { notes: whole.notes })), 'p');
     const n = counted.count(), after = await all(pageOf(whole.ops), 'p');
@@ -119,6 +119,45 @@ test('#11619 one step of Undo and Redo: a drawing moved to the bench, its test b
 });
 
 // ---- a file that another program changed since
+test('#11672 Implement in stopped, a file changed since by another program: never written over, finished or taken back', async () => {
+  const c = CASES['Implement in, the bench\'s module'], BENCH = 'bench.circ.json', UCF = 'basys2/constraints/gates.ucf';
+  const start = async () => { const name = await project(c.make), was = await all(P, name), x = await changeOf(name, c); return { name, was, x, of: f => x.writes.find(w => w.path === f) }; };
+  const taken = (s, f) => changeTakenBack(s.name, s.x, `${f} changed since by another program`);
+  const a = await start(), ucf = a.x.writes.find(w => /\.ucf$/.test(w.path));
+  assert.ok(ucf, `${UCF}: ${a.x.writes.map(w => w.path)}`);
+  // the bench, its chip on it still: taken back, their bench kept
+  const theirs = `${a.was.files[BENCH]}\n`;
+  await P.renameFile(a.name, ...a.x.moves[0]);
+  await P.writeFile(a.name, BENCH, theirs);
+  assert.equal((await settleWhole(P, a.name, a.x)).line, taken(a, BENCH));
+  assert.deepEqual(await all(P, a.name), { ...a.was, files: { ...a.was.files, [BENCH]: theirs } });
+  // the bench, once its chip had left it: finished, their bench kept
+  const b = await start(), without = `${b.of(BENCH).text}\n`;
+  await P.writeFile(b.name, BENCH, without);
+  assert.equal((await settleWhole(P, b.name, b.x)).line, changeFinished(b.name, b.x));
+  const done = await all(P, b.name);
+  assert.deepEqual([done.files[BENCH], done.files[ucf.path], 'basys2/src/inv.v' in done.files, 'src/inv.v' in done.files], [without, ucf.text, true, false]);
+  // the constraints file, before it had the pins: taken back; with them: finished
+  const d = await start(), own = `${ucf.was ?? ''}# theirs\n`;
+  await P.writeFile(d.name, BENCH, d.of(BENCH).text);
+  await P.writeFile(d.name, ucf.path, own);
+  assert.equal((await settleWhole(P, d.name, d.x)).line, taken(d, ucf.path));
+  const back = await all(P, d.name);
+  assert.deepEqual([back.files[BENCH], back.files[ucf.path], back.files['src/inv.v']], [d.was.files[BENCH], own, d.was.files['src/inv.v']]);
+  const e = await start(), more = `${ucf.text}# theirs\n`;
+  await P.writeFile(e.name, ucf.path, more);
+  assert.equal((await settleWhole(P, e.name, e.x)).line, changeFinished(e.name, e.x));
+  assert.equal(await P.readFile(e.name, ucf.path), more);
+  // on both sides: left as it is, said
+  const f = await start();
+  await P.writeFile(f.name, BENCH, `${f.of(BENCH).text}\n`);
+  await P.writeFile(f.name, ucf.path, own);
+  const as = await all(P, f.name), said = (await settleWhole(P, f.name, f.x)).line;
+  assert.equal(said, changeUnsettled(f.name, f.x, `${ucf.path}, ${BENCH} changed since by another program`));
+  assert.match(said, /: look for its files in both places, and its chip on the bench\.$/);
+  assert.deepEqual(await all(P, f.name), as);
+});
+
 const changeOf = async (name, c) => { let got = null; await c.run({ ...P, commitChange: async (n, x) => { got = x; } }, name); return got; };
 test('#11619 stopped, a file changed since by another program: never written over, the move finished or taken back', async () => {
   const c = CASES['a drawing to the bench'], drawing = 'basys2/src/gates.sch.json';
@@ -152,7 +191,7 @@ test('#11619 stopped, a file changed since by another program: never written ove
 });
 
 test('#11619 a file changed while the move is worked out: refused, nothing moved nor copied', async () => {
-  for (const [title, f, did] of [['a drawing to the bench', 'basys2/src/gates.sch.json', 'moved'], ['Make Local Copy', 'basys2/src/pong.v', 'copied']]) {
+  for (const [title, f, did] of [['a drawing to the bench', 'basys2/src/gates.sch.json', 'moved'], ['Make Local Copy', 'basys2/src/pong.v', 'copied'], ['Implement in, the bench\'s module', 'bench.circ.json', 'implemented']]) {
     const c = CASES[title], name = await project(c.make), was = await all(P, name), theirs = `${was.files[f]}\n`;
     await assert.rejects(c.run({ ...P, commitChange: async (n, x) => { await P.writeFile(n, f, theirs); return N.commitChange(n, x); } }, name),
       { message: `'${f}' was changed meanwhile (by another window, tab or tool): nothing was ${did}; try again` });
@@ -169,6 +208,8 @@ test('#11619 what a note may say: a place, and the sources out of the list, the 
   for (const x of bad) assert.equal(readChange({ ...C, left: [f, x] }), null, JSON.stringify(x));
   for (const left of [null, {}, 'x', Array.from({ length: 1001 }, (_, i) => ({ ...f, path: `sim/t${i}.v` }))]) assert.equal(readChange({ ...C, left }), null);
   assert.equal(readChange({ ...C, left: Array.from({ length: 1000 }, (_, i) => ({ ...f, path: `sim/t${i}.v` })) }).left.length, 1000);
+  for (const to of ['..', 'a/b', '']) assert.equal(readChange({ ...C, op: 'implement', to }), null, to);
+  assert.equal(readChange({ ...C, op: 'implement', to: 'two' }).op, 'implement');
   // (Rename Module's note, from before there was one)
   const { left, ...old } = { ...C, op: 'module', to: 'n' };   // eslint-disable-line no-unused-vars
   assert.deepEqual(readChange(old).left, []);
@@ -224,12 +265,13 @@ test('#11619 a Library module only given to a device, one file\'s write: not not
   assert.deepEqual(JSON.parse(await P.readFile(name, 'bench.circ.json')).parts.find(p => p.label === 'two').modules, ['debounce']);
 });
 
-test('#11619 the MCP\'s make_local_copy, move_module and copy_module: noted, one a stop left settled before the next', async () => {
+test('#11619 the MCP\'s make_local_copy, move_module, copy_module and implement_in: noted, one a stop left settled before the next', async () => {
   const { handle } = await import('../server/mcp.js'), { ok } = mcpTools(handle);
   for (const [title, tool, args] of [
     ['Make Local Copy', 'make_local_copy', { module: 'debounce', node: 'basys2' }],
     ['a copy left', 'move_module', { module: 'traffic', to: 'two', keep: 'copy' }],
     ['a row dragged, duplicated on the bench', 'copy_module', { module: 'traffic', to: 'bench', as: 'duplicate' }],
+    ['Implement in, the bench\'s module', 'implement_in', { chip: 'CHIP1', device: 'basys2' }],   // (#11672)
   ]) {
     const c = CASES[title], [a, b] = [await project(c.make), await project(c.make)];
     await c.run(P, a);
@@ -263,5 +305,10 @@ test('#11619 its lines in Portuguese', async () => {
   assert.equal(t(changeTakenBack('p', C, why)), 'WARNING: Projeto "p": a cópia do módulo inv para two, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
   assert.equal(t(changeUnsettled('p', M, why)), 'WARNING: Projeto "p": a passagem do módulo inv para a bancada, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure os seus ficheiros nos dois sítios.');
   assert.equal(t(changeUnsettled('p', C, why)), 'WARNING: Projeto "p": a cópia do módulo inv para two, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure os dois nomes nos seus ficheiros.');
+  const I = { op: 'implement', from: 'inv', to: 'two', moves: [] };
+  assert.equal(t(changeFinished('p', I)), 'Projeto "p": a implementação do módulo inv em two, parada a meio, foi terminada.');
+  assert.equal(t(changeTakenBack('p', I, why)), 'WARNING: Projeto "p": a implementação do módulo inv em two, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
+  assert.equal(t(changeUnsettled('p', I, why)), 'WARNING: Projeto "p": a implementação do módulo inv em two, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure os seus ficheiros nos dois sítios, e o seu chip na bancada.');
+  assert.equal(t("'a.v' was changed meanwhile (by another window, tab or tool): nothing was implemented; try again"), "'a.v' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi implementado; tente de novo");
   assert.equal(t("'a.v' was changed meanwhile (by another window, tab or tool): nothing was copied; try again"), "'a.v' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi copiado; tente de novo");
 });

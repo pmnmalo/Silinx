@@ -221,5 +221,5 @@ Each correction has its own test too. The three proposals of this report's first
 it is done, a limit on a Boolean drawing's tables) are done: #11429, #11430 and #11428.
 
 The proposal that was left, **a command of several requests noted before its first one**, is done for Rename Module (#11549), for Move to Library
-(#11610), and for Make Local Copy and a move or a copy to another device or to the bench (#11626). Implement in…, and Remove of a used Library module with
-local copies, are still made step by step: one that fails is taken back, one that a stop cuts short is not.
+(#11610), and for Make Local Copy and a move or a copy to another device or to the bench (#11626), and since for Implement in… (#11672). Remove of a used Library
+module with local copies is still made step by step: one that fails is taken back, one that a stop cuts short is not.
