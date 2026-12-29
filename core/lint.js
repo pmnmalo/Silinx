@@ -120,7 +120,7 @@ function selBits(n) {
   if (n.k === 'elem' && isC(n.index)) return { sig: n.base.sig, bits: new Set([`e${V.toNum(n.index.val)}`]) };
   return null;
 }
-function rootSig(L) {
+export function rootSig(L) {
   let r = L;
   while (r && r.base) r = r.base;
   return r && r.k === 'sig' ? r.sig : null;
@@ -155,10 +155,10 @@ export function readBits(n, out = new Map()) {
 }
 // The parts of signals in a sensitivity list (#11319). A part is [from, to) in its signal's scalars, a record's fields and an array's
 // elements one after another.
-const scalars = t => (t.fields ? t.fields.reduce((a, f) => a + scalars(f.t), 0) : t.kind === 'array' ? (t.len ?? 0) * scalars(t.elem) : Math.max(t.w || 0, 1));
+export const scalars = t => (t.fields ? t.fields.reduce((a, f) => a + scalars(f.t), 0) : t.kind === 'array' ? (t.len ?? 0) * scalars(t.elem) : Math.max(t.w || 0, 1));
 const MAX_PARTS = 4096;
 /** The parts that n reads of its signal, [[from, to)…]; null when they are not known. values(index): what a changing index can be, or null. */
-function partsRead(n, values = () => null) {
+export function partsRead(n, values = () => null) {
   if (n.k === 'sig') return [[0, scalars(n.sig.t)]];
   const base = partsRead(n.base, values), t = n.base.t;
   if (!base) return null;
@@ -178,7 +178,7 @@ function partsRead(n, values = () => null) {
 }
 /** The values that an index of the process can be, those of a loop's constant bounds or of its own subtype or width, plus or less a constant;
  *  null when they are not known, or when what it is of is used for more than an index (a condition may keep some of them from it). */
-function indexValues(body) {
+export function indexValues(body) {
   const other = new Set(), loops = new Map(), key = x => (x.k === 'sig' ? x.sig : `${x.up ?? ''}.${x.i}`);
   const look = n => walk(n, x => {
     if (x.k === 'forrange') {

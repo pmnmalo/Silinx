@@ -382,6 +382,13 @@ export const HINTS = [
       fix: "Atribua-a: uma atribuição concorrente ('$1 <= …;' / 'assign $1 = …;') ou uma atribuição num process / bloco always. Se não for precisa, retire o porto." },
   },
   {
+    id: 'unassigned-output-bits', check: 'unassigned-output', re: /^Output <(.+)> is never assigned/,
+    en: { explain: "Part of an output gets a value and '$1' does not: it is undefined (U / X) in simulation and tied to 0 in hardware.",
+      fix: "Assign '$1' too (check the indices of the assignments: one may select the wrong bits), or make the port narrower if it is not needed." },
+    pt: { explain: "Parte de uma saída recebe um valor e '$1' não: fica indefinido (U / X) na simulação e ligado a 0 no hardware.",
+      fix: "Atribua também '$1' (verifique os índices das atribuições: uma pode selecionar os bits errados), ou torne o porto mais estreito se não for preciso." },
+  },
+  {
     id: 'unused-input', check: 'unused-input', re: /^Input <([^>]+)> is never used/,
     en: { explain: "The input '$1' is never read inside the module: whatever is connected to it has no effect.",
       fix: "Use it in the logic where it is needed (check for a typo: another name may be used instead of '$1'), or remove the port if it is not needed." },
@@ -408,6 +415,13 @@ export const HINTS = [
       fix: "Use '$1' where it was meant to be used (perhaps an output should be assigned from it), or remove it." },
     pt: { explain: "'$1' recebe um valor mas nada o lê, por isso a lógica que o calcula é inútil (a síntese retira-a).",
       fix: "Use '$1' onde devia ser usado (talvez uma saída deva ser atribuída a partir dele), ou retire-o." },
+  },
+  {
+    id: 'unassigned-signal-bits', check: 'unassigned-signal', re: /^Signal <(.+[>.].*)> is used but never assigned/,
+    en: { explain: "Part of a signal gets a value and '$1', which is read, does not: in hardware it keeps its initial value (0 when it has none), and with none it is undefined (U / X) in simulation.",
+      fix: "Assign '$1' too (check the indices of the assignments: one may select the wrong bits), or declare the signal narrower if it is not needed." },
+    pt: { explain: "Parte de um sinal recebe um valor e '$1', que é lido, não: no hardware mantém o valor inicial (0 quando não tem nenhum), e sem ele fica indefinido (U / X) na simulação.",
+      fix: "Atribua também '$1' (verifique os índices das atribuições: uma pode selecionar os bits errados), ou declare o sinal mais estreito se não for preciso." },
   },
   {
     id: 'unassigned-signal', check: 'unassigned-signal', re: /^Signal <([^>]+)> is used but never assigned/,

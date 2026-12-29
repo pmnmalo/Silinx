@@ -1988,7 +1988,14 @@ project's devices (#5414, #5416's phase 2).
   own, its drawing's, its device's, else the project's: `core/preferred-language.js` withStandards): an `out` port read,
   by a statement, by a process's or a wait's sensitivity list that names it (#11591) or by an instance's input it is connected
   to (#11584), is an error in VHDL-93 (`Object <q> of mode OUT can not be read.`, at the line that names it: for a process,
-  its list's and the first of its statements') and legal in VHDL-2008 (#9742), as a condition of a `std_logic` is (#9697, PROJECT.md: the types of VHDL's expressions); a
+  its list's and the first of its statements') and legal in VHDL-2008 (#9742), as a condition of a `std_logic` is (#9697, PROJECT.md: the types of VHDL's expressions).
+  What nothing assigns of a signal or an output port whose rest is assigned is a warning, in VHDL and in Verilog, with XST's
+  words (#11592, `core/lint-undriven.js`): one for each range of a vector's bits (`Signal <s<1:0>> is used but never
+  assigned…`, Xst:653; `Output <n<1:0>> is never assigned.`, Xst:1306 the top's, 1305 an inner unit's), for each element of an
+  array (`s<3>`, a part of it `s<3><1:0>`; elements side by side in one, `s<1:2>`, Xst:1781) and each field of a record (`s.y`,
+  `s.y<0>`), with the value they keep: the initial one, a port's default, else 0. Nothing is said of what nothing reads, of
+  what is deeper than an array's or a record's vectors, nor where the bits written are not known: a Verilog loop's variable or
+  `initial` block, a changing index into an array, a procedure or a task. A
   microcontroller with none is C. Its folder is named by its id (`core/bench-layout.js`: the device's paths, the traversals
   refused, what mixes in a device: VHDL with Verilog, C with C++ and assembly).
 - **A device is a folder** (#5488): its files (an FPGA device's modules, a microcontroller's firmware) in `<id>/`, the
