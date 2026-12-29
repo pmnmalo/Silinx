@@ -59,10 +59,10 @@ uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some((b) => b.title === 'Gerado a partir do diagrama de estados'), [], { what: 'the badge in Portuguese' });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  // New Source: the first FPGA node's folder by default (nothing of a node selected), then the selected node's in its language
+  // New Source: the first FPGA node's src/ by default (#11291) (nothing of a node selected), then the selected node's in its language
   // (its language the project's Preferred Language, VHDL, the choice '' since the four choices, #6801)
   await page.treeRow('#hier', 'misc', { exact: true });
-  assert.deepEqual(await newSourcePlace(page, 'n1'), ['fpga', 'vhd']);
+  assert.deepEqual(await newSourcePlace(page, 'n1'), ['fpga/src', 'vhd']);
   // (the FPGA node's language its board part's on the bench, #6477)
   const bench = JSON.parse(await env.server.api('GET', `/api/projects/Groups/file?path=${encodeURIComponent('bench.circ.json')}`, undefined, { text: true }));
   bench.parts.find((x) => x.label === 'fpga').lang = 'verilog';
@@ -70,10 +70,10 @@ uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under
   await page.openProject('Groups');
   await page.leftTab('design');
   await page.treeRow('#hier', 'fpga', { exact: true });
-  assert.deepEqual(await newSourcePlace(page, 'n2'), ['fpga', 'v']);
+  assert.deepEqual(await newSourcePlace(page, 'n2'), ['fpga/src', 'v']);
   // (a row of a file in the node's folder: its node's)
   await page.treeRow('#hier', 'extra', { exact: true });
-  assert.deepEqual(await newSourcePlace(page, 'n3'), ['fpga', 'v']);
+  assert.deepEqual(await newSourcePlace(page, 'n3'), ['fpga/src', 'v']);
   assert.deepEqual(await warnings(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });

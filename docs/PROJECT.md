@@ -1016,7 +1016,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (#7925, the maintainer's decision): `no device`, the board of its one device, or `N devices` (`core/project-devices.js`
   `benchHoldsText`; Portuguese `nenhum dispositivo`, `N dispositivos`), as `list_projects`' `devices` give them. Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
   bench's too (`benchLoneOf`): with no device on the bench, the bench's; with one FPGA alone and the project holding its
-  constraints file, that FPGA's, its sources in its folder's `src/` (or at the root for a project of before); else the chosen or selected device's folder (the first FPGA's by default); never by the project's profile. The
+  constraints file, that FPGA's; else the chosen or selected device's (the first FPGA's by default); never by the project's profile. An FPGA's
+  new and imported sources go to its folder's `src/`, alone or beside other devices (#11291: `core/bench-layout.js`
+  `sourcePlace`; at the root's `src/` for a project of before), a processor's to its folder itself, where its sketch and its `main.py` are.
+  Files that are there already never move: those at an FPGA's folder's top, as some examples of several devices have them, are its sources as before. The
   Design pane reads the same (`web/js/design-bench.js` `devicesInFolders`, #8645): its top row is the bench's; a bench holding no
   device has the bench's own modules under it, no device row, whatever the project's profile; a lone
   FPGA whose sources sit in its folder's `src/` (or at the root) as its row under the bench's; else each device its row,

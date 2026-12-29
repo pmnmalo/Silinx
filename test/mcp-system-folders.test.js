@@ -118,14 +118,14 @@ test('#5488 #6477 the regs-avr example\'s FPGA board relabelled: its register ma
 test('#5488 new_source in a multi-device project: the first FPGA node\'s folder, its base language; a location in a node\'s folder, that node\'s', async () => {
   await P.createProject({ name: 'ns', template: 'uart-avr' });
   const made = async (args) => (await ok('new_source', { project: 'ns', type: 'module', ...args })).data.path;
-  assert.equal(await made({ name: 'blink' }), 'fpga/blink.vhd');
+  assert.equal(await made({ name: 'blink' }), 'fpga/src/blink.vhd');
   await ok('edit_circuit', { project: 'ns', path: BENCH, operations: [{ op: 'set', id: 'F1', lang: 'verilog' }] });   // (its board part's language, #6477)
-  assert.equal(await made({ name: 'count' }), 'fpga/count.v');
+  assert.equal(await made({ name: 'count' }), 'fpga/src/count.v');
   assert.equal(await made({ name: 'shift', location: 'fpga/sub' }), 'fpga/sub/shift.v');
   assert.equal(await made({ name: 'tb_count', type: 'test_bench', module: 'count' }), 'fpga/sim/tb_count.v');
   // (a folder of no node's, or a node with no HDL: the project's preferred language)
   assert.equal(await made({ name: 'misc', location: 'other' }), 'other/misc.vhd');
-  assert.equal(await made({ name: 'mine', language: 'vhdl' }), 'fpga/mine.vhd');
+  assert.equal(await made({ name: 'mine', language: 'vhdl' }), 'fpga/src/mine.vhd');
   // (#5873: each node its device's types only, in its folder: node, else the location's node; an HDL module not an
   // Arduino's, nothing written)
   const refused = async (args, message) => { const r = await call('new_source', { project: 'ns', type: 'module', ...args }); assert.equal(r.isError, true, r.text); assert.equal(r.text, `new_source: ${message}`); };
@@ -140,7 +140,7 @@ test('#5488 new_source in a multi-device project: the first FPGA node\'s folder,
   assert.equal(fs.readFileSync(path.join(P.projectDir('ns'), 'uno/morse.ino'), 'utf8'), '// morse.ino: an Arduino sketch.\n\nvoid setup() {\n}\n\nvoid loop() {\n}\n');
   assert.equal(await made({ name: 'util', type: 'c_source', location: 'uno' }), 'uno/util.c');
   assert.equal(await made({ name: 'fw', type: 'assembly', node: 'uno' }), 'uno/fw.asm');
-  assert.equal(await made({ name: 'adder', node: 'fpga' }), 'fpga/adder.v');
+  assert.equal(await made({ name: 'adder', node: 'fpga' }), 'fpga/src/adder.v');
   await refused({ name: 'x', node: 'nope' }, 'node: no device \'nope\' on the bench (uno, fpga, bench)');
   await refused({ name: 'x', node: 'uno', location: 'fpga' }, 'location: not in the device uno\'s folder');
 });
@@ -213,4 +213,32 @@ test('#7594 edit_circuit\'s set still takes a device\'s top module, constraints 
   const back = await circ('np', [{ op: 'set', id: 'F1', module: 'uart' }]);
   assert.equal(back.isError, false, back.text);
   assert.equal((await bench('np')).parts.find((p) => p.id === 'F1').module, 'uart');
+});
+
+test('#11291 #11539 a new and an imported source of an FPGA: its folder\'s src/, alone and beside others, the first device\'s only having files; a processor\'s its folder; files there already stay', async () => {
+  const add = (project, type, x) => ok('edit_circuit', { project, path: BENCH, operations: [{ op: 'add', type, at: [x, 0] }] });
+  const made = async (project, args) => (await ok('new_source', { project, type: 'module', ...args })).data.path;
+  const dir = process.env.SILINX_MCP_FOLDER = path.join(tmp, 'exchange');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'inv.v'), 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n');
+  fs.writeFileSync(path.join(dir, 'neg.v'), 'module neg(input a, output y);\n  assign y = ~a;\nendmodule\n');
+  await ok('new_project', { name: 'grown', board: 'nexys3' });
+  assert.equal(await made('grown', { name: 'a0' }), 'nexys3/src/a0.vhd');
+  assert.equal((await ok('import_source', { project: 'grown', files: ['inv.v'] })).data.added[0].path, 'nexys3/src/inv.v');
+  await add('grown', 'fpga-basys3', 900);
+  await add('grown', 'arduino-uno', 1800);
+  // (the second device's first source: it went to nexys3/fpga/, the first one's folder)
+  assert.equal(await made('grown', { name: 'b0', node: 'fpga' }), 'fpga/src/b0.vhd');
+  assert.equal(await made('grown', { name: 'c0', type: 'sketch', node: 'uno' }), 'uno/c0.ino');
+  assert.equal(await made('grown', { name: 'a1', node: 'nexys3' }), 'nexys3/src/a1.vhd');
+  assert.equal((await ok('import_source', { project: 'grown', files: ['neg.v'], node: 'fpga' })).data.added[0].path, 'fpga/src/neg.v');
+  assert.equal(await made('grown', { name: 'tb_b0', type: 'test_bench', module: 'b0', node: 'fpga' }), 'fpga/sim/tb_b0.vhd');
+  // a file at the folder's top (as the examples of several devices have theirs): it stays, its device's source as before
+  await ok('new_project_from_example', { name: 'kept', example: 'uart-avr' });
+  const before = (await P.fileTree('kept')).filter((f) => /^fpga\/[^/]+\.vhd$/.test(f));
+  assert.ok(before.length > 0);
+  assert.equal(await made('kept', { name: 'more', node: 'fpga' }), 'fpga/src/more.vhd');
+  assert.deepEqual((await P.fileTree('kept')).filter((f) => /^fpga\/[^/]+\.vhd$/.test(f)), before);
+  const syn = await ok('check_syntax', { project: 'kept', top: 'more' });
+  assert.doesNotMatch(syn.text, /ERROR|WARNING/, syn.text);
 });

@@ -3,6 +3,7 @@
 // constraints and imported files go: its folder's sub-folders, a project of before's root as before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ON_BENCH } from '../core/project-devices.js';
 import { deviceDir, deviceSub, inDevice, importSourcePath, importSourceFile, newDeviceFolder, inDeviceLocation, renamedPath } from '../core/import-source.js';
 import { newProjectJson, newProjectDirs } from '../core/project-defaults.js';
 
@@ -26,6 +27,10 @@ test('#7013 a project\'s device folder: its constraints\' folder, else the one e
   assert.equal(deviceDir({ files: [{ path: '2x/src/top.vhd' }] }), null, 'not a name');
   assert.equal(deviceDir({ files: [], constraints: null }), null);
   assert.equal(deviceDir(null), null);
+  // (#11539: several devices on its bench, one alone with files yet: no lone device's folder; an instrument beside one is none)
+  const on = (...kinds) => ({ files: [{ path: 'nexys3/src/a0.vhd' }], [ON_BENCH]: kinds.map((kind, k) => ({ id: `D${k}`, kind })) });
+  assert.deepEqual([on('fpga'), on('fpga', 'fpga'), on('fpga', 'mcu'), on('fpga', 'instrument')].map(deviceDir), ['nexys3', null, null, 'nexys3']);
+  assert.equal(inDeviceLocation(on('fpga', 'mcu'), 'uno'), 'uno');
 });
 
 test('#7013 a new file\'s folder: the device\'s sub-folder, else the root\'s', () => {

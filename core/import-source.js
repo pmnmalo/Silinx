@@ -22,15 +22,15 @@ const extOf = name => String(name).split('.').pop().toLowerCase();
 export const isConstraintsFile = name => CONSTRAINTS.includes(extOf(name));
 
 /** The path in the project of the copy of a file named `name`: constraints/, sim/ (association sim), else src/; in a
- *  System's node `node`, its folder (#5873, core/bench-layout.js sourcePlace: its sources at its root, constraints/ and
+ *  System's node `node`, its folder (#5873: its sources in `src`, core/bench-layout.js sourcePlace's location, #11291, constraints/ and
  *  sim/ inside it); `ps`: a Zynq's PS program's file, in ps/ (a single device project's, the node's, #6100); `device`: a single
  *  device's folder (core/import-source.js deviceDir, #7013), its sub-folders in it. */
-export function importSourcePath(name, role, node = null, { ps = false, device = null } = {}) {
+export function importSourcePath(name, role, node = null, { ps = false, device = null, src = node } = {}) {
   // (a single device's folder, #7013: its sub-folders, as at the root before)
   if (!node && device) return `${device}/${ps ? 'ps' : isConstraintsFile(name) ? 'constraints' : role === 'sim' ? 'sim' : 'src'}/${name}`;
   if (ps) return `${node ? `${node}/` : ''}ps/${name}`;
   const dir = isConstraintsFile(name) ? 'constraints' : role === 'sim' ? 'sim' : 'src';
-  if (node) return dir === 'src' ? `${node}/${name}` : `${node}/${dir}/${name}`;
+  if (node) return dir === 'src' ? `${src}/${name}` : `${node}/${dir}/${name}`;
   return `${dir}/${name}`;
 }
 
@@ -66,8 +66,8 @@ function libraryClash(name, text, library, path, devices) {
  *  write (`warning`: the gate's, or null), or { path, refused: 'gate' | 'reserved' | 'taken', message } (the console's
  *  warning, or the alert's text). `library`: the project's modules (libraryModules'; the Library's
  *  alone when no more are given): a copy declaring a name its place or the Library has refused (#7732, #9242); `devices`: the project's devices' ids. */
-export function importSourceFile(name, data, role, node = null, { ps = false, device = null, library = [], devices = null } = {}) {
-  const path = importSourcePath(name, role, node, { ps, device });
+export function importSourceFile(name, data, role, node = null, { ps = false, device = null, src = node, library = [], devices = null } = {}) {
+  const path = importSourcePath(name, role, node, { ps, device, src });
   let text, warning = null;
   try {
     const g = gateFile(path, data);
@@ -113,8 +113,10 @@ const SUBS = /^(src|sim|constraints|ps)$/;
 /** The folder of the device of the project `pj` (its silinx.json: a single device's, #7013): its constraints' when they
  *  are in one of its sub-folders (basys2/constraints/top.ucf; a file of the user's elsewhere, lib/x.vhd, does not change
  *  it), else, with no constraints, the first folder every file of its list is in, each in one of its sub-folders
- *  (basys2/src/top.vhd), the Library's and the bench's own (lib/, the root's src/ and sim/) left out (#7733); else null (a project of before, its files at its root; one with no file nor constraints). */
+ *  (basys2/src/top.vhd), the Library's and the bench's own (lib/, the root's src/ and sim/) left out (#7733); else null (a project of before, its files at its root; one with no file nor constraints;
+ *  one whose bench holds several devices, though one alone has files yet). */
 export function deviceDir(pj) {
+  if ((devicesOnBench(pj) ?? []).filter((d) => d.kind !== 'instrument').length > 1) return null;
   const of = (p) => { const s = String(p).split('/'); return s.length > 2 && isName(s[0]) && SUBS.test(s[1]) ? s[0] : null; };
   if (pj?.constraints) return of(pj.constraints);
   // (the Library's files and the bench's own, lib/ and the root's src/ and sim/, in no device's folder: not counted, #7733)
