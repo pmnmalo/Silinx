@@ -40,9 +40,9 @@ The Tang Nano 4K's LED, on pin 10, lights while the pin is high; the Tang Nano 1
 LEDs are on a header. A project made by an earlier Silinx keeps its pins: its display drives these LEDs' pins, the 4K's with its decimal point, whose LED is lit while
 the point is off, and the 1K's with its digit enables AN0 to AN2.
 
-| A Nexys3 and its VGA monitor (the vga-fpga example) | An iCEBreaker and its Pmods (the clock-fpga example) |
+| A Nexys3 and its VGA monitor (the vga-fpga example) | An iCEBreaker and the display wired to its Pmods (the clock-fpga example) |
 |---|---|
-| ![The vga-fpga example on an emulated Nexys3](../../images/emulator-nexys3.webp) | ![The clock-fpga example on an emulated iCEBreaker](../../images/emulator-icebreaker.webp) |
+| ![The vga-fpga example on an emulated Nexys3](../../images/emulator-nexys3.webp) | ![The clock-fpga example on an emulated iCEBreaker, its four digits wired on the bench](../../images/emulator-icebreaker.webp) |
 
 ## What it shows
 
