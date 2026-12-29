@@ -35,8 +35,8 @@ test('CI: at a release (a tag v*, or the toolchain package\'s silinx-fpga-v*, #1
   assert.match(ci, /a third tag pushed while one runs and one waits cancels the waiting one[\s\S]*?Re-run all jobs/);
   assert.match(ci, /^concurrency:\n  group: \$\{\{ github\.event_name == 'push' && 'ci-tags' \|\| github\.event_name == 'schedule' && 'ci-schedule' \|\| format\('ci-\{0\}-\{1\}', github\.ref, github\.sha\) \}\}\n  cancel-in-progress: false\n/m);
   const j = jobs(ci);
-  assert.deepEqual(Object.keys(j), ['changes', 'parts', 'unit', 'ui', 'webkit-standalone', 'release-zip', 'browsers', 'os', 'private-data-history', 'ci-ok', 'report']);
-  const TESTS = Object.keys(j).filter(n => !['changes', 'ci-ok', 'report'].includes(n));
+  assert.deepEqual(Object.keys(j), ['changes', 'parts', 'unit', 'mac-watch', 'ui', 'webkit-standalone', 'release-zip', 'browsers', 'os', 'private-data-history', 'ci-ok', 'report']);
+  const TESTS = Object.keys(j).filter(n => !['changes', 'mac-watch', 'ci-ok', 'report'].includes(n));   // (mac-watch tests nothing and is skipped without the Mac, #11442)
   // gated only by the change check (#3423), which never skips a tag's run or one by hand (scripts/changed-since-last-run.mjs)
   for (const name of TESTS)
     assert.deepEqual(j[name].filter(l => /^    (needs|if):/.test(l)), [name === 'unit' ? '    needs: [changes, parts]' : '    needs: changes', "    if: needs.changes.outputs.run == 'true'"], `${name}: gated by the change check only`);
@@ -119,7 +119,7 @@ test('CI nightly on main (#3423): after the Nightly, only when main changed, in 
   // a failed job an issue, as the Nightly's (#251): failure-report.yml, after every test job, on a schedule only;
   // ci-ok not run then (its failure would be one more issue)
   const report = j.report.join('\n');
-  const tests = Object.keys(j).filter(n => !['ci-ok', 'report'].includes(n));
+  const tests = Object.keys(j).filter(n => !['mac-watch', 'ci-ok', 'report'].includes(n));
   assert.equal(report.match(/^    needs: \[(.*)\]$/m)[1], tests.join(', '));
   assert.match(report, /^    if: always\(\) && github\.event_name == 'schedule' && \(contains\(needs\.\*\.result, 'failure'\) \|\| contains\(needs\.\*\.result, 'cancelled'\)\)$/m);
   assert.match(report, /^    uses: \.\/\.github\/workflows\/failure-report\.yml$/m);
@@ -128,7 +128,7 @@ test('CI nightly on main (#3423): after the Nightly, only when main changed, in 
   assert.match(ci, /\npermissions:\n  contents: read\n(?! )/);
   for (const [name, lines] of Object.entries(j)) {
     const writes = lines.filter(l => /^ {6}[\w-]+: write$/.test(l)).map(l => l.trim());
-    assert.deepEqual(writes, name === 'report' ? ['issues: write'] : [], name);
+    assert.deepEqual(writes, name === 'report' ? ['issues: write'] : ['parts', 'mac-watch'].includes(name) ? ['actions: write'] : [], name);   // (the CI Mac's probe and its watch, #11442)
   }
   assert.doesNotMatch(ci.replace(/^\s*#.*$/gm, ''), /\bnpm publish\b|\bgh release\b|\bgit push\b|deploy-pages|upload-pages-artifact|GH_TOKEN|NODE_AUTH_TOKEN/);
   // and no workflow follows CI's runs: the Release and the toolchain's npm publishing wait for a tag's or a run by hand's

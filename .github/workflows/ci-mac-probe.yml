@@ -1,0 +1,24 @@
+name: CI Mac probe
+# Whether the project's own Mac is there (#11442): ci.yml starts it on main (scripts/ci-mac/choose.mjs) before it sends macOS
+# unit parts there, and cancels it when nobody took it in three minutes. It runs no code of the repository.
+run-name: CI Mac probe for run ${{ inputs.run }}, attempt ${{ inputs.attempt }}
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: the CI run that asks
+        type: string
+        required: true
+      attempt:
+        description: its attempt
+        type: string
+        default: '1'
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.repository_id == '1407836659' && github.ref == 'refs/heads/main'
+    runs-on: ci-mac
+    timeout-minutes: 5
+    steps:
+      - run: sw_vers
