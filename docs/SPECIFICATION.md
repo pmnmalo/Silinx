@@ -3533,6 +3533,11 @@ including file's messages name the including file.
   the first value of each element's type (5 for `integer range 5 to 12`), as a single signal's. Elements that start unknown (`std_logic_vector`'s) have none.
 - **An aggregate where an unconstrained array is taken** (#10459), by a subprogram's parameter, a function's result or a qualified expression (`words'(a, b)`), is an
   array of that type: positional, its bounds go from the index subtype's left one; named, they are its choices'. The synthesis takes it when it is constant.
+- **An aggregate with named choices where a vector with no range is taken** (#11617), by a VHDL subprogram's parameter (`f((3 => a, 2 => b))`) or a qualified
+  expression (`std_logic_vector'(3 => a, 2 => b)`), has the bounds of its choices, the least on the left: `2 to 3`. An index between them with no element, `others` and
+  a mix of positional and named elements are errors.
+  So the standard has it, and GHDL; ISE's XST numbers a qualified one anew, from 0 (`0 to 1`), and for the Spartan-3E one given to a parameter too, so a
+  function that reads `x'left` of it may give another value with ISE.
 - **A record or an array in an aggregate** is copied: after `i <= (e, i(0), i(1))`, a write to a field of `e` leaves `i` as it was (#10458).
 - **An array of integers** is built with words as wide as the integers' range needs, signed only where it has a negative value, as a single integer is:
   8 bits with no sign for `integer range 0 to 255` (#10457).

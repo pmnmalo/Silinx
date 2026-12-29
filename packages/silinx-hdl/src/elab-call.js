@@ -457,14 +457,14 @@ export function pickOverload(E, entry, rawArgs, loc) {
 
 // The expected type of a subprogram's k-th actual when it is an aggregate: its parameter's type,
 // if constrained (a function's or a procedure's, #4411) or, VHDL's, an unconstrained array of other than bits
-// (#10459), or VHDL's & for a parameter of an array type (#10396); null otherwise
+// (#10459), or a vector with no range for named choices (#11617), or VHDL's & for a parameter of an array type (#10396); null otherwise
 export function aggregateParamType(entry, k, a) {
   const text = entry.E?.lang === 'vhdl' && (a?.op === 'str' || (a?.op === 'lit' && !a.scalar));   // (a string literal, #11311)
   if (a?.op !== 'aggregate' && a?.op !== 'pattern' && a?.op !== 'concat' && !text) return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
   let at = null;
   try { at = elabType(entry.E, entry.decl.params[k].type, true); } catch { at = null; }
   if (text) return isText(a, at) ? at : null;
-  return at && (a.op === 'concat' ? joins(a, at) : !at.unconstrained || (at.kind === 'array' && a.op === 'aggregate')) ? at : null;
+  return at && (a.op === 'concat' ? joins(a, at) : !at.unconstrained || (a.op === 'aggregate' && (at.kind === 'array' || (at.kind === 'logic' && a.items.some(i => i.choices))))) ? at : null;
 }
 
 /** Parameter k's default value of subprogram entry's call (self: its first actual): a method's bound in its class, this
@@ -868,17 +868,24 @@ function exprOf(segs) {
 
 // an aggregate's own type, of an unconstrained vector (no context's): its elements' number, or its choices' least to
 // greatest (#9693: ranges too, 7 downto 0 => x), the least on the left whatever a range's direction, as the index subtype
-// natural goes (IEEE 1076 7.3.2, array aggregates, #9727); null with others
+// natural goes (IEEE 1076 7.3.2, array aggregates, #9727); null with others. An index between them with no element is an error (#11617)
 export function ownVector(E, items, signed, loc) {
   const ch = items.flatMap(i => i.choices ?? [null]);
   if (!ch.length || ch.includes('others')) return null;
+  if (ch.includes(null) && ch.some(c => c)) throw new ElabError('an aggregate mixes positional and named elements', loc);
   const at = ch.flatMap((c, k) => {
-    if (!c) return [k];
-    const r = c.range ? evalRange(E, c.range) : null;
-    return r ? (r.isNull ? [] : [r.left, r.right]) : [V.toNum(constOf(E, bindExpr(E, c, null, loc), loc))];
-  });
-  const left = at.reduce((m, i) => Math.min(m, i), Infinity), right = at.reduce((m, i) => Math.max(m, i), -Infinity);
-  return at.length ? { ...vecT(right - left + 1, signed), left, right, desc: false } : vecT(0, signed);
+    if (!c) return [[k, k]];
+    const r = c.range ? evalRange(E, c.range) : null, i = r ? 0 : V.toNum(constOf(E, bindExpr(E, c, null, loc), loc));
+    return r ? (r.isNull ? [] : [[Math.min(r.left, r.right), Math.max(r.left, r.right)]]) : [[i, i]];
+  }).sort((a, b) => a[0] - b[0]);
+  if (!at.length) return vecT(0, signed);
+  const left = at[0][0];
+  let right = left - 1;
+  for (const [lo, hi] of at) {
+    if (lo > right + 1) throw new ElabError(`aggregate has no element for index ${right + 1}`, loc);
+    right = Math.max(right, hi);
+  }
+  return { ...vecT(right - left + 1, signed), left, right, desc: false };
 }
 
 // VHDL's & of arrays that are not of bits (IEEE 1076, 9.2.5: arrays of one type and elements of it, #10396): the left

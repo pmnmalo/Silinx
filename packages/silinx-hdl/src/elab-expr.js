@@ -266,6 +266,7 @@ function bindExpr0(E, e, expect, loc) {
       let t = te?.kind === 'type' ? te.t ?? (te.unconstrained && elabType(E, { kind: 'named', name: e.type, pkg: e.pkg }, true)) : null;   // (#10459)
       // unsigned'(0 => x) / std_logic_vector'(a, b): the aggregate's own length gives the width
       if (!t && sn?.kind === 'logic' && e.expr.op === 'aggregate') t = ownVector(E, e.expr.items, !!sn.signed, loc);
+      if (t?.w && sn && !te && e.expr.items?.some(i => i.choices)) t = { ...t, unconstrained: true };   // (its bounds are its choices', #11617)
       let inner = bindExpr(E, e.expr, t || expect, loc);
       if (sn && sn.kind === 'logic' && inner.t.kind === 'str') inner = strAsLogic(inner, { t: vecT(1) });
       // (std_logic_vector'(…) / bit_vector'(…) carry their type mark: overloads on the type, #72)

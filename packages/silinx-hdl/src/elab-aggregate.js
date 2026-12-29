@@ -1,10 +1,11 @@
 // Aggregates (#11599: out of elab-expr.js): VHDL's (…) and a Verilog assignment pattern's values bound for the type
 // expected: a string's, a record's, an array's, one of an unconstrained array (its bounds from its choices), a vector's (runs of
-// bits of one value). elab-expr.js binds the elements and calls this module for the aggregate (the two only call each other).
+// bits of one value). elab-expr.js binds the elements and calls this module for the aggregate (the two, and elab-call.js, only call each other).
 import * as V from './values.js';
 import { bitpos } from './interp.js';
 import { MAX_BITS, MAX_ELEMENTS, widthMessage } from './util.js';
 import { BIT, CHAR, ElabError, INT, STR, constOf, defaultValue, evalRange, fold, vecT } from './elaborate.js';
+import { ownVector } from './elab-call.js';
 import { bindExpr, bindTo } from './elab-expr.js';
 
 // An aggregate of an unconstrained array type takes its bounds (IEEE 1076-2008 9.3.3.3, #2548): a positional one
@@ -135,7 +136,10 @@ export function bindAggregate(E, e, expect, loc) {
       const parts = e.items.map(i => bindExpr(E, i.value, BIT, loc));
       return fold({ k: 'cat', parts, t: vecT(parts.length) });
     }
-    throw new ElabError('aggregate with others needs a constrained target', loc);
+    const own = ownVector(E, e.items, !!expect.s, loc);   // (its choices' range, #11617)
+    if (!own) throw new ElabError('aggregate with others needs a constrained target', loc);
+    const n = bindAggregate(E, e, own, loc);
+    return own.w ? { ...n, t: { ...n.t, left: own.left, right: own.right, desc: false } } : n;
   }
   const w = t.w;
   // the bits each element gives, by bit position, [lo, hi, value] (a range of them one entry: #3555, no list of the
