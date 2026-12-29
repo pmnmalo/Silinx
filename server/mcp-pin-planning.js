@@ -71,6 +71,7 @@ function planLines(r, { path, has, top, board }) {
     lines.push(`Auto-assign: ${Object.keys(r.auto.assignments).length} I/Os assigned from ${board.name}${dirN ? `, ${dirN} by direction (${r.auto.byDirection.map(d => `${d.port} → ${d.nets.map(([, l]) => l).join(', ')}`).join('; ')})` : ''}.`);
   }
   if (r.unassigned.length) lines.push(`WARNING: no pin for ${r.unassigned.join(', ')}${r.auto?.unmatched.length ? ' (not on the board by its name)' : ''}.`);
+  for (const w of r.warnings) lines.push(`WARNING: ${w}.`);
   return { lines, n };
 }
 
