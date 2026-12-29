@@ -8,9 +8,9 @@ import { sharedPath, editablePath } from '../core/collab-shared-paths.js';
 import * as doc from '../core/collab-doc.js';
 
 test('#8432 sharedPath: a relative path inside the project, not of build/, not hidden, not silinx.json', () => {
-  for (const p of ['top.vhd', 'src/top.v', 'lib/a/b.c', 'Build.txt']) assert.equal(sharedPath(p), true, p);
+  for (const p of ['top.vhd', 'src/top.v', 'lib/a/b.c', 'Build.txt', 'uno/build/uno.hex', 'src/build/x.v', 'pico/x.uf2']) assert.equal(sharedPath(p), true, p);
   for (const p of ['', '/abs.vhd', 'C:/x.vhd', 'a\\b.vhd', 'a\0b', '../x.vhd', 'a/../b', './a', 'a//b', '.git/x', 'src/.hidden',
-    'build/top.bit', 'BUILD/x', 'silinx.json', 'x'.repeat(513), null, 7]) assert.equal(sharedPath(p), false, String(p));
+    'build/top.bit', 'BUILD/x', 'pico/build/pico.uf2', 'pico/Build/pico.UF2', 'silinx.json', 'x'.repeat(513), null, 7]) assert.equal(sharedPath(p), false, String(p));
 });
 
 test('#8432 editablePath: the text files an editor may change, never a drawing nor the settings', () => {
