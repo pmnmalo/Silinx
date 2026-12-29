@@ -976,6 +976,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   port has bits is a warning too. An `INST` that gives a setting to a name that no I/O buffer of the design has stops Translate, as it stops ISE (ConstraintSystem:59).
   The attributes of a port of a module inside the design give no pad anything, with a warning: "port io of p: its DRIVE is not used: only the ports of the top are pads (line 2)"
   (XST puts an `IOSTANDARD` on whatever pad the port's net has).
+* **An instance or an internal net in a constraints file** (#11603), with the Silinx toolchain: its path is written `u1/x`, `u1.x` or as the netlist has it (the net `u1.x`, the instance `u1_x`), whatever the case; ISE takes `u1/x`, and `g[0].u` for an instance in a generate. It holds for the
+  UCF's `INST` with a DCM's `LOC` or with `IOB`, wildcards too, and for the net of a `PERIOD`, of a PCF's `set_frequency` and of an LPF's `FREQUENCY NET`. A register that a process makes is an instance by its signal's name, as in ISE: `s`, `u1/s`, `cnt_3` for `cnt(3)`. An `INST` that names no instance and no register, or several with no wildcard, is not applied and is a
+  warning of Translate with the statement (ISE stops at it). A `PERIOD` on a net that is not found is said by the timing report, and a frequency by nextpnr.
 * **`PULLUP`, `PULLDOWN` and `KEEPER` instantiated** (#10757), on the Spartan-3E, the Spartan-6 and the 7-series with the Silinx toolchain: the pull of the pad that
   its net reaches, a bus's bit or through a module too, with no message; its cell is no driver and leaves the netlist. On an `input` of the design too, which XST refuses (Xst:871). A pull
   in the constraints takes its place, with no message, as in ISE. Two different ones on a pin stop the synthesis, at the second one's line, as they stop ISE

@@ -67,7 +67,7 @@ the Basys2-100; its dynamic power alone is 0.4 to 3.8 times XPower's;
 `node scripts/measure-power.mjs --compare`). No process needs ISE. Besides logic, carry chains, wide multiplexers and flip-flops it takes block
 RAMs, multipliers, distributed RAMs, shift registers (SRL16) and DCMs (any DCM site, more than one
 per design, each clock output on a global buffer its dedicated path reaches; `INST "u" LOC =
-"DCM_X1Y0"` picks the site). On the 7-series and the Spartan-6 a multiplier takes the registers around it
+"DCM_X1Y0"` picks the site, `u1/u` inside an instance). On the 7-series and the Spartan-6 a multiplier takes the registers around it
 into its DSP block when they start at 0, or at no value, and are reset to 0; one that starts at another value stays in flip-flops,
 as do the bits of its output register reset to 1: the design does what its source says, with a longer path. A design the Silinx toolchain cannot implement yet (a feature not in the bit
 database, a net it cannot route) fails with the list of what is missing. The supported devices' descriptions and bit databases ship with Silinx: the Silinx toolchain
