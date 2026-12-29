@@ -506,6 +506,7 @@ export async function renameProject(from, to, { after = null } = {}) {
       await moveProject({ ...note, from }, 'start');
       const more = await after?.(from, to);
       await forgetRename(note);
+      await forgetOldClone(from, to);
       return { name: to, ...(more && { after: more }) };
     } catch (e) { if (!e.halfway) await forgetRename(note); throw e; }
   });
@@ -530,12 +531,13 @@ export async function settleRenames() {
     const at = names.includes(from) ? null : names.includes(to) ? 'moved' : r.via && names.includes(r.via) ? 'hidden' : null;
     const now = at && await folderMarks(at === 'moved' ? projectDir(to) : path.join(workspaceDir(), r.via)).catch(() => null);
     if (names.includes(from)) try { await recordFromTaken(r, names); } catch { return; }   // (its note stays, for the next time)
+    let done = false;
     if (now && now.ino === r.ino && now.id === r.id) {
       try {
         if (await moveProject(r, at)) sayAtOpening(to, projectRenameFinished(from, to));
         // (as server/project-rename.js: nothing where there is no record of the old name)
         await (await import('./git-github.js')).moveGithubMeta(from, to).catch(e => sayAtOpening(to, githubNotMoved(from, to, e.message)));   // (#10853)
-        await (await import('./mcp-clones.js')).moveMcpClone(from, to);
+        done = true;
       } catch (e) {
         if (e.halfway) {   // (its note stays; said, #10853, and the other renames settled all the same)
           const there = await fs.readdir(workspaceDir()).catch(() => []), at = [to, from].find(n => there.includes(n)) ?? null;
@@ -545,8 +547,12 @@ export async function settleRenames() {
       }
     }
     await forgetRename(r);
+    if (done) await forgetOldClone(from, to);
   });
 }
+// (a project renamed, its note gone: the record of a clone the MCP made is the new name's alone, #6982; one that stays is a
+// limit on a name that no project has)
+const forgetOldClone = async (from, to) => { if (from.toLowerCase() !== to.toLowerCase()) await (await import('./mcp-clones.js')).forgetMcpClone(from); };
 
 // the trust record of the rename `r`, whose folder is under its new name, or its hidden one, and whose old name another folder
 // has now: with its own folder, or gone (none was its own, or the folder is hidden); never the other's
@@ -565,7 +571,7 @@ async function recordFromTaken(r, names) {
 // each step done if it was not) -> whether anything was done. A failure moves all of it back, else its error is `halfway`
 async function moveProject({ from, to, via, key, trusted }, at) {
   const dir = projectDir(from), dst = projectDir(to), undo = [], tmp = via && path.join(workspaceDir(), via);
-  let did = false;
+  let did = false, unclone = null;
   renaming++;
   // (each undone step named by its place in the workspace, for a failure to undo it, #4760)
   const rel = p => path.relative(workspaceDir(), p).split(path.sep).join('/');
@@ -582,7 +588,11 @@ async function moveProject({ from, to, via, key, trusted }, at) {
       if (!trustStore.hasKey(key) && trustStore.hasKey(there)) undo.unshift({ what: `${from}'s trust record`, run: () => (trusted ? trustStore.moveKey(there, key) : trustStore.forget(there)) });
     }
     else if (at === 'hidden') { undone(dir, tmp); await move(tmp, dst); }
-    else if (tmp) { await move(dir, tmp); await move(tmp, dst); } else await move(dir, dst);
+    // (a clone of the MCP's: its new name's record before the folder has it, or the rename is refused)
+    unclone = await (await import('./mcp-clones.js')).copyMcpClone(from, to).catch(e => {
+      throw Object.assign(new HttpError(500, `the project '${from}' is not renamed: the MCP server's record of the projects it cloned could not be kept (${e.unread ? e.message : e.code || e.message}). Check Silinx's configuration folder, then rename it again.`), { code: e.code });
+    });
+    if (at === 'start') { if (tmp) { await move(dir, tmp); await move(tmp, dst); } else await move(dir, dst); }
     // (its devices' boards, #11631: with the folder, before all that can fail, so that a rename a stop left with them moved is taken back with them)
     undo.unshift({ what: `${from}'s boards`, run: () => moveProjectSerials(to, from) });
     await moveProjectSerials(from, to);
@@ -618,6 +628,7 @@ async function moveProject({ from, to, via, key, trusted }, at) {
     const names = left.length && trustStore.hasKey(key) ? await fs.readdir(workspaceDir()).catch(() => []) : [];
     if (names.includes(to) && !names.includes(from)) await trustStore.moveKey(key, trustStore.folderKey(dst)).catch(x => left.push(`${from}'s trust record (${x.code || 'failed'})`));
     if (left.length) throw Object.assign(new HttpError(500, `could not rename the project '${from}' to '${to}' (${e.status ? e.message : e.code || e.message}), and putting it back failed too: ${left.join(', ')}. Look at the workspace's folders '${from}' and '${to}'.`), { halfway: true, why: e.status ? e.message : e.code || e.message, left: left.join(', ') });
+    await unclone?.();   // (all of it back: the new name's record goes too; a folder that stayed there keeps it)
     throw e;
   } finally { renaming--; }
 }
