@@ -77,3 +77,24 @@ uiTest('#11666 Rename Folder of the folder of a device alone: the device renamed
   assert.equal(await page.eval(async () => !!(await import('/js/app.js')).findDoc('circ:bench.circ.json')), false);
   assert.deepEqual((await problems(page)).filter((l) => !/não é um nome de dispositivo|is no device's name/.test(l)), []);
 });
+
+uiTest('#11655 Check Bench of a device whose sources are in a folder of no device: a warning with the file and the folder to put it in, Portuguese', () => env, async (page) => {
+  const dir = path.join(env.server.workspace, 'StrayPg'), bench = JSON.parse(BENCH);
+  bench.parts[1].module = 'other';
+  const files = { 'bench.circ.json': JSON.stringify(bench), 'd1/src/top.v': TOP, 'd1/constraints/top.ucf': PINS, 'two/src/other.v': TOP.replace('module top', 'module other'), 'd2/constraints/top.ucf': PINS };
+  for (const [f, t] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), t); }
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ format: 6, name: 'StrayPg', profile: 'system', files: ['d1/src/top.v', 'two/src/other.v'].map((p) => ({ path: p, lang: 'verilog', role: 'design' })) }));
+  await page.openProject('StrayPg');
+  const said = { en: "d2: its top module 'other' is in two/src/other.v, in no device's folder: its build does not find it; put it in d2/",
+    pt: "d2: o seu módulo de topo 'other' está em two/src/other.v, que não é da pasta de nenhum dispositivo: a implementação não o encontra; ponha-o em d2/" };
+  for (const lang of ['en', 'pt']) {
+    await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);
+    await page.eval(async () => (await import('/js/bench-open.js')).checkBench('bench.circ.json'));
+    await page.waitFor((t) => document.querySelector('#console-log').textContent.includes(t), [said[lang]], { what: `the warning, ${lang}` });
+  }
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  // (its other warnings, the two boards joined by nothing; no error)
+  const all = await problems(page), rest = all.filter((l) => !Object.values(said).some((t) => l.includes(t)));
+  assert.equal(all.length - rest.length, 2, all.join('\n'));
+  assert.deepEqual(rest.filter((l) => !/^WARNING: (bench\.circ\.json: )?d[12](: | )?(joins nothing: no link reaches it|não se junta a nada: nenhuma ligação chega a ele)$/.test(l)), []);
+});

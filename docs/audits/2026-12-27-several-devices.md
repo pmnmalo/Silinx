@@ -292,7 +292,7 @@ tools and the code, not on screen. The state is that day's: "in `main`" is for t
 | #11644 | low | The MCP's `change_device` to a chip asked for a speed grade alone, and not beside others | in `main` | #11651 |
 | #11643 | low | Shared live, a device's built `.uf2` was sent to everyone. Its `.hex` stays: a follower's Try it runs it | in `main` | #11657 |
 | #11660 | low | The first constraints file made for an FPGA was in its folder, not in its `constraints/` | in `main` | #11663 |
-| #11655 | low | Check Bench says nothing of a device's folder that has a name no device has | open | |
+| #11655 | low | Check Bench says nothing of a device's folder that has a name no device has | in `main` | #11679 |
 
 One correction caused a fault, #11666: #11653, for #11645, refused Rename Folder and the MCP's `rename_file` for the folder of a device alone on its bench
 too, where they had renamed it. #11668, in `main`, allows it again, and the device's name, its paths and a processor board's program now follow; before

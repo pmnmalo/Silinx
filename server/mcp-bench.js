@@ -10,7 +10,7 @@ import { describeSystem } from '../core/bench-edit.js';
 import { writtenHz } from '../core/bench-own-clock.js';
 import { analyzeSystem, systemCheckLines, wiringLines } from '../core/bench-check.js';
 import { ucfPort } from '../core/board-constraints.js';
-import { topElsewhere } from '../core/device-sources.js';
+import { topAway } from '../core/device-sources.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { fidelityLines } from '../core/bench-fidelity.js';
 import { simulateSettingsOf } from '../core/bench-alone.js';
@@ -48,7 +48,7 @@ async function projectModules(name, sys) {
     let v;
     try { v = await elaborateView(name, { top, device: n.id }); } catch { continue; }
     for (const m of v.lib?.modules?.values() || []) if (!(m.name in out)) out[m.name] = null;
-    const away = topElsewhere(ids, n, v.lib);
+    const away = topAway(ids, n, v.lib);
     if (away) elsewhere[n.id] = away;
     if (v.design?.top) written[n.id] = writtenHz(v.design.top.params), out[top] = nodePorts[n.id] = v.design.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width }));
   }

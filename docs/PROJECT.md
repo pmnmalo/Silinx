@@ -332,7 +332,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Properties' Name does (#11666): its name on the bench, its constraints, its top and its settings; a name no device can have is refused. Of one of several they refuse it (#11645), `d2 is the folder of the device d2: rename the
   device in its Properties (Name), its folder goes with it`, but to that very name (a folder another program renamed, put back). Check Bench has an error for an FPGA
   whose top module is in another device's folder alone: `d2: its top module 'top' is in d1/src/top.v, neither in its folder nor in the Library`;
-  Try it and Simulate do not run then, which would run the other device's.
+  Try it and Simulate do not run then, which would run the other device's. It has a warning for one whose top module is in no device's folder
+  (its folder renamed outside Silinx to a name of no device), of several (#11655): `d2: its top module 'top' is in two/src/top.v, in no device's
+  folder: its build does not find it; put it in d2/`; Try it and Simulate run it.
 * **Reserved names** (#7426, #8610): `src`, `sim`, `lib`, `constraints`, `build` and `labs` are the project root's own
   folders (the bench's sources and test benches, the Library, a device's constraints, Silinx's outputs, New Source's guided
   labs), so no device's folder (its part's label) may take one of them, in any case, whether the folder is there yet or

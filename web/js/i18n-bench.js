@@ -231,6 +231,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(Rename Folder: )?(\S+) is the folder of the device (\S+): rename the device in its Properties \(Name\), its folder goes with it$/,
     (m, p, dir, dev) => `${p ? 'Mudar o Nome da Pasta: ' : ''}${dir} é a pasta do dispositivo ${dev}: mude o nome do dispositivo nas suas Propriedades (Nome), a pasta vai com ele`],
   [/^([A-Za-z]\w*): its top module '(.+)' is in (.+), neither in its folder nor in the Library$/, "$1: o seu módulo de topo '$2' está em $3, nem na sua pasta nem na Biblioteca"],
+  [/^([A-Za-z]\w*): its top module '(.+)' is in (.+), in no device's folder: its build does not find it; put it in (\S+)\/$/,
+    "$1: o seu módulo de topo '$2' está em $3, que não é da pasta de nenhum dispositivo: a implementação não o encontra; ponha-o em $4/"],
   [/^(\S+): no top module \(Set as Top Module on one of its modules\)$/, '$1: sem módulo de topo (Definir como Módulo de Topo num dos seus módulos)'],   // (core/bench-build.js, #7925)
   [/^([A-Za-z]\w*): no FPGA board '(.*)'$/, "$1: não há a placa FPGA '$2'"],
   // (a CPU node's drawing's last badge, #5488: web/js/design.js)

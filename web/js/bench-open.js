@@ -12,7 +12,7 @@ import { filesState } from './state-files.js';
 import { compile, elaborate } from '/core/compile.js';
 import { primitiveSources } from '/core/unisim.js';
 import { hierarchySources } from '/core/top-hierarchy.js';
-import { deviceSources, topElsewhere, topElsewhereText } from '/core/device-sources.js';
+import { deviceSources, topAway, topElsewhere, topElsewhereText } from '/core/device-sources.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { readBenchModel } from '/core/bench-doc.js';
@@ -41,7 +41,7 @@ function projectModules(sys) {
   for (const m of lib.modules.values()) out[m.name] = null;
   for (const n of sys.nodes.filter(x => x.kind === 'fpga' && x.module)) {
     const top = String(n.module), own = deviceSources(hdl, n.id);
-    try { const its = own === hdl ? lib : compile(own), away = topElsewhere(sys.nodes.map(x => x.id), n, its), d = elaborate(its, top); if (away) elsewhere[n.id] = away; if (d?.top) written[n.id] = writtenHz(d.top.params), out[top] = nodePorts[n.id] = d.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* its errors: Check Syntax's */ }
+    try { const its = own === hdl ? lib : compile(own), away = topAway(sys.nodes.map(x => x.id), n, its), d = elaborate(its, top); if (away) elsewhere[n.id] = away; if (d?.top) written[n.id] = writtenHz(d.top.params), out[top] = nodePorts[n.id] = d.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* its errors: Check Syntax's */ }
   }
   return { modules: out, nodePorts, written, elsewhere };
 }
