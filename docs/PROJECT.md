@@ -415,7 +415,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     One device alone: the project's own.
   - **A device by its name, in the MCP's tools** (#11290, `server/mcp-node.js`): a tool of a device takes its name as `node`, the same whether it is
     alone on the bench or beside others: `run_process`, `get_report`, `timing_paths`, `bitstream_info`, `toolchain_info`, `check_syntax`,
-    `simulate`, `set_top`, `unset_top`, `pin_planning`, `constraints_wizard`. The one of an FPGA alone says no more than none given: its results, its reports and its
+    `simulate`, `set_top`, `unset_top`, `pin_planning`, `constraints_wizard`, `capture_settings`, `capture`. The one of an FPGA alone says no more than none given: its results, its reports and its
     build (`build/`) are the project's. A name that no device of the bench has is refused, naming those there are ("node: no device 'zz' on the bench
     (aa, bb)"). `bitstream_info` of several and none named asks whose. The Process Properties are the project's, for every FPGA of its bench: `set_process_properties` takes one that a
     device of the bench has (a 7-series' `xc7_seeds`, a Spartan-6's `s6_map`), of `node` alone when it is given. `run_process build` is the build of

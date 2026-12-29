@@ -8,6 +8,7 @@ import { toolError, readProject, PROJECT, STR } from './mcp-util.js';
 import { textTag } from '../core/text-tag.js';
 import { captureProjectOf, captureSources } from './ila-board.js';
 import { CAPTURE_TIMEOUT_S } from './http-errors.js';
+import { askedNode } from './mcp-node.js';
 
 const OPS = ['=', '!=', 'rise', 'fall', 'change'];
 
@@ -57,16 +58,17 @@ async function boardClock(name, pj) {
   return c;
 }
 
-// the project's device whose capture it is: a bench's `node`, as it is built, else the project itself (#11281)
+// the project's device whose capture it is: { pj, node }, a bench's `node`, as it is built, else the project itself (#11281), an
+// FPGA alone on its bench by its own name too (node undefined then, #11290)
 const NODE = STR('An FPGA\'s label, on a bench of several: its own.');
-async function deviceOf(name, node) {
-  const pj = await readProject(name);
+async function deviceOf(name, asked) {
+  const pj = await readProject(name), node = await askedNode(name, pj, asked);
   if (node === undefined) {
     const { devicesApart } = await import('../core/project-devices.js');
     if (!pj.top && devicesApart(pj)) throw toolError('node: the FPGA of the bench whose logic analyzer it is (its label)');
-    return pj;
+    return { pj, node };
   }
-  try { return await captureProjectOf(name, pj, node); } catch (e) { throw toolError(e.message); }
+  try { return { pj: await captureProjectOf(name, pj, node), node }; } catch (e) { throw toolError(e.message); }
 }
 // its settings written: on the bench's device, beside its constraints; a device alone's on its part too (core/device-settings.js)
 async function save(name, node, capture) {
@@ -112,8 +114,8 @@ export const CAPTURE_TOOLS = [
       node: NODE,
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, probes, clock, depth, pre, trigger, clear, node }) {
-      const pj = await deviceOf(name, node), its = node === undefined ? name : `${name}, ${node}`;
+    async run({ project: name, probes, clock, depth, pre, trigger, clear, node: asked }) {
+      const { pj, node } = await deviceOf(name, asked), its = node === undefined ? name : `${name}, ${node}`;
       const given = [probes, clock, depth, pre, trigger].some(x => x !== undefined);
       if (clear) {
         if (given) throw toolError('clear removes the capture: give no settings with it');
@@ -153,8 +155,8 @@ export const CAPTURE_TOOLS = [
       node: NODE,
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
-    async run({ project: name, arm = true, timeout_s: timeout = 10, device, node }, { link = null } = {}) {
-      await deviceOf(name, node);
+    async run({ project: name, arm = true, timeout_s: timeout = 10, device, node: asked }, { link = null } = {}) {
+      const { node } = await deviceOf(name, asked);
       if (!(timeout > 0)) throw toolError('timeout_s: a number of seconds above 0');
       const { captureProject } = await import('./ila-board.js');
       const log = [];
