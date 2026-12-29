@@ -636,7 +636,7 @@ longer than the clock said in View C Synthesis Report, #2080, when it cannot be 
 the devices scheduled by the Artix-7's delays, the report counts each pipelined loop's longest path again as it will be
 once placed and routed, its wires included, and warns of one longer than the clock (#10292): *this pipelined loop may not
 reach the 10 ns clock: a path of about 11.9 ns in one cycle once placed and routed*. It is an estimate: no schedule is
-made by it, but whether a loop on structs or whole vectors is cut in stages (#10953), and a loop just over the clock may go unsaid. An AXI master (`m_axi`) is warned of apart (#10350): *the function's
+made by it, but whether a loop on structs or whole vectors is cut in stages (#10953), and whether the multiplexer of a memory's port accessed several times an iteration takes a cycle more (#11011), and a loop just over the clock may go unsaid. An AXI master (`m_axi`) is warned of apart (#10350): *the function's
 AXI master (m_axi) may not reach the 10 ns clock: a path of about 23 ns in one cycle once placed and routed (an estimate,
 often too low)*; one within a quarter of the clock goes unsaid. The implementation's timing report has the last word. The top function's `PIPELINE` makes the whole function so, its machine one pipeline: a new call
 whenever `ap_start` finds the first stage free (`ap_ready`, ahead of `ap_done`), its loops unrolled, the report's

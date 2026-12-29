@@ -4091,6 +4091,11 @@ a clock that the states fit (but for an inner loop unrolled, whose II is lower),
 limits of any other's (the device's multiplier blocks, the LUTs), with the same warning when they are not. Its first
 result then comes some cycles later; its II is no higher for it, but where a write must wait for a value computed over several stages.
 
+**A pipelined loop with several accesses on a memory's port, in Silinx HLS** (#11011): each access's address and data go through the
+multiplexer that chooses between them. When the report would say that a loop made in stages misses the clock, it is scheduled again
+with that multiplexer counted, and kept so when it then meets the clock at the same II or a lower one, its first result some cycles later;
+otherwise it stays as it was, with the report's warning. A loop that meets the clock is not scheduled again.
+
 **A stream's read that may not run, in Silinx HLS** (an operand of `?:`, after `&&` or `||`, #11078): made only when C evaluates it,
 in an `if` of its condition before its statement, in C's order. In a loop's header, or beside another side effect, it is an error.
 

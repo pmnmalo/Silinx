@@ -122,8 +122,18 @@ function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mult
     if (less.length) deep = new Set([...(deep || []), ...less]);
     if (less.length || observe) m = make({ deep });   // (the observer's last machine the one kept)
   }
+  // (a loop in stages that misses the clock: again with its memories' ports counted, the multiplexer that chooses between the
+  // accesses of one after their operations, where that makes it meet the clock at its II or a lower one, #11011)
+  const staged = m.staged, late = [...(m.lateLoops || [])].filter((k) => staged?.has(k));
+  let chosen = null;
+  if (late.length) {
+    const tried = make({ deep, chosen: new Set(late) });
+    const met = late.filter((k) => !tried.lateLoops?.has(k) && (tried.staged?.get(k) ?? Infinity) <= staged.get(k));
+    if (met.length) chosen = new Set(met);
+    if (met.length < late.length || observe) m = make({ deep, chosen }); else m = tried;
+  }
   // (the state's register wide enough for the states added: the machine made again with room for them)
-  if (m.overflow) m = make({ spare: m.overflow, deep });
+  if (m.overflow) m = make({ spare: m.overflow, deep, chosen });
   if (m.diagnostics.some((d) => d.severity === 'error')) return m;
   const subStates = m.subStates || new Map();
   // (a loop's states an iteration: its states' chains in them)
