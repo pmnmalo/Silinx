@@ -87,7 +87,7 @@ async function inBrowser(kind, from) {
   await ops.project('p');
   return { store, kept, notes, ops };
 }
-for (const [title, { make, run, what, issue = 11619 }] of Object.entries(CASES)) for (const kind of /to the bench|^Make Local Copy$|the bench's module$/.test(title) ? ['browser', 'folder'] : ['browser']) {
+for (const [title, { make, run, what, issue = 11619 }] of Object.entries(CASES)) for (const kind of /to the bench|^Make Local Copy$|the bench's module$|a drawing kept$/.test(title) ? ['browser', 'folder'] : ['browser']) {
   test(`#${issue} the browser edition (${kind}) stopped before each write of ${title}: finished at the next opening, said once`, async () => {
     const from = await project(make), whole = await inBrowser(kind, from), counted = stopping(whole.store, 0);
     await run(pageOf(projectOps(() => counted.store, {}, { notes: whole.notes })), 'p');
@@ -190,8 +190,57 @@ test('#11619 stopped, a file changed since by another program: never written ove
   assert.match(await P.readFile(e, 'basys2/src/pong.v'), /debounce_basys2 /);
 });
 
+test('#11672 Remove with local copies stopped, a file changed since by another program: never written over, finished or taken back', async () => {
+  const c = CASES['Remove with local copies, the files deleted'], USER = 'basys2/src/pong.v', LIB = 'lib/debounce.v', BENCH = 'bench.circ.json';
+  const start = async () => { const name = await project(c.make), was = await all(P, name), x = await changeOf(name, c); return { name, was, x, of: f => x.writes.find(w => w.path === f).text }; };
+  // the module, changed since: it stays, and all of the removal is taken back; so with a user that names it as before, and a bench
+  for (const [f, theirs] of [[LIB, s => `${s.was.files[LIB]}// theirs\n`], [USER, s => `${s.was.files[USER]}// theirs\n`], [BENCH, s => `${s.was.files[BENCH]}\n`]]) {
+    const s = await start(), text = theirs(s);
+    for (const w of s.x.writes.filter(w => w.path !== f)) await P.writeFile(s.name, w.path, w.text);
+    await P.writeFile(s.name, f, text);
+    assert.equal((await settleWhole(P, s.name, s.x)).line, changeTakenBack(s.name, s.x, `${f} changed since by another program`), f);
+    assert.deepEqual(await all(P, s.name), { ...s.was, files: { ...s.was.files, [f]: text } }, f);
+  }
+  // a user that names the copy already: finished, theirs kept
+  const s = await start(), text = `${s.of(USER)}// theirs\n`;
+  for (const w of s.x.writes.filter(w => w.was === null)) await P.writeFile(s.name, w.path, w.text);
+  await P.writeFile(s.name, USER, text);
+  assert.equal((await settleWhole(P, s.name, s.x)).line, changeFinished(s.name, s.x));
+  const done = await all(P, s.name);
+  assert.deepEqual([done.files[USER], LIB in done.files, done.files[BENCH]], [text, false, s.of(BENCH)]);
+});
+
+test('#11672 Remove with local copies of a device alone on its bench, its top the Library module: the copy its top', async () => {
+  const make = async (X, n) => {
+    await X.createProject({ name: n, template: 'pong-fpga' });
+    const { moveToLibrary } = await import('../core/library-moves.js');
+    await moveToLibrary(X, n, 'pong', { submodules: false });
+    await X.updateProject(n, pj => ({ ...pj, top: 'pong' }));
+  };
+  for (const store of [P, noting([])]) {
+    const name = await project(make), { removeCopied } = await import('../core/remove-copied.js');
+    assert.equal((await P.readProject(name)).top, 'pong');
+    const r = await removeCopied(store, name, { used: ['lib/pong.v'], items: [{ file: 'lib/pong.v', hdl: null }], jobs: [['pong', null, false, 'lib/pong.v']], del: true });
+    assert.deepEqual([(await P.readProject(name)).top, r.uses, r.deleted], ['pong_basys2', [], ['lib/pong.v']]);
+  }
+});
+
+test('#11672 one step of Undo and Redo: a drawing removed with local copies, its files kept, in the project again', async () => {
+  const c = CASES['Remove with local copies, a drawing kept'], m = await inBrowser('browser', await project(c.make)), api = { ...m.ops, commitChange: m.ops.commitChange };
+  const X = pageOf(api), was = await all(X, 'p');
+  let files = (await m.ops.project('p')).fileTree;
+  const h = createHistory(api, { project: () => 'p', files: () => files, flush: async () => {}, restored: async () => { files = (await m.ops.project('p')).fileTree; } });
+  await h.run('Remove', () => c.run(pageOf(api), 'p'));
+  const now = await all(X, 'p');
+  assert.deepEqual([now.excluded, now.pj.files.some(f => f.path === 'lib/traffic.vhd'), 'lib/traffic.vhd' in now.files], [['lib/traffic.fsm.json'], false, true]);
+  await h.undo();
+  assert.deepEqual(await all(X, 'p'), was);
+  await h.redo();
+  assert.deepEqual(await all(X, 'p'), now);
+});
+
 test('#11619 a file changed while the move is worked out: refused, nothing moved nor copied', async () => {
-  for (const [title, f, did] of [['a drawing to the bench', 'basys2/src/gates.sch.json', 'moved'], ['Make Local Copy', 'basys2/src/pong.v', 'copied'], ['Implement in, the bench\'s module', 'bench.circ.json', 'implemented']]) {
+  for (const [title, f, did] of [['a drawing to the bench', 'basys2/src/gates.sch.json', 'moved'], ['Make Local Copy', 'basys2/src/pong.v', 'copied'], ['Implement in, the bench\'s module', 'bench.circ.json', 'implemented'], ['Remove with local copies, the files deleted', 'lib/debounce.v', 'removed']]) {
     const c = CASES[title], name = await project(c.make), was = await all(P, name), theirs = `${was.files[f]}\n`;
     await assert.rejects(c.run({ ...P, commitChange: async (n, x) => { await P.writeFile(n, f, theirs); return N.commitChange(n, x); } }, name),
       { message: `'${f}' was changed meanwhile (by another window, tab or tool): nothing was ${did}; try again` });
@@ -200,7 +249,7 @@ test('#11619 a file changed while the move is worked out: refused, nothing moved
 });
 
 test('#11619 what a note may say: a place, and the sources out of the list, the project\'s own, no other field, not too many', async () => {
-  const f = { path: 'sim/tb_m.v', lang: 'verilog', role: 'sim' }, C = { op: 'move', from: 'm', to: 'bench', moves: [['a/src/m.v', 'src/m.v']], writes: [], removes: [], left: [f], settings: {} };
+  const f = { path: 'sim/tb_m.v', lang: 'verilog', role: 'sim' }, C = { op: 'move', from: 'm', to: 'bench', moves: [['a/src/m.v', 'src/m.v']], writes: [], removes: [], left: [f], aside: [], settings: {} };
   assert.deepEqual(readChange(C), C);
   for (const to of ['two', 'lib', 'a-b']) assert.equal(readChange({ ...C, to })?.to, to);
   for (const to of ['', '..', 'a/b', '/a', '.git', 'a\u202e', 7, null]) assert.equal(readChange({ ...C, to }), null, String(to));
@@ -210,6 +259,9 @@ test('#11619 what a note may say: a place, and the sources out of the list, the 
   assert.equal(readChange({ ...C, left: Array.from({ length: 1000 }, (_, i) => ({ ...f, path: `sim/t${i}.v` })) }).left.length, 1000);
   for (const to of ['..', 'a/b', '']) assert.equal(readChange({ ...C, op: 'implement', to }), null, to);
   assert.equal(readChange({ ...C, op: 'implement', to: 'two' }).op, 'implement');
+  // (files put out of the project, #11672: its own)
+  assert.deepEqual(readChange({ ...C, op: 'remove', to: 'lib', aside: ['lib/m.fsm.json'] }).aside, ['lib/m.fsm.json']);
+  for (const aside of [null, 'x', [7], ['../x'], ['.git/x'], ['silinx.json'], Array.from({ length: 1001 }, (_, i) => `lib/a${i}`)]) assert.equal(readChange({ ...C, aside }), null, JSON.stringify(aside)?.slice(0, 40));
   // (Rename Module's note, from before there was one)
   const { left, ...old } = { ...C, op: 'module', to: 'n' };   // eslint-disable-line no-unused-vars
   assert.deepEqual(readChange(old).left, []);
@@ -265,13 +317,15 @@ test('#11619 a Library module only given to a device, one file\'s write: not not
   assert.deepEqual(JSON.parse(await P.readFile(name, 'bench.circ.json')).parts.find(p => p.label === 'two').modules, ['debounce']);
 });
 
-test('#11619 the MCP\'s make_local_copy, move_module, copy_module and implement_in: noted, one a stop left settled before the next', async () => {
+test('#11619 the MCP\'s make_local_copy, move_module, copy_module, implement_in, and remove_from_project and delete_file with local copies: noted, one a stop left settled before the next', async () => {
   const { handle } = await import('../server/mcp.js'), { ok } = mcpTools(handle);
   for (const [title, tool, args] of [
     ['Make Local Copy', 'make_local_copy', { module: 'debounce', node: 'basys2' }],
     ['a copy left', 'move_module', { module: 'traffic', to: 'two', keep: 'copy' }],
     ['a row dragged, duplicated on the bench', 'copy_module', { module: 'traffic', to: 'bench', as: 'duplicate' }],
     ['Implement in, the bench\'s module', 'implement_in', { chip: 'CHIP1', device: 'basys2' }],   // (#11672)
+    ['Remove with local copies, the files deleted', 'remove_from_project', { path: 'lib/debounce.v', in_use: 'copy', files: 'delete' }],
+    ['Remove with local copies, the files deleted', 'delete_file', { path: 'lib/debounce.v', in_use: 'copy' }],
   ]) {
     const c = CASES[title], [a, b] = [await project(c.make), await project(c.make)];
     await c.run(P, a);
@@ -305,6 +359,11 @@ test('#11619 its lines in Portuguese', async () => {
   assert.equal(t(changeTakenBack('p', C, why)), 'WARNING: Projeto "p": a cópia do módulo inv para two, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
   assert.equal(t(changeUnsettled('p', M, why)), 'WARNING: Projeto "p": a passagem do módulo inv para a bancada, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure os seus ficheiros nos dois sítios.');
   assert.equal(t(changeUnsettled('p', C, why)), 'WARNING: Projeto "p": a cópia do módulo inv para two, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure os dois nomes nos seus ficheiros.');
+  const R = { op: 'remove', from: 'inv, sum', to: 'lib', moves: [] };
+  assert.equal(t(changeFinished('p', R)), 'Projeto "p": a remoção de inv, sum, com cópias locais, parada a meio, foi terminada.');
+  assert.equal(t(changeTakenBack('p', R, why)), 'WARNING: Projeto "p": a remoção de inv, sum, com cópias locais, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
+  assert.equal(t(changeUnsettled('p', R, why)), 'WARNING: Projeto "p": a remoção de inv, sum, com cópias locais, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure as suas cópias locais e os seus ficheiros em lib/.');
+  assert.equal(t("'a.v' was changed meanwhile (by another window, tab or tool): nothing was removed; try again"), "'a.v' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi removido; tente de novo");
   const I = { op: 'implement', from: 'inv', to: 'two', moves: [] };
   assert.equal(t(changeFinished('p', I)), 'Projeto "p": a implementação do módulo inv em two, parada a meio, foi terminada.');
   assert.equal(t(changeTakenBack('p', I, why)), 'WARNING: Projeto "p": a implementação do módulo inv em two, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');

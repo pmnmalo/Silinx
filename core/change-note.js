@@ -1,16 +1,16 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // What the console says of a change that a stop of Silinx left halfway, once it is finished or taken back (#11406, #11407, #11517,
-// server/change-note.js), Rename Module's too (#11544, core/whole-change.js) a module's moves and copies between places (#11608, #11619) and Implement in… (#11672). Isomorphic.
+// server/change-note.js), Rename Module's too (#11544, core/whole-change.js) a module's moves and copies between places (#11608, #11619) Implement in… and Remove with local copies (#11672). Isomorphic.
 import { placeText } from './module-places.js';
 
 // (a module's rename that keeps its name moves its file alone)
-const what = n => (n.op === 'implement' ? `the implementation of the module ${n.from} in ${n.to}` : n.op === 'move' ? `the ${n.moves?.length ? 'move' : 'copy'} of the module ${n.from} to ${placeText(n.to)}` : n.op === 'module' && n.from === n.to && n.moves?.length ? `the rename of ${n.moves[0].join(' to ')}` : n.op === 'module' ? `the rename of the module ${n.from} to ${n.to}` : n.op === 'delete' ? `the deletion of ${n.path}` : n.op === 'add' ? `the addition of ${n.path}` : `the rename of ${n.from} to ${n.to}`);
+const what = n => (n.op === 'remove' ? `the removal of ${n.from}, with local copies` : n.op === 'implement' ? `the implementation of the module ${n.from} in ${n.to}` : n.op === 'move' ? `the ${n.moves?.length ? 'move' : 'copy'} of the module ${n.from} to ${placeText(n.to)}` : n.op === 'module' && n.from === n.to && n.moves?.length ? `the rename of ${n.moves[0].join(' to ')}` : n.op === 'module' ? `the rename of the module ${n.from} to ${n.to}` : n.op === 'delete' ? `the deletion of ${n.path}` : n.op === 'add' ? `the addition of ${n.path}` : `the rename of ${n.from} to ${n.to}`);
 /** A file's or a folder's change `n` ({ op, from, to } or { op, path }: a deletion, a new file) finished. */
 export const changeFinished = (name, n) => `Project "${name}": ${what(n)}, stopped halfway, was finished.`;
 /** A file's or a folder's rename `n` taken back: `why` it could not be finished. */
 export const changeTakenBack = (name, n, why) => `WARNING: Project "${name}": ${what(n)}, stopped halfway, could not be finished (${why}): taken back.`;
 /** A change left as it is, some of it done: `why` it could be neither finished nor taken back. */
-export const changeUnsettled = (name, n, why) => `WARNING: Project "${name}": ${what(n)}, stopped halfway, could be neither finished nor taken back (${why}): look for ${n.op === 'implement' ? 'its files in both places, and its chip on the bench' : n.op === 'move' && n.moves?.length ? 'its files in both places' : 'both names in its files'}.`;
+export const changeUnsettled = (name, n, why) => `WARNING: Project "${name}": ${what(n)}, stopped halfway, could be neither finished nor taken back (${why}): look for ${n.op === 'remove' ? 'its local copies and its files in lib/' : n.op === 'implement' ? 'its files in both places, and its chip on the bench' : n.op === 'move' && n.moves?.length ? 'its files in both places' : 'both names in its files'}.`;
 // what the person does for a change left halfway to be finished (#10853): `code`, the system's, says what to do with `where`
 const toFinish = (code, where) => `To finish it, ${/^(ENOSPC|EDQUOT)$/.test(code) ? `free some space on the disk of ${where}`
   : code === 'EBUSY' ? `close the program that has ${where} open`

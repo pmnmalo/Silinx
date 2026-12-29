@@ -134,17 +134,19 @@ export const SOURCE_TOOLS = [
       const list = entries.filter(e => !owned.has(e.file));
       const all = list.flatMap(e => [e.file, e.hdl]).filter(Boolean);
       // (a used Library module asked about first, #8231: removed, its instances then missing, or copied at each place using it)
-      const copies = await LR.inUseChoice(name, list.map(e => e.file), inUse);
+      const used = await LR.inUseChoice(name, list.map(e => e.file), inUse);
       // (a Library module leaving the project, #7625, a bench module, #7942: its uses on the bench removed with it, each named first)
       const uses = [];
-      for (const e of list.filter(x => inLibrary(x.file) || inBench(x.file))) uses.push(await LR.removeLibraryUses(name, e.file));   // (a bench module's chips too, #7942)
+      if (!used.length) for (const e of list.filter(x => inLibrary(x.file) || inBench(x.file))) uses.push(await LR.removeLibraryUses(name, e.file));   // (a bench module's chips too, #7942)
       // (their modules' constraints files deleted with them, #8302: each device's <module>.ucf, as the interface's)
       const TC = await import('../core/top-constraints.js');
       const named = del ? await (await import('../core/rename-module.js')).projectModules(P, name, { all: true }) : [];
       const pins = del ? (await import('../core/module-names.js')).ownConstraints(named, all, TC.moduleConstraintsFiles([...named.filter(m => all.includes(m.file)).map(m => m.name), ...all.filter(f => VIEW_RE.test(f)).map(f => f.split('/').pop().replace(VIEW_RE, ''))], tree)) : [];
-      await P.updateProject(name, pj => removeFromProject(pj, all));
       const trashed = [];
-      if (del) {
+      // (with local copies: all of it one change, #11672)
+      const done = used.length ? await LR.removeWithCopies(name, used, list, { del, pins }) : null, copies = done?.copies ?? [];
+      if (done) { uses.push({ warning: done.warning, lines: done.uses }); trashed.push(...done.trashed); } else await P.updateProject(name, pj => removeFromProject(pj, all));
+      if (del && !done) {
         for (const f of [...all, ...pins]) {
           try { trashed.push((await P.deleteFile(name, f, { trash: true, mustExist: true })).trashed); } catch (e) { throw toolError(e.message); }
         }
@@ -256,10 +258,12 @@ export const SOURCE_TOOLS = [
       const count = folder ? tree.filter(f => f.startsWith(`${file}/`)).length : 1;
       // (a used Library module, #8231: asked, as remove_from_project's; its uses on the bench removed with it)
       const LR = await import('./mcp-module-remove.js');
-      const copies = folder ? [] : await LR.inUseChoice(name, [file], inUse);
-      const used = !folder && inLibrary(file) ? await LR.removeLibraryUses(name, file) : null;
-      let r;
-      try { r = await P.deleteFile(name, file, { trash: true, mustExist: true }); } catch (e) { throw toolError(e.message); }
+      const copied = folder ? [] : await LR.inUseChoice(name, [file], inUse);
+      // (with local copies: all of it one change, #11672)
+      const done = copied.length ? await LR.removeWithCopies(name, copied, [{ file, hdl: null }], { del: true }) : null, copies = done?.copies ?? [];
+      const used = done ? { warning: done.warning, lines: done.uses } : !folder && inLibrary(file) ? await LR.removeLibraryUses(name, file) : null;
+      let r = done && { trashed: done.trashed[0] };
+      if (!done) try { r = await P.deleteFile(name, file, { trash: true, mustExist: true }); } catch (e) { throw toolError(e.message); }
       const lines = await fixMissingTops(name);
       return { text: [...copies, ...(used ? [used.warning, ...used.lines].filter(Boolean) : []), ...lines, `${file} deleted (${folder ? `a folder: ${count} file(s); ` : ''}moved to the workspace's .trash folder: ${r.trashed}).`].join('\n'), data: { project: name, deleted: file, folder, files: count, trashed: r.trashed, ...await tops(name), messages: lines } };
     },
