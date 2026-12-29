@@ -25,6 +25,7 @@ import { withFileLock } from './project-lock.js';
 import { making } from './project-making.js';
 import { langOfPath } from '../core/file-kinds.js';
 import { trashTime, expiredTrash } from '../core/trash.js';
+import { fileEntry } from '../core/project-entries.js';
 import { formatVersion } from '../core/doc-format.js';
 import { noteRewrite } from '../core/text-tag.js';
 import { isBytes, sameEncoding, textOfBytes } from '../core/file-bytes.js';
@@ -712,8 +713,10 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
   const { converted } = await withProjectLock(name, async () => {
     await requireProject(name);
     await requireWritable(name, rel);
+    // (a new source noted first, #11517: a server stopped before it is listed leaves it to be listed at the next opening)
+    const adds = !inBuild && !making(name) && fileEntry(rel) && !await exists(full);
     // (core/project-write.js, as the browser edition's)
-    return writeOver({
+    const write = (note = null) => writeOver({
       fail,
       kind: kindIn(dir),
       tagged: () => fs.readFile(full).then(textOfBytes, () => null),
@@ -728,6 +731,7 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
       write: async () => {
         const out = sameEncoding(data, inBuild ? null : await fs.readFile(full).catch(() => null));   // (in the encoding the file has, #9321)
         try {
+          await note?.({ op: 'add', path: rel });
           await fs.mkdir(path.dirname(full), { recursive: true });
           await writeAtomic(full, out.data, dir);   // (a reader, or a crash, never sees a half-written / empty file)
         } catch (e) { throw await fsHttpError(e, dir, full); }
@@ -738,6 +742,7 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
       movable: async moves => (await import('./device-builds.js')).movable(name, moves),
       devicesMoved: async moves => (await import('./device-builds.js')).moveDeviceBuilds(dir, moves),
     }, rel, data, text, { ifMatch });
+    return adds ? noted(name, write) : write();
   });
   if (!inBuild) changed(name);
   return { converted };   // (its first character that made it UTF-8, or undefined)

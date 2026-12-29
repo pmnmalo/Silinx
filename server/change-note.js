@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The note of a change that takes several steps on the disk (#11406, #11407): written before the first one, removed after
+// The note of a change that takes several steps on the disk (#11406, #11407, #11517): written before the first one, removed after
 // the last, so that a server stopped in between leaves it, and the change is finished, or taken back, the next time.
-//   A file or a folder of a project renamed, moved or deleted: .silinx/change.json in the project,
-//     { version: 1, op: 'rename', from, to } or { version: 1, op: 'delete', path }
+//   A file or a folder of a project renamed, moved or deleted, or a new source: .silinx/change.json in the project,
+//     { version: 1, op: 'rename', from, to }, { version: 1, op: 'delete', path } or { version: 1, op: 'add', path }
 //     settled when the project opens (server/bench-migrate.js migrateOnOpen, the MCP's too) or before its next such change.
 //     It changes the project's description only: what a note names is never moved nor deleted because of it, but a rename
 //     whose description cannot be saved, moved back.
@@ -17,7 +17,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { configRecords } from './config-records.js';
 import { readOwn, removeOwn, writeOwn } from './own-files.js';
-import { renameEntries, deleteEntries } from '../core/project-entries.js';
+import { renameEntries, deleteEntries, registerWritten } from '../core/project-entries.js';
 import { changeFinished, changeTakenBack } from '../core/change-note.js';
 
 const FILE = '.silinx/change.json';
@@ -51,7 +51,7 @@ async function readNote(name) {
   let n;
   try { n = JSON.parse(await readOwn(P.projectDir(name), FILE, 'utf8')); } catch (e) { return e instanceof SyntaxError ? {} : null; }
   const text = x => typeof x === 'string' && x !== '';
-  return n?.version === 1 && ((n.op === 'rename' && text(n.from) && text(n.to)) || (n.op === 'delete' && text(n.path))) ? n : {};
+  return n?.version === 1 && ((n.op === 'rename' && text(n.from) && text(n.to)) || (['delete', 'add'].includes(n.op) && text(n.path))) ? n : {};
 }
 
 // a path of the note, the project's, no hidden one: { full, there: whether it is there, by its very name }, else null
@@ -90,6 +90,9 @@ async function settleChange(name) {
     if (n.op === 'delete') {
       const at = await placeOf(P.projectDir(name), n.path);
       if (at && !at.there && await described(name, pj => { deleteEntries(pj, n.path); })) line = changeFinished(name, n);
+    } else if (n.op === 'add') {   // (not there when it was noted: written since, by one rename, its text whole)
+      const at = await placeOf(P.projectDir(name), n.path);
+      if (at?.there && await described(name, pj => { registerWritten(pj, n.path); })) line = changeFinished(name, n);
     } else if (n.op === 'rename') {
       const [a, b] = [await placeOf(P.projectDir(name), n.from), await placeOf(P.projectDir(name), n.to)];
       if (a && b && !a.there && b.there) {
