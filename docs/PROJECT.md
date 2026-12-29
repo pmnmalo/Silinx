@@ -1199,7 +1199,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   A **device copied** (#11299, the maintainer's decision; `core/device-copy.js`), by the bench's Copy and Paste
   (`web/js/device-copy-ui.js`) or by `edit_circuit`'s `copy`, is a device of its own, with its own copies of the original's
   files in its folder: its sources, its test benches, its constraints, its program's. Its name is the original's with the next
-  free number (`basys2_2`), one no device nor folder of the project has (one named after a folder the project has, a device's taken off: refused, nothing written); its settings name the files of its folder, its drawings their own HDL files, and
+  free number (`basys2_2`), one no device nor folder of the project has (one named after a folder the project has, a device's taken off: refused, nothing written), or the one that `edit_circuit`'s `copy` gives it (`label`, #11586; one taken or not valid is refused with the reason); its settings name the files of its folder, its drawings their own HDL files, and
   a constraints file kept outside the original's folder is copied into its own. The files and the bench are written all or
   none. A top module that is the bench's (#10770, a project saved so) is not copied, said in a warning. No command on the copy writes the
   original's files, nor the other way round. The Library's modules stay shared, listed in both devices' Modules; what was built is not

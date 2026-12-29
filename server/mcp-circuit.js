@@ -18,6 +18,17 @@ async function benchShapeChange(name, before, after, named) {
   const pj = await readProject(name), files = (await P.fileTree(name)).filter((f) => !/^build\//.test(f));
   return (await import('../core/bench-shape.js')).benchChange(pj, before, after, { files, named });
 }
+// the copy that the operation `op` (the `k`th) made of the part op.id given the name op.label (#11586), as an add's: a device's
+// by its rename (its folder's name: its settings' paths, its cables), another part's its label; refused with the reason
+async function copyNamed(E, m, { parts, ids }, op, k, { rel, names }) {
+  const lc = (x) => String(x).toLowerCase(), id = ids[parts.findIndex((p) => lc(p.id) === lc(op.id))], p = m.parts.find((x) => x.id === id), to = String(op.label ?? '').trim();
+  const [{ partNodeKind }, { partDefOf }] = await Promise.all([import('../core/bench-doc.js'), import('../core/circuit-parts.js')]);
+  const device = !!partNodeKind(p, partDefOf(p)), was = String(p.label || p.id);
+  const taken = to && lc(to) !== lc(was) && (m.parts.some((x) => x !== p && lc(x.label || x.id) === lc(to)) || (device && names.some((n) => lc(n) === lc(to))));
+  const r = !to ? { error: 'label: the name of the copy' } : taken ? { error: `label: ${to} is the name of another part` } : device ? (await import('../core/bench-node.js')).renameNode(m, id, to, { path: rel }) : E.setProps(m, id, { label: to });
+  if (r.error) throw toolError(`operation ${k} (copy): ${r.error} (nothing written)`);
+  return r.model;
+}
 // the bench's change done (its bench written): its plan's bench (a first FPGA's folder and constraints file named on its
 // part, no file moved, #7925 A3); its lines
 async function applyShape(P, name, r) {
@@ -225,6 +236,7 @@ async function apply(E, m, op, sys = null) {
     case 'mirror': { const o = { vertical: op.vertical === true, keep: op.keep !== false }, r = op.ids != null ? (await G()).mirrorItems(m, op.ids, o) : E.mirrorPart(m, op.id, o); return r.error ? r : { model: r.model, line: `${named(op)} mirrored ${o.vertical ? 'vertically' : 'horizontally'}` }; }
     // (the editor's Copy and Paste, #4066)
     case 'copy': {
+      if (op.label !== undefined && op.ids != null) return { error: 'label: the name of one part\'s copy (id), not of several (ids)' };
       const clip = op.ids != null ? (await G()).copyItems(m, op.ids) : E.copyParts(m, op.id);
       if (clip.error) return clip;
       const r = E.pasteParts(m, clip, op.by ?? [2, 2]);
@@ -349,7 +361,7 @@ export const CIRCUIT_TOOLS = [
   },
   {
     name: 'edit_circuit', title: 'Edit a digital circuit',
-    description: 'Edit a circuit (.circ.json) as its editor does, in order (all or none): add { type, at, rot, label, id } (pin 1 there; a breadboard\'s a1); move { id, at, keep }; rotate { id, by, keep } / mirror { id, vertical, keep } (wires follow unless keep); copy { id, by }; delete { id } (wires stay); wires { style: direct|orthogonal|curved }; wire { from, to, via, color, id }; cable { a, b, id, add } (device.interface ends); reconnect { id, end, at }; reshape { id, via | bend }; set { id, label, color, on, hz, hold, retrigger, temp, circuit_parts\' values, sense, choices, settings (ohms "4k7"), a board\'s: firmware, module, mcu, lang (\'\': default)… }; interface (see op). Written, HDL remade, checked.',
+    description: 'Edit a circuit (.circ.json) as its editor does, in order (all or none): add { type, at, rot, label, id } (pin 1; a breadboard\'s a1); move { id, at, keep }; rotate { id, by, keep } / mirror { id, vertical, keep } (wires follow unless keep); copy { id, by, label }; delete { id } (wires stay); wires { style: direct|orthogonal|curved }; wire { from, to, via, color, id }; cable { a, b, id, add } (device.interface ends); reconnect { id, end, at }; reshape { id, via | bend }; set { id, label, color, on, hz, hold, retrigger, temp, circuit_parts\' values, sense, choices, settings (ohms "4k7"), a board\'s: firmware, module, mcu, lang (\'\': default)… }; interface (see op). Written, HDL remade, checked.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The circuit: a .circ.json file of the project.'),
       operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS, description: 'interface { id, add: { kind, name… } | change: name, fields | remove: name }: a board\'s interface added, changed or removed, as its Properties do; template { template, params }: Templates…, new_source\'s circuit templates, below the rest.' }, at: POINT, from: POINT, to: POINT, bend: { type: 'array', items: { type: 'integer' }, description: 'reshape a bench\'s cable: its route\'s middle moved by [dx, dy] grid steps from its own ([0, 0]: its own)' }, vertical: { type: 'boolean', description: 'mirror: top and bottom swapped (default: left and right; a board, a shield, a breadboard: refused, they turn)' }, ids: { type: 'array', items: { type: 'string' }, description: 'move, rotate, mirror, copy, delete: several items together (a selection) for id; move\'s by [dx, dy] for at; turned about the first part\'s pin 1' }, add: { type: ['string', 'object'], description: 'cable: an end a board with no interface, named by its device alone: the kind to give it (uart, gpio, spi, i2c, mqtt, ps_uart), as the Cable tool\'s menu; interface: { kind, name… }' }, shifter: { type: 'boolean', description: 'set a bench\'s cable: it goes through a level shifter on the real bench (Check Bench compares no levels on it)' }, spiHz: { type: ['number', 'null'], description: 'set with no id: the bench\'s SPI clock, Hz (null: 3.125 MHz)' } } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
@@ -413,7 +425,8 @@ export const CIRCUIT_TOOLS = [
             Object.assign(op, rest); delete op.label;
           }
         }
-        const part = benchOnly && op?.op === 'set' && 'label' in op ? m.parts.find((p) => p.id.toLowerCase() === String(op.id).toLowerCase()) : null;
+        // (a device copied by an operation before beside a single one too, #11586)
+        const part = (benchOnly || (rel === D.BENCH_PATH && copied.length)) && op?.op === 'set' && 'label' in op ? m.parts.find((p) => p.id.toLowerCase() === String(op.id).toLowerCase()) : null;
         if (part && D.partNodeKind(part, (await import('../core/circuit-parts.js')).partDefOf(part))) {
           const { renameNode } = await import('../core/bench-node.js');
           const rn = renameNode(m, op.id, op.label, { path: rel });
@@ -455,6 +468,7 @@ export const CIRCUIT_TOOLS = [
           m = C.normalizeCircuit(c.model);
           copied.push(...c.copies.map((x) => ({ ...x, of: r.pasted.parts.find((p) => String(p.label || p.id) === x.from)?.id })));
         }
+        if (r.pasted && op.label !== undefined) m = C.normalizeCircuit(await copyNamed(E, m, r.pasted, op, k, { rel, names: inBench ? (S?.system?.nodes ?? []).map((n) => n.id) : [] }));
         for (const p of bench && op.op === 'add' ? m.parts.filter((x) => !had.has(x.id)) : []) {
           // (the one device placed on a bench that had no System: labelled by its folder, as the interface's, #7925; several
           // at once named as a System's nodes, fpga, fpga2)
