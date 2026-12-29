@@ -12,7 +12,7 @@ export { usedOfReport, primitiveInstances, deviceChangeIssues } from './resource
 export { boardConstraintsText } from './board-constraints.js';
 export { givesStandards, standardOnPin, withStandards } from './pin-standards.js';
 export { UCF, readConstraints } from './constraints.js';
-export { parseUcf, generateUcf, checkUcf, bitName, boardAutoAssign, atLevelOf, periodNs, ucfPattern, ucfSyntaxError, xilinxPinError, ucfPlacesPins, backAnnotateUcf, locsNotOnBoard } from './ucf.js';
+export { parseUcf, generateUcf, checkUcf, bitName, boardAutoAssign, atLevelOf, periodNs, ucfPattern, ucfSyntaxError, xilinxPinError, statementsAt, ucfPlacesPins, backAnnotateUcf, locsNotOnBoard } from './ucf.js';
 
 export { CONSTRAINTS_FORMATS, CONSTRAINTS_EXTS, CONSTRAINTS_ALT, constraintsFormat } from './constraints-formats.js';
 export { PCF } from './pcf.js';

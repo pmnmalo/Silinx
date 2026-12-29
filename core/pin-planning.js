@@ -1,13 +1,13 @@
 // Silinx - I/O Pin Planning's edits of a project's constraints file, the MCP server's pin_planning (#5877; the
 // Constraints Wizard's of before, #2082, #2296, whose interface is gone): the top's port bits on pins, in the device's
-// format (UCF, PCF, LPF, CST, CCF, XDC, QSF), read from the file and written back with its other lines, as the
+// format (UCF, PCF, LPF, CST, CCF, PDC, XDC, QSF), a UCF and an XDC edited in place (core/constraints-edit.js, #10805), as the
 // interface's I/O Pin Planning does (web/js/pinplanner.js: Clear All, Auto-assign from Board, a pin and the attributes the
 // format writes, core/constraints-check.js PIN_ATTRS), and its checks: a pin given twice; in a PCF, an LPF, a CST, a CCF
 // or a QSF, a pin that is no pin of the package and an I/O standard at another voltage than its bank's on the board
 // (Check Constraints' errors). Isomorphic module.
-import { bitName, boardAutoAssign, constraintsFormatOf, deviceLabel, standardOnPin, ucfSyntaxError, xilinxPinError } from '../packages/silinx-fpga/src/parts.js';
+import { bitName, boardAutoAssign, constraintsFormatOf, deviceLabel, standardOnPin, xilinxPinError } from '../packages/silinx-fpga/src/parts.js';
 import { PIN_ATTRS, constraintsDiagnostics } from './constraints-check.js';
-import { readPins, writePins } from './constraints-format.js';
+import { readToEdit, writeEdited } from './constraints-edit.js';
 import { bothPartsSaid } from './spare-parts.js';
 
 // a format's article: an LPF, an XDC, a PCF
@@ -79,10 +79,7 @@ export function planPins({ device, board = null, top, ports, generics = [], text
   const nets = portNets(ports);
   let assignments = {}, clocks = [], other = [];
   if (text != null) {
-    // (a UCF its reader takes with a ';' missing, as one statement: refused, as the other formats' readers refuse theirs, #10806)
-    const wrong = constraintsFormatOf(device) === 'ucf' ? ucfSyntaxError(text) : null;
-    if (wrong) throw new Error(wrong);
-    const u = readPins(device, text, { ports });
+    const u = readToEdit(device, text, { ports });
     assignments = u.assignments || {}; clocks = u.clocks || []; other = u.other || [];
   }
   if (clear) { assignments = {}; clocks = []; }
@@ -106,7 +103,7 @@ export function planPins({ device, board = null, top, ports, generics = [], text
   }
   applyAttributes(device, assignments, attributes);
   // (the board's I/O standards for the pins with none, as the wizard's of before and the board's own file write them)
-  const out = writePins(device, { ports, assignments, clocks, other, board, header: pinPlanningHeader(device, top, board) });
+  const out = writeEdited(device, text, { ports, assignments, clocks, other, board, header: pinPlanningHeader(device, top, board) });
   const bad = pinsError({ device, board, assignments, text: out });
   if (bad) throw new Error(bad);
   return { text: out, assignments, nets, unassigned: nets.filter(n => !Object.hasOwn(assignments, n)), auto: r };

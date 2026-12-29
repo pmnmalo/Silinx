@@ -106,6 +106,19 @@ export const CONSOLE_PT_PATTERNS = [
   // (a module's constraints files deleted with it, #8302: core/top-constraints.js constraintsDeletedMessage)
   // (I/O Pin Planning of a top with no file yet, its board's pins, #8302)
   // (after "I/O Pin Planning: ", i18n-messages.js's)
+  // (a change the constraints file cannot take, with the line that stops it: core/constraints-edit.js, #10805, #10806)
+  [/^(\S+) not changed: (?:line (\d+): )?([\s\S]+)$/, (m, p, n, e) => `${p} não foi alterado: ${n ? `linha ${n}: ` : ''}${t(e)}`],
+  [/^missing ';' at the end of the constraint "([\s\S]*)"$/, 'falta um \';\' no fim da restrição "$1"'],
+  [/^missing ';' after ([\s\S]*) \(before '([\s\S]*)'\)$/, 'falta um \';\' depois de $1 (antes de \'$2\')'],
+  [/^unterminated string \(missing closing "\)$/, 'string por terminar (falta a " final)'],
+  [/^syntax error: '([\s\S]*)' is not a UCF statement \((.*)\)$/, 'erro de sintaxe: \'$1\' não é uma instrução UCF ($2)'],
+  [/^syntax error in "([\s\S]*)" \(expected ATTRIBUTE = value\)$/, 'erro de sintaxe em "$1" (esperava-se ATRIBUTO = valor)'],
+  [/^NET "([\s\S]*)" has no constraint$/, 'NET "$1" não tem nenhuma restrição'],
+  [/^a pin set inside '(\w+)' may be ([\s\S]+)'s: change it in the text$/, 'um pino dado dentro de um \'$1\' pode ser o de $2: altere-o no texto'],
+  [/^the ports this command sets cannot be told, ([\s\S]+) may be one: change it in the text$/, 'não se sabe que portos este comando altera, $1 pode ser um deles: altere-o no texto'],
+  [/^the clock of ([\s\S]+) is set together with another's: change it in the text$/, 'o relógio de $1 é dado em conjunto com o de outro: altere-o no texto'],
+  [/^([\s\S]+) cannot be changed without changing (its other properties|the clocks|the configuration|another statement|a line of several pins|\S+): change (?:it|them) in the text$/,
+    (m, n, w) => `não é possível alterar ${n} sem alterar ${{ 'its other properties': 'as suas outras propriedades', 'the clocks': 'os relógios', 'the configuration': 'a configuração', 'another statement': 'outra instrução', 'a line of several pins': 'uma linha de vários pinos' }[w] || w}: faça-o no texto`],
   [/^(\S+) is new: (\S+)'s pins taken from the (.+)'s, written when it is saved\.$/, '$1 é novo: os pinos de $2 tomados dos da $3, escrito quando for guardado.'],
   [/^Deleted its constraints file (\S+)( \(moved to the workspace's \.trash folder\))?\.$/, (m, a, tr) => `Apagado o seu ficheiro de restrições ${a}${tr ? ' (movido para a pasta .trash da área de trabalho)' : ''}.`],
   [/^Deleted their constraints files (.+?)( \(moved to the workspace's \.trash folder\))?\.$/, (m, a, tr) => `Apagados os seus ficheiros de restrições ${a}${tr ? ' (movidos para a pasta .trash da área de trabalho)' : ''}.`],

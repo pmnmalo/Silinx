@@ -5,7 +5,8 @@
 // node's pins from it (withNodePins: each node's `pins` filled, the engines as before). A System document's `pins` (a
 // document written before, an edit_system's `pins`) are moved into the file when it is saved (pinsToConstraints).
 // Isomorphic module (browser + Node).
-import { readPins, writePins } from './constraints-format.js';
+import { readPins } from './constraints-format.js';
+import { readToEdit, writeEdited } from './constraints-edit.js';
 import { constraintsExtOf, standardOnPin } from '../packages/silinx-fpga/src/parts.js';
 import { nodeBoard, nodeDevice, nodeConstraints } from './bench-fpga-project.js';
 import { BOARD_PARTS } from './circuit-boards.js';
@@ -140,7 +141,7 @@ export function pinsText(n, text, pins, ports = []) {
     const set = Object.fromEntries(Object.entries(pins).filter(([, v]) => v != null && v !== ''));
     return nodeConstraints({ ...n, pins: set }, ports).text;
   }
-  const m = readPins(board.device, text);
+  const m = readToEdit(board.device, text);
   const assignments = { ...(m.assignments || {}) };
   for (const [port, pin] of Object.entries(pins)) {
     if (pin == null || pin === '') delete assignments[port];
@@ -149,7 +150,7 @@ export function pinsText(n, text, pins, ports = []) {
       assignments[port] = { ...(assignments[port] || {}), loc, ...standardOnPin(board, assignments, port, loc) };   // (#10539)
     }
   }
-  return writePins(board.device, { assignments, clocks: m.clocks || [], other: m.other || [] });
+  return writeEdited(board.device, text, { assignments, clocks: m.clocks || [], other: m.other || [] });
 }
 
 /**
