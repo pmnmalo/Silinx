@@ -122,7 +122,8 @@ export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
   const until = Date.now() + budget;
   let failure = null;
   /** The registers' values once the reset was held; seed null: from the initial values. null: the run stopped. watch: the
-   *  outputs' instead, at each clock edge of as many cycles more, the reset still held (the registers it sets are set by then). */
+   *  outputs' instead, at each clock edge of as many cycles more, the reset still held (the registers it sets are set by then),
+   *  then of as many again, the reset released: an output the reset holds at one value shows what it depends on only then. */
   const run = ({ seed = null, flip = false, given, held, keep = null, watch = false }) => {
     const sim = new Simulator(design, { maxWaveEvents: 0 });
     const set = (s, v) => sim.setSignal(s, V.withSign(V.mk(s.t.w, v), s.t.s));
@@ -147,6 +148,7 @@ export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
     const cycle = after => { for (const v of [1n, 0n]) { step(() => clocks.forEach(c => set(c, v))); after?.(); } };
     for (let i = 0; i < CYCLES && !sim.finished; i++) cycle();
     if (watch) { see(); for (let i = 0; i < CYCLES && !sim.finished; i++) cycle(see); }
+    if (watch && held.length) { step(() => level(false)); see(); for (let i = 0; i < CYCLES && !sim.finished; i++) cycle(see); }   // (#11230)
     if (sim.finished) { failure ||= sim.log.findLast(l => l.kind === 'error')?.text || 'the simulation ended'; return null; }
     if (watch) return seen;
     return state.map(r => copyOf(r.sig ? r.sig.val : sim.frameOf(r.p)?.[r.i]));
@@ -184,7 +186,7 @@ export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
     }
     return { dead, unset, values };
   };
-  /** The outputs (their places in `outs`) with a value the simulation knows and that another power-up changes, `held` held; null as deadWith's. */
+  /** The outputs (their places in `outs`) with a value the simulation knows and that another power-up changes, `held` held, then released; null as deadWith's. */
   const hiddenWith = (held) => {
     const hidden = new Set();
     for (const [n, given] of patterns.entries()) {

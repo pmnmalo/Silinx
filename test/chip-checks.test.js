@@ -112,6 +112,19 @@ test('#11229 a child\'s register that drives a signal with an initial value, hid
   assert.ok([noReset('s', 4), hides('q', 2, ['s'])].includes(r[0]) && r.length === 1, r.join('\n'));
 });
 
+// an output at 0 while the reset is active, then the register a's comparison, or b, which the reset sets (#11230)
+const gated = reset => [vhdl('clk, rst : in std_logic; q : out std_logic', "  signal a : unsigned(1 downto 0);\n  signal b : std_logic := '0';", `${reset ? COUNT_RST : COUNT}  process (clk) begin if rising_edge(clk) then if rst = '1' then b <= '0'; else b <= not b; end if; end if; end process;\n  q <= '0' when rst = '1' else '1' when a = 3 else b;`),
+  verilog('input clk, input rst, output reg q', `  reg [1:0] a;\n  reg b = 0;\n  always @(posedge clk) begin ${reset ? 'if (rst) a <= 0; else ' : ''}a <= a + 1'b1; if (rst) b <= 0; else b <= ~b; end\n  always @* if (rst) q = 0; else if (a == 3) q = 1; else q = b;`)];
+both('#11230 an output that the reset holds at one value and that shows an unknown register once it is released: refused, the register named', ...gated(false),
+  l => [hides('q', l === 'vhdl' ? 2 : 1, ['a'], 'the reset rst does not set it.'), HIGH]);
+both('#11230 the same design, its reset setting the register too: accepted', ...gated(true), () => [HIGH]);
+
+test('#11230 a memory read before it is written, its word shown as it is and beside a valid bit: accepted, nothing said of an output', () => {
+  const src = vhdl('clk, rst, wr : in std_logic; d : in std_logic_vector(7 downto 0); full : out std_logic; q : out std_logic_vector(7 downto 0)', '  type t is array (0 to 3) of std_logic_vector(7 downto 0);\n  signal mem : t;\n  signal n : unsigned(2 downto 0);',
+    "  process (clk) begin if rising_edge(clk) then\n    if wr = '1' and n < 4 then mem(to_integer(n(1 downto 0))) <= d; end if;\n    if rst = '1' then n <= \"000\"; elsif wr = '1' and n < 4 then n <= n + 1; end if;\n  end if; end process;\n  full <= '1' when n = 4 else '0';\n  q <= mem(0) when rst = '0' else x\"00\";");
+  assert.deepEqual(check(src), ['warning chip-memory 5: Memory <mem> (4 x 8) becomes 32 flip-flops on a chip, about 1200 um2 on SKY130.', HIGH]);
+});
+
 const MEM = (n, w) => `Memory <mem> (${n} x ${w}) becomes ${n * w} flip-flops on a chip, about`;
 const ram = (l, addr, init) => (l === 'vhdl'
   ? vhdl(`clk, we : in std_logic; a : in std_logic_vector(${addr - 1} downto 0); d : in std_logic_vector(7 downto 0); q : out std_logic_vector(7 downto 0)`, `  type t is array (0 to ${2 ** addr - 1}) of std_logic_vector(7 downto 0);\n  signal mem : t${init ? ' := (others => x"3C")' : ''};`, "  process (clk) begin if rising_edge(clk) then if we = '1' then mem(to_integer(unsigned(a))) <= d; end if; q <= mem(to_integer(unsigned(a))); end if; end process;")
@@ -305,6 +318,8 @@ test('#11127 the answer a Worker posts: chipCheck\'s as plain data, the flat des
 
 test('#11127 what the check cannot see (the specification says it): a register with no initial value and no reset, a power-up state too rare to be drawn', () => {
   assert.deepEqual(check(verilog('input clk, output reg q', '  always @(posedge clk) q <= ~q;')), [NONE]);
+  // (an output that compares a wide register with one value, which no power-up gets to: #11230)
+  assert.deepEqual(check(vhdl('clk : in std_logic; q : out std_logic', '  signal a : unsigned(15 downto 0);', "  process (clk) begin if rising_edge(clk) then a <= a + 1; end if; end process;\n  q <= '1' when a = 50000 else '0';")), [NONE]);
   // (c stops for good at one of its 2^32 values)
   assert.deepEqual(check(verilog('input clk, output reg [31:0] c = 0', "  always @(posedge clk) c <= c == 32'hdeadbeef ? c : 0;")), [NONE]);
 });
