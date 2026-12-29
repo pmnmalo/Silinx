@@ -2004,7 +2004,7 @@ project's devices (#5414, #5416's phase 2).
   folder's name placed again, brings them back, its top its folder's one root; `core/device-remove.js`; a lone device's
   the same, its top and test bench unset with them, #7588); the MCP's
   `delete_folders` moves the folder to the workspace's `.trash` instead. A device changed for another board (#7604, its
-  Change…, the MCP's `change_device`, `core/device-change.js`): its part replaced in place, its interfaces on the same
+  Change…, the MCP's `change_device`, `core/device-change.js`; a chip's speed grade not given its default, alone or beside other devices, #11644): its part replaced in place, its interfaces on the same
   connectors (else the first free Pmod, else removed with their cables), its wires on the pins of the same names (to or from
   a board whose supply is called VCC, a Pro Mini's: its pins' own supply on the other's, an Uno's 5V on its VCC, else one of the same voltage, else
   removed, an Uno's 3V3 on a Pro Mini at 5 V, #10121), its

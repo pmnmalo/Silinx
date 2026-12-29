@@ -250,3 +250,19 @@ test('#9804 change_device: a CLK_HZ the user wrote, overwritten or kept, said wi
     assert.match(await P.readFile(name, `${dir('nexys2')}/${file}`), /CLK_HZ\s*:\s*integer\s*:=\s*4\*25_000_000/);
   }
 });
+
+test('#11644 an FPGA alone changed for a chip with no speed grade said: the chip\'s default, as beside another device; one said kept; one it has not refused', async () => {
+  for (const [p, more] of [['Sa', []], ['Sb', [{ op: 'add', type: 'arduino-uno', at: [900, 0], label: 'uno' }]]]) {
+    await ok('new_project', { name: p, start: 'multi' });
+    await ok('edit_circuit', { project: p, path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'fpga' }, ...more] });
+    const r = await ok('change_device', { project: p, device: 'fpga', board: 'none', part: 'xc3s500e', package: 'fg320' });
+    assert.deepEqual(r.data.warnings, [], p);
+    const { parts } = JSON.parse(await P.readFile(p, 'bench.circ.json'));
+    assert.deepEqual([parts[0].type, parts[0].speed ?? '-4'], ['chip:xc3s500e-fg320', '-4'], p);
+  }
+  assert.equal((await P.readProject('Sa')).device.speed, '-4');
+  await ok('change_device', { project: 'Sa', board: 'none', part: 'xc3s250e', package: 'cp132', speed: '-5' });
+  assert.equal((await P.readProject('Sa')).device.speed, '-5');
+  const bad = await call('change_device', { project: 'Sa', board: 'none', part: 'xc3s500e', package: 'fg320', speed: '-9' });
+  assert.equal(bad.isError, true, bad.text);
+});
