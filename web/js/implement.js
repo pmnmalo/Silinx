@@ -109,10 +109,11 @@ export function stepTracker(steps, out = logLine, { at = id => id } = {}) {
 export async function ucfDiagnostics(text, file, target = null) {
   const pj = target ? { ...S.project, ...target } : S.project;
   const { ports, iostandards } = constraintsData(target), lang = moduleAt(pj.top, target?.node)?.lang || 'vhdl';
+  const { packagePinNames } = await import('/core/package-pin-names.js');
   const { inputOnlyPins } = await import('/core/input-only-pins.js');   // (#10335: on first use, not at start-up)
   // (the top, its package's pins, its board's pins and their banks, #2296; core/constraints-diagnostics.js, the MCP's
   // check_constraints's, #4732)
-  return constraintsFileDiagnostics(file, text, { top: pj.top || null, ports, lang, device: pj.device, board: projectBoard(pj), iostandards, inputOnly: await inputOnlyPins(pj.device) });
+  return constraintsFileDiagnostics(file, text, { top: pj.top || null, ports, lang, device: pj.device, board: projectBoard(pj), iostandards, inputOnly: await inputOnlyPins(pj.device), pinNames: await packagePinNames(pj.device) });
 }
 
 /** A System's FPGA node's target for the constraints file `path`, as Check Constraints and the MCP's check it: { top,

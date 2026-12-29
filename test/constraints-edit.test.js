@@ -1,11 +1,11 @@
 // A constraints file edited in place (core/constraints-edit.js, #10805, #10804, #10803): only the lines of what changed, in a
-// UCF and an XDC: comments, order, line ends, wildcards and whole buses, configuration, clocks; Tcl's loops, conditions and
+// UCF and an XDC, then in the other six formats: comments, order, line ends, wildcards and whole buses, configuration, clocks; Tcl's loops, conditions and
 // filters refused with their line; the repository's own files edited, every other line there; a bench device's pins the same.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { editPins, writeEdited, readToEdit, covers, boardConfigLeft, editsInPlace } from '../core/constraints-edit.js';
+import { editPins, writeEdited, readToEdit, covers, boardConfigLeft } from '../core/constraints-edit.js';
 import { unitsOf } from '../core/constraints-units.js';
 import { readPins } from '../core/constraints-format.js';
 import { planPins } from '../core/pin-planning.js';
@@ -106,8 +106,15 @@ test('an XDC\'s pin set in a loop, a condition or by a filter: refused with its 
     /^Error: line 1: the ports this command sets cannot be told, clk may be one: change it in the text$/);
   const cond = 'if {1} { set_property PACKAGE_PIN U16 [get_ports {led[0]}] }\n';
   assert.ok(xdc(cond, a => { a.clk = { loc: 'W5' }; }).startsWith(`${cond}set_property -dict { PACKAGE_PIN W5 IOSTANDARD LVCMOS33 } [get_ports {clk}]\n`));
-  // (a loop over several lines: no reader takes it)
-  assert.throws(() => xdc('foreach i {0 1} {\n  set_property PACKAGE_PIN U16 [get_ports led[$i]]\n}\n'), /^Error: line 1: no closing }$/);
+  // (a loop or a condition over several lines, a command to its closing bracket: read, its pin refused with its true reason, another left)
+  const many = '# x\nforeach i {0 1} {\n  # each\n  set_property PACKAGE_PIN U16 [get_ports led[$i]]\n}\nset_property PACKAGE_PIN W5 [get_ports clk]\n';
+  assert.throws(() => xdc(many, a => { a['led<0>'] = { loc: 'E19' }; }), /^Error: line 2: a pin set inside 'foreach' may be led<0>'s: change it in the text$/);
+  assert.ok(xdc(many.replace('led[$i]', '{led[1]}'), a => { a.clk.loc = 'V5'; }).startsWith(many.replace('led[$i]', '{led[1]}').split('set_property PACKAGE_PIN W5')[0]));
+  const cond2 = 'if {1} {\n  set_property PACKAGE_PIN U16 [get_ports {led[0]}]\n}\n';
+  assert.throws(() => xdc(cond2, a => { a['led<0>'] = { loc: 'E19' }; }), /^Error: line 1: a pin set inside 'if' may be led<0>'s: change it in the text$/);
+  const ports = 'set_property IOSTANDARD LVCMOS33 [get_ports {\n  led[0]\n  led[1]\n}]\n';
+  assert.deepEqual(readPins(BASYS3.device, ports).assignments, { 'led<0>': { iostandard: 'LVCMOS33' }, 'led<1>': { iostandard: 'LVCMOS33' } });
+  assert.ok(xdc(ports, a => { a['led<2>'] = { loc: 'U19' }; }).startsWith(`${ports}set_property -dict { PACKAGE_PIN U19 IOSTANDARD LVCMOS33 } [get_ports {led[2]}]\n`));
 });
 
 test('the refusals said in Portuguese, each with its line', () => {
@@ -138,9 +145,73 @@ test('the repository\'s UCF and XDC files: a pin moved, one taken off, one given
   assert.ok(n > 20, `${n} files`);
 });
 
-test('a new file and the other formats are written whole; a bench device\'s pins edited in place; the statements\' places', () => {
-  const pcf = resolveBoard('icestick') || resolveBoard('icebreaker');
-  assert.deepEqual([editsInPlace(BASYS2.device), editsInPlace(BASYS3.device), editsInPlace(pcf.device)], [true, true, false]);
+// the other six formats, each a file written by hand: a comment at each line's end, a setting the interface does not show, a bus's or a
+// pattern's property, statements over several lines or several on one
+const SIX = {
+  icebreaker: '# mine\nset_io -nowarn -pullup no   led[0]   11  # first\nset_io led[1] 37\n\nset_frequency clk 12 # MHz\n',
+  ulx3s: '# mine\nBLOCK RESETPATHS;\nLOCATE COMP "led[0]" SITE "B2"; // first\nIOBUF PORT "led[0]" PULLMODE=NONE IO_TYPE=LVCMOS33 DRIVE=4 OPENDRAIN=ON; # keep\nLOCATE COMP "led[1]"\n  SITE "C2"; IOBUF PORT "led[1]" IO_TYPE=LVCMOS33;\nIOBUF PORT "led" DRIVE=8;\nFREQUENCY NET "clk" 25 MHZ;\n',
+  tangnano9k: '// mine\nIO_LOC  "led[0]"  10;  // first\nIO_PORT "led[0]" PULL_MODE=UP DRIVE=8 IO_TYPE=LVCMOS18 BANK_VCCIO=1.8;\nIO_LOC "led[1]" 11; IO_PORT "led[1]" IO_TYPE=LVCMOS18;\n// create_clock -name ck -period 37.037 [get_ports {clk}]\n',
+  'gatemate-evb': '# mine\nPin_out "led[0]" Loc = "IO_EB_B1" | DRIVE=3 | SLEW=slow; # first\nPin_out "led[1]" Loc = "IO_EB_B2"\n  | DRIVE=3;\n# create_clock -name ck -period 100.000 [get_ports {clk}]\n',
+  'crosslink-nx-evn': '# mine\nldc_set_location -site {E13} [get_ports {led[0]}] # first\nldc_set_port -iobuf {PULLMODE=UP IO_TYPE=LVCMOS33 HYSTERESIS=ON} [get_ports {led[0] led[1]}]\nldc_set_location -site {E14} [get_ports {\n  led[1]\n}] ;# second\nldc_set_sysconfig {MASTER_SPI_PORT=DISABLE}\ncreate_clock -name {ck} -period 83.333 [get_ports clk]\n',
+  'de10-lite': '# mine\nset_global_assignment -name FAMILY "MAX 10"\nset_location_assignment PIN_A8 -to led[0] ;# first\nset_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to led[0]\nset_instance_assignment -name IO_STANDARD "2.5 V" -to led\nset_location_assignment PIN_A9 -to led[1]\n# create_clock -name {ck} -period 20.000 [get_ports {clk}]\n',
+};
+const MOVED = { icebreaker: ['11', '25'], ulx3s: ['B2', 'D1'], tangnano9k: ['10', '13'], 'gatemate-evb': ['IO_EB_B1', 'IO_EB_B3'], 'crosslink-nx-evn': ['E13', 'E17'], 'de10-lite': ['PIN_A8', 'PIN_A10'] };
+// the lines that went and those that came
+const differ = (a, b) => { const x = a.split('\n'), y = b.split('\n'); return [x.filter(l => !y.includes(l)), y.filter(l => !x.includes(l))]; };
+const six = (id, f, text = SIX[id]) => differ(text, edit(boardOf(id), text, f));
+
+test('#10805 a PCF, an LPF, a CST, a CCF, a PDC and a QSF: a pin moved and a clock changed touch their value alone; nothing changed, byte for byte', () => {
+  for (const [id, text] of Object.entries(SIX)) {
+    const b = boardOf(id), [from, to] = MOVED[id];
+    for (const src of [text, text.replace(/\n/g, '\r\n'), text.slice(0, -1)]) {
+      assert.equal(edit(b, src), src, id);
+      assert.equal(edit(b, src, a => { a['led<0>'].loc = to; }), src.replace(from, () => to), id);
+    }
+    const [, clock] = six(id, (a, m) => { m.clocks[0].period = 50; });
+    assert.deepEqual(clock, [{ icebreaker: 'set_frequency clk 20 # MHz', ulx3s: 'FREQUENCY NET "clk" 20 MHZ;', tangnano9k: '// create_clock -name ck -period 50.000 [get_ports {clk}]',
+      'gatemate-evb': '# create_clock -name ck -period 50.000 [get_ports {clk}]', 'crosslink-nx-evn': 'create_clock -name {ck} -period 50 [get_ports clk]', 'de10-lite': '# create_clock -name {ck} -period 50.000 [get_ports {clk}]' }[id]], id);
+  }
+});
+
+test('#10805 the six formats: a pin taken off takes its statements, not its comment; one given goes after the last pin\'s', () => {
+  const off = id => six(id, a => { delete a['led<0>']; }), given = id => six(id, a => { a['led<2>'] = { loc: MOVED[id][1] }; });
+  assert.deepEqual(off('icebreaker'), [['set_io -nowarn -pullup no   led[0]   11  # first'], ['# first']]);
+  assert.deepEqual(off('ulx3s')[1], ['// first', '# keep']);
+  assert.deepEqual(off('tangnano9k')[1], ['// first']);
+  assert.deepEqual(off('gatemate-evb')[1], ['# first']);
+  // (a line of several pins: the one taken off leaves it)
+  assert.deepEqual(off('crosslink-nx-evn')[1], ['# first', 'ldc_set_port -iobuf {IO_TYPE=LVCMOS33 PULLMODE=UP HYSTERESIS=ON} [get_ports {led[1]}]']);
+  assert.deepEqual(off('de10-lite')[1], ['# first']);
+  assert.deepEqual(given('icebreaker'), [[], ['set_io led[2] 25']]);
+  assert.deepEqual(given('ulx3s'), [[], ['LOCATE COMP "led[2]" SITE "D1";']]);
+  assert.deepEqual(given('tangnano9k'), [[], ['IO_LOC "led[2]" 13;', 'IO_PORT "led[2]" IO_TYPE=LVCMOS18;']]);   // (its board's standard)
+  assert.deepEqual(given('gatemate-evb'), [[], ['NET "led[2]" Loc = "IO_EB_B3";']]);
+  assert.deepEqual(given('crosslink-nx-evn'), [[], ['ldc_set_location -site {E17} [get_ports {led[2]}]', 'ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports {led[2]}]']]);
+  assert.deepEqual(given('de10-lite'), [[], ['set_location_assignment PIN_A10 -to led[2]']]);   // (its bus's standard, the user's)
+});
+
+test('#10805 the six formats: a property is changed in the statement that sets it, and has the last word', () => {
+  // (a later bus's drive: the pin's own goes after it, its other settings where they were)
+  assert.deepEqual(six('ulx3s', a => { a['led<0>'].drive = '12'; }), [['IOBUF PORT "led[0]" PULLMODE=NONE IO_TYPE=LVCMOS33 DRIVE=4 OPENDRAIN=ON; # keep'],
+    ['IOBUF PORT "led[0]" IO_TYPE=LVCMOS33 PULLMODE=NONE OPENDRAIN=ON; # keep', 'IOBUF PORT "led[0]" DRIVE=12;']]);
+  assert.deepEqual(six('ulx3s', a => { a['led<0>'].pull = 'up'; })[1], ['IOBUF PORT "led[0]" PULLMODE=UP IO_TYPE=LVCMOS33 DRIVE=4 OPENDRAIN=ON; # keep']);
+  // (a QSF's own over its bus's, wherever they are: changed where it is)
+  assert.deepEqual(six('de10-lite', a => { a['led<0>'].iostandard = '3.3-V LVCMOS'; })[1], ['set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to led[0]']);
+  assert.deepEqual(six('gatemate-evb', a => { a['led<0>'].pull = 'up'; })[1], ['Pin_out "led[0]" Loc = "IO_EB_B1" | PULLUP=true | DRIVE=3 | SLEW=slow; # first']);
+  assert.deepEqual(six('icebreaker', a => { a['led<0>'].pull = 'up'; })[1], ['set_io -nowarn -pullup yes led[0] 11  # first']);
+  assert.deepEqual(six('crosslink-nx-evn', a => { a['led<0>'].iostandard = 'LVCMOS25'; })[1], ['ldc_set_port -iobuf {IO_TYPE=LVCMOS25 PULLMODE=UP HYSTERESIS=ON} [get_ports {led[0]}]',
+    'ldc_set_port -iobuf {IO_TYPE=LVCMOS33 PULLMODE=UP HYSTERESIS=ON} [get_ports {led[1]}]']);
+  // (given twice: the last is changed, the first goes)
+  assert.deepEqual(six('icebreaker', a => { a['led<0>'].loc = '25'; }, 'set_io led[0] 11 # a\nset_io led[0] 37 # b\n'), [['set_io led[0] 11 # a', 'set_io led[0] 37 # b'], ['# a', 'set_io led[0] 25 # b']]);
+  // (a property the format has not is left out, as a bench device's pins may have one; a comment inside a statement written again: refused)
+  assert.deepEqual(six('icebreaker', a => { a['led<1>'].iostandard = 'LVCMOS33'; }), [[], []]);
+  const inside = 'Pin_out "led[0]" Loc = "IO_EB_B1" # here\n  | DRIVE=3;\n';
+  assert.deepEqual(six('gatemate-evb', a => { a['led<0>'].loc = 'IO_EB_B3'; }, inside)[1], ['Pin_out "led[0]" Loc = "IO_EB_B3" # here']);
+  assert.throws(() => six('gatemate-evb', a => { a['led<0>'].pull = 'up'; }, inside), /^Error: line 1: a comment is inside this statement: change it in the text$/);
+  assert.equal(t('I/O Pin Planning: top.ccf not changed: line 1: a comment is inside this statement: change it in the text'), 'Planeamento de Pinos de E/S: top.ccf não foi alterado: linha 1: há um comentário dentro desta instrução: altere-a no texto');
+});
+
+test('a new file is written whole; a bench device\'s pins edited in place; the statements\' places', () => {
   assert.match(writeEdited(BASYS2.device, null, { ports: PORTS, assignments: { clk: { loc: 'B8' } }, clocks: [], header: 'H' }), /^# H\n\nNET "clk" /);
   assert.equal(pinsText({ id: 'f', kind: 'fpga', board: 'basys2' }, UCF, { 'led<0>': 'p7' }), UCF.replace('"M5"', '"P7"'));
   assert.throws(() => pinsText({ id: 'f', kind: 'fpga', board: 'basys2' }, 'NET "clk" LOC = "B8"\nNET "x" LOC = "M5" ;', { clk: 'M6' }), /^Error: line 1: missing ';' after /);

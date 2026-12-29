@@ -61,6 +61,14 @@ test('XDC.read: other commands kept for Vivado; errors where Vivado stops, with 
   fails('set_property LOC W5 [get_ports a', 'line 1: no closing ]');
 });
 
+test('XDC.read: a command goes to its closing bracket, over several lines, as Tcl has it (#10805); a loop kept whole; its line its first', () => {
+  const m = XDC.read('set_property IOSTANDARD LVCMOS33 [get_ports {\n  a\n  b\n}]; # both\nif {1} {\n  set_property PACKAGE_PIN W5 [get_ports a]; # }\n}\nset_property PACKAGE_PIN \\\n  V5 [get_ports b]\n');
+  assert.deepEqual(m.assignments, { a: { iostandard: 'LVCMOS33' }, b: { iostandard: 'LVCMOS33', loc: 'V5' } });
+  assert.deepEqual(m.netStatements.map(s => [s.net, s.line]), [['a', 1], ['b', 1], ['b', 8]]);
+  assert.equal(m.other.length, 2);   // (a '}' in a block's comment closes it, as in Tcl)
+  assert.throws(() => XDC.read('# x\nset_property PACKAGE_PIN W5 [get_ports {a]\n\n'), /^Error: line 2: no closing }$/);
+});
+
 test('writeXdc: every pin with its standard, the bits braced, the clock, the board\'s configuration; read back the same', () => {
   const board = {
     xdc: { config: { CONFIG_VOLTAGE: '3.3', CFGBVS: 'VCCO' } },

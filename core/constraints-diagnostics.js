@@ -12,13 +12,13 @@ import { misplacedPorts, misplacedText } from './board-constraints.js';
 /**
  * The problems of constraints file `file` (its path) of text `text`: ports (the top's, ucfPort's; none when it does not
  * elaborate), top (its name), lang (its language, a UCF's names), device, board (boardOfProject's), iostandards (the
- * family's I/O standards, a UCF's and a QSF's), inputOnly (its package's input-only pins, core/input-only-pins.js).
+ * family's I/O standards, a UCF's and a QSF's), inputOnly (its package's input-only pins, core/input-only-pins.js), pinNames (its package's pins, core/package-pin-names.js).
  * [{ severity, line, message, file, tool }].
  */
-export function constraintsFileDiagnostics(file, text, { ports = [], top = null, lang = 'vhdl', device = null, board = null, iostandards = null, inputOnly = [] } = {}) {
+export function constraintsFileDiagnostics(file, text, { ports = [], top = null, lang = 'vhdl', device = null, board = null, iostandards = null, inputOnly = [], pinNames = null } = {}) {
   const ext = String(file).split('.').pop().toLowerCase();
-  const diags = ext === 'ucf' ? checkUcf(text, { top, ports, lang, iostandards, board, package: device?.package })
-    : constraintsDiagnostics(ext, text, ext === 'xdc' ? { ports } : { ports, top, device, board, iostandards });
+  const diags = ext === 'ucf' ? checkUcf(text, { top, ports, lang, iostandards, board, package: device?.package, pinNames })
+    : constraintsDiagnostics(ext, text, { ports, top, device, board, iostandards, pinNames });
   // (with a port on another kind's part and an output on an input-only pin, each at its line among the others)
   const off = [...misplaced(text, { ports, device, board }), ...onInputOnly(text, { ports, device, inputOnly })];
   return (off.length ? [...diags, ...off].sort((a, b) => a.line - b.line) : diags).map(d => ({ ...d, file, tool: 'ConstraintSystem' }));

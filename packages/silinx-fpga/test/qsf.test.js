@@ -161,3 +161,10 @@ set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to led[1]
 # create_clock -name {clk} -period 20.000 [get_ports {clk}]
 `);
 });
+
+test('a comment after a command, one over several lines; a clock\'s duty written back (#10805)', () => {
+  const m = readQsf('set_location_assignment PIN_A8 -to led[0] ;# first\nset_location_assignment \\\n  PIN_A9 -to led[1]\n# create_clock -name {ck} -period 20.000 -waveform {0.000 5.000} [get_ports {ck}]\n');
+  assert.deepEqual(m.assignments, { 'led<0>': { loc: 'PIN_A8' }, 'led<1>': { loc: 'PIN_A9' } });
+  assert.deepEqual(m.netStatements.map(s => s.line), [1, 2]);
+  assert.match(writeQsf(m).text, /^# create_clock -name \{ck\} -period 20\.000 -waveform \{0\.000 5\.000\} \[get_ports \{ck\}\]$/m);
+});

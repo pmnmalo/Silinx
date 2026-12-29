@@ -11,7 +11,7 @@ export const CONSTRAINTS_FORMATS = Object.freeze([
   { id: 'lpf', ext: '.lpf', label: 'LPF', pinCommand: 'LOCATE COMP', keys: { iostandard: 'IO_TYPE', drive: 'DRIVE', slew: 'SLEWRATE' }, names: 'nextpnr' },   // (the ECP5's, #2302)
   { id: 'cst', ext: '.cst', label: 'CST', pinCommand: 'IO_LOC', keys: { iostandard: 'IO_TYPE', drive: 'DRIVE' }, names: 'nextpnr' },   // (the Gowin's, #2303)
   { id: 'ccf', ext: '.ccf', label: 'CCF', pinCommand: 'NET', keys: { drive: 'DRIVE', slew: 'SLEW' }, names: 'nextpnr' },   // (the GateMate's, #2431)
-  { id: 'xdc', ext: '.xdc', label: 'XDC', pinCommand: 'get_ports', keys: null, names: 'model' },   // (the 7-series', #3142)
+  { id: 'xdc', ext: '.xdc', label: 'XDC', pinCommand: 'get_ports', keys: { iostandard: 'IOSTANDARD', drive: 'DRIVE', slew: 'SLEW' }, names: 'model' },   // (the 7-series', #3142)
   { id: 'qsf', ext: '.qsf', label: 'QSF', pinCommand: 'set_location_assignment', keys: { iostandard: 'IO_STANDARD' }, names: 'model' },   // (the Intel families', #5376)
   { id: 'pdc', ext: '.pdc', label: 'PDC', pinCommand: 'ldc_set_location', keys: { iostandard: 'IO_TYPE', drive: 'DRIVE', slew: 'SLEWRATE' }, names: 'nextpnr' },   // (the Lattice Nexus's, #9212)
 ].map(f => Object.freeze(f)));

@@ -10,7 +10,7 @@
 // another instance assignment, one with -from or -entity) is kept as it is (the model's `other`, for Quartus): a QSF is Tcl.
 // A malformed location or I/O standard throws 'line N: …', where Quartus would stop.
 import { byName, periodNs, setByName } from './ucf.js';
-import { words } from './xdc.js';
+import { commandsAt, joined, words } from './xdc.js';
 
 const toModel = net => net.replace(/\[(\d+)\]$/, '<$1>');
 const toQsf = net => net.replace(/<(\d+)>$/, '[$1]');
@@ -72,23 +72,23 @@ function setPort(m, net, attrs, line = m.line) {
 /** The model of a QSF text: { assignments, netStatements, clocks, other }. Throws 'line N: …' where Quartus would stop. */
 export function readQsf(text) {
   const m = { assignments: {}, netStatements: [], clocks: [], other: [], line: 0 };
-  String(text).split(/\r?\n/).forEach((raw, i) => {
-    const fail = msg => { throw new Error(`line ${i + 1}: ${msg}`); };
-    const cmd = raw.trim();
-    m.line = i + 1;
+  for (const { text: raw, line, comment } of commandsAt(text, { comments: true })) {
+    const fail = msg => { throw new Error(`line ${line}: ${msg}`); };
+    const cmd = joined(raw);
+    m.line = line;
     const clock = CLOCK.exec(cmd);
     if (clock) {
       const [, name, p, wave, net] = clock, period = +p;
       if (!(period > 0)) fail('create_clock needs a period in ns');
       const [rise = 0, fall = period / 2] = (wave || '').trim().split(/\s+/).filter(Boolean).map(Number);
       m.clocks.push({ net: toModel(net), period, duty: +((100 * (fall - rise)) / period).toFixed(3), ...(name ? { name } : {}) });
-      return;
+      continue;
     }
-    if (!cmd || cmd.startsWith('#')) return;
+    if (comment) continue;
     let ws;
     try { ws = words(cmd); } catch (e) { fail(e.message); }
     if (!assignment(m, ws, fail)) m.other.push(cmd);
-  });
+  }
   delete m.line;
   return m;
 }
@@ -146,7 +146,7 @@ export function writeQsf(model, { ports, board, header } = {}) {
     if (a.pull === 'up') pins.push(`set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ${to}`);
   }
   lines.push(...pins);
-  const clockLines = clocks.filter(c => kept(c.net)).map(c => `# create_clock -name {${clockName(c)}} -period ${num(periodNs(c.period))} [get_ports {${toQsf(c.net)}}]`);
+  const clockLines = clocks.filter(c => kept(c.net)).map(c => `# create_clock -name {${clockName(c)}} -period ${num(periodNs(c.period))}${(c.duty ?? 50) === 50 ? '' : ` -waveform {0.000 ${num((periodNs(c.period) * c.duty) / 100)}}`} [get_ports {${toQsf(c.net)}}]`);
   if (clockLines.length) lines.push(...(pins.length ? [''] : []), '# Timing constraints (Quartus reads them from the SDC Silinx writes)', ...clockLines);
   if (other.length) lines.push('', ...other);
   return { text: lines.length ? `${lines.join('\n').replace(/^\n+/, '')}\n` : '', skipped };

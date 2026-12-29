@@ -1,11 +1,12 @@
 // The MCP server's I/O Pin Planning (#5877), the interface's (web/js/pinplanner.js): the project's constraints file edited
-// in its device's format (UCF, PCF, LPF, CST, CCF, XDC, QSF), the top's port bits on pins, by core/pin-planning.js
+// in its device's format (UCF, PCF, LPF, CST, CCF, PDC, XDC, QSF), the top's port bits on pins, by core/pin-planning.js
 // (Clear All, Auto-assign from Board, a pin per net, the attributes the format writes; its checks and their messages).
 // constraints_wizard, the Constraints Wizard's tool of before (its interface gone), answers deprecated: pin_planning
 // with auto, its new file's name and folder the project's constraints file when it has none.
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { FILE_RE } from '../core/ident.js';
+import { packagePinNames } from '../core/package-pin-names.js';
 import { topGenerics } from '../core/board-constraints.js';
 import { deviceSub } from '../core/import-source.js';
 
@@ -52,7 +53,7 @@ async function planProject(name, { clear = false, auto = false, pins = {}, attri
   const text = has ? await P.readFile(name, pj.constraints) : null;
   let r;
   // (no file yet, the first time a module is top: the board's pins by its ports' names, as the interface's, #8302)
-  try { r = planPins({ device: pj.device, board, top: pj.top, ports, generics, text, clear, auto: auto || (!has && !!board), pins, attributes }); } catch (e) { throw toolError(e.message); }
+  try { r = planPins({ device: pj.device, board, top: pj.top, ports, generics, text, clear, auto: auto || (!has && !!board), pins, attributes, pinNames: await packagePinNames(pj.device) }); } catch (e) { throw toolError(e.message); }
   await P.writeFile(name, path, r.text);
   if (!pj.constraints) await P.updateProject(name, x => ({ ...x, constraints: path }));
   const { lines, n } = planLines(r, { path, has, top: pj.top, board });
@@ -98,7 +99,7 @@ async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
   const tree = await P.fileTree(name), path = nodeConstraintsIn(n, tree), has = tree.includes(path);
   const { ports, generics } = await topPorts(name, pj, n.module, n.id);
   let r;
-  try { r = planPins({ device, board, top: n.module, ports, generics, text: has ? await P.readFile(name, path) : null, clear, auto: auto || (!has && !!board), pins, attributes }); } catch (e) { throw toolError(e.message); }
+  try { r = planPins({ device, board, top: n.module, ports, generics, text: has ? await P.readFile(name, path) : null, clear, auto: auto || (!has && !!board), pins, attributes, pinNames: await packagePinNames(device) }); } catch (e) { throw toolError(e.message); }
   await P.writeFile(name, path, r.text);
   const { lines, n: count } = planLines(r, { path, has, top: n.module, board });
   if (n.constraints !== path) {
@@ -113,7 +114,7 @@ async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
 export const PIN_PLANNING_TOOLS = [
   {
     name: 'pin_planning', title: 'I/O Pin Planning',
-    description: 'Edit the project\'s constraints file as I/O Pin Planning does, in the device\'s format (UCF, PCF, LPF, CST, CCF, XDC, QSF): the top\'s port bits on pins. In order: the file\'s pins read; clear (Clear All); auto (Auto-assign from Board: each bit on a board pin by its name, clk, led, sw, btn, seg, an…, then by direction, the clock\'s period from the board); the pins given (x, or x<3>); the attributes the format writes. A UCF and an XDC are edited in place. Refused, the file unchanged: a syntax error, a pin given twice or not of the package or, except in a UCF or an XDC, an I/O standard off its bank\'s voltage. With no file, it makes constraints/top.<ext>. check_constraints checks it.',
+    description: 'Edit the project\'s constraints file as I/O Pin Planning does, in the device\'s format (UCF, PCF, LPF, CST, CCF, PDC, XDC, QSF): the top\'s port bits on pins. In order: the file\'s pins read; clear (Clear All); auto (Auto-assign from Board: each bit on a board pin by its name, clk, led, sw, btn, seg, an…, then by direction, the clock\'s period from the board); the pins given (x, or x<3>); the attributes the format writes. A UCF and an XDC are edited in place. Refused, the file unchanged: a syntax error, a pin given twice or not of the package or, except in a UCF or an XDC, an I/O standard off its bank\'s voltage. With no file, it makes constraints/top.<ext>. check_constraints checks it.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, clear: { type: 'boolean', description: 'Clear All first: every pin and clock taken off (default false).' },
       auto: { type: 'boolean', description: 'Auto-assign from Board (default false; a file not there yet, its top\'s first, always starts from the board\'s pins).' }, pins: PINS, attributes: ATTRIBUTES,

@@ -6831,40 +6831,44 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
 ### Changing a file written by hand
 
 Opening a file does not change it, and text typed in the Text view is saved as typed. A change of a pin, of a property or of a
-clock (the table's, the board's, `pin_planning`'s, a bench device's pins) edits a UCF and an XDC in place (#10805); the other
-formats are written again, as the second table has it.
+clock (the table's, the board's, `pin_planning`'s, a bench device's pins) edits the file in place, in every format (#10805).
 
-| Of a UCF or an XDC | After a change |
+| Of the file | After a change |
 |---|---|
 | Every line of nothing that changed: comments, blank lines, order, line ends | as it was; with nothing changed, the file is the same byte for byte |
-| A pin changed | its line replaced where it is, the comment at its end kept; given in several lines, the last is replaced, the others go |
-| A pin given | on its `# … # unassigned` line, else after the last pin's line |
-| A pin taken off | its line goes, its comment stays; in a UCF an `# unassigned` line takes its place |
-| A property given to several pins (`led<*>`, an XDC's `[get_ports led]`) (#10804) | stays; the pin changed gets a line of its own, after it when both set the same property |
+| A pin changed, UCF and XDC | its line replaced where it is, the comment at its end kept; given in several lines, the last is replaced, the others go |
+| A pin changed, the other formats | the value alone, in the last statement that sets it, or that statement written again when it gains or loses a property; the earlier ones lose the property |
+| A pin given | on its `# … # unassigned` line (UCF), else after the last pin's line, with its board's I/O standard where the board's own file writes it |
+| A pin taken off | all its statements go, its comments stay; in a UCF an `# unassigned` line takes its place |
+| A property given to several pins (`led<*>`, a whole bus) (#10804) | stays; the pin changed gets a line of its own, after it when both set the same property |
 | A line that names several pins one by one | the pin changed leaves it, the others stay |
+| A setting the table does not show (`OPENDRAIN`, `-nowarn`, `HYSTERESIS`…) | stays with its pin |
 | An XDC's configuration (#10803) | stays; the board's properties the file does not set are added at a change, but `CFGBVS` and `CONFIG_VOLTAGE` go together: with one of them there, the other is not added |
-| A clock changed | its `TIMESPEC` or `create_clock` replaced where it is |
+| A clock changed | its constraint changed where it is (`TIMESPEC`, `create_clock`, `FREQUENCY`, `set_frequency`) |
+| `BLOCK`, `SYSCONFIG`, `ldc_set_sysconfig`, a QSF's other assignments | as they were, where they were |
 | The first line | Silinx's own is renewed; another stays |
 | A file Silinx wrote, edited by nobody | written again whole, as a new one |
 
-- The last line that sets a property of a pin gives its value: in a UCF as ISE's ngdbuild takes it (#773), in an XDC because Vivado runs
-  its commands in order.
+Which line of a pin has the last word, by format, and where the rule comes from:
+
+| Format | The last word | From |
+|---|---|---|
+| UCF | the last line that sets the property, one with wildcards too | ISE's ngdbuild (#773) |
+| XDC | the last command, a whole bus's too | Vivado runs its commands in order |
+| LPF, CST, CCF, PDC | the last statement, a whole bus's or a pattern's too, but not its pin, which goes to none | Silinx's, which gives nextpnr each bit's result (#9384) |
+| PCF | the last `set_io` of the port; a bus's name is no port | the same |
+| QSF | the bit's own, then its bus's, then a pattern's, wherever they are | the same, for nextpnr-mistral (#9311) |
+
 - A change that cannot be made with certainty is refused, with the line that stops it, and the file stays as it was: a pin set
-  in a Tcl loop or condition, by a filter or by a variable, that may be the pin changed.
+  in a Tcl loop or condition, by a filter or by a variable, that may be the pin changed; a statement to be written again that has a
+  comment inside it (LPF, CCF).
+- An XDC's, a PDC's and a QSF's command goes to its closing bracket, over as many lines as it takes.
 - The text is read again before it is written: each pin, clock, configuration property and other statement must be the one asked
   for or the one that was there, else nothing is written.
 - **A file that cannot be read** is never written over (#10806): the table's change is taken back and the console gives the line, and
-  `pin_planning` refuses. In a UCF, that is a missing `;`, an unterminated string, or a line that is no statement. The Text view corrects it.
-
-| Of a file of another format | After a change |
-|---|---|
-| Pins and their properties | kept, one entry per port, in the file's order |
-| Its first line | a new one, which names the top, the device and the board |
-| Comments | lost |
-| Ports the top does not have | kept |
-| A command it does not edit, QSF | kept, after the pins |
-| `BLOCK` and `SYSCONFIG` (LPF), `ldc_set_sysconfig` (PDC) | kept, before the pins |
-| Any other statement, PCF, LPF, CST, CCF, PDC | refused, with its line; the file is not written |
+  `pin_planning` refuses. In a UCF, that is a missing `;`, an unterminated string, or a line that is no statement; in a PCF, an LPF, a CST, a CCF
+  and a PDC, also a statement nextpnr does not apply. The Text view corrects it.
+- A property the format cannot write (a PCF's I/O standard) is left out.
 
 ### Saving
 
@@ -6875,12 +6879,12 @@ formats are written again, as the second table has it.
 
 ### Check Constraints
 
-| Finding | UCF | PCF, LPF, CST, CCF, QSF, PDC |
+| Finding | UCF | PCF, LPF, CST, CCF, QSF, PDC, XDC |
 |---|---|---|
 | A syntax error | error, each one | error, the first only |
 | A name that is no port of the top | error; a timing constraint's, a warning | warning |
 | One pin given to two ports | error | error |
-| A pin name not of the package's form or range | error | error |
+| A pin the package does not have, by its form or by the package's own list of pins (#10807) | error | error |
 | A pin on no resource of the board | warning | warning |
 | An I/O standard the family does not have | error | warning |
 | An I/O standard of another voltage than the pin's bank | – | error, with a board |
@@ -6892,7 +6896,9 @@ of the same name has (#11532): the interface's check, the check as it is typed, 
 
 - One pin given to two ports, where two parts of the board are on it (#10932), says which: *the pin 20 is given to led[4] too (line 1): LED4 and
   SW4 are both on it, and a design uses only one of them*; `pin_planning` refuses it in the same words.
-- An XDC's first syntax error and a slew the family does not have are errors; a name that is no port, a warning.
+- A pin goes to one bit: a whole bus given one in an LPF, a CST, a CCF, a PDC, a QSF or an XDC is warned of, as no port of one bit (#10807).
+- An XDC's pin set again is judged by its last command. With pins set in a loop, a condition or by a filter, which are not read, none is
+  said to be missing.
 - The time of the check grows with the file's length, not with its square (#11417): a file of 5000 lines takes under 0.1 s.
 - A UCF also reports a whole bus given a pin with no bit, a bit out of the bus's range, a missing `;`, a timing group nothing
   defines and a wildcard that matches no port (errors), and an attribute it does not know (warning).

@@ -1,18 +1,23 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A constraints text's statements with their places in it, for core/constraints-edit.js's edits in place (#10805): a UCF's and
-// an XDC's, split as their readers split them (packages/silinx-fpga/src/ucf-syntax.js, xdc.js). Isomorphic module.
-import { statementsAt } from '../packages/silinx-fpga/src/parts.js';
+// A constraints text's statements with their places in it, for core/constraints-edit.js's edits in place (#10805): each format's
+// split as its reader splits it (packages/silinx-fpga/src/ucf-syntax.js, xdc.js, pcf.js, lpf.js, cst.js, ccf.js, pdc.js, qsf.js). Isomorphic module.
+import { commandsAt, statementsAt } from '../packages/silinx-fpga/src/parts.js';
+
+// a comment's start, where the format's reader takes one
+const COMMENT = { ucf: /#/, pcf: /#/, lpf: /#|\/\//, cst: /\/\//, ccf: /#/, pdc: /#/, xdc: /#/, qsf: /#/ };
+/** The text `s` (the end of a line, or lines) without its comments. */
+export const uncommented = (format, s) => s.split('\n').map(l => { const m = COMMENT[format].exec(l); return m ? l.slice(0, m.index) : l; }).join('\n');
 
 // Silinx's own line of a port with no pin: # NET "led<0>" LOC = "" ;  # unassigned
 const UNASSIGNED = /^[ \t]*(#[ \t]*NET[ \t]+"([^"\r\n]*)"[ \t]+LOC[ \t]*=[ \t]*""[ \t]*;[ \t]*#[ \t]*unassigned)(?=[ \t]*(?:#[^\r\n]*)?\r?$)/gmi;
 
 /**
- * The units of a text, in order: [{ start, end (its ';' in a UCF; before it in an XDC), text (no comments, no ';'), line, ls and le
+ * The units of a text, in order: [{ start, end (its ';' in it, but in an XDC, a PDC and a QSF), text (no comments; a UCF's no ';'), line, ls and le
  * (the start and the end of the lines it is on, no line end), sep (what separates two on one line), blank (the net of an
  * unassigned line, a comment: no statement) }].
  */
 export function unitsOf(format, src) {
-  const units = format === 'ucf' ? ucfUnits(src) : xdcUnits(src);
+  const units = format === 'ucf' ? ucfUnits(src) : format === 'xdc' ? xdcUnits(src) : format === 'pdc' || format === 'qsf' ? tclUnits(format, src) : plainUnits(format, src);
   units.sort((a, b) => a.start - b.start);
   let line = 1, p = 0;
   for (const u of units) {
@@ -34,27 +39,34 @@ function ucfUnits(src) {
   return units;
 }
 
-// (a line that ends in a backslash goes on in the next, a comment's too; a '#' starts a comment at a command's start)
-function xdcUnits(src) {
+const xdcUnits = src => commandsAt(src).map(c => ({ ...c, sep: '; ' }));
+
+// a PDC's and a QSF's commands; a QSF's clock, in a comment, one; a PDC's '#' after a command, with no ';' before it, its comment
+function tclUnits(format, src) {
+  return commandsAt(src, { comments: format === 'qsf' }).filter(c => !c.comment || CLOCK.test(c.text)).map(({ text, start, end }) => {
+    const m = format === 'pdc' ? /[ \t]+#[^{}[\]\n]*$/.exec(text) : null;
+    return { start, end: m ? start + m.index : end, text: m ? text.slice(0, m.index) : text, sep: '; ' };
+  });
+}
+
+// a line's comment that is a clock, Silinx's own in a CST, a CCF and a QSF
+const CLOCK = /^(?:#|\/\/)\s*create_clock\s/;
+
+// a PCF's lines; a CST's statements, a line's; an LPF's and a CCF's, to their ';' whatever the lines
+function plainUnits(format, src) {
   const units = [];
-  let p = 0;
-  while (p < src.length) {
-    let end = p;
-    for (;;) {
-      const nl = src.indexOf('\n', end);
-      end = nl < 0 ? src.length : nl;
-      if (nl < 0 || !/(^|[^\\])(\\\\)*\\$/.test(src.slice(src.lastIndexOf('\n', nl - 1) + 1, nl).replace(/\r$/, ''))) break;
-      end = nl + 1;
-    }
-    let q = p;
-    for (const part of src.slice(p, end).split(';')) {
-      // (a backslash at a line's end is a space)
-      const lead = /^(?:\s|\\\r?\n)*/.exec(part)[0].length, text = part.slice(lead).trimEnd();
-      if (text.startsWith('#')) break;
-      if (text) units.push({ start: q + lead, end: q + lead + text.length, text, sep: '; ' });
-      q += part.length + 1;
-    }
-    p = end + 1;
+  let code = '';   // (the text with blanks for its comments, each character in its place)
+  for (const raw of src.match(/[^\n]*\n|[^\n]+$/g) || []) {
+    const t = raw.trim();
+    if ((format === 'cst' || format === 'ccf') && CLOCK.test(t)) { const start = code.length + raw.indexOf(t); units.push({ start, end: start + t.length, text: t, sep: ' ' }); }
+    const kept = uncommented(format, raw);
+    code += kept.trimEnd().padEnd(raw.length - (raw.endsWith('\n') ? 1 : 0)) + (raw.endsWith('\n') ? '\n' : '');
+  }
+  for (const m of code.matchAll(format === 'pcf' ? /[^\n]+/g : format === 'cst' ? /[^;\n]+;?|;/g : /[^;]+;?|;/g)) {
+    const text = m[0].trim();
+    if (!text || text === ';') continue;
+    const start = m.index + m[0].indexOf(text);
+    units.push({ start, end: start + text.length, text, sep: ' ' });
   }
   return units;
 }

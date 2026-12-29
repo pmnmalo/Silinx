@@ -76,7 +76,7 @@ test('constraintsFileDiagnostics: each format by its name, as checkUcf and const
   assert.ok(p.some(d => /set_io zz: the top has no such port/.test(d.message)), JSON.stringify(p));
   // (an XDC: its names only)
   const x = constraintsFileDiagnostics('top.xdc', 'set_property PACKAGE_PIN W5 [get_ports zz]\n', { ports, top: 'g', device: { part: 'xc7a35t' } });
-  assert.deepEqual(x, constraintsDiagnostics('xdc', 'set_property PACKAGE_PIN W5 [get_ports zz]\n', { ports }).map(d => ({ ...d, file: 'top.xdc', tool: 'ConstraintSystem' })));
+  assert.deepEqual(x, constraintsDiagnostics('xdc', 'set_property PACKAGE_PIN W5 [get_ports zz]\n', { ports, top: 'g', device: { part: 'xc7a35t' } }).map(d => ({ ...d, file: 'top.xdc', tool: 'ConstraintSystem' })));
   assert.ok(x.length >= 1);
 });
 

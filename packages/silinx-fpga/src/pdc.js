@@ -4,10 +4,10 @@
 //   ldc_set_port -iobuf {IO_TYPE=LVCMOS33 PULLMODE=UP DRIVE=8 SLEWRATE=SLOW} [get_ports {led[0]}]   its I/O standard and the rest
 //   create_clock -name {clk} -period 83.333 [get_ports clk]                          a clock's period, in ns
 //   ldc_set_sysconfig {MASTER_SPI_PORT=DISABLE}                                      the board's, kept as it is (the model's `other`)
-// '#' starts a comment, ';' ends a command. The names are nextpnr's (led[0]), as the LPF's. Another command throws, naming
+// '#' starts a comment, ';' or a line's end ends a command, but inside {…} or […] (commandsAt). The names are nextpnr's (led[0]), as the LPF's. Another command throws, naming
 // its line: nextpnr-nexus stops at it ('Unsupported PDC command').
 import { byName, periodNs, setByName } from './ucf.js';
-import { words } from './xdc.js';
+import { commandsAt, joined, words } from './xdc.js';
 
 const PULLS = { UP: 'up', DOWN: 'down', NONE: null, KEEPER: 'keeper' };
 const PULL_MODE = { up: 'UP', down: 'DOWN', keeper: 'KEEPER' };
@@ -68,22 +68,17 @@ function command(m, ws, text, set, fail) {
 
 function readPdc(text) {
   const m = { assignments: {}, netStatements: [], clocks: [], other: [] };
-  String(text).split(/\r?\n/).forEach((raw, i) => {
-    const line = i + 1;
+  for (const { text: raw, line } of commandsAt(text)) {
     const fail = msg => { throw new Error(`line ${line}: ${msg}`); };
     const set = (net, attrs) => {
       m.netStatements.push({ net, attrs: { ...attrs }, line });
       setByName(m.assignments, net, { ...byName(m.assignments, net), ...attrs });
     };
-    for (const part of raw.split(';')) {
-      const cmd = part.trim();
-      if (cmd.startsWith('#')) break;
-      if (!cmd) continue;
-      let ws;
-      try { ws = words(cmd); } catch (e) { fail(e.message); }
-      command(m, ws, cmd, set, fail);
-    }
-  });
+    const cmd = joined(raw);
+    let ws;
+    try { ws = words(cmd); } catch (e) { fail(e.message); }
+    command(m, ws, cmd, set, fail);
+  }
   return m;
 }
 

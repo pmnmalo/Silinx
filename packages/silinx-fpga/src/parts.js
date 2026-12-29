@@ -19,7 +19,7 @@ export { PCF } from './pcf.js';
 export { LPF } from './lpf.js';
 export { CST } from './cst.js';
 export { CCF } from './ccf.js';
-export { XDC, readXdc, writeXdc } from './xdc.js';
+export { XDC, readXdc, writeXdc, commandsAt } from './xdc.js';
 export { QSF, readQsf, writeQsf, writeSdc } from './qsf.js';
 export { PDC } from './pdc.js';
 
