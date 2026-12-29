@@ -252,6 +252,21 @@ test('a rename stopped once its trust record was moved, taken back at the settli
   }
 });
 
+test('a rename taken back, stopped between its trust record and its folder: the record is back first, and the next settling finishes it, trusted', async () => {
+  await P.createProject({ name: 'Twice', template: 'gates-fpga' });
+  const note = await halfway('Twice', 'Twice2'), there = trust.folderKey(path.join(ws(), 'Twice2')), { rename } = fsp, seen = [];
+  await N.noteRename({ ...note, trusted: true });
+  await trust.move(note.key, path.join(ws(), 'Twice2'));
+  // (the folder's move back refused, as a stop before it leaves the disk; the records as they are then)
+  fsp.rename = async (a, b) => { if (path.basename(String(a)) !== 'Twice2') return rename(a, b); seen.push([trust.hasKey(note.key), trust.hasKey(there)]); throw Object.assign(new Error('busy'), { code: 'EBUSY' }); };
+  P.RENAME_TESTING.failAt = 'json';
+  try { await P.settleRenames(); } finally { P.RENAME_TESTING.failAt = null; fsp.rename = rename; }
+  assert.ok(seen.length > 0 && seen.every(([old, now]) => old && !now), JSON.stringify(seen));
+  assert.equal(await open('Twice2'), 'Project "Twice2": its rename from "Twice", stopped halfway, was finished.');
+  assert.equal((await P.readProject('Twice2')).trusted !== false, true);
+  assert.deepEqual([trust.hasKey(note.key), trust.hasKey(there)], [false, true]);
+});
+
 test('#10853 GitHub\'s record that cannot be moved at the settling: the rename finished, the warning said as the project opens, the record left whole', async () => {
   const { metaFile } = await import('../server/git-github.js');
   await P.createProject({ name: 'Hub', template: 'gates-fpga' });
