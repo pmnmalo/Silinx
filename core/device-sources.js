@@ -124,11 +124,14 @@ export const nodeSources = (project, sources) => deviceSources(sources, project.
  *  bench's own; a message of no file too. What the check before its build reads. */
 export const inBuildOf = (path, id) => !path || relInNode(path, id) != null || inLibrary(path);
 
+/** Whether the file `path` is another device's than `id` (of `ids`), which the device's build does not read. */
+export const ofAnother = (path, id, ids) => !inBuildOf(path, id) && nodeOfPath(path, ids) != null;
+
 /** Where the top of the FPGA node `n` is when neither its folder nor the Library has it, by the library `lib` its sources compile
  *  to: { file, other: whether it is another device's }, else null (`ids` the bench's devices; a device alone: null). */
 export function topAway(ids, n, lib) {
   const m = ids.length > 1 ? [...lib?.modules?.values() ?? []].find((x) => lc(x.name) === lc(n.module)) : null;
-  return m?.file && !inBuildOf(m.file, n.id) ? { file: m.file, other: nodeOfPath(m.file, ids) != null } : null;
+  return m?.file && !inBuildOf(m.file, n.id) ? { file: m.file, other: ofAnother(m.file, n.id, ids) } : null;
 }
 /** The file of the top of the FPGA node `n` when it is another device's (#11645: its folder renamed by another program): its run
  *  would be the other's; else null (topAway's `ids`, `lib`). In a folder of no device's, it is run: Check Bench warns (#11655). */
@@ -140,6 +143,13 @@ export function topElsewhere(ids, n, lib) {
 export const topElsewhereText = (n, file) => `${n.id}: its top module '${n.module}' is in ${file}, neither in its folder nor in the Library`;
 /** What Check Bench says of one in no device's folder (#11655: its folder renamed by another program to a name of no device). */
 export const topStrayText = (n, file) => `${n.id}: its top module '${n.module}' is in ${file}, in no device's folder: its build does not find it; put it in ${n.id}/`;
+
+/** The error of a check of the module `mod` for the device `id` when it is another device's alone (#11684: not elaborated, its run
+ *  would be the other's), else null (`ids`, `lib` topElsewhere's). */
+export function topElsewhereDiag(ids, id, mod, lib) {
+  const n = { id, module: mod }, file = id == null ? null : topElsewhere(ids, n, lib);
+  return file ? { severity: 'error', file, line: 1, col: 1, tool: 'Silinx', message: topElsewhereText(n, file) } : null;
+}
 
 /** The files that declare the module `mod` among `sources` ([{ path, lang, text }]). */
 export const filesDeclaring = (sources, mod) => sources.filter((s) => declaredNames(s).has(lc(mod))).map((s) => s.path);

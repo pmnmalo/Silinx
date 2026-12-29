@@ -9,7 +9,7 @@ import { implRoots } from '/core/compile.js';
 import { inLibrary, nodeOfPath } from '/core/bench-layout.js';
 import { BENCH, LIBRARY, placeText } from '/core/module-places.js';
 import { inDevice } from '/core/import-source.js';
-import { chipTwinText, placeSources } from '/core/device-sources.js';
+import { chipTwinText, ofAnother, placeSources } from '/core/device-sources.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { moduleInfo, moduleRows, S } from './app.js';
@@ -53,10 +53,12 @@ function placeDesign(place) {
   }
   return p.at.get(place);
 }
-/** The module `name` as the place `place` uses it (its own, else the Library's): moduleInfo's, null `place` too. */
+/** The module `name` as the place `place` uses it (its own, else the Library's): moduleInfo's, null `place` too; a device's place
+ *  that has none, the name another device's alone: null (#11684: its build would not have it). */
 export function moduleAt(name, place) {
-  if (place == null || !places().names.has(lc(name))) return moduleInfo(name);
-  return placeDesign(place).modules.find((m) => lc(m.name) === lc(name)) ?? moduleInfo(name);
+  if (place == null) return moduleInfo(name);
+  const { ids, names } = places(), m = (names.has(lc(name)) ? placeDesign(place).modules.find((x) => lc(x.name) === lc(name)) : null) ?? moduleInfo(name);
+  return m && ids.includes(place) && ofAnother(m.file, place, ids) ? null : m;
 }
 /** The module `name` as the file `file`'s place uses it (a row's file, the selection's, a schematic's): moduleInfo's else. */
 export const moduleOf = (name, file) => moduleAt(name, twinPlace(name, file));
