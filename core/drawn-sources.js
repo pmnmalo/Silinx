@@ -13,6 +13,7 @@ import { benchFileOf } from './bench-doc.js';
 import { circuitPartModules, moduleParts } from './circuit-modules.js';
 import { setModuleParts } from './circuit-parts.js';
 import { drawingRounds } from './drawing-rounds.js';
+import { chipSources } from './device-sources.js';
 
 const isHdl = (s) => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog');
 
@@ -44,7 +45,7 @@ export async function drawnSources(P, name, hdl = null) {
   const circ = views.some((v) => /\.circ\.json$/i.test(v));
   const parts = (more) => {
     try {
-      const all = [...srcs, ...more], lib = compile(all), sources = Object.fromEntries(all.map((s) => [s.path, s.text]));
+      const all = chipSources([...srcs, ...more], scopes.ids), lib = compile(all), sources = Object.fromEntries(all.map((s) => [s.path, s.text]));
       const ics = circuitPartModules(lib, all);
       setModuleParts(moduleParts(Object.fromEntries(Object.entries(modulesFromLibrary(lib, { sources })).filter(([n]) => !ics.has(n.toLowerCase()))), { sources, circuits: texts }).defs);
     } catch { /* not compiled: the parts as they were */ }

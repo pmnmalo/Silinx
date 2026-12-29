@@ -392,7 +392,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     Library's; each device shows its own modules under it, once, and the rows marked as a module's instances are that module's, the selected row's, by its name, a badge or a tag clicked alike (#11331). An RTL schematic of
     one of several of a name has its device in its tab's name, as a simulation and its Coverage Report have (a tab each, #11308: simulated again, it replaces its own alone; a device renamed, they follow it, and taken off the bench, they are closed), and a simulation saves its waves beside its own test bench, as Verify its
     counterexample's test bench in its device's folder. A chip on the bench has its module's name alone, so a device's module another place has too
-    is refused when its row is dropped on the bench, with the reason. The menu bar's and the search box's Set / Unset as Top Module,
+    is refused when its row is dropped on the bench, with the reason. A chip added by its name (the Circuit editor's Parts panel, a paste, a
+    template, `edit_circuit`) is the bench's own module of that name, else the Library's, else the one device's that has it; of a name that
+    several devices have, and neither the bench nor the Library, it is refused with the same reason (#11308). Its pins and its run are that
+    module's, and what it instantiates is of its place. A chip already on the bench stays as it is. The menu bar's and the search box's Set / Unset as Top Module,
     I/O Pin Planning and Design Summary are, with several devices on the bench, the selected row's device's (its own row, or a module's
     under it); I/O Pin Planning and Design Summary with no device selected, or one that is not an FPGA, are refused with the reason
     (#11302). The stimuli drawn on a module in SSim are its place's own (#11308, `core/stimuli-place.js`): silinx.json's
@@ -400,8 +403,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     another place has a module of its name, else by the module's name. A project of before keeps them by the name alone and is read
     as it is: every module of that name reads them until its own are drawn, which leave the others' as they were. Rename,
     Move to ▸, Duplicate, a device's rename and a drawing's signal's take the module's own with it; a device's folder deleted
-    takes its modules' away. What still goes by the name alone (#11308): a chip added by
-    its module's name, and the FPGA View's names. The MCP's `rename_module`,
+    takes its modules' away. What still goes by the name alone (#11308): the FPGA View's names. The MCP's `rename_module`,
     `move_module`, `move_to_library`, `copy_module`, `convert_module`, `read_symbol`, `edit_symbol`, `save_wave_config`, `load_wave_config`, `verify`, `mutation` and `module_spec`, given a
     name several places have, ask whose (`node`), naming them. Two devices whose files declare one name
     (each its own `top`) each use their own (#10308, `core/device-sources.js`): what a device's run (Try it,

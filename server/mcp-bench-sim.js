@@ -227,7 +227,7 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
       const drawings = {};
       // (a schematic too, run by Try it's engine, #8219)
       for (const f of files.filter(x => /\.(fsm|asm|tt|bool|pn|circ|sch)\.json$/i.test(x))) drawings[f] = await P.readFile(name, f).catch(() => '');
-      return { hdl, drawings };
+      return { hdl, drawings, ids: await benchIds(name, pj) };
     },
   };
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)

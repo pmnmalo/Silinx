@@ -386,7 +386,10 @@ its LEDs its outputs), its own chips the same way, to any depth, no HDL needed f
 any depth. A circuit with no input nor output is a chip only when it holds a device (a board, a chip, an instrument), itself
 or through its sub-circuits at any depth (#7772). A C or C++ source's module is no chip of a bench nor of a circuit (it is built for a microcontroller, or
 by Silinx HLS): the Parts panel leaves it out and `edit_circuit` refuses it. The MCP's
-`circuit_parts` lists the project's modules (`module:<name>`, its file) and `edit_circuit` places one.
+`circuit_parts` lists the project's modules (`module:<name>`, its file) and `edit_circuit` places one. When several places have a
+module of one name (#11308), the chip is the bench's own, else the Library's; when only devices have it, several of them, the chip
+is not placed, neither from the Parts panel nor by a paste, a template or `edit_circuit`: *'gate' is a module of aa and of bb: a chip on
+the bench could not say whose it is. Rename this one, or move it to the bench (its row's Move to ▸)*.
 
 ### Implement in…
 

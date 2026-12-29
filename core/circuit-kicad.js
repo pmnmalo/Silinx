@@ -281,8 +281,10 @@ export async function useProjectParts(P, name) {
   // (where its sources can be read, the server's; the interface's are its compile's, web/js/app.js)
   if (P.readSources) {
     // (its drawings with no HDL file theirs made in memory, #8219: a bench's modules, core/drawn-sources.js)
-    const hdl = await (await import('./drawn-sources.js')).sourcesWithDrawn(P, name).catch(() => []);
-    const mods = await (await import('./drawing-sync.js')).projectModules(P, name, hdl).catch(() => ({}));
+    // (of a name several places have, the bench's module, else the Library's, #11308)
+    const D = await import('./drawing-sync.js'), { chipSources } = await import('./device-sources.js');
+    const hdl = chipSources(await (await import('./drawn-sources.js')).sourcesWithDrawn(P, name).catch(() => []), await D.placeIds(P, name).catch(() => []));
+    const mods = await D.projectModules(P, name, hdl).catch(() => ({}));
     // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052: its HDL's texts)
     const sources = Object.fromEntries(hdl.map((s) => [s.path, s.text]));
     // (its circuits: which hold devices through their sub-circuits, #7772)
