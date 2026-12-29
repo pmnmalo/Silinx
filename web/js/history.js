@@ -97,6 +97,7 @@ const changeCall = (raw, note, command) => async (name, change) => {
   for (const [a, b] of change.moves) { e.moves.push({ from: a, to: b, folder: false }); e.tree.delete(a); e.tree.add(b); }
   for (const w of change.writes) e.tree.add(w.path);
   for (const x of change.removes) e.tree.delete(x.path);
+  for (const f of change.left ?? []) e.own.dropped.add(f.path);   // (out of the list by the command, not by another writer, #11619)
   return r;
 };
 

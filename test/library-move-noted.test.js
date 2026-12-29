@@ -35,7 +35,7 @@ const noted = () => ({ ...P, commitChange: N.commitChange });
 const noteAt = name => path.join(P.projectDir(name), '.silinx', 'command.json');
 let made = 0;
 const project = async template => { const name = `L${++made}`; await P.createProject({ name, template }); await open(name); return name; };
-const change = (name, mod, opts = { submodules: true }) => plannedChange(P, name, { op: 'library', from: mod, to: 'lib' }, S => moveToLibrary(S, name, mod, opts)).then(r => r.change);
+const change = (name, mod, opts = { submodules: true }) => plannedChange(P, name, { op: 'move', from: mod, to: 'lib' }, S => moveToLibrary(S, name, mod, opts)).then(r => r.change);
 
 test('#11608 the same project as step by step: an HDL module, a drawing with its HDL and test bench, one with its sub-modules', async () => {
   for (const [template, mod, submodules] of [['pong-fpga', 'debounce', null], ['traffic-fpga', 'traffic', null], ['pong-fpga', 'pong', true], ['pong-fpga', 'pong', false]]) {
@@ -45,17 +45,15 @@ test('#11608 the same project as step by step: an HDL module, a drawing with its
     assert.deepEqual(whole, steps, mod);
     assert.deepEqual(await all(b), await all(a), mod);
     assert.equal(asked.length, 1, 'one request');
-    assert.deepEqual([asked[0].op, asked[0].from, asked[0].to, fs.existsSync(noteAt(b))], ['library', mod, 'lib', false]);
+    assert.deepEqual([asked[0].op, asked[0].from, asked[0].to, fs.existsSync(noteAt(b))], ['move', mod, 'lib', false]);
     assert.deepEqual([await open(b), (await P.readSources(b)).filter(s => s.missing)], [null, []]);
   }
 });
 
-test('#11608 Move to ▸ the Library, one request too; to another place, step by step as before', async () => {
+test('#11608 Move to ▸ the Library, one request too', async () => {
   const name = await project('pong-fpga'), asked = [], S = { ...P, commitChange: (n, c) => { asked.push(c.op); return N.commitChange(n, c); } };
   const r = await moveModule(S, name, 'debounce', 'lib', { submodules: true });
-  assert.deepEqual([r.to, r.moved, asked], ['lib', [['basys2/src/debounce.v', 'lib/debounce.v']], ['library']]);
-  await moveModule(S, name, 'debounce', 'basys2', { keep: null }).catch(e => { if (!e.inUse) throw e; });
-  assert.deepEqual(asked, ['library']);
+  assert.deepEqual([r.to, r.moved, asked], ['lib', [['basys2/src/debounce.v', 'lib/debounce.v']], ['move']]);
 });
 
 test('#11608 a move refused: its question or its reason as before, nothing written nor noted', async () => {
@@ -93,10 +91,17 @@ test('#11608 stopped after its moves, a file changed since by another program: n
   assert.deepEqual([await P.readFile(e, 'bench.circ.json'), (await P.fileTree(e)).includes('lib/debounce.v')], [bench, true]);
 });
 
-test('#11608 a note of the Library names it alone, and the project\'s own files', () => {
-  const C = { op: 'library', from: 'm', to: 'lib', moves: [['src/m.v', 'lib/m.v']], writes: [], removes: [], settings: {} };
-  assert.deepEqual(readChange(C), C);
-  for (const x of [{ to: 'src' }, { to: '' }, { from: '' }, { op: 'Library' }, { moves: [['../m.v', 'lib/m.v']] }, { moves: [['src/m.v', '.git/m.v']] }]) assert.equal(readChange({ ...C, ...x }), null, JSON.stringify(x));
+test('#11608 a note as Move to Library first wrote it (op library) read as a move to the Library, finished at the opening', async () => {
+  const name = await project('pong-fpga'), { left, ...c } = await change(name, 'debounce');
+  assert.deepEqual(left, []);
+  const old = { ...c, op: 'library' };
+  assert.deepEqual(readChange(old), { ...c, op: 'move', left: [] });
+  for (const to of ['src', 'basys2', 'bench', '']) assert.equal(readChange({ ...old, to }), null, to);
+  fs.mkdirSync(path.dirname(noteAt(name)), { recursive: true });
+  fs.writeFileSync(noteAt(name), await N.noteText(name, { change: old }, '.silinx/command.json'));
+  await P.renameFile(name, ...c.moves[0]);
+  assert.equal(await open(name), `Project "${name}": the move of the module debounce to the Library, stopped halfway, was finished.`);
+  assert.deepEqual(JSON.parse(await P.readFile(name, 'bench.circ.json')).parts.find(p => p.label === 'basys2').modules, ['debounce']);
 });
 
 test('#11608 the MCP\'s move_to_library and move_module: noted, one a stop left settled before the next', async () => {
@@ -119,7 +124,7 @@ test('#11608 its lines in Portuguese', async () => {
   // (the module takes the language from localStorage when it loads)
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
   const { t: pt } = await import('../web/js/i18n.js');
-  const n = { op: 'library', from: 'inv', to: 'lib', moves: [] }, why = 'a.v changed since by another program';
+  const n = { op: 'move', from: 'inv', to: 'lib', moves: [['src/inv.v', 'lib/inv.v']] }, why = 'a.v changed since by another program';
   assert.equal(pt(changeFinished('p', n)), 'Projeto "p": a passagem do módulo inv para a Biblioteca, parada a meio, foi terminada.');
   assert.equal(pt(changeTakenBack('p', n, why)), 'WARNING: Projeto "p": a passagem do módulo inv para a Biblioteca, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
   assert.equal(pt(changeUnsettled('p', n, why)), 'WARNING: Projeto "p": a passagem do módulo inv para a Biblioteca, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure os seus ficheiros nos dois sítios.');
