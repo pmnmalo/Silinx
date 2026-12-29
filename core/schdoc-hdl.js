@@ -9,6 +9,7 @@ import {
   stripComments, symbolDef, validIdent, vhdlBits, vlogBits,
 } from './schdoc.js';
 import { mountSymbolHdl } from './schdoc-hdl-symbol.js';
+import { namesIn, renamed } from './schdoc-hdl-block.js';
 import { instanceLabels } from './sch-array.js';
 import { vhdlEntity, vhdlType, vlogModule, vlogRange } from './hdl-emit.js';
 
@@ -225,6 +226,22 @@ export function generateHdl(docIn, opts = {}) {
   // VHDL-93 cannot read 'out' ports: route internal readers through a local copy. A bus tap reads its bus, but not one whose
   // wire drives those bits of it, nor one whose wire has their name (nothing to write, #1688); a net of the bus's bits, d(1:0),
   // read is the bus read (#10821)
+  const blockText = new Map(doc.symbols.filter(s => s.type === 'hdlblock').map(s => [s.id, String(s.hdl || '')]));
+  // the HDL blocks whose text names the output port p, as the pin on its net has its name, and where: the text then names its
+  // copy (#11588). null: the port is read as it is, and Check Syntax says so (a text that reads the output it drives, or with
+  // a name of its own like the port's)
+  const blockTexts = p => {
+    const list = [];
+    for (const e of p.net.endpoints) {
+      const s = e.kind === 'pin' && blockText.has(e.sym) && doc.symbols.find(x => x.id === e.sym);
+      if (!s || nk(e.pin) !== nk(p.name) || blockLang !== lang || list.some(x => x.s === s)) continue;
+      const uses = validIdent(p.name, lang) && namesIn(blockText.get(s.id), p.name, (unit, port, k) => portsOf(unit).find((x, i) => (port ? nk(x.name) === nk(port) : i === k))?.dir);
+      if (!uses || (e.dir === 'out' && uses.some(u => u.use === 'read'))) return null;
+      list.push({ s, uses });
+    }
+    return list;
+  };
+  const portsOf = unit => Object.values(modules).find(m => nk(m.name) === nk(unit))?.ports || [];
   if (ci) {
     const bits = nl.nets.filter(n => n.part?.bus);
     const reads = (net, port) => net.endpoints.some(e => {
@@ -236,10 +253,12 @@ export function generateHdl(docIn, opts = {}) {
     for (const p of ports) {
       if (p.dir !== 'out' || !p.net) continue;
       if (portOf.get(p.net)?.id !== p.id) continue;
-      const blockRef = p.net.endpoints.some(e => e.kind === 'pin' && doc.symbols.find(s => s.id === e.sym)?.type === 'hdlblock');
-      if (!blockRef && (reads(p.net, p.id) || bits.some(n => n.part.bus === p.net && reads(n)))) {
-        const local = fresh(`${p.name}_int`);
+      const texts = blockTexts(p);
+      if (texts && (reads(p.net, p.id) || bits.some(n => n.part.bus === p.net && reads(n)))) {
+        let local = fresh(`${p.name}_int`);
+        while (texts.some(({ s }) => new RegExp(`\\b${local}\\b`, 'i').test(blockText.get(s.id)))) local = fresh(`${p.name}_int`);   // (a name of a block's own)
         outRead.set(p.net, local);
+        for (const { s, uses } of texts) blockText.set(s.id, renamed(blockText.get(s.id), uses, local));
         extra.push({ name: local, type: portType(p), init: init.get(p.net) });
         body.push(`${p.name} <= ${local};`);
       }
@@ -256,7 +275,7 @@ export function generateHdl(docIn, opts = {}) {
   // the blocks' own entities: one per kind and parameters (and the pins it uses) (schdoc-hdl-symbol.js)
   const { subs, symbolHdl, syms } = mountSymbolHdl({
     INN, OUTN, PW, assign, blockLang, body, ci, clsOf, declared, defs, diags, doc, extra, fresh, inNet, init, isBlock,
-    isolated, lang, modules, name, netName, netType, nk, nl, outRead, tie, used, vtype, warnOpen, wrapV, zero,
+    blockText, isolated, lang, modules, name, netName, netType, nk, nl, outRead, tie, used, vtype, warnOpen, wrapV, zero,
     setUnisim: (v) => { unisim = v; }, addComponent: (n, text) => components.set(n, text)
   });
 
