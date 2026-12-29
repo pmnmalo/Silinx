@@ -129,6 +129,8 @@ test('#7899 the builds and the programmers: every class\'s and architecture\'s i
   for (const [id, p] of Object.entries(PROGRAMMERS)) assert.ok(p.said && p.tool, id);
   assert.deepEqual(Object.keys(PROGRAMMERS).filter((p) => PROGRAMMERS[p].port), ['avrdude', 'repl']);
   assert.deepEqual(Object.keys(BUILDS).filter((b) => !BUILDS[b].firmware), ['silinx', 'microbit-hex']);
+  // (whose C the debugger shows no line nor variable of, core/program-vars.js: a PIC16's, #10325)
+  assert.deepEqual(Object.keys(BUILDS).filter((b) => BUILDS[b].noLines), ['pic16']);
   for (const b of MCU_BOARDS) {
     const row = MCU_KINDS[boardKind(b)];
     if (b.build) assert.ok(row.builds.includes(b.build), `${b.id}: ${b.build}`);
