@@ -2696,8 +2696,8 @@ Try it Properties') runs the device on its board: the bench's run with the devic
 board's with its bench, `withShield`), titled Try it, on the one engine of every Try it (below, Emulation, #8051); a
 lone device the same, one device on its bench (#8051's phase 4: its bench, `bench.circ.json`, its board's part the
 device, in the bench's Try it, titled "Try it (<top>)"). The MCP's `try_it` with `device` runs it the same (`server/mcp-try-it.js`: the bench's
-emulation with that device alone, `controls` set at their times; a lone device's the same), `bench` the
-whole bench. A device with no board, its own chip on the bench (#8049), is tried as its chip there: its Try it, from
+emulation with that device alone, `controls` set at their times; a lone device's the same, with what its bench holds, #11629, or its
+board alone when its project has no bench file), `bench` the whole bench. A device with no board, its own chip on the bench (#8049), is tried as its chip there: its Try it, from
 its row, the bench's toolbar or the MCP's `try_it` (`device`, `bench` or the bench's file) alike, is the bench's Try it
 (below), the chip running its top with the circuit around it (`tryChipBench` in `web/js/circuit-try-bench.js`; on a bench of
 several devices, a chip device's Try it the bench's, `tryBench`); a bench that holds no chip of it refuses it with one
