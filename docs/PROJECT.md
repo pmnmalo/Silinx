@@ -1571,6 +1571,22 @@ rename of src/a.vhd to src/b.vhd, stopped halfway, was finished."):
   the project's old folder has, if it has one, and only to that very folder (its number and its project's id); another folder at the new name, or
   one at the old name again, ends the note with nothing done.
 
+**Rename Module** (#11544, `core/whole-change.js`), which changes several files, is one change with one note, in the local server, in the
+browser edition and for the MCP's `rename_module`. It is worked out first, with nothing written; then the whole of it (the files moved, each
+file's text before and after, the description's fields) is noted, written, and the note removed. The page asks for it in one request, so a tab
+closed meanwhile stops nothing. The note is `.silinx/command.json` in the project, `{ "version": 1, "change": { "op": "module", "from", "to",
+"moves", "writes", "removes", "settings" } }`; the browser edition's is in the browser's storage, out of the project. A note still there when the
+project opens, or before its next Rename Module, is settled, and the console says so once:
+
+* **finished**, when no other program changed its files since, or those changed have the module's new name, or no longer name it;
+* **taken back**, with a WARNING naming them, when a file changed since has the old name, or when a step fails;
+* **left as it is**, with a WARNING naming them, when files changed since are on both sides, or a file was made at a path the rename moved from or to,
+  or taking it back fails too (its note then stays, for the next opening).
+
+A file that another program changed is never written over: not at the settling, nor by a rename whose files change while it is worked out, which is
+refused with nothing done. In a project shared live the rename is made step by step, into the shared document, and is not noted; nor is one of
+more than 8 million characters, its texts of before and after together.
+
 A note that cannot be written (a full disk) does not stop the change.
 
 **A power cut** (#4758, #11552; `server/flushed.js`) loses what was written and not flushed to the disk yet. So a project's file, its

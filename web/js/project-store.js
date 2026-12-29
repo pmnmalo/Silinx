@@ -40,6 +40,7 @@ import { captureOf, migrateProject, olderProject, unknownFields } from '../../co
 import { importedBytes, isBytes, keepMark } from '../../core/file-bytes.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf } from '../../core/project-read.js';
 import { cleanPath, fail, isDescriptor, namesOf, notDescriptor, safePath, spelled, under } from './store-paths.js';
+import { changeOps } from './store-change.js';
 
 export { folderStore, RACY_MS } from './folder-store.js';   // (#405: a module of its own)
 export { cleanPath, safePath };
@@ -417,7 +418,7 @@ function oneAtATime(ops, S) {
     ...ops,
     // (opened: its migration writes it; read in the middle of a command, nothing is written)
     project: (name, o) => (o?.asIs ? ops.project(name, o) : locked(ops.project)(name, o)),
-    ...Object.fromEntries(['saveProject', 'trustProject', 'writeFile', 'renameFile', 'deleteFile', 'deleteProject'].map(k => [k, locked(ops[k])])),
+    ...Object.fromEntries(['saveProject', 'trustProject', 'writeFile', 'renameFile', 'deleteFile', 'deleteProject', 'commitChange'].map(k => [k, locked(ops[k])])),
     // (both names held, in one order whoever asks, as the server's)
     renameProject: async (from, to) => {
       const names = [...new Set([from, to].map(n => String(n).toLowerCase()))].sort();
@@ -426,7 +427,7 @@ function oneAtATime(ops, S) {
   };
 }
 /** The API's project calls on the store `getStore()` returns (the one in use). */
-export function projectOps(getStore, examples = {}, { beforeMigrate = null, devicesMovable = null, devicesMoved = null, keepParts = null } = {}) {
+export function projectOps(getStore, examples = {}, { beforeMigrate = null, devicesMovable = null, devicesMoved = null, keepParts = null, notes = null } = {}) {
   const S = () => getStore();
   // silinx.json read through its migrations (#5907: in memory) and written in this Silinx's version, a version of the
   // project kept before its first save in it (beforeMigrate, as a document's, #5906)
@@ -496,7 +497,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
     };
   };
   const revs = revisions();
+  const whole = changeOps(() => ops, notes, async name => treeOf((await loaded(name)).files));
   const ops = {
+    commitChange: whole.commit,   // (#11544)
     etagOf: revs.of,
     list: async () => Promise.all((await S().list()).map(async (j0) => {
       if (j0.damaged) return listedDamaged(j0.name, j0.damaged, j0.modified || 0);   // (as the server's, #9800)
@@ -540,6 +543,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       return clone(clean);
     },
     project: async (name, { asIs = false } = {}) => {
+      // (a command's change that a stop left halfway first, #11544: said with the opening's other lines)
+      const halfway = asIs ? [] : await whole.opened(name);
       let p = await loaded(name, { fresh: true });
       // (a project of before migrated, as the server's, core/project-open.js #7201: its bench, #6834; a single device's files
       // into its device's folder, #7013; a multi-device project onto its bench, #6477; a bench of before renamed, #6788; one
@@ -567,6 +572,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
         }).catch(async e => { if (!e?.unsettled) throw e; p = await loaded(name, { fresh: true }); return null; });   // (no version kept, the project changing: migrated at its next opening, #9931)
         if (r && !r.refused) { moved = r.moved ?? null; p = await loaded(name, { fresh: true }); }
       }
+      if (halfway.length) moved = [...halfway, ...(moved ? [moved] : [])].join('\n');
       return revs.mark({ ...clone(p.json), fileTree: treeOf(p.files), ...(moved ? { moved } : {}) }, p.json);
     },
     // (ifMatch: over the revision read only, its etagOf, else a 412 with the current one, as the local server's, #4726)
@@ -658,13 +664,14 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       }, name, path, { trash, mustExist, asked });
       return { ok: true, ...(trashed ? { trashed } : {}) };
     },
-    deleteProject: async name => { await S().deleteProject(name); if (folder() !== null) trustRecords.forget(folder(), name); return { ok: true }; },
+    deleteProject: async name => { await S().deleteProject(name); notes?.clear(name); if (folder() !== null) trustRecords.forget(folder(), name); return { ok: true }; },
     // Rename Project… (#4641): the server's checks and messages (core/project-rename.js)
     renameProject: async (from, to) => {
       if (!await S().exists(from)) fail(`project '${from}' not found`, 404);
       const problem = renameProblem(from, to, (await S().list()).map(j => j.name));
       if (problem) fail(problem.message, problem.status);
       if (folder() !== null) trustRecords.moveRecord(folder(), from, to);
+      await whole.settle(from).catch(() => null);
       try { await S().renameProject(from, to); } catch (e) { if (folder() !== null) trustRecords.moveRecord(folder(), to, from); throw e; }
       return { name: to };
     },

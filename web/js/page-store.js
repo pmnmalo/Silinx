@@ -9,6 +9,8 @@ import { api } from './api.js';
 /** The project store of core's modules (readProject, fileTree, readSources, readFile, writeFile, deleteFile, renameFile,
  *  updateProject, saveVersion) over the page's API. */
 export const pageStore = () => ({
+  // (a project shared live, or followed: its document is written step by step, not noted, #11544)
+  ...(api.commitChange ? { commitChange: (n, change) => api.commitChange(n, change) } : {}),
   // (as it is: a command half done is no project of before to migrate, #9369)
   readProject: n => api.project(n, { asIs: true }), fileTree: async n => (await api.project(n, { asIs: true })).fileTree, readSources: n => api.sources(n),
   readFile: (n, p) => api.readFile(n, p), readFileBytes: (n, p) => api.readFileBytes(n, p), writeFile: (n, p, t) => api.writeFile(n, p, t),

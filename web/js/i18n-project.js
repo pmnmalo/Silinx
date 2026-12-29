@@ -9,7 +9,8 @@ import { t } from './i18n.js';
 const counts = (s) => s.replace(/(\d+) source file\(s\)/g, '$1 ficheiro(s) de fonte').replace(/(\d+) other file\(s\)/g, '$1 outro(s) ficheiro(s)')
   .replace(/(\d+) file\(s\)/g, '$1 ficheiro(s)');
 // a part of Rename's line: a module renamed, or a file moved (core/rename-module.js, web/js/rename.js)
-const halfway = (kind, what) => (kind === 'deletion' ? `a eliminação de ${what}` : kind === 'addition' ? `a adição de ${what}` : `a mudança de nome de ${what.replace(' to ', ' para ')}`);
+const halfway = (kind, what) => (/^the module /.test(what) ? `a mudança de nome do módulo ${what.slice(11).replace(' to ', ' para ')}` : kind === 'deletion' ? `a eliminação de ${what}` : kind === 'addition' ? `a adição de ${what}` : `a mudança de nome de ${what.replace(' to ', ' para ')}`);
+const halfwayWhy = why => why.replace(/^(.+) changed since by another program$/, 'alterado entretanto por outro programa: $1');
 const renamed = (p) => p.replace(/^module '(.+)' renamed to '(.+)' \((\d+) file\(s\) updated\)$/, "módulo '$1' passou a chamar-se '$2' ($3 ficheiro(s) atualizado(s))");
 
 // the kinds of source a device takes (#7863, core/source-guard.js): a file's kind, a kind of device, the kinds it takes
@@ -79,7 +80,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],
   // (a change that a stop left halfway, #11406, #11407: core/change-note.js)
   [/^Project "([^"]+)": the (rename|deletion|addition) of (.+), stopped halfway, was finished\.$/, (_, p, k, w) => `Projeto "${p}": ${halfway(k, w)}, parada a meio, foi terminada.`],
-  [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada (${why}): foi desfeita.`],
+  [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada (${halfwayWhy(why)}): foi desfeita.`],
+  [/^'(.+)' was changed meanwhile \(by another window, tab or tool\): nothing was renamed; try again$/, '\'$1\' foi alterado entretanto (por outra janela, separador ou ferramenta): não foi mudado nenhum nome; tente de novo'],
+  [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could be neither finished nor taken back \((.+)\): look for both names in its files\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada nem desfeita (${halfwayWhy(why)}): procure os dois nomes nos seus ficheiros.`],
   // (the configuration folder's files that cannot be read, #11552: server/damaged-files.js)
   [/^WARNING: Silinx's settings could not be read \(config\.json: (.+)\): their defaults are used\. The file was kept as (.+), beside it\.$/, (_, w, k) => `WARNING: as definições do Silinx não puderam ser lidas (config.json: ${w === 'damaged' ? 'danificado' : w}): são usadas as de origem. O ficheiro foi guardado como ${k}, ao lado.`],
   [/^WARNING: Silinx's file (.+) could not be read \((.+)\): what it held is not known\. It was kept as (.+), beside it\.$/, (_, f, w, k) => `WARNING: o ficheiro ${f} do Silinx não pôde ser lido (${w === 'damaged' ? 'danificado' : w}): o que guardava não é conhecido. Foi guardado como ${k}, ao lado.`],

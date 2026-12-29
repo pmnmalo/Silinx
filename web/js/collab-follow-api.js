@@ -76,6 +76,7 @@ export function followApi(api, doc, { warn = () => {}, activity = () => null } =
     // (what this page writes goes into the shared document: no write of its own on a disk to know or to wait for, #11412)
     ownTag: () => null,
     ownSent: async () => {},
+    commitChange: undefined,   // (#11544: made step by step, web/js/page-store.js)
     /** Whether a file's text passes the gate now (its live editor stays bound only while it does; said by the reads,
      *  not here). A file this participant edits stays bound: its own typing is checked by the owner's gate (#3355). */
     shown: path => {

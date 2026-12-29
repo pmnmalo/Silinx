@@ -1,0 +1,199 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A command of several writes made as one change (#11544: Rename Module's, core/rename-module.js): worked out first on a copy
+// of the project in memory, then written at once by the project's place (the local server, server/change-note.js; the browser
+// edition, web/js/project-store.js), which notes it before its first step and removes the note after its last. A stop in
+// between (the server's, the browser's) leaves the note, and the change is finished, or taken back, the next time the
+// project opens. The page asks for it in one request: a tab closed meanwhile stops nothing.
+//   A change: { op: 'module', from, to, moves: [[from, to]], writes: [{ path, was, text }], removes: [{ path, was }],
+//     settings: { key: { was, now } } }: the files moved, then the texts written at their new paths (`was`: before it, null:
+//     a new file), the files removed, and the description's fields set besides what the moves do to it. Isomorphic.
+import { allOrNothing } from './take-back.js';
+import { BENCH_PATH } from './bench-doc.js';
+import { changeFinished, changeTakenBack, changeUnsettled } from './change-note.js';
+import { deleteEntries, registerWritten, renameEntries } from './project-entries.js';
+import { hdlLangOf } from './file-kinds.js';
+import { normalizePath } from './import-gate.js';
+import { foldsToProjectFile } from './fold-name.js';
+import { sourcesOf } from './project-read.js';
+import { withoutMark } from './file-bytes.js';
+import { textTag } from './text-tag.js';
+import { renameModuleInCircuit, renameModuleInSchematic, renameModuleInSource } from './rename.js';
+
+const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x));
+// (a description's own copy, its symbols, what is read with it, kept)
+const copyOf = pj => Object.assign(structuredClone(pj), Object.fromEntries(Object.getOwnPropertySymbols(pj).map(s => [s, pj[s]])));
+/** The most a change noted holds, in characters of its JSON: a larger one is made step by step, not noted (a request's limit). */
+const MOST = 8_000_000;
+export const fitsNote = change => !!readChange(change) && JSON.stringify(change).length <= MOST;
+
+/** `fn(store)` run on a copy in memory of the project `name` of the store `P`, nothing of it written: { result, change }. */
+export async function plannedChange(P, name, what, fn) {
+  const { fileTree, ...first } = await P.readProject(name);   // eslint-disable-line no-unused-vars
+  // auto: the description as the moves and the writes alone leave it; now: with what fn sets in it
+  const auto = copyOf(first), now = copyOf(first), tree = new Map((await P.fileTree(name)).map(f => [f, f])), texts = new Map(), gone = [], moves = [];
+  let sources = null;
+  const both = fn_ => { fn_(auto); fn_(now); };
+  // (each file's text as it was first read, what the change is worked out from: one changed meanwhile is found by applyChange)
+  const seen = new Map();
+  const had = async path => { if (!seen.has(path)) { const t = await P.readFile(name, path); if (!seen.has(path)) seen.set(path, t); } return seen.get(path); };
+  const read = async path => (texts.has(path) ? texts.get(path) : tree.get(path) ? had(tree.get(path)) : Promise.reject(Object.assign(new Error(`file '${path}' not found`), { status: 404 })));
+  const store = {
+    ...P,
+    readProject: async () => ({ ...copyOf(now), fileTree: [...tree.keys()].sort() }),
+    fileTree: async () => [...tree.keys()].sort(),
+    // (the sources read at once the first time, not a request each)
+    readSources: async () => {
+      sources ??= P.readSources(name).then(l => { for (const f of l) if (!f.missing && !seen.has(f.path)) seen.set(f.path, f.text); });
+      await sources;
+      return sourcesOf(now.files ?? [], f => read(f));
+    },
+    readFile: (n, path) => read(path),
+    readFileBytes: async (n, path) => (texts.has(path) || !tree.get(path) ? null : P.readFileBytes?.(name, tree.get(path)) ?? null),
+    writeFile: async (n, path, text) => { if (!tree.has(path)) tree.set(path, null); texts.set(path, text); both(pj => registerWritten(pj, path)); return { ok: true }; },
+    renameFile: async (n, from, to) => {
+      if (!tree.has(from)) throw new Error(`file '${from}' not found`);
+      tree.set(to, tree.get(from)); tree.delete(from);
+      if (texts.has(from)) { texts.set(to, texts.get(from)); texts.delete(from); }
+      both(pj => renameEntries(pj, from, to));
+      return { ok: true };
+    },
+    deleteFile: async (n, path) => { if (tree.get(path)) gone.push(tree.get(path)); tree.delete(path); texts.delete(path); both(pj => deleteEntries(pj, path)); return { ok: true }; },
+    updateProject: async (n, change) => { const next = await change(copyOf(now)) ?? now; if (next !== now) { for (const k of Object.keys(now)) delete now[k]; Object.assign(now, next); } return copyOf(now); },
+  };
+  const result = await fn(store), writes = [], removes = [];
+  for (const [path, was] of tree) if (was && was !== path) moves.push([was, path]);
+  for (const [path, text] of texts) {
+    const was = tree.get(path) ? await had(tree.get(path)) : null;
+    if (was !== text) writes.push({ path, was, text });
+  }
+  for (const path of gone) removes.push({ path, was: await had(path) });
+  const settings = {};
+  for (const k of new Set([...Object.keys(auto), ...Object.keys(now)])) if (k !== 'fileTree' && canon(auto[k]) !== canon(now[k])) settings[k] = { was: auto[k], now: now[k] };
+  return { result, change: { ...what, moves, writes, removes, settings } };
+}
+
+// a path a change may name: the project's, none hidden, not its description nor a run's outputs
+const ownPath = p => normalizePath(p).path === p && !foldsToProjectFile(p);
+const list = (v, ok) => Array.isArray(v) && v.every(ok);
+const isText = v => typeof v === 'string';
+/** The change `c`, from a request or a note, or null when it is none. */
+export function readChange(c) {
+  const ok = c && c.op === 'module' && isText(c.from) && isText(c.to) && c.from && c.to
+    && list(c.moves, m => list(m, ownPath) && m.length === 2) && list(c.writes, w => w && ownPath(w.path) && isText(w.text) && (w.was === null || isText(w.was)))
+    && list(c.removes, r => r && ownPath(r.path) && isText(r.was)) && c.settings && typeof c.settings === 'object' && !Array.isArray(c.settings)
+    && Object.values(c.settings).every(s => s && typeof s === 'object');
+  if (!ok) return null;
+  const { op, from, to, moves, writes, removes, settings } = c;
+  return { op, from, to, moves, writes, removes, settings };
+}
+
+const setIn = (pj, settings, side) => { for (const [k, s] of Object.entries(settings)) if (canon(pj[k]) === canon(s[side === 'now' ? 'was' : 'now'])) { if (s[side] === undefined) delete pj[k]; else pj[k] = s[side]; } return pj; };
+const reader = (P, name) => async path => { const t = await P.readFile(name, path).catch(() => null); return t === null ? null : withoutMark(t); };
+const sameText = (a, b) => (a === null || b === null ? a === b : withoutMark(a) === withoutMark(b));
+
+/** The change `c` made in the project `name` of the store `P`, all of it or nothing; refused when a file is not as it was
+ *  worked out from: another program's change is never written over. -> { tags: { path: its text's } } of what it wrote. */
+export async function applyChange(P, name, c) {
+  const read = reader(P, name), tree = await P.fileTree(name), before = new Map(c.moves.map(([a, b]) => [b, a]));
+  for (const f of [...c.writes.map(w => ({ path: before.get(w.path) ?? w.path, was: w.was })), ...c.removes]) {
+    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was renamed; try again`), { status: 409 });
+  }
+  const bench = tree.includes(BENCH_PATH) ? await read(BENCH_PATH) : null;
+  await allOrNothing(P, name, async W => {
+    try { for (const [a, b] of c.moves) await W.renameFile(name, a, b); } catch (e) {
+      throw Object.assign(new Error(`could not rename ${c.moves.map(([a, b]) => `${a} → ${b}`).join(', ')}: ${e.message}`), { status: e.status });
+    }
+    for (const r of c.removes) await W.deleteFile(name, r.path, { trash: true });
+    for (const w of c.writes) await W.writeFile(name, w.path, w.text);
+    if (Object.keys(c.settings).length) await W.updateProject(name, pj => setIn(pj, c.settings, 'now'));
+  });
+  const tags = {};
+  for (const w of c.writes) tags[w.path] = textTag(await read(w.path));
+  if (bench !== null) { const now = await read(BENCH_PATH); if (now !== null && now !== bench) tags[BENCH_PATH] = textTag(now); }
+  return { tags };
+}
+
+// whether a file's text has the module by its name of before (`old`) and by its new one (`now`)
+function names(path, text, { from, to }) {
+  const lang = hdlLangOf(path);
+  if (lang) return { old: renameModuleInSource(text, lang, from, to) !== text, now: renameModuleInSource(text, lang, to, from) !== text };
+  const has = (a, b) => {
+    let d;
+    try { d = JSON.parse(text); } catch { return false; }
+    if (!d || typeof d !== 'object') return false;
+    const was = JSON.stringify(d), eq = x => String(x ?? '').toLowerCase() === a.toLowerCase();
+    try { if (Array.isArray(d.parts)) renameModuleInCircuit(d, a, b); else renameModuleInSchematic(d, a, b, { linked: true }); } catch { return false; }
+    for (const k of ['name', 'module']) if (eq(d[k])) d[k] = b;
+    return JSON.stringify(d) !== was;
+  };
+  return { old: has(from, to), now: has(to, from) };
+}
+// which side a file that another program changed since is on: 'old', 'now', or null (it names the module on neither). A text
+// of the change may keep the old name, another device's module of that name: told by the new one then
+function sideOf(w, text, c) {
+  const at = names(w.path, text, c), was = w.was === null ? { old: false, now: false } : names(w.path, w.was, c), then = names(w.path, w.text, c);
+  if (at.old && !then.old) return 'old';
+  if (at.now && !was.now) return 'now';
+  return at.old && then.now && !at.now ? 'old' : null;
+}
+
+// where the change stands in the project: its moves, writes and removes still to do and done, and the files another program
+// changed since, with the side each is on
+async function standing(P, name, c) {
+  const read = reader(P, name), tree = new Set(await P.fileTree(name)), before = new Map(c.moves.map(([a, b]) => [b, a]));
+  const s = { moves: { todo: [], done: [], copied: [] }, writes: { todo: [], done: [] }, removes: { todo: [], done: [] }, old: [], now: [], both: [] };
+  for (const m of c.moves) {
+    const [a, b] = m.map(p => tree.has(p));
+    if (a && b) { if (sameText(await read(m[0]), await read(m[1]))) s.moves.copied.push(m); else s.both.push(...m); } else if (a) s.moves.todo.push(m); else if (b) s.moves.done.push(m);
+  }
+  for (const w of c.writes) {
+    const a = before.get(w.path), at = tree.has(w.path) ? w.path : a && tree.has(a) ? a : null, text = at && await read(at);
+    if (text === null && w.was !== null) continue;   // (removed by another program: nothing of it to change)
+    if (sameText(text, w.text)) s.writes.done.push(w); else if (sameText(text, w.was)) s.writes.todo.push(w); else { const side = sideOf(w, text, c); if (side) s[side].push(at); }
+  }
+  for (const r of c.removes) { if (!tree.has(r.path)) s.removes.done.push(r); else if (sameText(await read(r.path), r.was)) s.removes.todo.push(r); }
+  return s;
+}
+// the description as it names the files once they are at `side`, one entry each, and its fields
+const described = (c, s, side) => pj => {
+  for (const [a, b] of [...s.moves.todo, ...s.moves.done, ...s.moves.copied]) { if (side === 'now') renameEntries(pj, a, b); else renameEntries(pj, b, a); }
+  if (side === 'now') { for (const w of c.writes) if (w.was === null) registerWritten(pj, w.path); } else for (const r of c.removes) registerWritten(pj, r.path);
+  pj.files = (pj.files ?? []).filter((f, i, all) => all.findIndex(x => x.path === f.path) === i);
+  return setIn(pj, c.settings, side);
+};
+async function saveDescribed(W, name, change) {
+  const { fileTree, ...pj } = await W.readProject(name), was = canon(pj);   // eslint-disable-line no-unused-vars
+  if (canon(change(copyOf(pj))) === was) return false;
+  await W.updateProject(name, now => change(now));
+  return true;
+}
+const finish = (P, name, c, s) => allOrNothing(P, name, async W => {
+  for (const [, b] of s.moves.copied) await W.deleteFile(name, b, { trash: true });   // (a store that copies, then removes: stopped between)
+  for (const [a, b] of [...s.moves.copied, ...s.moves.todo]) await W.renameFile(name, a, b);
+  for (const r of s.removes.todo) await W.deleteFile(name, r.path, { trash: true });
+  for (const w of s.writes.todo) await W.writeFile(name, w.path, w.text);
+  const did = await saveDescribed(W, name, described(c, s, 'now'));
+  return did || [s.moves.copied, s.moves.todo, s.removes.todo, s.writes.todo].some(l => l.length);
+});
+const takeBack = (P, name, c, s) => allOrNothing(P, name, async W => {
+  for (const w of s.writes.done) if (w.was === null) await W.deleteFile(name, w.path, { trash: true }); else await W.writeFile(name, s.moves.todo.find(m => m[1] === w.path)?.[0] ?? w.path, w.was);
+  for (const r of s.removes.done) await W.writeFile(name, r.path, r.was);
+  for (const [, b] of s.moves.copied) await W.deleteFile(name, b, { trash: true });
+  for (const [a, b] of s.moves.done) await W.renameFile(name, b, a, { checkName: false });
+  await saveDescribed(W, name, described(c, s, 'was'));
+});
+
+/** The change `c` that a stop left halfway in the project `name` finished; taken back when a file that another program
+ *  changed since names the module as before, or when a step fails; neither when files changed so are on both sides. No such
+ *  file is written. -> { line: what is said of it, null: nothing was left to do, keep: whether its note stays }. */
+export async function settleWhole(P, name, c) {
+  const s = await standing(P, name, c), changed = l => `${l.join(', ')} changed since by another program`;
+  let why = null;
+  if (s.both.length || (s.old.length && s.now.length)) return { line: changeUnsettled(name, c, changed([...new Set([...s.both, ...s.old, ...s.now])])), keep: false };
+  if (!s.old.length) {
+    try { return { line: await finish(P, name, c, s) ? changeFinished(name, c) : null, keep: false }; } catch (e) { why = e.message.split('\n')[0]; }
+    if (s.now.length) return { line: changeUnsettled(name, c, why), keep: true };
+  } else why = changed(s.old);
+  try { await takeBack(P, name, c, await standing(P, name, c)); } catch (e) { return { line: changeUnsettled(name, c, e.message.split('\n')[0]), keep: true }; }
+  return { line: changeTakenBack(name, c, why), keep: false };
+}

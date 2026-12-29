@@ -371,7 +371,7 @@ async function publishDisk(s, fresh = () => true) {
 // (a drawing edited live, #3183: what the page changed in it since its last text put into its structure, what a bound
 // one's editor pushed already left as it is)
 function hookApi(project, doc, s) {
-  const orig = { writeFile: api.writeFile, renameFile: api.renameFile, deleteFile: api.deleteFile, saveProject: api.saveProject };
+  const orig = { writeFile: api.writeFile, renameFile: api.renameFile, deleteFile: api.deleteFile, saveProject: api.saveProject, commitChange: api.commitChange };
   const mine = name => name === project;
   const drawn = path => [...s.drawn.keys()].some(d => d.path === path);
   const save = async (name, path, text, opts) => {
@@ -399,6 +399,7 @@ function hookApi(project, doc, s) {
   api.saveProject = async (name, pj) => { const r = await orig.saveProject(name, pj); if (mine(name)) { putProject(doc, pj); resync(); } return r; };
   api.renameFile = async (name, from, to) => { const r = await orig.renameFile(name, from, to); if (mine(name)) resync(); return r; };
   api.deleteFile = async (name, path, opts) => { const r = await orig.deleteFile(name, path, opts); if (mine(name)) resync(); return r; };
+  api.commitChange = undefined;   // (Rename Module's one request, #11544: made step by step, each into the document)
   return { restore: () => Object.assign(api, orig), orig };
 }
 
