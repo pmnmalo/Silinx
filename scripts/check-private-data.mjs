@@ -81,7 +81,7 @@ const ALLOW = [
   ['scripts/third-party.mjs', 'org.eclipse.emf.ecore.xml.type.internal', 'a Java package of Eclipse EMF, in elkjs\'s layout worker (#10422)'],
   ['test/corpus/vloghammer-gen.mjs', 'claire@yosyshq.com', 'the copyright notice of VlogHammer (ISC licence), which a port must keep'],
   ['test/lang-vhdl-types.test.js', '6.4.2.3', 'a section of the VHDL standard'],
-  [/^((core|packages\/silinx-hdl\/src)\/(elab-expr|elaborate)\.js|test\/vhdl-unconstrained-const\.test\.js)$/, '9.3.3.3', 'a section of the VHDL standard (#2559; in the HDL front end package since #1710)'],
+  [/^((core|packages\/silinx-hdl\/src)\/(elab-expr|elab-aggregate|elaborate)\.js|test\/vhdl-unconstrained-const\.test\.js)$/, '9.3.3.3', 'a section of the VHDL standard (#2559; in the HDL front end package since #1710, elab-aggregate.js since #11599)'],
   [/^((packages\/silinx-hdl\/)?(src\/vhdl\/interface-refs\.js|changes\/3744-vhdl-interface-default-refs\.md|CHANGELOG\.md)|core\/translate-to-vhdl\.js|test\/(vhdl-interface-refs|translate)\.test\.js)$/, '4.3.2.1',
     'a section of the VHDL standard: interface lists, a default that uses an earlier object of its list (#3744)'],
   ['core/vhdl/actual.js', '4.3.2.2', 'a section of the VHDL standard, which the file named before #2579 (in the history only)'],
