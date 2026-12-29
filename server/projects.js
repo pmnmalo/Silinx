@@ -500,7 +500,7 @@ export async function renameProject(from, to, { after = null } = {}) {
     if (!caseOnly && await exists(dst)) throw new HttpError(409, `a project named '${to}' already exists: choose another name`);
     // (noted first, #11407: a server stopped on the way leaves it to be finished, settleRenames)
     const note = { ws: trustStore.folderKey(workspaceDir()), from: names.includes(from) ? from : names.find(n => n.toLowerCase() === from.toLowerCase()) ?? from, to,
-      via: caseOnly ? `.rename-${to}-${Date.now()}` : null, ...await folderMarks(dir), key };
+      via: caseOnly ? `.rename-${to}-${Date.now()}` : null, ...await folderMarks(dir), key, trusted: trustStore.hasKey(key) };
     await noteRename(note);
     try {
       await moveProject({ ...note, from }, 'start');
@@ -550,7 +550,7 @@ export async function settleRenames() {
 // the project's folder and all that goes by its name moved, under both names' locks; `at`: where its folder is, 'start' under
 // its old name, 'hidden' under a change of case's hidden one, 'moved' under its new one (a rename that a stop left, #11407:
 // each step done if it was not) -> whether anything was done. A failure moves all of it back, else its error is `halfway`
-async function moveProject({ from, to, via, key }, at) {
+async function moveProject({ from, to, via, key, trusted }, at) {
   const dir = projectDir(from), dst = projectDir(to), undo = [], tmp = via && path.join(workspaceDir(), via);
   let did = false;
   renaming++;
@@ -561,7 +561,13 @@ async function moveProject({ from, to, via, key }, at) {
   const move = async (a, b) => { await moveFlushed(a, b); did = true; undone(a, b); };
   const failAt = at => { if (RENAME_TESTING.failAt === at) throw new Error('rename failed (test)'); };
   try {
-    if (at === 'moved') undone(dir, dst);
+    if (at === 'moved') {
+      // (its trust record already moved: back with its folder, whatever fails next, never left for another project put at the new
+      // name; one there that is not its own, the project having had none: gone, no trust given by it)
+      const there = trustStore.folderKey(dst);
+      if (!trustStore.hasKey(key) && trustStore.hasKey(there)) undo.push({ what: `${from}'s trust record`, run: () => (trusted ? trustStore.move(there, dir) : trustStore.forget(there)) });
+      undone(dir, dst);
+    }
     else if (at === 'hidden') { undone(dir, tmp); await move(tmp, dst); }
     else if (tmp) { await move(dir, tmp); await move(tmp, dst); } else await move(dir, dst);
     // (its devices' boards, #11631: with the folder, before all that can fail, so that a rename a stop left with them moved is taken back with them)

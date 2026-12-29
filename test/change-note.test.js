@@ -227,6 +227,31 @@ test('#11407 a step that fails at the settling: all taken back, the old name, tr
   }
 });
 
+test('a rename stopped once its trust record was moved, taken back at the settling: trusted under its old name, and nothing put at the new one is', async () => {
+  const put = (name, id) => {   // (another program's: a folder with a project of its own, never trusted here)
+    fs.mkdirSync(path.join(ws(), name));
+    fs.writeFileSync(path.join(ws(), name, 'silinx.json'), JSON.stringify({ format: 6, name, files: [], ...(id && { id }) }));
+  };
+  const id = '33333333-0000-4000-8000-000000000001', another = '33333333-0000-4000-8000-000000000002';
+  let i = 0;
+  // (the project's own id or none; the other's; whether it was trusted, else a record left at the new name is another's)
+  for (const own of [null, id]) for (const other of [another, null]) for (const trusted of [true, false]) {
+    const from = `Was${++i}`, to = `Now${i}`, what = JSON.stringify({ own, other, trusted }), file = path.join(ws(), from, 'silinx.json');
+    await P.createProject({ name: from, template: 'gates-fpga', fromOutside: !trusted });
+    if (own) fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), id: own }));
+    assert.equal((await P.readProject(from)).trusted !== false, trusted, what);
+    const note = await halfway(from, to);
+    await N.noteRename({ ...note, trusted });
+    if (trusted) await trust.move(note.key, path.join(ws(), to)); else await trust.record(path.join(ws(), to));
+    P.RENAME_TESTING.failAt = 'json';
+    try { await P.settleRenames(); } finally { P.RENAME_TESTING.failAt = null; }
+    assert.deepEqual([fs.existsSync(path.join(ws(), from)), fs.existsSync(path.join(ws(), to))], [true, false], what);
+    put(to, other);
+    assert.equal((await P.readProject(to)).trusted, false, `${what}: another project at the new name`);
+    assert.equal((await P.readProject(from)).trusted !== false, trusted, `${what}: under its old name`);
+  }
+});
+
 test('#10853 GitHub\'s record that cannot be moved at the settling: the rename finished, the warning said as the project opens, the record left whole', async () => {
   const { metaFile } = await import('../server/git-github.js');
   await P.createProject({ name: 'Hub', template: 'gates-fpga' });

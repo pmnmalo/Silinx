@@ -7,9 +7,9 @@
 //     It changes the project's description only: what a note names is never moved nor deleted because of it, but a rename
 //     whose description cannot be saved, moved back.
 //   A project renamed: project-renames.json in the configuration folder, out of the workspace as the trust records are (a
-//     folder put in the workspace can bring no such note), { version: 1, renames: [{ ws, from, to, via, ino, id, key }] }:
+//     folder put in the workspace can bring no such note), { version: 1, renames: [{ ws, from, to, via, ino, id, key, trusted }] }:
 //     the workspace, both names, the hidden folder a change of case goes through, the folder's own number on the disk, the
-//     project's id and its trust record's key; settled when the projects are listed or one opens (server/projects.js
+//     project's id, its trust record's key and whether it had one; settled when the projects are listed or one opens (server/projects.js
 //     settleRenames).
 //   A command of several writes made as one change (Rename Module's, #11544, core/whole-change.js): .silinx/command.json in the
 //     project, { version: 1, change }, the change whole, its texts before and after; settled when the project opens or before its
