@@ -89,9 +89,9 @@ test('#7197 a microcontroller\'s program as its top: its firmware built from it 
   assert.deepEqual(nodeTop(sys, null, 'pico/main.c'), { error: 'pico/main.c is no program of pico (a MicroPython .py)' });
   assert.deepEqual(nodeTop(sys, null, 'uno/notes.txt'), { error: 'uno/notes.txt is no program of uno (an .ino, a C or C++ source, or an assembly program)' });
   assert.deepEqual(nodeTop(sys, null, 'term/x.py'), { error: '\'term/x.py\' is in the folder of term (Serial terminal): only an FPGA has a top module, a microcontroller a program' });
-  // (a PIC24's C, an STM32's: their .hex, their .elf)
+  // (a PIC24's C, an STM32's, an Uno R4's, an MSP430's: their .hex, what their build makes, #11640)
   assert.deepEqual(programFirmware({ id: 'pic', board: 'explorer-1632' }, 'pic/main.c'), { firmware: 'pic/build/main.hex' });
-  assert.deepEqual(programFirmware({ id: 'st', board: 'nucleo-f401re' }, 'st/main.c'), { firmware: 'st/main.elf' });
+  for (const board of ['nucleo-f401re', 'uno-r4-minima', 'msp-exp430g2et']) assert.deepEqual(programFirmware({ id: 'st', board }, 'st/src/main.c'), { firmware: 'st/build/main.hex' }, board);
 });
 
 test('#8228 a Library module as a board\'s top: the board said (its row\'s) sets and unsets it, it listed then; the one board listing it when none is said; refusals', () => {

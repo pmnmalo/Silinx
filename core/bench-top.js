@@ -61,15 +61,14 @@ const TOPS = {
 };
 
 /** A microcontroller node's firmware when its program is the source `file` (#7197): a MicroPython board's the .py itself; another's
- *  (a Pico's or an ESP32-C3's in C too, #9231, #9232) the .hex (or .elf) its .ino, C, C++ or assembly is built into, named after it, in its folder: { firmware }, or { error }. */
+ *  (a Pico's or an ESP32-C3's in C too, #9231, #9232) the .hex its .ino, C, C++ or assembly is built into, named after it, in its build/ (#7787; an STM32's, an MSP430's too, whose
+ *  build makes no .elf in the project, #11640): { firmware }, or { error }. */
 export function programFirmware(n, file) {
   // (a board of both, the Pico, the ESP32-C3: its node's language's, C's .hex or MicroPython's .py, #9231)
   const kinds = isCByChoice(n) ? ['hex'] : mcuBoard(n.board)?.firmwares ?? [];
   const py = kinds.includes('py'), name = String(file).split('/').pop();
   if (py ? !/\.py$/i.test(name) : !/\.(ino|c|cpp|s|asm)$/i.test(name)) return { error: `${file} is no program of ${n.id} (${py ? 'a MicroPython .py' : 'an .ino, a C or C++ source, or an assembly program'})` };
-  // (a .hex in the node's build/, #7787, as its build names it: core/bench-layout.js builtFirmwarePath)
-  const ext = kinds[0] || 'hex', base = name.replace(/\.\w+$/, '');
-  return { firmware: py ? file : ext === 'hex' ? builtFirmwarePath(n.id, base) : `${file.slice(0, file.length - name.length)}${base}.${ext}` };
+  return { firmware: py ? file : builtFirmwarePath(n.id, name.replace(/\.\w+$/, '')) };
 }
 
 // the node whose top the module `mod` (its file `file`) is to be (#8228): `node` (the device whose row it is, the MCP's

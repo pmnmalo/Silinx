@@ -102,3 +102,18 @@ test('#6648 run_process firmware: a C error at its file and line, the build fail
   assert.equal(b.isError, true);
   assert.ok(lines(b.text).includes('ERROR: g2et/main.c:3:13: \'nothing\' undeclared (first use in this function)'), b.text);
 });
+
+test('#11640 set_top of a C program: its firmware is what its build makes, and the next Try it and Simulate run it, no warning', async () => {
+  await ok('new_project', { name: 'top', board: 'msp-exp430g2et' });
+  const { parts } = JSON.parse(await P.readFile('top', 'bench.circ.json')), node = parts.find(p => p.firmware).label;
+  await ok('write_file', { project: 'top', path: `${node}/app.c`, text: await P.readFile('top', `${node}/main.c`) });
+  await ok('delete_file', { project: 'top', path: `${node}/main.c` });
+  const r = await ok('set_top', { project: 'top', top: `${node}/app.c` });
+  assert.equal(r.text, `top: ${node}/app.c is now ${node}'s program, its top (its firmware ${node}/build/app.hex).`);
+  const t = await ok('try_it', { project: 'top', device: node, time_ns: 1e6 });
+  assert.ok(lines(t.text).includes(`Try it: ${node}: 1 ms simulated.`), t.text);
+  assert.doesNotMatch(t.text, /warning|error/i);
+  const s = await ok('simulate', { project: 'top', time_ns: 1e6 });
+  assert.doesNotMatch(s.text, /warning|error/i);
+  assert.equal((await ok('set_top', { project: 'top', top: `${node}/app.c` })).text, `top: ${node}/app.c is already ${node}'s program.`);
+});
