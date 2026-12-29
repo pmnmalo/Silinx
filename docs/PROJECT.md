@@ -1002,6 +1002,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   no message (#11647); of a bus driven in part, each bit that nothing drives is read from its pin. The simulation stays as the language says: Z, read as X. A Z
   given by a function, a task or a procedure that cannot be written in its caller's place (one that calls itself a number of times that is not known; a function that assigns a
   signal and is called in one choice alone) is not followed: "signal <n>: the synthesis does not follow its tri-state, given by '<name>': a pin of it may be driven when it should be off".
+  On the Cyclone V the Silinx toolchain makes no output with an enable (#10756): Place & Route stops before nextpnr-mistral runs, "the Silinx toolchain makes no output with an
+  enable on the Cyclone V: the port y is not always driven ('Z' at times)", every such port named; Quartus Prime makes them.
 * **A pin that a pad cell drives and that is read directly too** (#10882), on the Spartan-3E and the Spartan-6 with the Silinx toolchain: a pin with an
   instantiated `OBUFT` or `IOBUF` that the design reads itself (logic, a clock, an output that copies it) is read through the pad's input buffer. The
   `OBUFT` is built as an `IOBUF` of the same name, parameters and attributes; an `IOBUF`'s readers take its `O`, whether the design uses it or not, with no

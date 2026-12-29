@@ -46,6 +46,18 @@ export function pllClocks(netlist, top) {
   return names;
 }
 
+/** The ports of a netlist that a tri-state drives (#10756), `io[1]`: Yosys leaves its own $_TBUF_ before the pin's output buffer, or on the pin itself. */
+export function enabledPorts(netlist, top) {
+  const m = JSON.parse(netlist).modules?.[top], cells = Object.values(m?.cells || {});
+  const nets = new Set(cells.filter(c => c.type === '$_TBUF_').flatMap(c => c.connections?.Y || []).filter(b => typeof b === 'number'));
+  // (a net on the pad of an inout: an output that copies it reads the pin)
+  const pads = type => cells.filter(c => c.type === type && nets.has(c.connections?.I?.[0])), both = pads('MISTRAL_IO'), read = new Set(both.map(c => c.connections.I[0]));
+  for (const c of [...both, ...pads('MISTRAL_OB').filter(x => !read.has(x.connections.I[0]))]) nets.add(c.connections.PAD[0]);
+  // (a bit by the port's own index: from its last one down when it is declared [0:3], Yosys's upto)
+  const bitOf = (n, p, i) => (p.bits.length > 1 || p.offset ? `${n}[${(p.offset || 0) + (p.upto ? p.bits.length - 1 - i : i)}]` : n);
+  return Object.entries(m?.ports || {}).filter(([, p]) => p.direction !== 'input').flatMap(([n, p]) => p.bits.flatMap((b, i) => (nets.has(b) ? [bitOf(n, p, i)] : [])));
+}
+
 /** The resources a design takes, of nextpnr's report's utilization: [[bel, { used, available }]]. */
 export const mistralPlaced = r => Object.entries(r.utilization || {}).filter(([, u]) => u.used && u.available);
 
@@ -78,6 +90,13 @@ function mountMistral(ctx) {
   async function runPar() {
     const model = mistralModel(spec);
     if (!model) throw new StepError(`${spec.device}: not a Cyclone V part of nextpnr-mistral here (the 5CEBA2 / A4, the 5CSEMA5 / A6 and their kin: Mistral's e50f and sx120f)`, [], 'Implement it with Intel Quartus Prime.');
+    // (#10756: nextpnr-mistral has a pad with an enable, but the bitstream's polarity of it is not checked against Quartus's: a pin that drives
+    // when it should not may harm what is on it)
+    const enabled = enabledPorts(netlistText(), top);
+    if (enabled.length) {
+      throw new StepError(`the Silinx toolchain makes no output with an enable on the Cyclone V: ${enabled.length === 1 ? 'the port' : 'the ports'} ${enabled.join(', ')} ${enabled.length === 1 ? 'is' : 'are'} not always driven ('Z' at times)`,
+        [], 'Drive each of them always, its enable inside the device, or implement the design with Intel Quartus Prime.');
+    }
     const t = now();
     const bits = portBits(netlistText(), top);
     // (what nextpnr-mistral does not apply said, a bus's assignments given to its bits, a clock of no port left out: #9310-#9314)
