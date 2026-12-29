@@ -7,6 +7,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
+import '../../git-env.js';   // (its git clone is the test's own, #10549)
 
 const [, , command, at, given] = process.argv;
 const root = path.dirname(process.env.SILINX_WORKSPACE), roots = [root, fs.realpathSync.native(root)], log = process.env.CUT_LOG;

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
 import { scratchEnv, HERE, POSIX_ONLY } from './server-helpers.js';
 import { flushFolder, flushTree, replaceFlushed } from '../server/flushed.js';
+import './git-env.js';   // (a git hook's variables taken out: the clone's remote is the test's own, #10549)
 
 const CHILD = path.join(HERE, 'fixtures', 'stopped', 'power-cut.mjs');
 let tmp, given, was;
