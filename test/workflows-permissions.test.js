@@ -162,5 +162,5 @@ test('every job that takes an OIDC token to publish on npm runs in the environme
       assert.match('\n' + job, /\n {4}environment: npm\n/, `${f}:${name}: environment npm`);
     }
   }
-  for (const f of ['silinx-fpga-release.yml', 'silinx-pic24-release.yml', 'silinx-avr-gcc.yml', 'silinx-msp430-gcc.yml', 'silinx-xc16.yml']) assert.ok(npm.includes(`${f}:publish`), f);
+  for (const f of ['silinx-fpga-release.yml', 'silinx-pic24-release.yml', 'silinx-avr-gcc.yml', 'silinx-msp430-gcc.yml', 'silinx-xc16.yml', 'silinx-mips-gcc.yml']) assert.ok(npm.includes(`${f}:publish`), f);
 });

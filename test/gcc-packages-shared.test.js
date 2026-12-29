@@ -1,5 +1,5 @@
-// The three compilers in WebAssembly (@silinx/avr-gcc, @silinx/msp430-gcc, @silinx/xc16, #11032) are published apart and depend on
-// nothing, so what they share is a file each has: src/tools.js (the tools' run) in the three, src/sizes.js in the two whose sizes
+// The four compilers in WebAssembly (@silinx/avr-gcc, @silinx/msp430-gcc, @silinx/xc16, #11032, @silinx/mips-gcc, #11103) are published apart and depend on
+// nothing, so what they share is a file each has: src/tools.js (the tools' run) in the four, src/sizes.js in the three whose sizes
 // are read from the ELF. The copies are the same, and no driver has its own; the tools' run on a package made here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,13 +16,13 @@ const ROOT = path.join(import.meta.dirname, '..');
 const read = (p, f) => fs.readFileSync(path.join(ROOT, 'packages', `silinx-${p}`, 'src', f), 'utf8');
 
 test('the shared files: the same in each package, no copy of their functions in its driver', () => {
-  for (const [f, packages] of [['tools.js', ['avr-gcc', 'msp430-gcc', 'xc16']], ['sizes.js', ['avr-gcc', 'msp430-gcc']]]) {
+  for (const [f, packages] of [['tools.js', ['avr-gcc', 'msp430-gcc', 'xc16', 'mips-gcc']], ['sizes.js', ['avr-gcc', 'msp430-gcc', 'mips-gcc']]]) {
     for (const p of packages) {
       assert.ok(read(p, f) === read(packages[0], f), `packages/silinx-${p}/src/${f} is not packages/silinx-${packages[0]}/src/${f}: change them together`);
       assert.match(read(p, 'index.js'), new RegExp(`from '\\./${f}'`), `${p} uses ${f}`);
     }
   }
-  for (const p of ['avr-gcc', 'msp430-gcc', 'xc16']) assert.doesNotMatch(read(p, 'index.js'), /function (?:factoryOf|tool|runTool|hexSize)\b|callMain/, p);
+  for (const p of ['avr-gcc', 'msp430-gcc', 'xc16', 'mips-gcc']) assert.doesNotMatch(read(p, 'index.js'), /function (?:factoryOf|tool|runTool|hexSize)\b|callMain/, p);
 });
 
 // a package: a tool whose module writes what it was given to /w/said.json, and exits with its first argument

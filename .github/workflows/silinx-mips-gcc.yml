@@ -1,0 +1,120 @@
+# Builds GCC 16.2.0 and GNU binutils 2.45 for the PIC32MX in WebAssembly, the package @silinx/mips-gcc
+# (packages/silinx-mips-gcc, #11103), and publishes it on npm when its own version tag (silinx-mips-gcc-v0.1.0) is pushed, as
+# silinx-xc16.yml publishes XC16's. The build (packages/silinx-mips-gcc/build/: the GNU Project's sources, picolibc and
+# Emscripten, each checked by its SHA-256): the native toolchain (native.sh), the WebAssembly tools (tools.sh), the package
+# (build.sh); then its oracle (each program of build/oracle/ the same .hex natively and in WebAssembly) and its tests on the
+# built package (test/silinx-mips-gcc*.test.js: the programs run in the PIC32 emulator). On a pull request that changes the
+# package's build or driver or this workflow: all of it, the package an artifact. The first two parts are kept from one run
+# to the next (their key: the files that make them), saved as soon as each is built, so that a correction of the rest does
+# not build them again; a tag's run builds everything from the sources, nothing kept. On the tag: the same, the tagged commit
+# on main, its version the tag's with its changelog section (scripts/sync-version.mjs --package), then npm's publish with
+# provenance. No token: npm's trusted publishing authenticates this workflow by GitHub's OIDC token, the package's trusted
+# publisher on npmjs.com being this repository and this workflow (npm pinned by its tarball's integrity, #3049). The OIDC
+# token is the publish job's only (#2644). By hand (Actions ▸ silinx-mips-gcc ▸ Run workflow): the build and its tests on the
+# chosen branch, main's before its tag; nothing published.
+name: silinx-mips-gcc
+on:
+  pull_request:
+    paths: [packages/silinx-mips-gcc/build/**, packages/silinx-mips-gcc/src/**, .github/workflows/silinx-mips-gcc.yml]
+  push:
+    tags: ['silinx-mips-gcc-v*']
+  workflow_dispatch:    # (by hand: the build and its tests on a branch's code, main's before a tag; no publishing)
+permissions:
+  contents: read
+concurrency:
+  group: silinx-mips-gcc-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The commit is on main, its version the tag's
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          V="${GITHUB_REF_NAME#silinx-mips-gcc-v}"
+          test "$(node -p "require('./packages/silinx-mips-gcc/package.json').version")" = "$V" || { echo "packages/silinx-mips-gcc/package.json is not $V"; exit 1; }
+          node scripts/sync-version.mjs --package silinx-mips-gcc
+      - uses: ./.github/actions/setup
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: native
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        with:
+          path: ${{ runner.temp }}/work/native
+          key: silinx-mips-gcc-native-${{ hashFiles('packages/silinx-mips-gcc/build/sources.sh', 'packages/silinx-mips-gcc/build/gcc-options.txt', 'packages/silinx-mips-gcc/build/native.sh') }}
+      - name: The native toolchain
+        if: steps.native.outputs.cache-hit != 'true'
+        run: packages/silinx-mips-gcc/build/native.sh "$RUNNER_TEMP/work"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.native.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ runner.temp }}/work/native
+          key: ${{ steps.native.outputs.cache-primary-key }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: tools
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        with:
+          path: ${{ runner.temp }}/work/tools
+          key: silinx-mips-gcc-tools-${{ hashFiles('packages/silinx-mips-gcc/build/sources.sh', 'packages/silinx-mips-gcc/build/gcc-options.txt', 'packages/silinx-mips-gcc/build/native.sh', 'packages/silinx-mips-gcc/build/tools.sh') }}
+      - name: The WebAssembly tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: packages/silinx-mips-gcc/build/tools.sh "$RUNNER_TEMP/work"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.tools.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ runner.temp }}/work/tools
+          key: ${{ steps.tools.outputs.cache-primary-key }}
+      - name: The package
+        run: packages/silinx-mips-gcc/build/build.sh "$RUNNER_TEMP/work" packages/silinx-mips-gcc/dist
+      - name: The same .hex as the native toolchain's
+        run: node packages/silinx-mips-gcc/build/oracle.mjs packages/silinx-mips-gcc/dist "$RUNNER_TEMP/work/native"
+      # (the programs run in the PIC32 emulator; also when the oracle finds a difference: both are read from one run)
+      - name: The package's tests
+        if: ${{ !cancelled() }}
+        run: node --test test/silinx-mips-gcc*.test.js
+        shell: bash
+      - name: Pack
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p out && npm pack -w @silinx/mips-gcc --ignore-scripts --pack-destination out
+          ls -la out && sha256sum out/*.tgz && du -sh packages/silinx-mips-gcc/dist/tools packages/silinx-mips-gcc/dist/sysroot
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: silinx-mips-gcc
+          path: out
+          retention-days: 7
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/silinx-mips-gcc-v')
+    # the environment npm: its deployment rule takes the packages' version tags only (silinx-*-v*), and npm's trusted
+    # publisher names it, so a job of another ref (a branch, a pull request) gets no publishing token
+    environment: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write         # npm's trusted publishing and provenance (GitHub's OIDC token)
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: silinx-mips-gcc
+          path: out
+      # npm 11.21.0, its tarball checked against the integrity pinned here, then installed from that file (#3049)
+      - name: Publish
+        env:
+          NPM_TARBALL: https://registry.npmjs.org/npm/-/npm-11.21.0.tgz
+          NPM_INTEGRITY: sha512-Zov8KhamNneiLdELtj5YALtNmJW4L4fCLTzjfpzXG2w6MSHcf0UxgdlK5uloCuksWT+7mGUU7wi79cO6RqivPg==
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/npm.tgz" "$NPM_TARBALL"
+          test "sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/npm.tgz" | base64 -w0)" = "$NPM_INTEGRITY" || { echo "::error::$NPM_TARBALL is not the tarball of its pinned integrity"; exit 1; }
+          npm install --global "$RUNNER_TEMP/npm.tgz" --ignore-scripts --no-audit --no-fund
+          npm --version
+          npm publish ./out/silinx-mips-gcc-*.tgz --provenance --access public --ignore-scripts --loglevel verbose

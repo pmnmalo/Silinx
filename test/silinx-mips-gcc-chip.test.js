@@ -101,7 +101,9 @@ test('#11103 the header: every register declared with those beside it; its struc
 });
 
 test('#11103 the linker script: the registers\' addresses, the emulator\'s memories, the .hex\'s addresses the physical ones', () => {
-  const symbols = Object.fromEntries([...LD.matchAll(/(?:^| )(\w+) = (0x[0-9A-F]{8}|\w+);/gm)].map((m) => [m[1], m[2]]));
+  const symbols = Object.fromEntries([...LD.matchAll(/(?:^| )(\w+) = (0xFFFFFFFF[0-9A-F]{8}|\w+);/gm)].map((m) => [m[1], m[2].replace(/^0xFFFFFFFF/, '0x')]));
+  // every address from 0x80000000 on with its sign: without it the linker's errors name no file and no line
+  assert.deepEqual(LD.match(/(?:= |^ {2}\.\w+ )0x[89A-F][0-9A-F]{7}\b(?![0-9A-F])/gm), null);
   for (const [n, r] of Object.entries(REGISTERS)) {
     assert.equal(Number(symbols[n]), r.address, n);
     assert.equal(symbols[`${n}bits`], r.fields.length ? n : undefined, n);
@@ -113,7 +115,7 @@ test('#11103 the linker script: the registers\' addresses, the emulator\'s memor
   assert.equal(MEMORY.boot.at, device.RESET_VECTOR);
   assert.equal(physical(MEMORY.config.at), chip.config.DEVCFG3);
   for (const [name, { at, size }] of [['boot_flash', MEMORY.boot], ['config_words', MEMORY.config], ['program_flash', MEMORY.flash], ['ram', MEMORY.ram]]) {
-    assert.match(LD, new RegExp(`^  ${name} \\(\\w+\\) : ORIGIN = 0x${at.toString(16).toUpperCase()}, LENGTH = ${size}$`, 'm'));
+    assert.match(LD, new RegExp(`^  ${name} \\(\\w+\\) : ORIGIN = 0xFFFFFFFF${at.toString(16).toUpperCase()}, LENGTH = ${size}$`, 'm'));
   }
   // every section the flash holds is loaded at its own address without its top bits
   for (const [, name, load] of LD.matchAll(/^ {2}(\.\w[\w.]*)(?: 0x[0-9A-F]+)? : (?:AT\((.*?)\) )?\{(?=[^]*?\} > (?:boot_flash|config_words|program_flash))/gm)) {
@@ -125,7 +127,7 @@ test('#11103 the linker script: the registers\' addresses, the emulator\'s memor
 });
 
 test('#11103 the vectors: 32 bytes each from EBase + 0x200, the handler\'s address in $k0 and a jump to the common code, BREAK where there is none', () => {
-  const body = /\.vectors 0x9D000000 : [^{]*\{([^]*?)\n {2}\} > program_flash/.exec(LD)[1];
+  const body = /\.vectors 0xFFFFFFFF9D000000 : [^{]*\{([^]*?)\n {2}\} > program_flash/.exec(LD)[1];
   /** The table's words with the handlers at `isr` (vector -> address), the common code's entries at two places. */
   const words = (isr) => {
     const out = new Map(), names = { __silinx_interrupt: 0x9d001230, __silinx_exception: 0x9d004560 };

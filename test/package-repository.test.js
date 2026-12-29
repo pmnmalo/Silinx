@@ -25,7 +25,7 @@ test('#8921 the url as the registry compares it: git+ and .git dropped, nothing 
 
 test('#8921 every published package\'s repository: Silinx on github.com, its own folder', () => {
   const published = packages.filter((d) => !read(`packages/${d}/package.json`).private);
-  for (const d of ['silinx-fpga', 'silinx-pic24', 'silinx-avr-gcc', 'silinx-msp430-gcc', 'silinx-xc16']) assert.ok(published.includes(d), d);
+  for (const d of ['silinx-fpga', 'silinx-pic24', 'silinx-avr-gcc', 'silinx-msp430-gcc', 'silinx-xc16', 'silinx-mips-gcc']) assert.ok(published.includes(d), d);
   for (const d of packages) {
     const pkg = read(`packages/${d}/package.json`);
     // (a private package with a repository field is one to be published: checked the same)
