@@ -526,6 +526,8 @@ export const pipelineSchedMethods = {
     // (not pipelined, and no plan by the clock keeps its iterations apart: never kept, core/c-schedule.js, #2247)
     p.info.pipeII = p.info.apart && (timed.fail || plan.depth > ii) ? Infinity : ii;
     p.info.depth = plan.depth;
+    // (the end known in the last stage, iterations started after it: dropped then, and left a cycle later, #10752)
+    p.info.late = plan.squash && plan.exitStage === plan.depth - 1;
     // (this II and these stages proved the least, or not, for the report, #10171; not of a path longer than the clock)
     if (this.pipeTiming && !timed.fail && !p.info.apart) {
       const least = leastII({ g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free, sameIndex, together, dep, budget: this.pipeTiming.budget, family: this.pipeTiming.family },
