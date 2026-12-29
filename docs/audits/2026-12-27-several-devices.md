@@ -4,7 +4,7 @@ Whether a device looks and behaves the same whatever else is on the bench. The r
 the same device beside others is written in the specification, or it is a fault.
 
 The marks are of `main` at `e14ccf304`, on the day of the audit, and are kept as they were. Each fault has its issue; what has been
-corrected since, and in which version, is in section 9. What was not checked is in section 8.
+corrected since, and in which version, is in section 9. What was not checked is in section 8, and what a second round found in section 10.
 
 Contents:
 
@@ -19,6 +19,7 @@ Contents:
 - [7. Code written twice](#7-code-written-twice)
 - [8. What was not checked](#8-what-was-not-checked)
 - [9. Since the audit](#9-since-the-audit)
+- [10. A second round](#10-a-second-round)
 
 ---
 
@@ -26,7 +27,8 @@ Contents:
 
 **Estado a 29 de dezembro de 2026.** As nove falhas graves estão corrigidas em `main`. Quatro já o estão na versão 16.1.0
 (#11286, #11292, #11301 e #11302), e a #11287 em parte; as outras vão na versão seguinte. As outras sete também
-estão corrigidas, para a versão seguinte (secção 9).
+estão corrigidas, para a versão seguinte (secção 9). Uma segunda ronda, no mesmo dia, encontrou mais onze falhas, uma delas grave: o
+Experimentar de uma FPGA sem os seus ficheiros corria o módulo de outra, sem o dizer (#11645, secção 10).
 
 **Veredicto no dia da auditoria.** Os builds de um dispositivo são os mesmos sozinho e ao lado de outros, e
 vários dispositivos iguais, com os mesmos nomes em tudo, não se confundem nos builds. À volta deles há 16 falhas, nove graves:
@@ -52,7 +54,8 @@ pelo Import Source ou escrevendo no editor): a #11301 aparece mais.
 
 **State on 29 December 2026:** the nine serious faults are corrected in `main`. Four of them are in version 16.1.0 (#11286, #11292,
 #11301 and #11302), and #11287 in part; the others go in the next version. The other seven are corrected
-too, for the next version (section 9).
+too, for the next version (section 9). A second round, on the same day, found eleven more, one of them serious: Try it of an FPGA whose
+files were gone ran another one's module, and did not say so (#11645, section 10).
 
 **Verdict on the day of the audit.** A device's build is the same alone and beside others, and several
 identical devices with the same names everywhere are not taken for one another in their builds. Around the builds there are
@@ -265,6 +268,44 @@ The state on 29 December 2026. "Next version" is the one after 16.1.0: in `main`
 | #11539 | The MCP's `new_source`: a second device's first source was written in the first device's folder | #11542 |
 | #11586 | The MCP's `edit_circuit` `copy` ignored the `label` given to it, with no message | #11596 |
 
-Of what section 1 left out, #11282 (the Simulation tab) is corrected for the next version (#11293), and #11281 (the Implementation tab)
-is still open. In section 3, the rows of #11285, #11286, #11291, #11292, #11297 and #11304 are the same alone and beside others now,
+Of what section 1 left out, #11282 (the Simulation tab, #11293) and #11281 (the Implementation tab, #11378 the last of its pull requests)
+are corrected for the next version. Of section 7, a device's menu is one list now, `deviceItems` (`web/js/device-menu.js`);
+`moduleContextMenu` is a module's own menu. In section 3, the rows of #11285, #11286, #11291, #11292, #11297 and #11304 are the same alone and beside others now,
 but for that one item of #11304.
+
+## 10. A second round
+
+On 29 December 2026, on `main` with the corrections of section 9: what section 8 left out and could be checked with no board, by the MCP server's
+tools and the code, not on screen. The state is that day's: "in `main`" is for the next version.
+
+**Found**
+
+| Issue | Severity | Fault | State | Pull request |
+|---|---|---|---|---|
+| #11645 | high | An FPGA whose folder is gone, another having a module of its top's name: Try it and Simulate ran the other's, with no message. Rename Folder took a device's folder away from it | in `main` | #11653 |
+| #11641 | medium | Shared live, a device renamed by an editor lost its sources, with no message | in `main` | #11654 |
+| #11631 | medium | A project renamed lost its devices' boards; one deleted left them to another of its name | in `main` | #11638 |
+| #11640 | medium | The MCP's `set_top` of a C program (an STM32, an Uno R4, an MSP430) named a firmware that no build makes | in `main` | #11646 |
+| #11629 | medium | The MCP's `try_it` of an FPGA alone ran it without the parts of its bench | in `main` | #11637 |
+| #11630 | medium | A bare chip's own build refused beside another device, and not alone | in `main` | #11639 |
+| #11642 | medium | Shared live, an editor could not change a sketch, a Python program or an assembly source | in `main` | #11652 |
+| #11644 | low | The MCP's `change_device` to a chip asked for a speed grade alone, and not beside others | in `main` | #11651 |
+| #11643 | low | Shared live, a device's built `.uf2` was sent to everyone. Its `.hex` stays: a follower's Try it runs it | in `main` | #11657 |
+| #11660 | low | The first constraints file made for an FPGA was in its folder, not in its `constraints/` | in `main` | #11663 |
+| #11655 | low | Check Bench says nothing of a device's folder that has a name no device has | open | |
+
+One correction caused a fault, #11666: #11653, for #11645, refused Rename Folder and the MCP's `rename_file` for the folder of a device alone on its bench
+too, where they had renamed it. #11668, in `main`, allows it again, and the device's name, its paths and a processor board's program now follow; before
+#11653 they did not. The folder of one of several devices is still refused.
+
+#11632 is no fault: after a pull that renames a device, the build of its former name stays on the disk, and the specification says why (#11650). The MCP's
+tools for captures, which #11290 left out, take a lone FPGA by its name (#11627, in `main`).
+
+**The same, alone and beside others**
+
+- An Uno, a Pico and an ESP32: the same output alone and on a bench of five devices of different languages.
+- A project changed in ten steps on its bench: the server and the browser edition's code gave the same files.
+- A device changed for another board: the same, but for #11644.
+
+**Still not checked:** a real board, a Zynq's programs, ISE, Vivado and Quartus; on screen, the browser edition with several devices, a project
+shared live, a device changed for another board, cables, and the Files page.
