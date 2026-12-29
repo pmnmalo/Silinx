@@ -332,6 +332,8 @@ test('#8153 a Lattice pinout file read: each package\'s balls, every pad\'s, its
   assert.deepEqual(readPinout(text), { cabga381: ['A4', 'A1'], csfbga285: ['C12', 'A1', 'B2'] });
   assert.throws(() => readPinout(text + '9,PL9A,7,-,-,-,-,A4,-\n'), /cabga381: a ball listed twice/);
   assert.throws(() => readPinout('# nothing'), /no PAD header/);
+  // (a Nexus's, its pads' column PADN, a QFN's pins numbers: no balls)
+  assert.deepEqual(readPinout('# Pin Out For LIFCL-17,,\nPADN,FNC,BANK,DQS,CFG,LVDS,HIGHSPEED,WLCSP72,QFN72\n2,VCC,-,-,-,-,-,-,5\n54,PB16A,5,-,-,-,TRUE,E9,14\n'), { wlcsp72: ['E9'], qfn72: [] });
 });
 
 test('#8153 the places with no ball written short: a row\'s columns together, its runs as ranges; the packages with the same balls listed once', () => {

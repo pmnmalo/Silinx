@@ -31,8 +31,10 @@ test('#10807 every board\'s pins are pins of its package\'s table; a package of 
   assert.ok(n > 90, `${n} boards`);
   assert.equal(await packagePinNames({ part: 'xc3s250e', package: 'zz9' }), null);
   assert.equal(await packagePinNames(null), null);
-  // (a package drawn unlike its I/O pins, the LIFCL-17's UWG72: its pins' names' form alone)
-  assert.equal((await packagePinNames({ part: 'lifcl-17', package: 'uwg72' })).problem('ZZ9'), null);
+  // (the LIFCL-17's UWG72, drawn as Lattice's pinout file gives it, #11573: its rows A to H, D4 a supply's)
+  const uwg72 = await packagePinNames({ part: 'lifcl-17', package: 'uwg72' });
+  assert.deepEqual(['E4', 'D4', 'J1', 'ZZ9'].map(p => uwg72.problem(p)), [null, { severity: 'warning', message: 'D4 is not a user I/O pin of the uwg72 package' },
+    { severity: 'error', message: 'J1 is not a pin of the uwg72 package' }, { severity: 'error', message: 'ZZ9 is not a pin of the uwg72 package' }]);
 });
 
 test('#10807 a pin of the package\'s form that it has not: an error in each format', async () => {

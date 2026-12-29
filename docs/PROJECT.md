@@ -1339,7 +1339,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   checked by its SHA-256: the CSFBGA285 an 18 by 18 grid, the CABGA381's Y2, the CABGA554's rows G and Y with no ball;
   the iCE40's by Lattice's pinout files too, #8159: the CB132 a 14 by 14 grid, its inner ring with no ball, the UWG30 6
   rows of 5, the QN84 its two rows of pads, A1…A48 round its four sides and B1…B36 a step inside, each counter-clockwise
-  from its left side's top; a Cyclone V SE's U23 by Intel's pin-out file, 28 by 28, #8159; a package those files give
+  from its left side's top; the LIFCL-17's UWG72 by Lattice's pinout file, 8 rows of 9, #11573; a Cyclone V SE's U23 by Intel's pin-out file, 28 by 28, #8159; a package those files give
   that its count draws right, a full grid or its corners empty, not written again, #8159), the others' by their count; an FPGA example made with no board, None
   Specified in New Project, the MCP's `new_project_from_example` board `none`, gets around its chip the parts its top needs,
   a clock, switches, buttons, LEDs, 7-segment displays (digit 0 the rightmost, as on a board, #11256), each wired to the pin the example's constraints give it when its
