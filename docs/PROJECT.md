@@ -138,7 +138,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the ones that could not be named with where they are (#10853); a device removed takes its build away, and one placed starts with none.
   A device is told by its part of the bench, never by its name: a device never has the build of another that had its name before. A removed device brought back, by an Undo or
   otherwise, is not built. A build's record says its device's part (#11362, `core/device-identity.js`): after a pull, a switch of branch or a merge, which write the
-  bench themselves, a device that took another's name is not built, the reason `its last build is of another device, which had its name`, and Program refuses it; so is a device renamed inside a sub-circuit of the bench, or whose placement is (#11363): its build is not moved, it is made again. A device is neither renamed nor removed while a process of the project runs, as the project is not; nor when its
+  bench themselves, a device that took another's name is not built, the reason `its last build is of another device, which had its name`, and Program refuses it; so is a device renamed inside a sub-circuit of the bench, or whose placement is (#11363): its build is not moved, it is made again. The build
+  of the name such a device had before stays on the disk, in `build/nodes/<former name>/` (#11632): no view shows it as another device's, and back on the branch where the
+  device has that name it has its build again, which removing it would lose. A device is neither renamed nor removed while a process of the project runs, as the project is not; nor when its
   build cannot be moved (a file of it held open) or is behind a link (`build` or `build/nodes`, refused as a build refuses it, below): the
   bench is then as it was, every build in its place, and the message says what to do. A circuit (no device), a multi-device project and a processor board's
   (its folder already) keep their layout. One layout (#7925, the maintainer's decision, replacing #7013's two): a single
