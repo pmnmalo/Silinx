@@ -39,7 +39,7 @@ test('#5500 edit_circuit places a broker and two Pico Ws; check_drawing describe
   await ok('write_file', { project: 'm', path: 'pub/main.py', text: PUB });
   const f = await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'set', id: 'RP1', firmware: 'sub/main.py' }, { op: 'set', id: 'RP2', firmware: 'pub/main.py' }] });
   assert.deepEqual(f.text.split('\n'), ['RP1 (device sub): firmware "sub/main.py"', 'RP2 (device pub): firmware "pub/main.py"',
-    'WARNING: RP1 (Raspberry Pi Pico W) joins nothing', 'WARNING: RP2 (Raspberry Pi Pico W) joins nothing', 'WARNING: MB1 (MQTT broker) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 3 warning(s).']);
+    'WARNING: sub (Raspberry Pi Pico W) joins nothing', 'WARNING: pub (Raspberry Pi Pico W) joins nothing', 'WARNING: broker (MQTT broker) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 3 warning(s).']);
   // (an MQTT link, #6701: edit_circuit's cable from a board's MQTT interface to the broker's, kept by the broker's part, no
   // cable; its client's end first)
   const L = await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'cable', a: 'sub.mqtt', b: 'broker.mqtt', id: 'mqtt' }, { op: 'cable', a: 'broker.mqtt', b: 'pub.mqtt' }] });

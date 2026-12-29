@@ -2270,7 +2270,9 @@ not read (below, warnings);
 a device that joins nothing (a warning): a board of the bench no cable, wire nor part reaches
 (#9258), but the bench's only device. In the interface it saves the open documents first (#9259: what the editors show is
 checked; one that cannot be saved stops it), and its errors and warnings stay in the Errors and Warnings tabs until it runs
-again (#9260), beside the bench editor's own live ones: a device both say joins nothing is listed once, the editor's. The MCP's description before its messages (#9169)
+again (#9260), beside the bench editor's own live ones: a device both say joins nothing is listed once, the editor's. The live ones and
+Check Circuit's name a device (a board, a chip, an instrument) as the Design pane and the drawing do, not by its part's id (#11303):
+`second (Digilent Basys2) joins nothing`; a part that is no device by its id. The MCP's description before its messages (#9169)
 counts the bench's devices and cables, the bench's own circuit not one of its devices, and says each device's language its
 program's: a microcontroller's firmware built from an assembly program (`uno/i2c.asm`, `.S`) in assembly, whatever its base
 language (C, which joins assembly).

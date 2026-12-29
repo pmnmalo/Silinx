@@ -9,7 +9,9 @@ answer here.
 
 - **Its name is its tab's**, and its path the tab's tip. Nothing inside the document repeats them: no title, no
   path, no "file.vhd" label (#2514, #2710), a read-only view's neither (a file as a version or a commit had it, a
-  translation, a compare: their toolbar the read-only notice alone, #8603).
+  translation, a compare: their toolbar the read-only notice alone, #8603). When another open tab has the same title, both say
+  whose they are (#11303, `core/tab-names.js`): their device, `gate.v (aa)` and `gate.v (bb)` (`bench`, `lib` for the bench's and the
+  Library's), or, two of one device, their folder; one of them closed, the other has its title alone again.
 - **Its tab is the user's to place** (#2887): dragged in its row or to the other side's (a finger or a pen too),
   Alt+Shift+← / → when focused, the tip's second line saying so; the order is kept with the open documents.
 - **Its toolbar is its first line** and its **status line its last** (#2763). No bar above the toolbar, below the

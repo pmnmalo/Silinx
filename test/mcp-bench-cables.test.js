@@ -280,7 +280,7 @@ test('#7834 a Circuit-start project with two Unos on its bench: a System of them
   await ok('new_project', { name: 'circ2', start: 'circuit' });
   const r = await ok('edit_circuit', { project: 'circ2', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'arduino-uno', at: [60, 0] }] });
   assert.deepEqual(r.text.split('\n'), ['A1 (arduino-uno) added', 'uno: on the bench, its Arduino Uno (A1, labelled uno)', 'A2 (arduino-uno) added', 'uno2: on the bench, its Arduino Uno (A2, labelled uno2)',
-    'circ2: on its bench now: Arduino Uno (uno), Arduino Uno (uno2).', 'WARNING: A1 (Arduino Uno) joins nothing', 'WARNING: A2 (Arduino Uno) joins nothing',
+    'circ2: on its bench now: Arduino Uno (uno), Arduino Uno (uno2).', 'WARNING: uno (Arduino Uno) joins nothing', 'WARNING: uno2 (Arduino Uno) joins nothing',
     'Process "Check Circuit" of bench.circ.json completed successfully with 2 warning(s).']);
   assert.deepEqual(await nodesOf('circ2'), [['uno', 'mcu', 'arduino-uno'], ['uno2', 'mcu', 'arduino-uno'], ['bench', 'circuit', null]]);
   const c = await ok('check_drawing', { project: 'circ2', file: BENCH });
