@@ -27,11 +27,27 @@ export function assignedFirst(f, name) {
   return first?.kind === 'assign' && first.target.op === 'ref' && first.target.name === name && !has(first.value);
 }
 
+/** Whether the process p assigns its variable `name`, whole or in part. */
+export function writes(p, name) {
+  let is = false;
+  walk(p.body, n => { if (n.kind === 'assign') { let t = n.target; while (t.base) t = t.base; if (t.name === name) is = true; } });
+  return is;
+}
+
 // the names in the unit, in lower case
 function namesIn(unit) {
   const names = new Set();
   walk(unit, n => { for (const x of [n.name, n.var, n.label]) if (typeof x === 'string') names.add(x.toLowerCase()); });
   return names;
+}
+
+/** `base`, or base_2, base_3… : a name of the module's own that nothing in the unit has. */
+export function freeName(cx, base) {
+  cx.taken ??= namesIn(cx.mod);
+  let v = base;
+  for (let i = 2; cx.taken.has(v.toLowerCase()) || cx.declared.has(v); i++) v = `${base}_${i}`;
+  cx.declared.add(v);
+  return v;
 }
 
 /** The integer of a loop over `name`, declared once in `at` ({ loops, decls }: the module's or a function's): of its own name, or name_loop,

@@ -941,6 +941,22 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   between `// synthesis translate_off` and `translate_on` that follows, in simulation, the data of a load held and a
   control still held as another is released. A clear alone needs none. The design checks leave a process between the two
   pragmas out (its latch, its second driver), as a test bench's.
+* **When a translated process runs** (#11671, #11677, `core/translate-reads.js`): a VHDL process runs once at the start and a Verilog
+  `always @*` waits for a change of what it reads (XST for the Spartan-3E refuses one that reads nothing). A process that reads no signal
+  (constants, its own variables, a loop's variable, `s'length`) is an `assign` for each of its constants, or an `initial` block (below). One that
+  also keeps a variable from one event to the next is refused. A constant given with a delay, a test bench's, is an `initial` too. A bit or an
+  element, `s(1)`, is read as the whole is: by a delayed assignment, `always @(s)`, and by an asynchronous load.
+* **What drives a signal in a translated file** (#11671, #11690, `core/translate-drivers.js`), in the forms that every tool builds, XST for the
+  Spartan-3E being the one that loses a value in the others:
+  * constants given to signals, or to parts of constant bounds, each bit once: an `assign` each (`assign y[3:1] = 3'b101;`);
+  * any other process that reads no signal (a loop, a variable, a bit given twice): an `initial` block that fills the whole of a reg first, with the
+    signal's initial value or with x. The reg is the signal itself when nothing else gives it and it is no output; else one of that process's own
+    (`y_value`), the bits that the process gives assigned from it (`assign y = y_value;`). No two processes share it. XST warns that such a reg is
+    never assigned and is connected to its value (Xst:653, HDLCompiler:872), which is so;
+  * a signal given by a process and by an assignment, or by an instance's output (an `inout` is one), some bits each, has the process's from a reg of
+    its own too: Verilog takes no `assign` to a reg, and connects no output to one;
+  * refused: a process that gives bits by an index that is not constant where something else gives others, and an initial value that some
+    bits may have alone where several things give the signal.
 * **A net driven twice** (#10415, the maintainer's decision of 2026-12-25; XST's answers are the reference,
   `core/lint-drivers.js`): two processes, assignments or instances that drive one signal, a record's field or an array's
   element at once are an error, "Multi-source in Unit <u> on signal <s>; this signal is connected to multiple drivers
