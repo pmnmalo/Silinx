@@ -3,8 +3,8 @@
 // project its bench (#6834), its device under it (an FPGA project's), its Design (a Circuit project's, in the tasks' trees),
 // its board (a processor board's single device project's: no shield row), its boards (a multi-device project's, in the
 // System's order, no System row, #6633); each row its name and its meta. Each task's own rows under them. The Simulation
-// tab of an FPGA project and of a Circuit project the project's row alone (#8875: its test benches under it, #9129). In
-// Portuguese too. No warnings.
+// tab's tree is the Implementation tab's, a single device's row in it too (#11282); a Circuit project's the project's row
+// alone (its test benches under it, #8875, #9129). In Portuguese too. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -38,7 +38,7 @@ const warnings = async (page) => (await page.consoleText()).split('\n').filter((
 
 // the project `name` (of the example `template`) opened: its Design pane's rows `want`, then each task's of `tasks` `tree`
 // (the project its bench in the Design pane only, #6834)
-async function sameTrees(page, { name, template, want, tree, tasks, simTree = tree }) {
+async function sameTrees(page, { name, template, want, tree, tasks }) {
   await makeProject(env, { name, template });
   await page.openProject(name);
   await page.click('#task-switch .task-btn[data-task="edit"]');
@@ -47,8 +47,8 @@ async function sameTrees(page, { name, template, want, tree, tasks, simTree = tr
   for (const t of tasks) {
     await page.task(t);   // (impl: Design's Implementation tab, #8388)
     // (drawn once its benches are known, its plan read)
-    await page.waitFor((s, w) => { const r = [...document.querySelectorAll(`${s} li`)].filter((li) => li.getClientRects().length && /^(sim|impl)-(project|device|system|bench-.+|n-.+)$/.test(li.dataset.proc ?? '')); return r.length === w.length; }, [TREES[t], t === 'sim' ? simTree : tree], { what: `${name}'s ${t} tree` }).catch(() => null);
-    assert.deepEqual(await taskRows(page, TREES[t]), t === 'sim' ? simTree : tree, `${name}: ${t}`);
+    await page.waitFor((s, w) => { const r = [...document.querySelectorAll(`${s} li`)].filter((li) => li.getClientRects().length && /^(sim|impl)-(project|device|system|bench-.+|n-.+)$/.test(li.dataset.proc ?? '')); return r.length === w.length; }, [TREES[t], tree], { what: `${name}'s ${t} tree` }).catch(() => null);
+    assert.deepEqual(await taskRows(page, TREES[t]), tree, `${name}: ${t}`);
   }
   await page.task('edit');
 }
@@ -61,7 +61,7 @@ async function everyMode(page, pt) {
   if (pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   const p = (n) => `${n}${pt ? 'P' : ''}`;
   const own = (n) => `${p(n)}`;   // (the project its bench, #6834; its file its tip, #7593; the tasks' trees' too, #7660)
-  await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [own('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tree: [p('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], simTree: [p('VtFpga')], tasks: ['sim', 'impl'] });
+  await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [own('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tree: [p('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tasks: ['sim', 'impl'] });
   // (a Circuit project: its modules under the project's row, no Design row; the Simulation tab the project's row, its test
   // benches under it, #8875, #9129)
   await sameTrees(page, { name: p('VtCircuit'), template: 'traffic-circuit', want: [own('VtCircuit')], tree: [p('VtCircuit')], tasks: ['sim'] });
