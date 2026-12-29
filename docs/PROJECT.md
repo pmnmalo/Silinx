@@ -502,7 +502,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     its chips and its devices' tops and listings on the bench with it (#7941). Several rows selected (Ctrl/Cmd
     and Shift-click, Esc clearing them, #5720), its commands act on each. A drawing's signal renamed in its
     Properties is renamed everywhere: its conditions, the module's instances in the schematics and HDL sources, its
-    symbol and its devices' constraints, one Undo (#7644, `core/rename-signal-project.js`; the MCP's `rename_signal`).
+    symbol and its devices' constraints, one Undo (#7644, `core/rename-signal-project.js`; the MCP's `rename_signal`);
+    several places with a module of its name, only what uses the renamed drawing's follows, as with a module's rename (#11530).
     Every source is its module from the start, an empty one included (#7839): a new drawing of a device (a schematic, a
     state diagram or an ASM chart with no states yet, a truth table, a Petri net, a register map) makes its file in its
     device's target language as New Source or the MCP's `new_source` creates it, its row's language badge shown at once:
