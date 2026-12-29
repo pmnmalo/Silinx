@@ -2,6 +2,7 @@
 // toolchain's Node side (packages/silinx-fpga/src/fpga/device-node.js) finds and loads them as it does the gzipped ones.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,7 +12,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { brotliDevices } from '../scripts/zip-devices.mjs';
 import { loadDeviceCache, shippedDevicePath } from '../packages/silinx-fpga/src/fpga/device-node.js';
 
-const PKG = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'packages/silinx-fpga');
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PKG = path.join(ROOT, 'packages/silinx-fpga');
 const PART = 'xc3s100ecp132-4';
 
 // an app's folder with the toolchain's sources and the devices given: { file: bytes }
@@ -97,4 +99,54 @@ test('a real description: under half its gzip, found at any speed grade and load
   fs.rmSync(br);
   assert.equal(node.findDeviceGraph(PART), null);
   assert.throws(() => node.loadDeviceCache(PART), /^Error: no routing graph of xc3s100ecp132-4: build it from your ISE's device report/);
+});
+
+// the app's folders given copied from the repository, its description in Brotli; run(...): node there, with no description of the user's own
+function zipApp(t, folders) {
+  const { app, dir } = appWith(t, { [`${PART}.json.gz`]: fs.readFileSync(shippedDevicePath(PART)) });
+  brotliDevices(app);
+  // (the packages' own descriptions and installed modules left out)
+  const filter = (f) => !/^packages\/[^/]+\/(devices|node_modules)$/.test(path.relative(ROOT, f).replaceAll(path.sep, '/'));
+  for (const f of folders) fs.cpSync(path.join(ROOT, f), path.join(app, f), { recursive: true, filter });
+  const run = (...args) => {
+    const r = spawnSync(process.execPath, args, { cwd: app, encoding: 'utf8', env: { ...process.env, SILINX_CONFIG_DIR: path.join(app, 'config') } });
+    return { status: r.status, out: r.stdout, err: r.stderr };
+  };
+  return { app, dir, run };
+}
+
+test('gen-package-io in the release zip: the pins of its Brotli descriptions; with none, a message and nothing written (#11248)', async (t) => {
+  const { app, dir, run } = zipApp(t, ['packages/silinx-fpga/src', 'packages/silinx-fpga/package.json', 'package.json', 'scripts/gen-package-io.mjs']);
+  const file = path.join(app, 'core/package-io.js'), { PACKAGE_IO } = await import('../core/package-io.js');
+  fs.mkdirSync(path.dirname(file));
+  const read = async (n) => (await import(`${pathToFileURL(file).href}?${n}`)).PACKAGE_IO;
+  const done = { status: 0, out: 'xc3s100e-cp132: 72 I/O, 11 input-only\n', err: '' };
+  assert.deepEqual(run('scripts/gen-package-io.mjs'), done);
+  assert.deepEqual(await read(1), { 'xc3s100e-cp132': PACKAGE_IO['xc3s100e-cp132'] });
+  // an older release's .json.gz beside it: the part once, the new one's
+  fs.writeFileSync(path.join(dir, `${PART}.json.gz`), zlib.gzipSync('{}'));
+  assert.deepEqual(run('scripts/gen-package-io.mjs'), done);
+  assert.deepEqual(await read(2), { 'xc3s100e-cp132': PACKAGE_IO['xc3s100e-cp132'] });
+  // no description, then no folder
+  fs.writeFileSync(file, 'kept');
+  for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f));
+  for (const last of [false, true]) {
+    if (last) fs.rmdirSync(dir);
+    const r = run('scripts/gen-package-io.mjs');
+    assert.deepEqual([r.status, r.out], [1, '']);
+    assert.match(r.err, /^no device description \(\.json\.gz, \.json\.br\) in .+devices: core\/package-io\.js not written\n$/);
+    assert.equal(fs.readFileSync(file, 'utf8'), 'kept');
+  }
+});
+
+test('measure-power\'s estimate in the release zip, its description in Brotli: the repository\'s (#11248)', { timeout: 300000 }, (t) => {
+  const { app, run } = zipApp(t, ['core', 'server', 'examples', 'scripts', 'packages', 'package.json']);
+  fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(app, 'node_modules'), 'junction');
+  const code = "const { silinxEstimate } = await import('./scripts/measure-power.mjs'); const r = await silinxEstimate('gates-fpga', { board: 'basys2', variant: '100' }, { placements: 1 }); console.log(JSON.stringify(r.estimate));";
+  const zip = run('--input-type=module', '-e', code);
+  assert.deepEqual([zip.status, zip.err], [0, '']);
+  const here = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: ROOT, encoding: 'utf8' });
+  assert.deepEqual([here.status, here.stderr], [0, '']);
+  assert.ok(JSON.parse(zip.out).totalMw > 0);
+  assert.equal(zip.out, here.stdout);
 });
