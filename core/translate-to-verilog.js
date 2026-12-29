@@ -41,7 +41,7 @@ function typesOf(design) {
  *  name as the source writes it (the IR has VHDL's names in lower case). design: { sources: [{ path, text }], files:
  *  Map(unit -> its path) }, what the types of its expressions are worked out from; lastArch(entity): the last of its
  *  architectures, its module's in Verilog (#10264; null: not known); moduleNamed(name): an entity's module, or none. */
-export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map(), design = { sources: [], files: new Map() }, lastArch = () => null, moduleNamed = () => null } = {}) {
+export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map(), design = { sources: [], files: new Map() }, lastArch = () => null, moduleNamed = () => null, namesOf = () => null } = {}) {
   at.line = mod.loc?.line ?? null;
   renameShared(mod);
   Object.assign(mod, liftBlocks(mod));   // (a unit of this translation's own; a block left with a name that is another's too is refused)
@@ -50,7 +50,7 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   const chosen = chosenOf(typed, types);
   const genvars = new Set();
   walk(mod.items, n => { if (n.kind === 'generate_for') genvars.add(n.var); });
-  const cx = { mod, lastArch, moduleNamed, packages, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], loops: new Map(), inits: [], pragmas, chosen, calls: functionsOf(typed, chosen, types), funcNames: new Map(),
+  const cx = { mod, lastArch, moduleNamed, namesOf, packages, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], loops: new Map(), inits: [], pragmas, chosen, calls: functionsOf(typed, chosen, types), funcNames: new Map(),
     // (a unit's operators signed or not by its package: Synopsys's)
     byPackage: /\bstd_logic_(arith|signed)\b/i.test(design.sources.find(s => s.path === design.files.get(mod))?.text ?? '') };
   const pkg = packageDecls(cx, mod, packages);
@@ -376,14 +376,15 @@ const componentIn = (cx, it) => componentOf(cx.mod, it, n => cx.packages.find(p 
 function instanceV(cx, it) {
   const last = it.arch && cx.lastArch(it.module);
   if (last && last !== it.arch) cannot(`the architecture '${cx.spell(it.arch)}' of '${cx.spell(it.module)}' (a module has one in Verilog: the last, '${cx.spell(last)}')`, it);
-  const params = (it.params || []).map(p => `.${p.name ? cx.spell(p.name) : cannot('a positional generic map', it)}(${selfV(cx, p.value)})`);
+  const spell = cx.namesOf(it.module) ?? cx.spell;   // (the names are those of the unit it is of, #11676)
+  const params = (it.params || []).map(p => `.${p.name ? spell(p.name) : cannot('a positional generic map', it)}(${selfV(cx, p.value)})`);
   // (Verilog has no components: a default of the instance's, another than the entity's, is given, #10893)
   const of = componentIn(cx, it), generics = cx.moduleNamed(it.module)?.params || [];
   for (const g of of ? unmappedDefaults(of.component, it) : []) {
-    if (exprText(g.default) !== exprText(generics.find(x => x.name === g.name)?.default)) params.push(`.${cx.spell(g.name)}(${selfV(cx, g.default)})`);
+    if (exprText(g.default) !== exprText(generics.find(x => x.name === g.name)?.default)) params.push(`.${spell(g.name)}(${selfV(cx, g.default)})`);
   }
-  const conns = (it.conns || []).map(c => `.${c.port ? cx.spell(c.port) : cannot('a positional port map', it)}(${c.expr ? selfV(cx, c.expr) : ''})`);
-  return [`${cx.spell(it.module)} ${params.length ? `#(${params.join(', ')}) ` : ''}${outName(cx, it.name)} (`, ...indent(conns.map((c, i) => c + (i < conns.length - 1 ? ',' : ''))), ');'];
+  const conns = (it.conns || []).map(c => `.${c.port ? spell(c.port) : cannot('a positional port map', it)}(${c.expr ? selfV(cx, c.expr) : ''})`);
+  return [`${spell(it.module)} ${params.length ? `#(${params.join(', ')}) ` : ''}${outName(cx, it.name)} (`, ...indent(conns.map((c, i) => c + (i < conns.length - 1 ? ',' : ''))), ');'];
 }
 function generateForV(cx, g, regs) {
   const v = outName(cx, g.var);

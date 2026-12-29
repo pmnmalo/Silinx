@@ -970,6 +970,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     its own too: Verilog takes no `assign` to a reg, and connects no output to one;
   * refused: a process that gives bits by an index that is not constant where something else gives others, and an initial value that some
     bits may have alone where several things give the signal.
+* **The names of an instance in a translated file** (#11676, `core/translate-names.js`): VHDL does not tell the case of a name and Verilog does, so
+  a module's, its ports' and its parameters' are written as the unit it is of has them, whatever the file's own names are: an entity of the
+  project as its own translation writes it (a reserved word renamed, `reg_`), a module of a Verilog source as it declares them, a primitive as
+  its library does (`FDCE`, `.C(clk)`; one that Silinx has no model of, in capitals), and any other component as its declaration writes it.
 * **A net driven twice** (#10415, the maintainer's decision of 2026-12-25; XST's answers are the reference,
   `core/lint-drivers.js`): two processes, assignments or instances that drive one signal, a record's field or an array's
   element at once are an error, "Multi-source in Unit <u> on signal <s>; this signal is connected to multiple drivers

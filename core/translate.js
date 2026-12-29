@@ -9,8 +9,9 @@
 //     Verilog module's ports for an instance connected by position).
 import { moduleToVerilog } from './translate-to-verilog.js';
 import { moduleToVhdl } from './translate-to-vhdl.js';
+import { namesOf } from './translate-names.js';
 import { translateWith } from './translate-source.js';
 
 export { translatedPath, translationLang } from './translate-source.js';
 
-export const translateSource = (text, options) => translateWith({ verilog: moduleToVerilog, vhdl: moduleToVhdl }, text, options);
+export const translateSource = (text, options) => translateWith({ verilog: moduleToVerilog, vhdl: moduleToVhdl, namesOf }, text, options);
