@@ -42,7 +42,7 @@ test('#8931 a switch\'s output on the board\'s LED1, the design\'s led<1>: a sho
   const c = await ok('check_drawing', { project: 'io2', file: 'bench.circ.json' });
   assert.deepEqual(c.text.split('\n').slice(-2), ['ERROR: Short circuit: basys2 LED1 and S2 out drive one net (a short whenever they differ)', 'Process "Check Circuit" of bench.circ.json failed (1 error(s), 0 warning(s)).']);
   const t = await call('try_it', { project: 'io2', bench: true, time_ns: 1e6 });
-  assert.deepEqual([t.isError, t.text], [true, 'try_it: bench.circ.json: bench: Short circuit: F1 LED1 and S2 out drive one net (a short whenever they differ)']);
+  assert.deepEqual([t.isError, t.text], [true, 'try_it: bench.circ.json: bench: Short circuit: basys2 LED1 and S2 out drive one net (a short whenever they differ)']);
   const bad = await call('edit_circuit', { project: 'io2', path: 'bench.circ.json', operations: [{ op: 'wire', from: 'S2.out', to: 'F1.LED9' }] });
   assert.equal(bad.isError, true);
   assert.match(bad.text, /'F1\.LED9': F1 \(fpga-basys2\) has no pin LED9 \(its pins: 1 JA1, .*, 27 LED0, .*, 70 PS2_DATA\)/);
@@ -57,5 +57,5 @@ test('#8971 the board\'s clock on its own MCLK pin: an oscilloscope sees it tick
   const c = await ok('check_drawing', { project: 'io3', file: 'bench.circ.json' });
   assert.deepEqual(c.text.split('\n').slice(-2), ['ERROR: Short circuit: basys2 BTN0 and S1 out drive one net (a short whenever they differ)', 'Process "Check Circuit" of bench.circ.json failed (1 error(s), 0 warning(s)).']);
   const r = await call('try_it', { project: 'io3', bench: true, time_ns: 1000 });
-  assert.deepEqual([r.isError, r.text], [true, 'try_it: bench.circ.json: bench: Short circuit: F1 BTN0 and S1 out drive one net (a short whenever they differ)']);
+  assert.deepEqual([r.isError, r.text], [true, 'try_it: bench.circ.json: bench: Short circuit: basys2 BTN0 and S1 out drive one net (a short whenever they differ)']);
 });

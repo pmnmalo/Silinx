@@ -9,6 +9,7 @@
 // level) are set from outside (set()): the editor's clock ticks in real time. Isomorphic module.
 import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netText } from './circuit-net.js';
+import { namedNets } from './part-names.js';
 import { supplyPinsOf } from './circuit-supply.js';
 import { spreadUnknown } from './circuit-switches.js';
 import { evaluateIc } from './circuit-sim-ics.js';
@@ -31,6 +32,7 @@ const SETTLE_NS = 1000;   // a circuit still changing after this long is said to
  * onUpdate(time): after each update of the levels (an oscilloscope's samples, #5383); external: pins ('A1.5') driven from outside (a board's, by its System's node, #5215: drive()), nothing at first.
  */
 export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onUpdate = null, runner = null, external = [] } = {}) {
+  nets = namedNets(m, nets);   // (its messages' names of the devices, #11303)
   const N = nets.nets.length;
   const drivers = [];                       // { net, value, strength, pending, gen, tpd, elec } (elec: its volts and output
                                             // resistance on an analog net, #5382: core/circuit-analog-parts.js)

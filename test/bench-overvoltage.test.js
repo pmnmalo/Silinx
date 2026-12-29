@@ -70,14 +70,14 @@ function onNet(boards, names, interfaces = {}) {
 test('#5498 a circuit\'s net: a processor\'s pin or an FPGA\'s output above an input on it, one warning a net, its lowest input\'s; a pin that takes 5 V, none', () => {
   // (their ways not known: said with the condition)
   const said = (a, b) => [['warning', `bench: ${a} and ${b}) are on one net: if ${a.split(' (')[0]} drives it, ${DAMAGE}`]];
-  assert.deepEqual(onNet([['uno', 'arduino-uno'], ['pico', 'pico']], [['uno', 'D2'], ['pico', 'GP2']]), said("P1 D2 (uno's, 5 V)", "P2 GP2 (pico's, a 3.3 V input"));
-  assert.deepEqual(onNet([['uno', 'arduino-uno'], ['fpga', 'basys2', 'C6', 'in']], [['uno', 'D2'], ['fpga', 'JB1']]), said("P1 D2 (uno's, 5 V)", "P2 JB1 (fpga's x, pin C6, a 3.3 V input"));
+  assert.deepEqual(onNet([['uno', 'arduino-uno'], ['pico', 'pico']], [['uno', 'D2'], ['pico', 'GP2']]), said("uno D2 (uno's, 5 V)", "pico GP2 (pico's, a 3.3 V input"));
+  assert.deepEqual(onNet([['uno', 'arduino-uno'], ['fpga', 'basys2', 'C6', 'in']], [['uno', 'D2'], ['fpga', 'JB1']]), said("uno D2 (uno's, 5 V)", "fpga JB1 (fpga's x, pin C6, a 3.3 V input"));
   // (three boards on one net: said once)
   assert.deepEqual(onNet([['uno', 'arduino-uno'], ['pico', 'pico'], ['esp', 'esp32-devkitc']], [['uno', 'D2'], ['pico', 'GP2'], ['esp', 'GPIO4']]).length, 1);
   // (a pin that takes 5 V: nothing; with one that does not on the net, that one said)
   assert.deepEqual(onNet([['uno', 'arduino-uno'], ['p2', 'pico2']], [['uno', 'D2'], ['p2', 'GP1']]),
     []);
-  assert.deepEqual(onNet([['uno', 'arduino-uno'], ['p2', 'pico2'], ['pico', 'pico']], [['uno', 'D2'], ['p2', 'GP1'], ['pico', 'GP2']]), said("P1 D2 (uno's, 5 V)", "P3 GP2 (pico's, a 3.3 V input"));
+  assert.deepEqual(onNet([['uno', 'arduino-uno'], ['p2', 'pico2'], ['pico', 'pico']], [['uno', 'D2'], ['p2', 'GP1'], ['pico', 'GP2']]), said("uno D2 (uno's, 5 V)", "pico GP2 (pico's, a 3.3 V input"));
   // (one level)
   assert.deepEqual(onNet([['pico', 'pico'], ['esp', 'esp32-devkitc']], [['pico', 'GP2'], ['esp', 'GPIO4']]), []);
 });
@@ -85,7 +85,7 @@ test('#5498 a circuit\'s net: a processor\'s pin or an FPGA\'s output above an i
 test('#5498 a circuit\'s net, which way a processor\'s pin goes: its interfaces\' (a UART\'s, a GPIO\'s, an SPI bus\'s), a board\'s input only; two that do not agree, not known', () => {
   const two = [['uno', 'arduino-uno'], ['pico', 'pico']], uart = (name) => [{ kind: 'uart', name, baud: 9600, frame: '8N1' }];
   const gpio = (pin, dir, name = 'g') => ({ kind: 'gpio', name, dir, pins: [pin] });
-  const A = "bench: P1 D2 (uno's, 5 V) and P2 GP2 (pico's, a 3.3 V input) are on one net: ", known = [['warning', A + DAMAGE]], maybe = [['warning', `${A}if P1 D2 drives it, ${DAMAGE}`]];
+  const A = "bench: uno D2 (uno's, 5 V) and pico GP2 (pico's, a 3.3 V input) are on one net: ", known = [['warning', A + DAMAGE]], maybe = [['warning', `${A}if uno D2 drives it, ${DAMAGE}`]];
   const d2 = (interfaces) => onNet(two, [['uno', 'D2'], ['pico', 'GP2']], interfaces);
   assert.deepEqual(d2({}), maybe);
   assert.deepEqual(d2({ uno: [gpio('D2', 'out')] }), known);
@@ -96,10 +96,10 @@ test('#5498 a circuit\'s net, which way a processor\'s pin goes: its interfaces\
   // (the UARTs: a Pico's TX into an Uno's RX nothing, the Uno's TX into the Pico's RX a warning)
   const uarts = { uno: uart('Serial'), pico: uart('UART0') };
   assert.deepEqual(onNet(two, [['pico', 'GP0'], ['uno', 'D0']], uarts), []);
-  assert.deepEqual(onNet(two, [['uno', 'D1'], ['pico', 'GP1']], uarts), [['warning', `bench: P1 D1 (uno's, 5 V) and P2 GP1 (pico's, a 3.3 V input) are on one net: ${DAMAGE}`]]);
+  assert.deepEqual(onNet(two, [['uno', 'D1'], ['pico', 'GP1']], uarts), [['warning', `bench: uno D1 (uno's, 5 V) and pico GP1 (pico's, a 3.3 V input) are on one net: ${DAMAGE}`]]);
   assert.deepEqual(onNet(two, [['uno', 'D12'], ['pico', 'GP2']], { uno: [{ kind: 'spi', name: 'SPI', hz: 125000, mode: 0 }] }), []);   // (MISO)
   // (an ESP32's GPIO34, an input only: of an Uno's pin that may drive it)
-  assert.deepEqual(onNet([['uno', 'arduino-uno'], ['esp', 'esp32-devkitc']], [['uno', 'D2'], ['esp', 'GPIO34']]), [['warning', `bench: P1 D2 (uno's, 5 V) and P2 GPIO34 (esp's, a 3.3 V input) are on one net: if P1 D2 drives it, ${DAMAGE}`]]);
+  assert.deepEqual(onNet([['uno', 'arduino-uno'], ['esp', 'esp32-devkitc']], [['uno', 'D2'], ['esp', 'GPIO34']]), [['warning', `bench: uno D2 (uno's, 5 V) and esp GPIO34 (esp's, a 3.3 V input) are on one net: if uno D2 drives it, ${DAMAGE}`]]);
 });
 
 // a Pico (its GP2 to `y`, a pin of the part U1), U1's supply pin `vcc` on `rail` ([part's id, pin's name]); more parts and wires
@@ -113,7 +113,7 @@ function icBench(type, y, vcc, rail, { board = 'pico', pin = 'GP2', more = [], w
 }
 
 test('#5498 an IC\'s output at its supply\'s level on a board\'s input, 74LS and 4000, and a supply\'s rail; what has no level known says nothing', () => {
-  const said = (a) => [['warning', `bench: ${a} and P1 GP2 (b's, a 3.3 V input) are on one net: ${DAMAGE}`]];
+  const said = (a) => [['warning', `bench: ${a} and b GP2 (b's, a 3.3 V input) are on one net: ${DAMAGE}`]];
   // (from the bench's supply and from the board's own 5 V)
   assert.deepEqual(icBench('7404', '1Y', 'VCC', ['S1', '+']), said('U1 1Y (powered at 5 V)'));
   assert.deepEqual(icBench('4069', '1Y', 'VDD', ['P1', 'VBUS']), said('U1 1Y (powered at 5 V)'));
@@ -134,21 +134,21 @@ test('#5498 an IC\'s output at its supply\'s level on a board\'s input, 74LS and
 test('#5498 the overvoltages in Portuguese, exactly', () => {
   for (const [en, pt] of [
     [`w: a's GP2, a 3.3 V output, drives b's x (pin T8), a 1.8 V input of the FPGA (LVCMOS18): ${DAMAGE}`, `w: GP2 de a, uma saída de 3.3 V, conduz x de b (pino T8), uma entrada de 1.8 V da FPGA (LVCMOS18): ${DANO}`],
-    [`bench: P1 D2 (uno's, 5 V) and P2 GP2 (pico's, a 3.3 V input) are on one net: ${DAMAGE}`, `bench: P1 D2 (de uno, 5 V) e P2 GP2 (de pico, uma entrada de 3.3 V) estão numa só rede: ${DANO}`],
-    [`bench: P1 D2 (uno's, 5 V) and P2 JB1 (fpga's x, pin C6, a 3.3 V input) are on one net: ${DAMAGE}`, `bench: P1 D2 (de uno, 5 V) e P2 JB1 (porto x de fpga, pino C6, uma entrada de 3.3 V) estão numa só rede: ${DANO}`],
-    [`bench: P1 D2 (uno's, 5 V) and P2 GP2 (pico's, a 3.3 V input) are on one net: if P1 D2 drives it, ${DAMAGE}`, `bench: P1 D2 (de uno, 5 V) e P2 GP2 (de pico, uma entrada de 3.3 V) estão numa só rede: se P1 D2 a conduzir, ${DANO}`],
-    [`bench: U1 1Y (powered at 5 V) and P1 GP2 (b's, a 3.3 V input) are on one net: ${DAMAGE}`, `bench: U1 1Y (alimentado a 5 V) e P1 GP2 (de b, uma entrada de 3.3 V) estão numa só rede: ${DANO}`],
+    [`bench: uno D2 (uno's, 5 V) and pico GP2 (pico's, a 3.3 V input) are on one net: ${DAMAGE}`, `bench: uno D2 (de uno, 5 V) e pico GP2 (de pico, uma entrada de 3.3 V) estão numa só rede: ${DANO}`],
+    [`bench: uno D2 (uno's, 5 V) and fpga JB1 (fpga's x, pin C6, a 3.3 V input) are on one net: ${DAMAGE}`, `bench: uno D2 (de uno, 5 V) e fpga JB1 (porto x de fpga, pino C6, uma entrada de 3.3 V) estão numa só rede: ${DANO}`],
+    [`bench: uno D2 (uno's, 5 V) and pico GP2 (pico's, a 3.3 V input) are on one net: if uno D2 drives it, ${DAMAGE}`, `bench: uno D2 (de uno, 5 V) e pico GP2 (de pico, uma entrada de 3.3 V) estão numa só rede: se uno D2 a conduzir, ${DANO}`],
+    [`bench: U1 1Y (powered at 5 V) and b GP2 (b's, a 3.3 V input) are on one net: ${DAMAGE}`, `bench: U1 1Y (alimentado a 5 V) e b GP2 (de b, uma entrada de 3.3 V) estão numa só rede: ${DANO}`],
     ["w: a's x (pin B2), a 3.3 V output, drives b's D2, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter",
       'w: x de a (pino B2), uma saída de 3.3 V, conduz D2 de b, uma entrada de 5 V da Arduino Uno: a entrada pode não o ler como 1 (no mínimo 2.9 V, precisa de 3 V); use um conversor de nível'],
-    ["bench: P2 JB1 (fpga's, 3.3 V) and P1 D2 (uno's, a 5 V input) are on one net: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter",
-      'bench: P2 JB1 (de fpga, 3.3 V) e P1 D2 (de uno, uma entrada de 5 V) estão numa só rede: a entrada pode não o ler como 1 (no mínimo 2.9 V, precisa de 3 V); use um conversor de nível'],
-    ["bench: P1 GP2 (b's, 3.3 V) and U1 1A (a 5 V input) are on one net: if P1 GP2 drives it, the input may not read it high (at most 3.3 V, it needs 3.5 V); use a level shifter",
-      'bench: P1 GP2 (de b, 3.3 V) e U1 1A (uma entrada de 5 V) estão numa só rede: se P1 GP2 a conduzir, a entrada pode não o ler como 1 (no máximo 3.3 V, precisa de 3.5 V); use um conversor de nível'],
+    ["bench: fpga JB1 (fpga's, 3.3 V) and uno D2 (uno's, a 5 V input) are on one net: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter",
+      'bench: fpga JB1 (de fpga, 3.3 V) e uno D2 (de uno, uma entrada de 5 V) estão numa só rede: a entrada pode não o ler como 1 (no mínimo 2.9 V, precisa de 3 V); use um conversor de nível'],
+    ["bench: b GP2 (b's, 3.3 V) and U1 1A (a 5 V input) are on one net: if b GP2 drives it, the input may not read it high (at most 3.3 V, it needs 3.5 V); use a level shifter",
+      'bench: b GP2 (de b, 3.3 V) e U1 1A (uma entrada de 5 V) estão numa só rede: se b GP2 a conduzir, a entrada pode não o ler como 1 (no máximo 3.3 V, precisa de 3.5 V); use um conversor de nível'],
     ['takes 5 V only as a digital input', 'só aceita 5 V como entrada digital'],
     ['takes 5 V only while its board is powered', 'só aceita 5 V com a sua placa alimentada'],
     ['takes 5 V only while its board is powered, with its internal pull-up and pull-down off', 'só aceita 5 V com a sua placa alimentada, com o pull-up e o pull-down internos desligados'],
     ['takes 5 V only not in analog mode, with its internal pull-up and pull-down off', 'só aceita 5 V fora do modo analógico, com o pull-up e o pull-down internos desligados'],
-    [`bench: S1 + (a supply, 5 V) and P1 GP2 (b's, a 3.3 V input) are on one net: ${DAMAGE}`, `bench: S1 + (uma alimentação, 5 V) e P1 GP2 (de b, uma entrada de 3.3 V) estão numa só rede: ${DANO}`],
+    [`bench: S1 + (a supply, 5 V) and b GP2 (b's, a 3.3 V input) are on one net: ${DAMAGE}`, `bench: S1 + (uma alimentação, 5 V) e b GP2 (de b, uma entrada de 3.3 V) estão numa só rede: ${DANO}`],
   ]) assert.equal(t(en), pt);
 });
 
@@ -201,8 +201,8 @@ test('#5498 a Mega 2560 and a Leonardo, 5 V boards of their own chips: their out
       assert.deepEqual(said(['pico', 'GP2', false], [id, pin, false]).filter(([, m]) => /read it high/.test(m)), [], 'a Pico\'s 3.3 V at most: enough');
     }
     const out = { a: [{ kind: 'gpio', name: 'g', dir: 'out', pins: ['D4'] }] };
-    assert.deepEqual(onNet([['a', id], ['pico', 'pico']], [['a', 'D4'], ['pico', 'GP2']], out), [['warning', `bench: P1 D4 (a's, 5 V) and P2 GP2 (pico's, a 3.3 V input) are on one net: ${DAMAGE}`]], id);
-    assert.deepEqual(onNet([['a', id], ['fpga', 'basys2', 'C6', 'out']], [['a', 'D4'], ['fpga', 'JB1']]), low ? [['warning', `bench: P2 JB1 (fpga's, 3.3 V) and P1 D4 (a's, a 5 V input) are on one net: ${LOW('least', 2.9, vih)}`]] : [], id);
+    assert.deepEqual(onNet([['a', id], ['pico', 'pico']], [['a', 'D4'], ['pico', 'GP2']], out), [['warning', `bench: a D4 (a's, 5 V) and pico GP2 (pico's, a 3.3 V input) are on one net: ${DAMAGE}`]], id);
+    assert.deepEqual(onNet([['a', id], ['fpga', 'basys2', 'C6', 'out']], [['a', 'D4'], ['fpga', 'JB1']]), low ? [['warning', `bench: fpga JB1 (fpga's, 3.3 V) and a D4 (a's, a 5 V input) are on one net: ${LOW('least', 2.9, vih)}`]] : [], id);
   }
 });
 
@@ -318,11 +318,11 @@ test('#5498 a Black Pill\'s and a Nucleo-F446RE\'s levels (DS10314, DS10693: VIH
 
 test('#5498 a circuit\'s net: an FPGA\'s 3.3 V on an Uno\'s pin, a board\'s on a 4000 at 5 V, exactly; a 74LS, an analog pin, a net pulled up, none', () => {
   const S3E = [['uno', 'arduino-uno'], ['fpga', 'basys2', 'C6', 'out']];
-  assert.deepEqual(onNet(S3E, [['uno', 'D2'], ['fpga', 'JB1']]), [['warning', `bench: P2 JB1 (fpga's, 3.3 V) and P1 D2 (uno's, a 5 V input) are on one net: ${LOW('least', 2.9, 3)}`]]);
+  assert.deepEqual(onNet(S3E, [['uno', 'D2'], ['fpga', 'JB1']]), [['warning', `bench: fpga JB1 (fpga's, 3.3 V) and uno D2 (uno's, a 5 V input) are on one net: ${LOW('least', 2.9, 3)}`]]);
   assert.deepEqual(onNet(S3E, [['uno', 'A0'], ['fpga', 'JB1']]), []);
   assert.deepEqual(onNet(S3E, [['uno', 'A0'], ['fpga', 'JB1']], { uno: [{ kind: 'gpio', name: 'g', dir: 'in', pins: ['A0'] }] }).length, 1);
   assert.deepEqual(onNet([['pico', 'pico'], ['uno', 'arduino-uno']], [['pico', 'GP2'], ['uno', 'D2']], { pico: [{ kind: 'gpio', name: 'g', dir: 'out', pins: ['GP2'] }] }), []);
-  const said = [['warning', `bench: P1 GP2 (b's, 3.3 V) and U1 1A (a 5 V input) are on one net: if P1 GP2 drives it, ${LOW('most', 3.3, 3.5)}`]];
+  const said = [['warning', `bench: b GP2 (b's, 3.3 V) and U1 1A (a 5 V input) are on one net: if b GP2 drives it, ${LOW('most', 3.3, 3.5)}`]];
   assert.deepEqual(icBench('4069', '1A', 'VDD', ['S1', '+']), said);
   assert.deepEqual(icBench('4069', '1A', 'VDD', ['P1', '3V3']), []);
   assert.deepEqual(icBench('4069', '1A', 'VDD', null), []);

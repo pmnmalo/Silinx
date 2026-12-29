@@ -166,5 +166,5 @@ test('#9245 the bench\'s drawing: a header\'s pin on an EMIO line joined to the 
   // (the device with no PS program: its lines not simulated, said; its LEDs its module's)
   done(await edit('w', { op: 'set', id: 'F1', ps: '' }));
   const none = (await ok('check_drawing', { project: 'w', file: BENCH })).data.warnings.map((x) => x.message).filter((x) => /EMIO/.test(x));
-  assert.deepEqual(none.sort(), ["bench: F1 JE1 (pin V12) is zybo's PS's EMIO line 33, but it has no PS program: not simulated", "bench: F1 JE2 (pin W16) is zybo's PS's EMIO line 34, but it has no PS program: not simulated"]);
+  assert.deepEqual(none.sort(), ["bench: zybo JE1 (pin V12) is zybo's PS's EMIO line 33, but it has no PS program: not simulated", "bench: zybo JE2 (pin W16) is zybo's PS's EMIO line 34, but it has no PS program: not simulated"]);
 });

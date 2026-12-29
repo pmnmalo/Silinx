@@ -1,6 +1,7 @@
 // A circuit's check (#3897, #3899, docs/CIRCUITS.md): its errors and warnings, as the console says them (the editor
 // after every change and on Check, the MCP server's check_drawing), each pointing at its part or wire. Isomorphic module.
-import { isNodePart, mcuBoard } from './bench-doc.js';
+import { mcuBoard } from './bench-doc.js';
+import { nameOf, namedNets } from './part-names.js';
 import { partDef, partPins, partDefOf, pullAt } from './circuit-parts.js';
 import { circuitNets, netSupply, netText, isSupplyPin } from './circuit-net.js';
 import { portName, partInputs, partLamps, busOf } from './circuit-io.js';
@@ -23,15 +24,6 @@ const badName = (n) => !isName(n) || !!reservedError(n) || /^(std_logic|ieee)$/i
 const isSupply = isSupplyPin;
 const pinText = (q) => `${q.who ?? q.part} ${q.name}`;
 const part = (id) => ({ kind: 'part', id });
-// what a message calls a part: a device of the bench (a board, a chip, an instrument) by its name, as the Design pane's tree and the
-// drawing do (#11303), another part by its id (its label is its port's)
-const nameOf = (p) => (p.label && isNodePart(partDefOf(p)) ? p.label : p.id);
-// the nets with their devices' pins named so (`who`)
-function namedNets(m, nets) {
-  const names = new Map(m.parts.filter((p) => nameOf(p) !== p.id).map((p) => [p.id, nameOf(p)]));
-  const named = (pins) => (pins.some((q) => names.has(q.part)) ? pins.map((q) => (names.has(q.part) ? { ...q, who: names.get(q.part) } : q)) : pins);
-  return names.size ? { ...nets, nets: nets.nets.map((n) => ({ ...n, pins: named(n.pins) })), at: new Map([...nets.at].map(([k, s]) => [k, { ...s, pins: named(s.pins) }])) } : nets;
-}
 
 /** The circuit's problems: [{ severity: 'error' | 'warning', message, ref: { kind: 'part' | 'wire', id } }]. */
 // (`modules`: the project's, a KiCad part modelled by one of them checked against it, #4283; `runner`: their live models,

@@ -150,6 +150,10 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): (\S+) (\S+) is ([A-Za-z]\w*)'s (\S+) \(pin (\S+)\), no port of (\S+)$/, '$1: $2 $3 é o $5 de $4 (pino $6), nenhum porto de $7'],
   [/^([A-Za-z]\w*): (\S+) (\S+) is ([A-Za-z]\w*)'s (\S+), an inout port: not joined to the circuit yet \(an input or an output\)$/,
     '$1: $2 $3 é o $5 de $4, um porto inout: ainda não junta ao circuito (uma entrada ou uma saída)'],
+  // (a bench's shorts, which stop its run, one a run came to, #11303; a pin of a cable's and of the circuit's)
+  [/^([A-Za-z]\w*): (Short circuit: .+)$/, (m, n, q) => `${n}: ${t(q)}`],
+  [/^(?:([A-Za-z]\w*): )?a short circuit at (\S+) µs: (.+) driven to 0 and 1 at once$/, (m, n, at, q) => `${n ? `${n}: ` : ''}um curto-circuito aos ${at} µs: ${q.replace(/ pin (\d+) \(/g, ' pino $1 (')} levado a 0 e a 1 ao mesmo tempo`],
+  [/^([A-Za-z]\w*)'s (\S+) is both the link (\S+)'s and the circuit's \((\S+) (\S+)\)$/, '$2 de $1 é da ligação $3 e também do circuito ($4 $5)'],
   [/^([A-Za-z]\w*): (\S+) (\S+) \((?:([A-Za-z]\w*)'s, |(a supply, )|(powered at ))([\d.]+) V\) and (\S+) (\S+) \((?:([A-Za-z]\w*)'s(?: (\S+), pin (\S+))?, )?a ([\d.]+) V input\) are on one net: (?:if (\S+ \S+) drives it, )?(the real board may be damaged; use a level shifter or a divider|the input may not read it high .+)$/,
     (m, c, p, n, d, rail, ic, v, p2, n2, d2, port, loc, v2, by, why) => `${c}: ${p} ${n} (${hotPT(d, rail)}${v} V) e ${p2} ${n2} (${port ? `porto ${port} de ${d2}, pino ${loc}, ` : d2 ? `de ${d2}, ` : ''}uma entrada de ${v2} V) estão numa só rede: ${by ? `se ${by} a conduzir, ` : ''}${levelPT(why)}`],
   // (a 5 V output on an input of less, #9910: its level, its board or the FPGA, an FPGA's pin and its I/O standard)

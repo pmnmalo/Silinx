@@ -307,7 +307,7 @@ const ERROR_EXAMPLES = {
   '${head} is left open': 'link serial: uno is not run, its end fpga.uart is left open',
   "${n.id}.${f.name}: ${f.baud} baud is no standard rate (${BAUDS.join(', ')})": 'uno.Serial: 9601 baud is no standard rate (300, 1200, 9600)',
   // (a Zynq's PS's EMIO line, #9245)
-  "${n.id}: ${p.id} ${q.name} (pin ${q.loc}) is ${T.id}'s PS's EMIO line ${line.line}, but it has no PS program: not simulated": "bench: F1 JE1 (pin V12) is zybo's PS's EMIO line 33, but it has no PS program: not simulated",
+  "${n.id}: ${who(p.id)} ${q.name} (pin ${q.loc}) is ${T.id}'s PS's EMIO line ${line.line}, but it has no PS program: not simulated": "bench: zybo JE1 (pin V12) is zybo's PS's EMIO line 33, but it has no PS program: not simulated",
   "${id}: a PS UART is a Zynq board's (${zynqBoardsSaid()})": "term: a PS UART is a Zynq board's (the Zybo Z7, the Arty Z7, the PYNQ-Z1)",
 };
 // the texts never in the interface: each with why (#9590); one translated, or gone, is taken out of here
