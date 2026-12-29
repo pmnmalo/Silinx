@@ -4,7 +4,7 @@
 // (core/collab-sign.js), which the viewers' has not and cannot be derived from. (The add-a-user step, #3996, and the codes
 // exchanged by hand are gone, #5868: whoever has the link opens it, and the pages find each other.)
 import { h, dialog } from './ui.js';
-import { writeClip } from './clipboard.js';
+import { copyText } from './clipboard.js';
 import { linkField } from './link-field.js';
 import { withTop } from '/core/collab-link.js';
 import { collabLog } from './collab-log.js';
@@ -22,9 +22,9 @@ const roleLink = (share, role, module = null) => {
 export async function sharingLinkDialog(share, module = null, role = 'viewer') {
   const what = 'Sharing Link';
   let chosen = ROLES.includes(role) ? role : 'viewer';
-  const field = linkField({ field: 'user-link', onCopy: l => {
-    writeClip('text', l);
-    collabLog(chosen === 'editor' ? `${what}: the editors' link copied: whoever opens it edits the project's text files and drawings with you.` : `${what}: the viewers' link copied: whoever opens it follows the project live, read only.`, 'ok');
+  const field = linkField({ field: 'user-link', onCopy: async l => {
+    const role = chosen;
+    if (await copyText(l)) collabLog(role === 'editor' ? `${what}: the editors' link copied: whoever opens it edits the project's text files and drawings with you.` : `${what}: the viewers' link copied: whoever opens it follows the project live, read only.`, 'ok');
   } });
   const note = h('p', { class: 'collab-role-note' });
   const radio = (value, label) => {

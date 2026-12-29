@@ -234,10 +234,11 @@ Finished circuit initialization process.
   assert.deepEqual(await rows(page), ['tb/clk', '-- Counter out', 'tb/q', '-- /tb', 'tb/clk', 'tb/q', '-- /tb/u', 'tb/clk', 'tb/q', 'tb/u/r']);  // (u's ports are the test bench's signals)
 
   // ---- Copy Path from the Objects panel
-  await page.eval(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+  // (by the page's copy event, or, refused, navigator.clipboard: here the second, #10853)
+  await page.eval(() => { window.__copied = []; document.execCommand = () => false; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
   await page.rightClick('#task-sim-host .isim-objs tbody tr', { index: 1 });
   await menuItem(page, 'Copy Path');
-  assert.deepEqual(await page.eval(() => window.__copied), ['/tb/q']);
+  assert.deepEqual(await page.waitFor(() => window.__copied.length && window.__copied, [], { what: 'the path copied' }), ['/tb/q']);
 
   // ---- Go To Source Code (the q row): the test bench opens at the declaration of q
   await page.rightClick(await waveAt(page, 50000, 2));

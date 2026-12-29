@@ -10,6 +10,7 @@
 // text, and the console's lines that quote them take no button from them (action: []). Loaded on first use.
 import { h, dialog, confirmDlg, downloadText } from './ui.js';
 import { api } from './api.js';
+import { copyText } from './clipboard.js';
 import { S } from './app.js';
 import { appLog } from './console.js';
 import { kicadStore, loadCircuitParts } from './circuit-kicad-import.js';
@@ -247,8 +248,7 @@ async function copyLink(part) {
   const { partLink } = await import('/core/part-link.js');
   let link;
   try { link = await partLink(location.href, part); } catch (e) { say(`ERROR: The part's link was not made: ${e.message}.`, 'err'); return null; }
-  try { await navigator.clipboard.writeText(link); } catch { /* no clipboard: the console's line */ }
-  say(`The link of the part ${part.id} (${part.number}), copied: ${link}`);
+  if (await copyText(link, { show: true })) say(`The link of the part ${part.id} (${part.number}), copied: ${link}`);
   return link;
 }
 /** Copy Part Link: a project's part package's link. */

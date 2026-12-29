@@ -15,6 +15,7 @@ import { composition, levelLine } from '/core/symlib.js';
 import { getLanguage, onLanguageChange } from './i18n.js';
 import { esc, h } from './dom.js';
 import { dialog } from './ui.js';
+import { copyText } from './clipboard.js';
 import { noDeviceOpen } from './project-device-flag.js';
 import { trustedHtml } from '../../core/trusted-types.js';
 
@@ -158,7 +159,7 @@ export function openSymbolInfo(opts) {
       b.addEventListener('click', () => { hdlLang = l; show(); });
       tabs.append(b);
     }
-    tabs.append(h('span', { class: 'sp' }), h('button', { type: 'button', class: 'btn', 'data-act': 'copy-hdl', text: T('Copy', lang), onclick: () => navigator.clipboard?.writeText(d.hdl[hdlLang]).catch(() => {}) }));
+    tabs.append(h('span', { class: 'sp' }), h('button', { type: 'button', class: 'btn', 'data-act': 'copy-hdl', text: T('Copy', lang), onclick: () => copyText(d.hdl[hdlLang], { field: pre }) }));
     show();
     return h('div', { class: 'sd-hdl' }, tabs, pre);
   }

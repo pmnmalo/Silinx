@@ -8,6 +8,8 @@ export const PT = {
   // its Pen and Touch Test (#1054)
   'Pen and Touch Test…': 'Teste de Caneta e Toque…', 'Pen and Touch Test': 'Teste de Caneta e Toque',
   'Draw here with the mouse, a pen or your fingers: each pointer leaves a trail in its own colour.': 'Desenhe aqui com o rato, uma caneta ou os dedos: cada ponteiro deixa um rasto na sua cor.',
+  'Not copied: the browser does not let this page use the clipboard. Paste in Silinx has it.': 'Não copiado: o navegador não deixa esta página usar a área de transferência. Colar, no Silinx, tem-no.',
+  'Not copied: the browser does not let this page use the clipboard. Its text is selected: Ctrl+C (⌘C on a Mac) copies it.': 'Não copiado: o navegador não deixa esta página usar a área de transferência. O texto está selecionado: Ctrl+C (⌘C num Mac) copia-o.',
   'Copy Report': 'Copiar Relatório', 'Report copied to the clipboard': 'Relatório copiado para a área de transferência',
   'Pointers': 'Ponteiros', 'Screen': 'Ecrã', 'Primary': 'Primário', 'Pressure': 'Pressão', 'Contact': 'Contacto', 'Tilt': 'Inclinação', 'Buttons': 'Botões',
   'Pressed': 'Premido', 'Hovering': 'A pairar', 'Lifted': 'Levantado', 'Cancelled': 'Cancelado',

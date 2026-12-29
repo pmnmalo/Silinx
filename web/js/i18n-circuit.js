@@ -621,6 +621,7 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^(\w+\.silinx-part\.json): it stopped: (.+)$/s, '$1: parou: $2'],
   [/^(\w+\.silinx-part\.json): the drawing '(.+)' is over 16 KB$/, "$1: o desenho '$2' tem mais de 16 KB"],
   [/^The link of the part (\w+) \((.+?)\), copied: (\S+)$/, 'A ligação da peça $1 ($2), copiada: $3'],
+  [/^Not copied: the browser does not let this page use the clipboard\. Its text: (.+)$/, 'Não copiado: o navegador não deixa esta página usar a área de transferência. O texto: $1'],
   [/^The part's link was not made: (.+)\.$/s, 'A ligação da peça não foi feita: $1.'],
   [/^The part was not imported: (.+)\.$/s, 'A peça não foi importada: $1.'],
   [/^The parts catalogue was not read: (.+)\.$/s, 'O catálogo de peças não foi lido: $1.'],
