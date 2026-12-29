@@ -118,6 +118,13 @@ export function setDirty(doc, dirty, { user } = {}) {
   clearTimeout(doc._autosave);
   if (dirty && doc.save) doc._autosave = setTimeout(() => flushDoc(doc, { auto: true }), 800);
 }
+/** The page no longer seen (another tab or app in front, a tablet's screen off): its documents with changes saved at once, not
+ *  after the autosave's wait; the system may end such a page with nothing asked, a tablet's above all (#11575). */
+export function saveWhenHidden() {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') for (const d of docsState.docs) if (d.dirty) flushDoc(d, { auto: true });
+  });
+}
 // opts: auto, the autosave's; user, Ctrl+S; keep, the editor's version chosen over the disk's (a bench's save, #9296)
 export async function flushDoc(doc, opts) {
   clearTimeout(doc._autosave);

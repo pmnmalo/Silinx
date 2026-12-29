@@ -1637,8 +1637,10 @@ document in front at once.
   saved it stops, naming it, `ERROR: <file> could not be saved: stopped, so as not to use the older file on disk`.
 - **Closing a tab** saves its document first. One that cannot be saved is asked about, *Close it and lose the unsaved
   changes?*, and No keeps it open. Leaving a project does the same for each of its documents.
+- **A page that stops being seen** (another tab or app in front, a tablet's screen off) saves its documents with changes at once,
+  since the system may end it there with nothing asked (#11575).
 - **Closing or reloading the page** while a document has changes not saved yet shows the browser's own question; Silinx
-  does not save as the page goes.
+  does not promise a save as the page goes.
 - **Never into another project:** a document writes in the project it was opened in only. A project followed live saves nothing.
 
 ## Files changed outside Silinx

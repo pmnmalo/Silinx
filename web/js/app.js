@@ -63,7 +63,7 @@ import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 import { instancesOf } from '/core/hier-order.js';
-import { docPath, findDoc, openDoc, activateDoc, setDirty, flushDoc, closeDoc } from './documents.js';
+import { docPath, findDoc, openDoc, activateDoc, setDirty, flushDoc, closeDoc, saveWhenHidden } from './documents.js';
 import { openFile } from './text-doc.js';
 
 // ------------------------------------------------------------------ state
@@ -518,6 +518,7 @@ async function boot() {
   // Edit ▸ Paste where the system clipboard cannot be read (#677)
   for (const ev of ['copy', 'cut']) addEventListener(ev, e => { const ed = docsState.active?.editor; if (ed && e.target.closest?.('.cm-editor') && ed.somethingSelected()) noteCopy(ed.getSelection()); }, true);
   addEventListener('beforeunload', e => { if (docsState.docs.some(d => d.dirty) || history.halfDone() || projectSavesQueued()) { e.preventDefault(); e.returnValue = ''; } });
+  saveWhenHidden();   // (#11575)
   watchStale({ logWarning, confirmDlg });   // (a server of another version: a reload offered, #4754)
 
   updateTitle();
