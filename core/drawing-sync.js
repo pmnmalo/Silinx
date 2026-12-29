@@ -14,7 +14,8 @@ import { attachSymbols, isSymbolFile, modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath, modelLanguage, viewHdl, whyNotMade } from './view-hdl.js';
 import { systemOnBench, ownBench } from './project-devices.js';
 import { useProjectParts } from './circuit-kicad.js';
-import { modelRunners, withDrawingModels } from './circuit-live-model.js';
+import { chipRunner } from './circuit-live-model.js';
+import { chipSources } from './device-sources.js';
 import { codeName, cpuDrawingRefusal, declaredTwice, deviceScopes, drawingC, drawingNode, isCodeFile, isCpuLang, nodeCodeOpts } from './drawing-code.js';
 import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
 import { deviceKind, deviceViews } from './source-types.js';
@@ -56,7 +57,7 @@ export const paletteModules = async (P, name, path = null) => projectModules(P, 
  *  projectModules'), runner (their live models, core/circuit-live-model.js modelRunners) }; {} with no HDL compiled. Its
  *  drawings with no HDL file theirs made in memory (#8219: core/drawn-sources.js), as its flows make it. */
 export async function projectHdl(P, name) {
-  const hdl = await sourcesWithDrawn(P, name);
+  const hdl = await sourcesWithDrawn(P, name), ids = await placeIds(P, name);
   let lib;
   try { lib = compile(hdl); } catch { return {}; }
   // (a state diagram, an ASM chart, a truth table or a Petri net on the bench run by its own engine, #7194: an ideal
@@ -70,7 +71,7 @@ export async function projectHdl(P, name) {
   for (const f of (await P.fileTree(name)).filter((x) => /\.circ\.json$/i.test(x))) circs[f] = await P.readFile(name, f).catch(() => '');
   // (a circuit's chip run by the circuit simulation, its sub-circuits to any depth, #7195)
   // (the bench's module, #7780: a chip of it said by the Check)
-  return { modules: await projectModules(P, name, hdl), runner: withDrawingModels(modelRunners(lib), { ...fsms, ...circs }, { sources: hdl }), circuitChips: circuitChipsOf(circs), bench: benchModule(circs) };
+  return { modules: await projectModules(P, name, chipSources(hdl, ids)), runner: chipRunner({ hdl, drawings: { ...fsms, ...circs }, ids, lib }), circuitChips: circuitChipsOf(circs), bench: benchModule(circs) };
 }
 
 /** The project's symbol files: { path: text }. */
@@ -115,6 +116,9 @@ async function scopesOf(P, name) {
   for (const f of [benchFileOf(files)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable: no System */ } }
   return deviceScopes(await P.readProject(name), { files, texts });
 }
+
+/** The devices of the project's bench whose folders may each have a module of one name (deviceScopes' ids). */
+export const placeIds = async (P, name) => (await scopesOf(P, name)).ids;
 
 /** A drawing's node in its project's System (core/drawing-code.js drawingNode: { node, lang }), or null. */
 export async function nodeOfDrawing(P, name, path) {

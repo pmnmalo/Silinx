@@ -9,7 +9,7 @@ import { implRoots } from '/core/compile.js';
 import { inLibrary, nodeOfPath } from '/core/bench-layout.js';
 import { BENCH, LIBRARY, placeText } from '/core/module-places.js';
 import { inDevice } from '/core/import-source.js';
-import { placeSources } from '/core/device-sources.js';
+import { chipTwinText, placeSources } from '/core/device-sources.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { moduleInfo, moduleRows, S } from './app.js';
@@ -73,7 +73,7 @@ export function chipRefusal(name, file) {
   const at = twinPlace(name, file);
   if (at == null || at === BENCH || at === LIBRARY) return null;
   const p = places(), its = [...new Set(designState.lib.parsed.filter((x) => x.units.some((u) => u.kind === 'module' && lc(u.name) === lc(name))).map((x) => placeText(placeIn(p.ids, x.file))))];
-  return `'${name}' is a module of ${its.join(' and of ')}: a chip on the bench could not say whose it is. Rename this one, or move it to the bench (its row's Move to ▸)`;
+  return chipTwinText(name, its);
 }
 /** The place of the file `file` when two places have a module of one name (hasTwins), else null: the modules a source or a
  *  document of it uses are its place's. */

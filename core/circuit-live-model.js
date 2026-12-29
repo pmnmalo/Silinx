@@ -4,6 +4,8 @@
 // forced on its input ports, the module run a step, its output ports' levels driven on the part's output pins, after the
 // part's delay. Each part has its own copy (its registers its own). A module that cannot run (its elaboration's errors,
 // a failure as it starts) is said by Check Circuit: modelRunners' reason. Isomorphic module.
+import { chipSources, declaredNames, placeSources } from './device-sources.js';
+import { inLibrary, nodeOfPath } from './bench-layout.js';
 import { compile, elaborate } from './compile.js';
 import { Simulator } from './simulator.js';
 import * as V from './values.js';
@@ -362,13 +364,37 @@ const PARAMS_REASON = 'its parameters: a drawing of the bench runs by its own en
 /** The runners of a run's chips of the project's modules (#7194, Emulate Bench's: the System's run, in a Web Worker or on
  *  the server): `chips` { hdl: [{ path, text, lang }] (the project's HDL sources, its drawings' made in memory: their
  *  lang said, #8219), drawings: { path: text } }, their HDL compiled,
- *  their drawings run by their engines (withDrawingModels). */
-export function chipRunner({ hdl = [], drawings = {} } = {}) {
-  let lib;
+ *  their drawings run by their engines (withDrawingModels); `ids` the bench's devices, whose modules may have one name (#11308);
+ *  `lib` the sources compiled already, read when no name is in two places. */
+export function chipRunner({ hdl = [], drawings = {}, ids = [], lib = null } = {}) {
   // (a drawing's HDL made in memory, #8219: its language said, its path the drawing's)
-  const srcs = hdl.filter((s) => s.lang === 'vhdl' || s.lang === 'verilog' || /\.(vhdl?|v|sv)$/i.test(s.path));
-  try { lib = compile(srcs); } catch { lib = null; }
-  return withDrawingModels(lib ? modelRunners(lib) : () => ({ reason: 'the project\'s HDL does not compile' }), drawings, { sources: srcs });
+  const srcs = hdl.filter((s) => s.lang === 'vhdl' || s.lang === 'verilog' || /\.(vhdl?|v|sv)$/i.test(s.path)), view = chipSources(srcs, ids);
+  if (view !== srcs) return withDrawingModels(placedRunners(srcs, view, ids), chipDrawings(drawings, view, ids), { sources: view });
+  return withDrawingModels(compiledRunners(srcs, lib), drawings, { sources: srcs });
+}
+const compiledRunners = (srcs, lib = null) => {
+  try { return modelRunners(lib ?? compile(srcs)); } catch { return () => ({ reason: 'the project\'s HDL does not compile' }); }
+};
+const placeOf = (path, ids) => nodeOfPath(path, ids) ?? (inLibrary(path) ? 'lib' : 'bench');
+// the runners where places have modules of one name (#11308): each module's of the sources of the place it is in (`view`: chipSources'),
+// so that what it instantiates is that place's too
+function placedRunners(srcs, view, ids) {
+  const at = new Map(view.flatMap((s) => [...declaredNames(s)].map((n) => [n, placeOf(s.path, ids)]))), made = new Map();
+  return (name) => {
+    const place = at.get(lcName(name)) ?? 'bench';
+    if (!made.has(place)) made.set(place, compiledRunners(placeSources(srcs, place, ids)));
+    return made.get(place)(name);
+  };
+}
+/** The drawings { path: text } the bench's chips run (#11308): not one whose module is another place's in `view` (chipSources'). */
+export function chipDrawings(drawings, view, ids) {
+  const at = new Map(view.flatMap((s) => [...declaredNames(s)].map((n) => [n, placeOf(s.path, ids)])));
+  return Object.fromEntries(Object.entries(drawings).filter(([p, text]) => {
+    let name = null;
+    try { name = JSON.parse(text)?.name; } catch { /* not read */ }
+    const its = name && at.get(lcName(name));
+    return !its || its === placeOf(p, ids);
+  }));
 }
 /** The definitions of the module parts' instances with parameters (#7194, core/circuit-parts.js setInstanceDefs'
  *  resolver): its module (`lib`: the project's compiled HDL) elaborated with its `generics`, its pins its ports' bits then

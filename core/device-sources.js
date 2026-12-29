@@ -82,6 +82,24 @@ const benchSources = (sources, ids) => ownFirst(sources, (s) => onBench(s.path, 
 export const placeSources = (sources, place, ids) => (ids.includes(place) ? deviceSources(sources, place)
   : place === 'lib' ? ownFirst(sources, (s) => inLibrary(s.path)) : place === 'bench' ? benchSources(sources, ids) : deviceSources(sources, place));
 
+/** The sources the bench's chips of the project's modules are of (#11308): of a name several places have, the bench's own module, else
+ *  the Library's, else the last device's. The same array when no name is in two. */
+export const chipSources = (sources, ids) => (ids.length ? placeSources(sources, 'bench', ids) : sources);
+
+/** What is said of a chip of the module `mod` of the places `places` (their names), which its name alone does not say whose (#11301). */
+export const chipTwinText = (mod, places) => `'${mod}' is a module of ${places.join(' and of ')}: a chip on the bench could not say whose it is. Rename this one, or move it to the bench (its row's Move to ▸)`;
+
+/** Why a part of the type `type` cannot be added to the circuit `path`, or null (#11308): a chip of a module that several devices (of `ids`)
+ *  have, and neither the bench nor the Library. In a device's own circuit its module is that device's. */
+export function chipNameRefusal(type, path, sources, ids) {
+  const mod = /^module:(.+)$/i.exec(String(type ?? ''))?.[1];
+  if (!mod || ids.length < 2 || nodeOfPath(path, ids) != null) return null;
+  const files = filesDeclaring(sources, mod);
+  if (files.some((f) => nodeOfPath(f, ids) == null)) return null;
+  const its = ids.filter((id) => files.some((f) => nodeOfPath(f, ids) === id));
+  return its.length > 1 ? chipTwinText(mod, its) : null;
+}
+
 function ownFirst(sources, own) {
   // (the rest of the project's: each folder of its own, another device's, the last one first)
   const rank = (s) => (own(s) ? 0 : inLibrary(s.path) ? 1 : 2);

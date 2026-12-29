@@ -138,6 +138,7 @@ export function mountCircuitEditor(container, opts = {}) {
   const applyEdit = (r, select) => { if (trying()) return false; if (r.error) { status(r.error, true); return false; } M = r.model; if (select) pick.set(select); commit(); return true; };
 
   function setTool(t) {
+    const why = t.startsWith('place:') && opts.chipRefusal?.(t.slice(6)); if (why) { status(why, true); t = 'select'; }   // (#11308)
     tool = t = vt.fits(t) ? t : 'select'; draft = null; ghost = null; cables?.reset();   // (the other view's tool: none, #8552; the placing preview, the wire's draft, the cable's first end gone, #9081)
     for (const [k, b] of Object.entries(tools)) b.classList.toggle('active', k === t);
     svg.classList.toggle('circ-adding', t !== 'select');
@@ -150,7 +151,7 @@ export function mountCircuitEditor(container, opts = {}) {
   // (turned and mirrored, #4065, #7518, #8554: web/js/circuit-turn.js)
   const turn = mountCircuitTurn({ M: () => M, sel: () => sel, pick, readOnly, trying: () => trying(), keep, applyEdit });
   const copyable = () => !trying() && (pick.many() ? pick.items().some((x) => x.kind !== 'cable') : sel?.kind === 'part');
-  const clip = mountCircuitClip({ M: () => M, sel: () => sel, items: () => pick.items(), select: (...a) => pick.set(...a), readOnly, applyEdit, refusal: (type) => opts.partRefusal?.(type, M) ?? null, project: () => opts.bench?.().project?.name ?? null, pasteDevices: opts.pasteDevices });
+  const clip = mountCircuitClip({ M: () => M, sel: () => sel, items: () => pick.items(), select: (...a) => pick.set(...a), readOnly, applyEdit, refusal: (type) => opts.partRefusal?.(type, M) ?? opts.chipRefusal?.(type) ?? null, project: () => opts.bench?.().project?.name ?? null, pasteDevices: opts.pasteDevices });
 
   // ---------------------------------------------------------------- the live simulation (web/js/circuit-try.js)
   const tryIt = mountCircuitTry({ M: () => M, opts, root, status, render: (...a) => render(...a), destroyed: () => destroyed });

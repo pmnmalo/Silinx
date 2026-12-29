@@ -22,6 +22,9 @@ import { deviceDir } from '/core/import-source.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.js';
 import { moduleParts } from '/core/circuit-modules.js';
+import { chipNameRefusal, chipSources } from '/core/device-sources.js';
+import { compile } from '/core/compile.js';
+import { benchDevices } from './top-sources.js';
 import { loadPrimitives } from '/core/unisim-lazy.js';
 import { circuitChipsOf } from '/core/circuit-check.js';
 import { changedMeanwhile, textTag, NO_FILE } from '/core/text-tag.js';
@@ -33,16 +36,20 @@ let circuitHdl = {}, circuitHdlLib = null;
 let live = null;   // (core/circuit-live-model.js, not at start-up, #9844: openCircuit awaits it before its editor; read before, it throws, no check left out)
 function circuitModules() {
   if (!designState.lib) return {};
-  const { modelRunners, withDrawingModels, instanceDefs } = live;
+  const { chipRunner, instanceDefs } = live;
   if (designState.lib !== circuitHdlLib) {
     circuitHdlLib = designState.lib;
-    try { circuitHdl = { modules: modulesFromLibrary(designState.lib, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }), runner: withDrawingModels(modelRunners(designState.lib), designState.viewTexts || {}, { sources: designState.sources }),
+    // (of a name several places have, the bench's module, else the Library's, #11308)
+    const hdl = designState.sources.filter((s) => s.lang === 'vhdl' || s.lang === 'verilog'), ids = benchDevices(), its = chipSources(hdl, ids);
+    const sources = Object.fromEntries(its.map((s) => [s.path, s.text]));
+    let lib = designState.lib;
+    try { if (its !== hdl) lib = compile(its); circuitHdl = { modules: modulesFromLibrary(lib, { sources }), runner: chipRunner({ hdl, drawings: designState.viewTexts || {}, ids, lib: designState.lib }),
       circuitChips: circuitChipsOf(Object.fromEntries(Object.entries(designState.viewTexts || {}).filter(([f]) => /\.circ\.json$/i.test(f)))), bench: benchModule(designState.viewTexts || {}) }; } catch { circuitHdl = {}; }   // (#7195: a circuit holding itself through others; #7780: the bench's module, a chip of it said)
     // (every module of the project a part of the Circuit editor's, #6839: not a circuit's ICs' entities, #4216)
     const own = Object.fromEntries(Object.entries(circuitHdl.modules ?? {}).filter(([n]) => !designState.partModules?.has(n.toLowerCase())));
     // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052)
-    setModuleParts(moduleParts(own, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])), circuits: designState.viewTexts }).defs);
-    setInstanceDefs(instanceDefs(designState.lib));   // (a module's instance with parameters, #7194: its own pins)
+    setModuleParts(moduleParts(own, { sources, circuits: designState.viewTexts }).defs);
+    setInstanceDefs(instanceDefs(lib));   // (a module's instance with parameters, #7194: its own pins)
   }
   return circuitHdl;
 }
@@ -97,6 +104,8 @@ export async function openCircuit(path) {
           const here = benchPlace(path, S.project), texts = designState.viewTexts || {};
           return partRefusal(type, m, path, { inBench: here }) ?? subCircuitRefusal(type, m, path, texts, { inBench: here });
         },
+        // (a chip whose module's name does not say whose it is, #11308)
+        chipRefusal: (type) => chipNameRefusal(type, path, designState.sources, benchDevices()),
         // (a device deleted from the bench: its sources asked about, one command, #7570)
         deleteDevices: path === BENCH_PATH ? (ids) => import('./device-remove-ui.js').then((r) => r.deleteDevices(ed, ids)) : null,
         // (a device pasted: its own copies of its original's files, #11299)

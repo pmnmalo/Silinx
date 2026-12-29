@@ -5,7 +5,7 @@
 // check_drawing's, its simulation try_it's (server/mcp-simulate-circuit.js). A project's KiCad parts (#4280,
 // core/circuit-kicad.js): import_part (server/mcp-kicad.js), and circuit_parts and edit_circuit with them.
 import * as P from './projects.js';
-import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf } from './mcp-util.js';
+import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf, benchIds } from './mcp-util.js';
 import { isNodePart } from '../core/bench-doc.js';
 import { benchTexts } from './bench-texts.js';
 import { benchNotWritten, wholeCommand } from './command-store.js';
@@ -394,6 +394,8 @@ export const CIRCUIT_TOOLS = [
       const sub = !!S && !bench && rel !== D.BENCH_PATH && inBench;
       // (the project's circuits, read once when a circuit holding devices is placed)
       let circs = null;
+      let whoseOf = null;
+      const chipWhose = async (type) => (/^module:/i.test(type) ? (await import('../core/device-sources.js')).chipNameRefusal(type, rel, ...(whoseOf ??= [await (await import('../core/drawn-sources.js')).sourcesWithDrawn(P, name), await benchIds(name, pj)])) : null);
       const circuitTexts = async () => (circs ??= S?.texts ?? await benchTexts(name, await P.fileTree(name), D.BENCH_PATH));
       // (a bench-only project's, #6477: a board's label its node's id, renamed with its folder; a board deleted, its node)
       const benchOnly = bench && S.file === rel, renames = [];
@@ -451,6 +453,9 @@ export const CIRCUIT_TOOLS = [
         for (const type of placed) {
           const why = MP.partRefusal(type, m, rel, { inBench });
           if (why) throw toolError(`operation ${k} (${op.op}): ${why} (nothing written)`);
+          // (a chip whose module's name does not say whose it is, #11308)
+          const whose = await chipWhose(type);
+          if (whose) throw toolError(`operation ${k} (${op.op}): ${whose} (nothing written)`);
           // (a circuit holding devices, #7716: never in a device's circuit; one out of the Library placed once)
           const once = subCircuitRefusal(type, m, rel, await circuitTexts(), { inBench, defOf: partDef });
           if (once) throw toolError(`operation ${k} (${op.op}): ${once} (nothing written)`);
