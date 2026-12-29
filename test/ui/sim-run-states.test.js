@@ -83,7 +83,8 @@ uiTest('#11307 two devices, a tb each: each its own state, done, failed, out of 
   await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('isim:tb_long')));
   await sim(page);
   await waitState(page, 'fa', 'tb_long', 'ok');
-  // the page loaded again: the marks as they were
+  // the page loaded again: the marks as they were (its windows closed: one left open is opened again and runs again, #11496)
+  await closeSims(page);
   const kept = await marks(page);
   await page.reload(); await page.booted({ startup: true });
   await page.simulation();
