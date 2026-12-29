@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // What a grading process (server/grade-run.js) needs to build and run the programs of an exercise's board, or of its bench's (#7894): its
-// compiler (Arduino's avr-gcc, msp430-elf-gcc, Silinx's XC16, clang) and a Pico's MicroPython or CircuitPython, kept on this machine or got
+// compiler (Arduino's avr-gcc, msp430-elf-gcc, mipsel-elf-gcc, Silinx's XC16, clang) and a Pico's MicroPython or CircuitPython, kept on this machine or got
 // by the process that starts it (programTools: the grading process itself downloads nothing and reads only the folders it
 // is given, toolFolders), then made from those folders in the grading process (compilersOf, giveFirmware).
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import { isBench, isModule } from '../core/grade-format.js';
 import { benchDevices, exerciseBench } from '../core/grade-bench-format.js';
 import { runsPs } from '../core/grade-zynq.js';
 import { programLanguages } from '../core/grade-program-format.js';
-import { isEsp32c3C, isMsp430, isRa4m1, isRp2040C, isStm32 } from '../core/bench-plan.js';
+import { isEsp32c3C, isMsp430, isPic32, isRa4m1, isRp2040C, isStm32 } from '../core/bench-plan.js';
 import { isPythonNode } from '../core/python-build.js';
 import { isXc16 } from '../core/xc16-compile.js';
 import { rp2350File, runtimeFiles } from '../core/rp2040-firmware.js';
@@ -21,6 +21,7 @@ const COMPILERS = {
   clang: { of: n => isRp2040C(n) || isStm32(n) || isRa4m1(n), folder: async () => (await import('./clang-arm.js')).clangArmPackage() },
   clangRiscv: { of: isEsp32c3C, folder: async () => (await import('./clang-riscv.js')).clangRiscvPackage() },   // (#9232)
   msp430Gcc: { of: isMsp430, folder: async () => (await import('./msp430-gcc.js')).msp430GccFolder() },
+  mipsGcc: { of: isPic32, folder: async () => (await import('./mips-gcc.js')).mipsGccFolder() },   // (#11103)
   xc16: { of: isXc16, folder: async () => (await import('./xc16-open.js')).xc16OpenFolder() },
   avrGcc: { of: () => true, folder: async () => (await import('./avr-gcc.js')).avrGccFolder() },
 };
@@ -89,6 +90,7 @@ export function compilersOf(tools) {
   return {
     async avrGcc() { const read = reader(dirOf('avrGcc')); return (await import('../packages/silinx-avr-gcc/src/index.js')).createAvrGcc({ read }); },
     async msp430Gcc() { const read = reader(dirOf('msp430Gcc')); return (await import('../packages/silinx-msp430-gcc/src/index.js')).createMsp430Gcc({ read }); },
+    async mipsGcc() { const read = reader(dirOf('mipsGcc')); return (await import('../packages/silinx-mips-gcc/src/index.js')).createMipsGcc({ read }); },
     async xc16() {
       const read = reader(dirOf('xc16'));
       const xc16 = await (await import('../packages/silinx-xc16/src/index.js')).createXc16({ read });
