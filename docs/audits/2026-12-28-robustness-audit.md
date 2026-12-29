@@ -2,7 +2,7 @@
 
 What Silinx does when things go wrong (#11260): files damaged, cut, empty or very large, the local server stopped in the middle of a command, a full
 disk, a page closed, cut off or slowed. Tried on a Mac, on `main` at `e591a04ac6` (16.1.0's notes) in Node and at `813ab2c49d` in Chrome. Each fault has
-an issue, and all but one a correction, merged after 16.1.0 was published: 16.1.0 itself has the faults below. The tables say what was found before
+an issue and a correction, merged after 16.1.0 was published: 16.1.0 itself has the faults below. The tables say what was found before
 the corrections.
 
 Contents:
@@ -40,7 +40,7 @@ while the local server is started again, and a tab closed in the middle of a com
 | A drawing's part of the type `constructor` | a JavaScript error | #11419 | #11422 |
 | An ISE schematic with a name lost | a JavaScript error at import | #11423 | #11425 |
 | A Boolean drawing of 16 inputs and 1000 outputs | the page or the server ends, out of memory | #11424 | #11428 |
-| A new file, the server stopped between its two writes | the file is on the disk, and the project does not list it | #11517 | none yet |
+| A new file, the server stopped between its two writes | the file is on the disk, and the project does not list it | #11517 | #11519 |
 | Live sharing: a source taken off the project and added again at once | it may not come back | #11495 | #11498 |
 | A project named with a date and a time (`Lab-202612281530`), deleted | gone for good, not kept in the `.trash` | #11431 | #11433 |
 | The local server started again, a page left open | its unsaved changes are never saved, though it says they will be | #11445 | #11448 |
@@ -100,16 +100,14 @@ Left without an issue, since no design is so: one VHDL signal given 650,000 assi
 | Delete a file | 4 | 2 (#11406) |
 | Rename a project | 6 | 4 (#11407) |
 
-With the corrections, every point of a new project, an import, a rename (a file's, a folder's, a project's) and a file's deletion holds, each command
+With the corrections, every point of a new project, an import, a new file, a rename (a file's, a folder's, a project's) and a file's deletion holds, each command
 stopped at each of its changes again by its own test:
 
 - **A new project, an import (#11429):** written in a hidden folder, then moved into place by one rename. A folder that a stop leaves, a clone's too,
   goes to the workspace's `.trash` after an hour.
-- **A rename, a deletion (#11430):** noted before its first step; the note left by a stop is settled at the next opening, and the console says so. A
+- **A rename, a deletion (#11430), a new file (#11519):** noted before its first step; the note left by a stop is settled at the next opening, and the console says so. A
   project's rename is settled before another project is made, imported or cloned too: a new one at the old name, made before the projects were listed,
   would have left the renamed one without its trust and with its old name.
-
-What is left is the new file (#11517): its text is kept, and writing it again under its name lists it.
 
 ## 5. A full disk
 
@@ -170,5 +168,5 @@ commands that hold, stopped at each point, about 11 s).
 Each correction has its own test too. The three proposals of this report's first version (a project made aside then moved into place, a rename noted before
 it is done, a limit on a Boolean drawing's tables) are done: #11429, #11430 and #11428.
 
-Two things are left. The new file (#11517) can be noted as a rename is. And one proposal is for the maintainer to decide: **a command of several requests noted on the server before its first one**, as #11430 notes a file's
+One proposal is left, for the maintainer to decide: **a command of several requests noted on the server before its first one**, as #11430 notes a file's
 rename, so that a tab that ends in the middle of Rename Module or Move to Library is settled at the next opening.
