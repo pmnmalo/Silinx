@@ -1614,6 +1614,11 @@ A file that another program changed is never written over: not at the settling, 
 refused with nothing done. In a project shared live the rename or the move is made step by step, into the shared document, and is not noted; nor is one of
 more than 8 million characters, its texts of before and after together.
 
+In a project shared live a device that has files is renamed by the owner alone (#11641): its folder is its name, and the owner's rename moves both.
+An editor's is not written, the bench put back at everyone and the owner told: `bench.circ.json: an editor's change not written: the device d2 is renamed
+by the project's owner, its folder with it` (`core/collab-shared.js`, the page's and the MCP's). An editor adds, moves and removes devices, and
+renames one that has no file yet.
+
 A note is settled only on the computer that wrote it, in the folder it wrote it for: it is signed with a key of the configuration folder
 (`note-key.json`), for the project's folder by its number on the disk. One that came with a folder copied into the workspace, a pull or
 a branch does nothing, and is removed.
