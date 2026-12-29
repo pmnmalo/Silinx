@@ -149,6 +149,7 @@ export const PROJECT_PT_PATTERNS = [
   [/^'(\w+)' is a Library module \((\S+)\): the Library has one of that name already\. Choose another name\.$/, "'$1' é um módulo da Biblioteca ($2): a Biblioteca já tem um com esse nome. Escolha outro nome."],
   // (an opening whose version before could not be kept, #10853: core/project-open.js, its other lines as when it was)
   [/^Project "(.+)": its version before this opening's changes could not be kept \((.+)\)\.$/, 'Projeto "$1": a sua versão anterior às alterações desta abertura não pôde ser guardada ($2).'],
+  [/^Project "(.+)": its version before (\S.*)'s first save in the newer format could not be kept \((.+)\)\.$/, 'Projeto "$1": a sua versão anterior à primeira gravação de $2 no formato mais recente não pôde ser guardada ($3).'],
   [/^(.+), its version before not kept\.$/, (m, a) => t(`${a}, its version before kept.`).replace(/guardada antes a sua versão\.$/, 'sem ficar guardada antes a sua versão.')],
   [/^Project "(.+)": (.+) changed outside Silinx or with no silinx-sync line: not removed from the bench, which has no HDL \(#8219\), its text being in no version\.$/,
     'Projeto "$1": $2 alterado fora do Silinx ou sem linha silinx-sync: não retirado da bancada, que não tem HDL (#8219), por o seu texto não estar em nenhuma versão.'],

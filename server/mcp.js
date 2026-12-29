@@ -13,6 +13,7 @@
 // The ISE machine's address never appears in a result (the logs are redacted).
 import { VERSION } from '../core/version.js';
 import { pathNamer, redactor, untrustedOf, labelled, untrustedText } from './mcp-util.js';
+import { takeSaid } from './said.js';
 import { inPartsScope } from './parts-scope.js';
 import { checkArgs } from './mcp-args.js';
 import { withAliases } from './mcp-aliases.js';
@@ -97,6 +98,9 @@ export const TOOLS = [...SET_TOOLS, ...PROJECT_TOOLS, ...SETTINGS_TOOLS, ...NEW_
 const ERROR_UNTRUSTED = 'the error, which may name a project\'s files and modules';
 
 // ------------------------------------------------------------------ the protocol
+// what the call's writes have to say besides their result (#10853)
+const saidOf = args => (typeof args?.project === 'string' ? takeSaid(args.project) : []);
+
 /** One request (or notification) of a client: its answer, or null for a notification. signal: aborted when the client
  *  cancels the request (notifications/cancelled), for the tools that run long (simulate, run_process, #3408); notify: sends
  *  a notification to the client (a tool's progress, when the request asks for it: _meta.progressToken, #4734; the list
@@ -150,7 +154,7 @@ export async function handle(msg, state = { sets: allSets() }, { signal, notify 
         }));
         // (tool_sets changed the list: the client told, #5520)
         if (r.listChanged) notify?.({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' });
-        r.text = name([...called.warnings, ...aliased.warnings, ...(kept ? [kept] : []), ...checked, r.text].join('\n'));
+        r.text = name([...called.warnings, ...aliased.warnings, ...(kept ? [kept] : []), ...checked, ...saidOf(args), r.text].join('\n'));
         r.data = name(r.data);
         // (text from outside, #3363: labelled, in the text and in the structured content; every tool that takes a
         // project by default, #4738)
@@ -161,7 +165,7 @@ export async function handle(msg, state = { sets: allSets() }, { signal, notify 
         // a tool's failure is the tool's result (the model reads it), not a protocol error
         // (#3528: it may hold a project's or a remote's text, a file's name, a shared project's: labelled as a result is)
         const redact = await redactor();
-        return reply(labelled({ text: name(redact([...called.warnings, `${label}: ${e.message || e}`].join('\n'))), data: undefined, isError: true }, ERROR_UNTRUSTED));
+        return reply(labelled({ text: name(redact([...called.warnings, ...saidOf(args), `${label}: ${e.message || e}`].join('\n'))), data: undefined, isError: true }, ERROR_UNTRUSTED));
       }
     }
     default: return fail(-32601, `method not found: ${msg.method}`);

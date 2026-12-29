@@ -1425,7 +1425,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   written (its description, its files: a 409; but `build/`'s outputs), not migrated when it opens. One in an
   older format is read through its migrations (`migrate[n]`: version n to n + 1; the schematic's in its own reader) and
   said in the console's information; it is written in the new format on its next save, never on open, a version of
-  the project (`before-migrate`) kept first. The MCP's `project_info` says the same (`documents`).
+  the project (`before-migrate`) kept first, or a warning that it could not be (#10853). The MCP's `project_info` says the same (`documents`).
 * The project's **versions** (#5740) are kept in its hidden folder `.silinx/versions/`: `texts/<sha-256>` (each text
   once), `v/<id>.json` (each version's own record) and `index.json`, written after them, atomically. A change of the
   versions runs under the project's lock (the local server's processes, a lock file with a stale timeout; the browser's
@@ -1667,7 +1667,8 @@ project, or to a hidden file. What still differs between the three is listed in
 Its files and its description are written by the same rules too (`core/project-write.js`). A file is refused before anything is
 written: by its name, at a folder's name or inside a file (`notes.txt/a.vhd`; one a project of before has is still read, written and
 moved), over a text its writer had not read, or over a drawing saved by a newer Silinx. A version of the project
-is kept before a document's, or the project's own, first save in a newer format. A source written gets its entry in
+is kept before a document's, or the project's own, first save in a newer format; one that cannot be kept (no room, a folder that cannot be
+written) does not stop the save, and a WARNING line of the console, or of the MCP tool's result, says why (#10853). A source written gets its entry in
 `silinx.json`. What a page saves never changes the project's trust, who made it, its id nor its origin.
 
 What a new project is made of is written once too (`core/project-create.js`): its description, its files, its bench and its

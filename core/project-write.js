@@ -6,8 +6,11 @@
 //
 // A place is given as `at`, made for one write of one project, under its lock, and dropped with it:
 //   fail(status, message, more)   throws the place's refusal, with `more`'s fields
-//   keepVersion(was)              the project kept first, a version (#5906, #5907); its error never stops the write.
-//                                 `was`: its description of before, when that is what is written
+//   keepVersion(was)              the project kept first, a version (#5906, #5907): { error }, or its rejection, when it could
+//                                 not be, which never stops the write. `was`: its description of before, when that is what
+//                                 is written
+//   notKept(path, why)            (optional) told that that version, before `path`'s first save in a newer format, was not
+//                                 kept (#10853: versionNotKept's line, said with the write's answer)
 // and, for a file (writeOver):
 //   tagged(rel), stored(rel)      its text now, null when it is not there: as its writer's tag was made of it, as it is stored
 //   kind(path)                    what is at a path: 'file', 'folder', or null
@@ -32,6 +35,7 @@ import { BENCH_PATH } from './bench-doc.js';
 import { changedMeanwhile, textTag } from './text-tag.js';
 import { downgradeRefusal, migratingWrite, newerProjectRefusal } from './doc-format.js';
 import { registerWritten } from './project-entries.js';
+import { PROJECT_FILE } from './fold-name.js';
 import { olderProject, sameDescription } from './project-json.js';
 import { ON_BENCH } from './project-devices.js';
 import { takenBack } from './take-back.js';
@@ -44,6 +48,15 @@ const inBuild = rel => /^build\//.test(rel);
 export function nameRefusal(rel, asked = rel) {
   const { reason } = normalizePath(inBuild(rel) ? `b${rel.slice(5)}` : rel);   // (build/x as b/x: its own name checked)
   return reason ? `'${asked}': not written: ${reason}` : null;
+}
+
+/** The version of the project `name` before the first save of `path` in a newer format could not be kept: `why` (#10853). */
+export const versionNotKept = (name, path, why) => `WARNING: Project "${name}": its version before ${path}'s first save in the newer format could not be kept (${why}).`;
+// (the write goes on)
+async function keptFirst(at, path, was) {
+  let error;
+  try { error = (await at.keepVersion(was))?.error; } catch (e) { error = e?.message || String(e); }
+  if (error) at.notKept?.(path, error);
 }
 
 /** Why nothing of the project `name` (`json`: its description as stored) is written, or null: a newer Silinx's is read-only
@@ -77,7 +90,7 @@ export async function writeOver(at, rel, data, text, { ifMatch = null } = {}) {
   const refused = downgradeRefusal(rel, was, text);
   if (refused) at.fail(409, refused);
   // (a document's first save in a newer format: the project kept as it was first, #5906)
-  if (migratingWrite(rel, was, text)) await at.keepVersion();
+  if (migratingWrite(rel, was, text)) await keptFirst(at, rel);
   // (its bench: the project as it was read with it, its single device's settings kept in its silinx.json if the part that
   // held them goes, #7191)
   const bench = rel === BENCH_PATH, before = bench ? await at.before() : null;
@@ -122,7 +135,7 @@ export async function writeDescription(at, name, json, { was, asStored = was, ne
   if (refused) at.fail(409, refused);
   if (olderProject(was) && !kept) {
     if (sameDescription({ ...asStored, name }, { ...next, name })) return null;
-    await at.keepVersion(was);
+    await keptFirst(at, PROJECT_FILE, was);
   }
   // (a single device's settings onto its bench's part, #7191: its description without them; the bench written first, only
   // when they changed)
