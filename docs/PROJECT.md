@@ -101,7 +101,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   outputs, a register map's read multiplexer) are `process (all)`; a change of standard makes the drawings' HDL again (a
   drawing made before keeps its sensitivity lists until then, #6836).
 * **A device's folder** (#7013, roadmap #6906's phase 3): each device's files live in its own folder, named by the
-  device's name on the bench (the first one placed on a bench that held none: its board's id, `basys2`, or `basys2_2` when the project's root
+  device's name on the bench (the first one placed on a bench that held none: the name it is given, #11289, else its board's id, `basys2`, or `basys2_2` when the project's root
   holds a `basys2` folder already; a chip's part; the next ones a bench's devices', `fpga`, `fpga2`: see A device is placed
   one way below), with the
   same sub-folders as at a project's root before: `basys2/src/top.vhd`, `basys2/sim/tb_top.vhd`,
@@ -1155,7 +1155,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   as: it is named as it is placed (its label its device's name and its folder's, said in the console: `fpga: on the bench, its
   Digilent Basys2 (F1, labelled fpga)`), the bench stays open and the project is read again, never opened again, and no file
   is moved. The first FPGA or chip placed on a bench that held none gets its folder (the maintainer's decision, #7925 A3):
-  named by its board (`basys2`; `basys2_2` when the project's root holds a `basys2` already; a chip by its part,
+  named as it is placed (the MCP's `edit_circuit` `label`, #11289), else by its board (`basys2`; `basys2_2` when the project's root holds a `basys2` already; a chip by its part,
   `xc3s250e`), its constraints file named there on its part (`basys2/constraints/top.ucf`, written once its top is set)
   and no top module; the circuit's drawings and modules stay at the root as the bench's own, its top the bench's, and a
   module goes into the device by its Move to (the MCP's `move_module`). It replaces the move of a circuit's files into
