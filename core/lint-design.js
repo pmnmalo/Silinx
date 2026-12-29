@@ -2,6 +2,7 @@
 // unused or never assigned (inputs bit by bit), names that differ only in case, clocks, Verilog's = and <= in
 // clocked and combinational blocks, integers without a range.
 import { readsOf } from './elaborate.js';
+import { undrivenParts } from './lint-undriven.js';
 import { addBits, eachStmt, exprsOf, hasEdgeOf, readBits, sameBits, short, targetBits, targetIndexExprs, unusedRanges } from './lint.js';
 
 /** designChecks' later rules, their findings added (nothing returned). */
@@ -151,6 +152,7 @@ export function mountDesignRules(ctx) {
         add('unassigned-signal', 'warning', s.file || i.file, s.loc.line, `Signal <${short(s)}> is used but never assigned. This sourceless signal will be automatically connected to value GND.`, 'Silinx:653');
     }
   }
+  undrivenParts({ add, dInsts, texts, subtree, writers, readers });
 
   // ===================================================================== names that differ only in case
   // Verilog is case-sensitive, XST is not: it renames one of them (Xst:863)
