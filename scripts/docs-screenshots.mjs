@@ -46,15 +46,9 @@ async function open(page, file) {
 
 /** The console emptied: the start-up lines name this computer's tools (ISE not found, the programmers). */
 const clearConsole = (page) => page.eval(() => document.getElementById('console-clear').click());
-/** A task of the Silinx interface (edit, sim; impl: Design's Implementation tab, the Implement task's before #8388); none in
- *  the ISE style one. */
-async function task(page, id) {
-  if (id === 'impl') return page.implementation();
-  if (await page.eval(() => document.documentElement.dataset.layout === 'tasks')) {
-    await page.click(`#task-switch .task-btn[data-task="${id}"]`);
-    await page.waitFor((t) => document.documentElement.dataset.task === t, [id], { what: `task ${id}` });
-  }
-}
+/** A button of the task bar, its tab of the side panel in front (edit: Design; sim: Simulation; impl: Implementation), as the
+ *  UI tests' harness does it, so that it follows the interface (#8388, #8545). */
+const task = (page, id) => page.task(id);
 /** The Silinx interface's side panel or messages folded (`side`, `console`: false folds it), as its buttons do. */
 async function panels(page, { side = true, console = true } = {}) {
   for (const [act, want] of [['side', side], ['console', console]]) {
