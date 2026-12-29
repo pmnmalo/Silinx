@@ -14,7 +14,7 @@ export function isRealRange(r) {
 
 /** Map a VHDL type mark (+ optional constraint) to an IR TypeSpec. */
 export function makeType(name, range, hasRange, pkg = null) {
-  if (SCALAR_LOGIC.has(name)) return { kind: 'logic', range: null, signed: false };
+  if (SCALAR_LOGIC.has(name)) return { kind: 'logic', range: null, signed: false, ...(name === 'bit' && { bit: true }) };
   if (VECTOR_LOGIC.has(name)) {
     const t = { kind: 'logic', range: hasRange ? range : null, signed: name.endsWith('signed') && !name.endsWith('unsigned') };
     if (!hasRange || !range) t.unconstrained = true;

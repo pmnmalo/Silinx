@@ -14,6 +14,14 @@ export function mk(w, v = 0n, x = 0n, s = false) {
   return { w, v: v & m, x: x & m, s };
 }
 
+/** The start value of w bits of VHDL's type bit that the source gives none: '0', the type's first value, in the simulation; u, the
+ *  mask of the bits not written, is for the synthesis alone, which gives a register none (synthStart), as XST does (#10775). */
+export const unwritten = (w, s = false, u = mask(w)) => ({ ...mk(w, 0n, 0n, s), u });
+/** A start value as the source writes it: no longer marked. */
+export const written = v => (Array.isArray(v) ? v.map(written) : v?.u ? weak(mk(v.w, v.v, v.x, v.s), v.h ?? 0n, v.d) : v);
+/** A start value as the synthesis takes it: the bits that the source does not write unknown. */
+export const synthStart = v => (Array.isArray(v) ? v.map(synthStart) : v?.u ? mk(v.w, v.v & ~v.u, v.x | v.u, v.s) : v);
+
 export const allX = (w, s = false) => mk(w, 0n, mask(w), s);
 export const allZ = (w, s = false) => mk(w, mask(w), mask(w), s);
 // a value written to a 2-state variable (SystemVerilog's bit, int…, IEEE 1800-2017 6.3.2, #8805): its x and z bits 0;
