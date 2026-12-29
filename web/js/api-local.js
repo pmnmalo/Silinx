@@ -473,11 +473,12 @@ export const api = {
   },
   // a file of the build (build/…: not among the project's files): this session's, else (a
   // workspace folder) the one in the project's build/ folder
-  readFile: async (name, path) => {
+  // (ifAny: null when it is not there, as the server's, #11496)
+  readFile: async (name, path, { ifAny = false } = {}) => {
     if (path === 'build/capture.json' && sessionCaptures.has(name)) return sessionCaptures.get(name);
     try { return await own.read(name, path, () => ops.readFile(name, path)); } catch (e) {
-      if (!/^build\//.test(path || '')) throw e;
-      const t = await buildFileOf(name, path);
+      const t = /^build\//.test(path || '') ? await buildFileOf(name, path) : null;
+      if (t == null && ifAny && e.status === 404) return null;
       if (t == null) throw e;
       return typeof t === 'string' ? t : new TextDecoder().decode(t);
     }

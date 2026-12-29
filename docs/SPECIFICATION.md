@@ -2884,7 +2884,8 @@ Bench** too, a device's own row none:
   changes nothing either, and a change undone is up to date again.
 - **Kept** in `build/simulation.json`, so the marks are there when the project is opened again. The MCP's `simulate` writes the
   same file, and the page shows its runs; `project_info` tells each state (`done`, `failed`, `out of date`): `simulationTree`'s
-  `state` and `simulations`, of the rows the tab has now. `try_it` and Try it mark nothing.
+  `state` and `simulations`, of the rows the tab has now. `try_it` and Try it mark nothing. A project with no run yet has no such
+  file: the server answers that there is none, and no request is refused (#11496).
 - **A device renamed** starts with no marks: its test benches' and its Simulate Device's are gone until their next run, as a
   test bench's own when it is renamed or moved to another place; Simulate Bench's is out of date, the bench changed. A device
   taken off the bench has no row, and `project_info` does not tell its runs.

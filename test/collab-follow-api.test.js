@@ -31,3 +31,13 @@ for (const editor of [false, true]) {
     await assert.rejects(api.deleteBuild('P'), { status: 403 });
   });
 }
+
+test('#11496 a file that may not be there (ifAny): null when the shared project has none, its text when it has; without it, a 404', async () => {
+  const doc = new Y.Doc();
+  publishProject(doc, { project: { name: 'P', files: [{ path: F }] }, files: { [F]: '{"rows":[0]}' } });
+  Object.assign(collab, { role: 'follower', owner: 'Ana', project: 'P', editor: false });
+  const api = followApi({ readFile: async () => assert.fail('not this page\'s server\'s') }, doc);
+  assert.equal(await api.readFile('P', 'build/simulation.json', { ifAny: true }), null);
+  assert.equal(await api.readFile('P', F, { ifAny: true }), '{"rows":[0]}');
+  await assert.rejects(api.readFile('P', 'build/simulation.json'), { status: 404 });
+});
