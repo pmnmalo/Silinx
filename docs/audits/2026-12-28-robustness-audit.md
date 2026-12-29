@@ -5,6 +5,9 @@ disk, a page closed, cut off or slowed. Tried on a Mac, on `main` at `e591a04ac6
 an issue and a correction, merged after 16.1.0 was published: 16.1.0 itself has the faults below. The tables say what was found before
 the corrections.
 
+On 29 December the trials went on, on `main` at `03925128bd` with #11549: a power cut, imitated; WebKit; a tablet, imitated. Their four corrections
+(#11549, #11555, #11556 and #11579) are the last of the table below.
+
 Contents:
 
 - [Summary](#summary)
@@ -12,7 +15,7 @@ Contents:
 - [2. Damaged files](#2-damaged-files)
 - [3. Very large files](#3-very-large-files)
 - [4. The server stopped](#4-the-server-stopped)
-- [5. A full disk](#5-a-full-disk)
+- [5. A full disk, a power cut](#5-a-full-disk-a-power-cut)
 - [6. In the browser](#6-in-the-browser)
 - [7. Not tried](#7-not-tried)
 - [8. Tests kept, and proposals](#8-tests-kept-and-proposals)
@@ -26,6 +29,10 @@ first step and finished the next time.
 
 In the browser, a full storage, a project open in two tabs, a slowed page, a class writing in one project and two hours of work in one tab all hold. What did not is a page left open
 while the local server is started again, and a tab closed in the middle of a command, which now asks first.
+
+WebKit, the engine of Safari in Playwright's build, holds as Chrome does. A power cut, imitated, could leave every project untrusted, or a new one's files
+empty. A tablet, imitated, could lose what was typed just before going to another app. Firefox, the real Safari, a real tablet and a real power cut
+were not tried, and the stops were not run on Windows yet ([section 7](#7-not-tried)).
 
 | What was found | What the user sees | Issue | Correction |
 |---|---|---|---|
@@ -47,6 +54,9 @@ while the local server is started again, and a tab closed in the middle of a com
 | A tab closed in the middle of Rename Module or Move to Library | the project left half changed, no question asked | #11446 | #11449 |
 | New Project with the server stopped, or the storage refused | `Next >` does nothing that is seen | #11465 | #11471 |
 | A console with thousands of lines | each new line lays them all out again: 1.1 ms a line at 5000 | #11484 | #11485 |
+| Rename Module interrupted in the middle | the project left half changed: some of its instances with each name | #11544 | #11549 |
+| A power cut at the end of a new project, a clone, a project's rename or deletion, or a change of the settings | every project untrusted, the new one's files empty, the settings at their defaults | #11552 | #11555 |
+| A tablet that ends the page left behind another app | what was typed in the last 0.8 s lost, nothing said | #11575 | #11579 |
 
 The most useful to students are #11414's: they are mistakes made in class, not damaged files.
 
@@ -58,6 +68,11 @@ The most useful to students are #11414's: they are mistakes made in class, not d
 - **A stop:** the server's process ended (SIGKILL) just before the first change a command makes to the disk, then before the second, and so on to the
   last; a new server then opens the workspace. It holds when it finds what was there before the command, or after it.
 - **A full disk:** imitated, never made: from the first, the second… change on, every write is refused with "no space left".
+- **A power cut:** imitated, never made: the server's process ended before each change of the disk and after the last; then each file it wrote and had
+  not flushed to the disk is left empty or, after the last change, also cut in half or taken away; a new server then opens the workspace.
+- **WebKit:** Playwright's build of it (27.2) on a Mac, not Safari itself.
+- **A tablet:** imitated on a Mac, in WebKit and in Chrome: its screen's size and its touch; the page's process ended without a word (a tab dropped),
+  stopped for 60 s and let go on (a page put behind another app); the network taken away for 20 s.
 
 ## 2. Damaged files
 
@@ -109,10 +124,23 @@ stopped at each of its changes again by its own test:
   project's rename is settled before another project is made, imported or cloned too: a new one at the old name, made before the projects were listed,
   would have left the renamed one without its trust and with its old name.
 
-## 5. A full disk
+## 5. A full disk, a power cut
 
 Every command says it, and leaves the project of before or of after it, but for two: a folder's rename refused near its end leaves the bench with the
 new names (it says so, #11406), and a project's rename leaves the new name in `silinx.json` (it says so too). With #11430 both are settled at the next opening. Git's own writes were not covered.
+
+**A power cut**, imitated, at each change of the disk of 14 commands and after the last (#11552):
+
+| Command | Held |
+|---|---|
+| Import; write, save, add, rename or delete a file; keep a version, restore one | all |
+| New project; rename or delete a project | no: the trust records lost, and with them the trust of every project |
+| Clone | no: the project damaged, its `silinx.json` unreadable |
+| The settings; the parts library | no: back at their defaults, with nothing said; the part's file empty or cut |
+
+With #11555 all 14 hold: each file is flushed to the disk before it is renamed into place, and its folder after it (not on Windows, which flushes no
+folder). A settings or records file that cannot be read is kept beside under another name, and the console says so. What git writes itself in a project
+already there (a pull, a change of branch) is not flushed by Silinx.
 
 ## 6. In the browser
 
@@ -151,22 +179,45 @@ The class typed in one file. A change of the project's description is another ma
 project and added again at once did not come back (#11495). Repeated with every message delayed by 5, 20 and 60 ms, 48 of 120 were lost; with the
 correction (#11498), none.
 
-The question at closing (#11449) does not cover a tab that ends without being asked: the browser stopped, or a tablet that drops the tab.
+The question at closing (#11449) does not cover a tab that ends without being asked: the browser stopped, or a tablet that drops the tab. With #11549 a
+Rename Module that ends so is finished, or taken back, at the project's next opening. Move to Library is not yet: closed before its 2nd or 3rd
+request it leaves the file moved and the rest not done.
+
+**WebKit and an imitated tablet** (29 December). On the local server and, where said, on the browser edition:
+
+| Trial | WebKit | Imitated tablet |
+|---|---|---|
+| The page closed between two requests of a command | Rename Module: yes, with #11549, one request; Move to Library: no, as in Chrome | not run |
+| The tab closed or reloaded just after typing, both editions | yes: the close asks; 3 s later the text is saved | not run |
+| The browser edition's storage full, or refused | yes, as in Chrome with #11471 | not run |
+| The local server stopped, then started again | yes: the text kept, and saved once the new address is opened in another tab | not run |
+| One project in two tabs: the same file edited; the project renamed or deleted in the other | yes: a question each time | not run |
+| A class: a teacher and four students | yes: 590 lines, none lost or doubled | not run |
+| Ten minutes in one tab: 642 edits, 107 simulations, 107 changes of project | yes: no error, the same times to the end, 412 to 538 MB | not run |
+| The page ended without a word, 3 s after an edit | not run | yes, in WebKit (both editions) and in Chrome (the local server) |
+| The page ended at once after an edit | not run | no: the last 0.8 s are lost; with #11579 they are saved as the page goes behind another app |
+| The page stopped for 60 s; the network lost for 20 s | not run | yes, in WebKit and in Chrome |
 
 ## 7. Not tried
 
-- Safari and Firefox, and a tablet: the browser's trials were made in Chrome alone.
-- Windows and Linux: the stops and the full disk were tried on macOS alone.
-- A power cut, which can lose writes already made; a stop of the process does not.
+- **Firefox:** the build on the Mac used is not the one its Playwright drives.
+- **Safari itself, a real iPad and a real Android tablet:** WebKit was Playwright's build, and the tablet was imitated.
+- **Two browser trials:** the browser edition's page ended without a word on an imitated tablet in Chrome, and a Move Folder closed in the middle in
+  WebKit: the trials' own scripts were wrong.
+- **Windows:** the stops are not run yet on Windows; their tests were skipped there, and with #11556 the nightly run has them. The imitated power cuts
+  are skipped on Windows.
+- **A full disk on Linux.** The stops themselves ran on Linux, in GitHub's tests, none skipped.
+- **A real power cut**, and a disk that says it has flushed what it has not.
 - The real boards, Xilinx ISE, Vivado and Quartus with damaged projects.
 
 ## 8. Tests kept, and proposals
 
 Two tests stay, for the nightly run: `test/damaged-input.test.js` (2,550 damaged files of six kinds, about 3 s) and `test/server-stopped.test.js` (the
-commands that hold, stopped at each point, about 11 s).
+commands that hold, stopped at each point, about 11 s). Two more
+come with their corrections: the imitated power cuts' (#11555) and the writes over a file that another program has open (#11556).
 
 Each correction has its own test too. The three proposals of this report's first version (a project made aside then moved into place, a rename noted before
 it is done, a limit on a Boolean drawing's tables) are done: #11429, #11430 and #11428.
 
-One proposal is left, for the maintainer to decide: **a command of several requests noted on the server before its first one**, as #11430 notes a file's
-rename, so that a tab that ends in the middle of Rename Module or Move to Library is settled at the next opening.
+The proposal that was left, **a command of several requests noted before its first one**, is done for Rename Module (#11549). Move to Library is to follow
+in the same way.
