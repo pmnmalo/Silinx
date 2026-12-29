@@ -16,6 +16,7 @@ import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, withBounds } from './elab-bounds.js';
+import { checkTurns } from './elab-turns.js';
 import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -669,6 +670,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
     const body = () => {
       for (const d of decl.decls) bindDecl(FE, d);
       fn.body = bindBlock(FE, decl.body, decl.loc);
+      checkTurns(FE, fn.body, diag);
       if (FE.entry?.length) fn.body.stmts.unshift(...FE.entry);
       if (retOpen) {
         // unconstrained return type (VHDL): the width of the returned values, when they agree, with the declared type's sign and mark (#9955)

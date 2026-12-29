@@ -28,10 +28,10 @@ begin
 end architecture;
 `;
 const say = x => `report integer'image(${x});`;
-/** What the design says, its line with an error; its elaboration says nothing. */
-function said(h, l, body) {
+/** What the design says, its line with an error; its elaboration says nothing, but the warnings given. */
+function said(h, l, body, warnings = []) {
   const r = simulate([{ path: 't.vhd', text: design(h, l, body) }], 't', { until: 1e6 });
-  assert.deepEqual([...r.errors, ...r.lib.errors, ...r.design.diags].map(m => m.message), []);
+  assert.deepEqual([...r.errors, ...r.lib.errors, ...r.design.diags].map(m => m.message), warnings);
   return r.sim.log.map(m => (m.kind === 'error' ? `${m.line}: ${m.text}` : m.text));
 }
 const stops = slice => [`13: ${slice} (in t/process_7)`, 'simulation finished ($error) at 5 ns'];
@@ -42,7 +42,7 @@ test('#11432 a slice read outside its vector: an error, its line and its bounds'
   assert.deepEqual(said(9, 8, 'l := to_integer(s(h downto l));'), stops('slice 9 downto 8 out of range 7 downto 0'));
   assert.deepEqual(said(1, 9, 'l := to_integer(z(h to l));'), stops('slice 1 to 9 out of range 0 to 7'));
   assert.deepEqual(said(9, 4, 'l := part(g(7 downto 4), h);'), stops('slice 9 downto 4 out of range 7 downto 4'));
-  assert.deepEqual(said(0, 0, `for i in 0 to 5 loop l := l + to_integer(g(i + 3 downto i)); end loop;`), stops('slice 8 downto 5 out of range 7 downto 0'));
+  assert.deepEqual(said(0, 0, `for i in 0 to 5 loop l := l + to_integer(g(i + 3 downto i)); end loop;`, ["slice out of range for 'g'"]), stops('slice 8 downto 5 out of range 7 downto 0'));
 });
 
 test('#11432 written, a variable, a signal and an array; an array\'s read', () => {
