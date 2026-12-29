@@ -1903,6 +1903,9 @@ In a project shared live (Share Project…'s Live), the owner's files are the pr
 the shared document as they are made, and the owner's side writes them on its disk. Nothing of the owner's or an
 editor's goes unsaid: what cannot be merged is refused, or both are kept, and it is said.
 
+What a build makes is not shared (the project's `build/`, a device's `<device>/build/<name>.uf2`), but a device's firmware, `<device>/build/<name>.hex`
+(#11643): a follower builds nothing, and their own Try it runs that `.hex`, the owner's last build.
+
 - **An assistant's write** (`follow_project`'s `write`, #9374, `core/collab-write.js`): the file's whole text, made from
   the last reading of it (`path`). What the assistant changed since that reading is its change; what the others changed
   meanwhile is kept, and the answer says so: a text merged by its lines, a drawing by its objects' fields. Both changed

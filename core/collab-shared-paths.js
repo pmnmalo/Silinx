@@ -4,11 +4,13 @@ import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
 
 const PATH_MAX = 512;
 
-/** A path a shared project may hold: relative, inside it, not of its build nor hidden (a follower trusts no other). */
+/** A path a shared project may hold: relative, inside it, not of its build nor hidden (a follower trusts no other). Of a
+ *  device's build, <device>/build/, its .hex is one (a follower's Try it runs it), its .uf2, the same for the board's drive, not (#11643). */
 export function sharedPath(p) {
   if (typeof p !== 'string' || !p || p.length > PATH_MAX || /[\\\0]/.test(p) || p.startsWith('/') || /^[A-Za-z]:/.test(p)) return false;
   const parts = p.split('/');
   if (parts.some(s => !s || s === '.' || s === '..' || s.startsWith('.'))) return false;
+  if (parts.length === 3 && parts[1].toLowerCase() === 'build' && /\.uf2$/i.test(parts[2])) return false;
   return parts[0].toLowerCase() !== 'build' && p.toLowerCase() !== 'silinx.json';
 }
 
