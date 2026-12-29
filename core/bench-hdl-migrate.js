@@ -59,7 +59,7 @@ export async function benchHdlPlan(pj, files, read) {
 export async function benchHdlStep(io) {
   let plan = await benchHdlPlan(io.project, io.files, io.read);
   if (!plan) return null;
-  await io.keepVersion();
+  const { error } = (await io.keepVersion()) ?? {};
   // (read again once the version is kept, which takes a while: a drawing another program changed meanwhile loses its link
   // only, #9394)
   if (io.refresh) {
@@ -69,6 +69,9 @@ export async function benchHdlStep(io) {
     io.files = now.files;
   }
   const lines = [], at = `Project "${io.name}": `;
+  // (a file with the user's text, in no version: nothing removed, till an opening that keeps one, #10853)
+  const only = error ? plan.drawings.filter((d) => d.hdl && d.edited).map((d) => d.hdl) : [];
+  if (only.length) return { lines: [`WARNING: ${at}${only.join(', ')} changed outside Silinx or with no silinx-sync line: not removed from the bench, which has no HDL (#8219), its text being in no version.`] };
   for (const d of plan.drawings) {
     await io.writeFile(d.path, d.text);
     if (d.hdl && io.files.includes(d.hdl)) await io.deleteFile(d.hdl);

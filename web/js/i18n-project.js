@@ -136,6 +136,11 @@ export const PROJECT_PT_PATTERNS = [
   [/^a module named '(\w+)' exists already in (the bench|the Library|\w+): rename it first$/, (m, n, p) => `já existe um módulo chamado '${n}' ${inPlace(p)}: mude-lhe primeiro o nome`],
   [/^A module named '(\w+)' already exists in (the bench|\w+)(: a Library module's name is every device's)?\. Choose another name\.$/, (m, n, p, l) => `Já existe um módulo chamado '${n}' ${inPlace(p)}${l ? ': o nome de um módulo da Biblioteca é de todos os dispositivos' : ''}. Escolha outro nome.`],
   [/^'(\w+)' is a Library module \((\S+)\): the Library has one of that name already\. Choose another name\.$/, "'$1' é um módulo da Biblioteca ($2): a Biblioteca já tem um com esse nome. Escolha outro nome."],
+  // (an opening whose version before could not be kept, #10853: core/project-open.js, its other lines as when it was)
+  [/^Project "(.+)": its version before this opening's changes could not be kept \((.+)\)\.$/, 'Projeto "$1": a sua versão anterior às alterações desta abertura não pôde ser guardada ($2).'],
+  [/^(.+), its version before not kept\.$/, (m, a) => t(`${a}, its version before kept.`).replace(/guardada antes a sua versão\.$/, 'sem ficar guardada antes a sua versão.')],
+  [/^Project "(.+)": (.+) changed outside Silinx or with no silinx-sync line: not removed from the bench, which has no HDL \(#8219\), its text being in no version\.$/,
+    'Projeto "$1": $2 alterado fora do Silinx ou sem linha silinx-sync: não retirado da bancada, que não tem HDL (#8219), por o seu texto não estar em nenhuma versão.'],
   [/^Project "(.+)": its bench moved to its root, (\S+) \((\S+) before\), its version before kept\.$/, 'Projeto "$1": a sua bancada foi movida para a sua raiz, $2 ($3 antes), guardada antes a sua versão.'],
   // (its device's settings on its bench's part, format 5's, #7892)
   [/^Project "(.+)": its device's settings \((.+)\) on its bench's part, (\S+), its version before kept\.$/, 'Projeto "$1": as definições do seu dispositivo ($2) na sua peça da bancada, $3, guardada antes a sua versão.'],

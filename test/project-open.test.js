@@ -216,8 +216,9 @@ test('#7426 #7892 a project of format 4 whose one device is in its folder: its r
   const files = { ...laid.files, 'src/bench_top.vhd': 'entity bench_top is end;\n' };
   const run = memIo('F', pj, files, { version: 4, older: true });
   assert.deepEqual(await openMigration(run.io), { migrated: [], removed: [], refused: null, moved: `Project "F": its device's settings (board, device) on its bench's part, ${BENCH_PATH}, its version before kept.` });
-  // (its description alone: its part holds its settings already, its folder's layout's)
-  assert.deepEqual(run.log, ['silinx.json']);
+  // (its description alone, its version before kept first, by the opening, #10853: its part holds its settings already, its
+  // folder's layout's)
+  assert.deepEqual(run.log, ['version', 'silinx.json']);
   assert.deepEqual([('board' in run.io.saved), ('device' in run.io.saved)], [false, false]);
   assert.deepEqual(projectFromBench(run.io.saved, run.files[BENCH_PATH]).device, json.device);
   assert.deepEqual(Object.keys(run.files).sort(), Object.keys(files).sort());
