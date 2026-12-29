@@ -587,7 +587,7 @@ void top(ap_uint<1> dir, ap_uint<15> scaling, cx xn[1024], cx xk[1024], bool *st
 | `FUNCTION_INSTANTIATE variable=v` (in an `INLINE off` function's body, #2244) | a module of the function for each constant `v` its calls give, `v` a constant in it (no port); an argument that is no value (a pointer, an array, a stream, a struct) or no argument: a warning |
 | `LOOP_TRIPCOUNT min= max=` | the report's bound of a loop whose count depends on the inputs (its latency, else unknown) |
 | `PIPELINE [II=]` / `PIPELINE off` (in a loop's or the top function's body) | a sequential module's loop: its iterations overlapping, a new one every II cycles, its inner loops of constant count unrolled in it (below); the top function's: its calls overlapping; a warning saying the II made, and why, when it is more than asked. `off`: not pipelined, not even automatically |
-| `UNROLL` / `UNROLL factor=N` (in a loop's body) | whole: a loop of constant count run in the state it is in (no state of its own); `factor=N`: N iterations a state. A combinational module's loops are all unrolled |
+| `UNROLL` / `UNROLL factor=N` (in a loop's body) | whole: a loop of constant count run in the state it is in (no state of its own); one that accesses a memory is unrolled whole where it fits, in fewer cycles (below, #2247); `factor=N`: N iterations a state. A combinational module's loops are all unrolled |
 | `ARRAY_PARTITION variable= type=complete` | the array's elements registers, whatever its size (not a memory); `dim=N` of an array of more dimensions: a memory per value of that index |
 | `ARRAY_PARTITION variable= type=block\|cyclic factor=N [dim=D]` (#1920) | several memories, as Vitis HLS's: `cyclic` element k in memory k % N, `block` consecutive blocks of ceil(L / N); an argument's each with its own port (`d_0_address0`, `d_1_address0`, …), a local's `A_0`, `A_1`, … A local array of 64 elements or fewer stays registers. Accesses of different memories share a state only when the memory is known at synthesis (`A[i * N + 3]` cyclic factor=N). In a pipelined loop its inner loops' iterations are proved too (#2249): `A[i * N + k]` cyclic, `B[k * S + j]` in blocks of S when the loop reads its first and its last block (so `j` is inside one), a dimension `complete` at `k`; when every access is, the inner loops are unrolled, their memories read at once, and a loop pipelined automatically is then the one around them, as in Vitis HLS (a matrix product of 16 x 16: 16 products a cycle, each with its multiplier). One access not proved, and the loop is made an access a state |
 | `DATAFLOW` (the top function's, #1707) | its calls processes running at once (below); a region of other statements: a warning, made sequential |
@@ -672,6 +672,20 @@ at the operands' own widths, or the same widths), the units' operands multiplexe
 power of 2, or with an operand under 6 bits, keeps its own; so does one after another multiplication in its state, and
 the uses of a kind whose unit's path (the latest operands of its uses, the multiplexers, the longest path after any of
 them) has no room in the period: the latency is the schedule's, never longer. The soft-float's operations share their multiplications so.
+
+A loop that accesses a memory, with an `UNROLL` and no factor (#2247), is **unrolled whole where it fits**: its copies are made side by
+side, their accesses on the ports the memory has (two, for an array argument), so `b[i] = a[i] + 1` over 16 elements takes 11 cycles,
+19 with no `UNROLL`, and about three times the LUTs. It fits when:
+
+- its count is a constant, of 256 at most, and no `break`, `continue`, `return`, inner loop, stream or partitioned memory is in it;
+- the function, with its sub-modules, takes no more multiplier blocks than the device has, nor over half its LUTs, by the estimate
+  below (with no device known, this is not looked at); of several such loops, the one of most copies is given up first;
+- it takes fewer cycles than the loop pipelined: copies that wait for one another (`b[i] = b[i - 1] + a[i]`), or for a memory of one
+  port, an `m_axi` bus's too, would only take more logic.
+
+Where it does not, the loop is made as with no `UNROLL`, pipelined automatically, and a warning and the report's line of the loop say why:
+*#pragma HLS UNROLL: this loop is not unrolled: about 1775 LUTs, over half the device's 2000*, or *it would take 17 cycles, 17 as it is*.
+
 With the device's multiplier blocks known (the IDE gives them: a Spartan-3E's MULT18X18s, a Spartan-6's DSP48A1s;
 `cToHdl(…, { mults: N })`), a cycle takes no more than that many, every multiplication made of 18 x 18 ones: the
 others wait for a later cycle (`pow` in double on a Basys2-100's 4). An inner loop unrolled over a partitioned

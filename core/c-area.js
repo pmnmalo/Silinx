@@ -358,9 +358,26 @@ const notWhole = (why) => `this loop is not pipelined automatically, the loops i
 // (the loops in a nested one pipelined instead: only when that takes no more registers or LUTs, by the estimates, and
 // comes within the blocks: of a loop over a stream's vectors it made twice the logic, and slower)
 const worth = (key, now, m, most) => key !== 'nested' || (now.made <= most && now.logic.regs <= m.logic.regs && now.logic.luts <= m.logic.luts);
+/** A design with the loops unrolled whole over a memory that take it over the device made as with no UNROLL, #2247: one after
+ *  another, the one of most copies first, until over(design), why it does not fit, is null. -> { now, rolled: key -> why } */
+export function lessWhole(m, over, make) {
+  let now = m;
+  const rolled = new Map(m.rolled);
+  for (let why = over(now); why && now.whole?.length; why = over(now)) {
+    const big = now.whole.reduce((a, b) => (b.copies > a.copies ? b : a));
+    rolled.set(big.key, why);
+    now = make(new Map(rolled));
+  }
+  return { now, rolled };
+}
 export function fewer(m, most, make) {
   const why = overBlocks(m.made, most), warn = ({ file, line, col }, message) => ({ file, line, col, message, severity: 'warning' });
   let best = { made: m.made, how: null, said: [] }, how = {}, said = [], now = m;
+  // (first the loops unrolled whole over a memory, the one of most copies before, #2247)
+  if (now.whole) {
+    const r = lessWhole(now, (x) => (x.made > most ? why : null), (rolled) => make({ rolled }));
+    if (r.now.made < best.made) { now = r.now; how = { rolled: r.rolled }; best = { made: now.made, how, said }; }
+  }
   for (const [key, opt, text] of [['paired', 'pairs', notPaired], ['banked', 'banks', notUnrolled], ['nested', 'nests', notWhole]]) {
     if (best.made <= most || !now[key]) continue;
     const was = { said, how, now };

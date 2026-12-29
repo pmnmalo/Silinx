@@ -85,7 +85,9 @@ int main(void) { int t[8] = {1, 2, 3, 4, 5, 6, 7, 8}; printf("%d\\n", sum(t)); r
   assert.deepEqual(p.messages, []);
   assert.deepEqual(p.loops, [{ line: 4, unroll: null, pipeline: 1, ii: 1, cycles: 9 }]);
   const u = run(MEM('#pragma HLS UNROLL'), 'sum.c');
-  assert.deepEqual(u.messages, ['4 warning: #pragma HLS UNROLL: this loop is not unrolled: it accesses a memory: an access a state']);
+  // (unrolled whole, its copies' accesses on the memory's two ports, #2247)
+  assert.deepEqual(u.messages, []);
+  assert.deepEqual(u.loops.map((l) => [l.unroll, l.cycles]), [[8, 6]]);
   const c = run(ACC('#pragma HLS UNROLL factor=2\n    if (i == 3) continue;'));
   assert.deepEqual(c.messages, ["4 warning: #pragma HLS UNROLL factor=2: this loop is not unrolled: a 'continue' is in it"]);
   const v = run(`#include <stdio.h>
@@ -130,8 +132,10 @@ int main(void) { for (int k = 0; k < 90; k += 7) printf("%d ", shift(k)); return
   const block = run(src('#pragma HLS ARRAY_PARTITION variable=d type=block factor=4'), 'shift.c');
   // (block: four memories, #1920)
   assert.deepEqual(block.messages, [
-    '6 warning: #pragma HLS UNROLL: this loop is not unrolled: it accesses a memory: an access a state',
-    '11 warning: #pragma HLS UNROLL: this loop is not unrolled: it accesses a memory: an access a state',
+    // (then as with no UNROLL, #2247)
+    '6 warning: #pragma HLS UNROLL: this loop is not unrolled: it accesses a partitioned array',
+    '6 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=2 made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off',
+    '11 warning: #pragma HLS UNROLL: this loop is not unrolled: it accesses a partitioned array',
   ]);
   assert.deepEqual(block.r.gen.report.memories, [0, 1, 2, 3].map((k) => ({ name: `d_${k}`, words: 20, bits: 32, kind: 'RAM' })));
 });

@@ -4044,6 +4044,13 @@ ended, when that takes at least a tenth fewer cycles an iteration. Its copies ar
 between them, a branch, a loop or a stream in its body, or, with a warning, when they would take more multiplier blocks than the
 device has.
 
+**A loop that accesses a memory, with an `UNROLL` and no factor, in Silinx HLS** (#2247) is unrolled whole where it fits: its copies made
+together, their accesses on the memory's ports. It fits when its count is a constant, of 256 at most; when it has no `break`,
+`continue`, `return`, inner loop, stream or partitioned memory; when the function takes no more multiplier blocks than the device has, nor
+over half its LUTs (by the estimate, of a device known; the loop of most copies is given up first); and when it takes fewer cycles than
+the loop pipelined. Otherwise it is made as with no `UNROLL`, and a warning (*#pragma HLS UNROLL: this loop is not unrolled:* and why) and
+its line in the report say which of these it was, with the figures.
+
 **A branch in a pipelined loop of Silinx HLS** (#2247), pipelined by its pragma or automatically: an `if` that writes a memory in each of its
 branches makes one access of it, the address and the data those of the branch run, so the loop starts its iterations as one with
 no branch does; with `UNROLL`, its copies share the memory's ports in the same way. An element read more than once by the `if`, in its
@@ -7190,7 +7197,7 @@ Names are not case-sensitive. A loop's pragma is inside the loop.
 | `#pragma HLS` | Effect |
 |---|---|
 | `PIPELINE II=n`, `off` | the loop, or the top function, starts an iteration (a call) every n cycles; `off`: not a pipeline |
-| `UNROLL`, `factor=n` | the loop's copies made side by side: all, or n |
+| `UNROLL`, `factor=n` | the loop's copies made side by side: all, or n; all of a loop that accesses a memory where it fits, else none, with a warning |
 | `ARRAY_PARTITION` | `complete`: registers, of a local array; `cyclic`, `block`: `factor` memories (`p_0_…`, `p_1_…`) |
 | `ARRAY_RESHAPE` `cyclic` | one memory of wider words |
 | `BIND_STORAGE type=ram_2p`, `ram_t2p` | on an argument, a second port, `p_address1`… (none on an `m_axi` one) |

@@ -84,6 +84,10 @@ const jumps = (x) => {
 
 // (the accesses of a stream an iteration, past which its inner loops are not unrolled, #2455)
 const MOST = 64;
+// (the copies of a loop that accesses a memory unrolled whole, at most, #2247: past them its schedule takes long)
+const MOST_COPIES = 256;
+/** What leaves an iteration in the statement: a break, a continue, a goto, a return; or null. */
+const hasJumpOut = (x) => { let hit = null; walk(x, (n) => { if (/^(break|continue|goto|return)$/.test(n.kind)) hit ??= n.kind; return !hit; }); return hit; };
 
 export const pipelineMethods = {
   /** Why a pipelined loop that accesses a memory or a stream cannot be made as pipeMem makes it, or null. */
@@ -111,11 +115,21 @@ export const pipelineMethods = {
     return most > MOST ? 0 : most;
   },
   /** Whether a loop unrolled and not pipelined may be made as stages, no iteration beside another (#2247): its accesses memories'
-   *  alone, and no branch, whose cycles would then be the longest way's. */
-  stagesApart(s) {
+   *  alone, and no branch, whose cycles would then be the longest way's (branches: one is made, its access the way's run). */
+  stagesApart(s, branches = false) {
     let plain = s.kind === 'for' && this.hasMem(s.body) && !this.hasFifo(s) && !this.hasBlackbox(s);
-    walk(s.body, (n) => { if (/^(if|for|while|do|switch|break|continue)$/.test(n.kind) || (n.kind === 'cond' && this.accessesMem(n))) plain = false; return plain; });
+    walk(s.body, (n) => { if (n.kind === 'if' && branches) return plain; if (/^(if|for|while|do|switch|break|continue|goto|return)$/.test(n.kind) || (n.kind === 'cond' && this.accessesMem(n))) plain = false; return plain; });
     return plain && !this.pipeWhy(s) && !this.pipeFullWhy(s);
+  },
+  /** Why an UNROLL with no factor of a loop that accesses a memory is not made, or null (#2247). */
+  wholeWhy(s, trip) {
+    if (s.kind !== 'for') return `a ${s.kind === 'do' ? 'do-while' : 'while'} that accesses a memory`;
+    if (this.hasFifo(s)) return 'it accesses a stream: an access a state';
+    if (trip < 1) return 'it has no iterations';
+    if (trip > MOST_COPIES) return `${trip} copies of a loop that accesses a memory, ${MOST_COPIES} at most`;
+    const jump = hasJumpOut(s.body);
+    if (jump) return `a '${jump}' is in it, beside a memory's access`;
+    return this.stagesApart(s, true) ? null : this.pipeWhy(s) || this.pipeFullWhy(s) || 'it accesses a memory: an access a state';
   },
   /** The II under which a loop is worth its inner loops unrolled, copies of what they compute: a tenth fewer cycles than
    *  its iteration takes, its states and its inner loops' turns. */
