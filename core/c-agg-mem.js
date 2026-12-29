@@ -9,6 +9,7 @@
 //   it end (before a statement that changes its index, reads another element of the memory, calls, branches or loops),
 //   read first when some of its fields were not written (read-modify-write).
 // Isomorphic ES module: no DOM and no Node APIs.
+import { bitOf } from './c-aggregate.js';
 import { BOOL, INT, typeOf } from './c-types.js';
 import { WIDE } from './c-mem.js';
 
@@ -19,7 +20,7 @@ const WIRES = { wires: true };
 const keyOf = (e) => JSON.stringify(e, (k, v) => (k === 'loc' || k === 'type' ? undefined : typeof v === 'bigint' ? `${v}n` : v));
 const ones = (w) => (1n << BigInt(w)) - 1n;
 /** A field's bits in the word, its element `j` (a member array's). */
-const fieldMask = (f, j) => ones(f.w) << BigInt(f.off + j * f.size);
+const fieldMask = (f, j) => ones(f.w) << BigInt(bitOf(f, j));
 
 /** The names of the variables an expression reads. */
 function idsOf(e, out = new Set()) {
@@ -43,7 +44,7 @@ export const wordMethods = {
       const full = gr.fields.reduce((m, f) => { for (let j = 0; j < f.k; j++) m |= fieldMask(f, j); return m; }, 0n);
       const G = gr.kind === 'fifo'
         ? { kind: 'fifo', name, port: gr.name, t, read: false, written: false, reads: 0, fields: gr.fields }
-        : { kind: 'mem', name, port: gr.name, t, n: gr.n, aw: [gr.name, ...gr.fields.map((f) => f.param)].some((p) => this.c.wide?.has(p)) ? WIDE : clog2(gr.n), ext: true, init: null, rom: false, static: false, read: false, written: false, reads: 0, fields: gr.fields, full };
+        : { kind: 'mem', name, port: gr.name, t, n: gr.n, ...(gr.cut ? { cut: gr.cut } : {}), aw: [gr.name, ...gr.fields.map((f) => f.param)].some((p) => this.c.wide?.has(p)) ? WIDE : clog2(gr.n), ext: true, init: null, rom: false, static: false, read: false, written: false, reads: 0, fields: gr.fields, full };
       if (G.kind === 'mem') this.bramOf(G, gr.fields[0].param);
       this.slots.set(name, G);
       gr.fields.forEach((field, index) => this.wordOf.set(field.param, { G: name, field, index, last: index === gr.fields.length - 1 }));
@@ -242,12 +243,12 @@ export const wordMethods = {
   // ------------------------------------------------------------------ run in a state
   /** The value of element j (a node: j's value, or a number) of a field of the word w, as the member's type t. */
   fieldGet(w, f, j, t) {
-    const lo = f.off + j * f.size;
+    const lo = bitOf(f, j);
     return this.g.add('ext', [this.g.add('slice', [w], U(f.w), { hi: lo + f.w - 1, lo })], t);
   },
   /** The word w with element j of a field the value v (a node of the member's type). */
   fieldSet(w, f, j, v, W) {
-    const lo = f.off + j * f.size;
+    const lo = bitOf(f, j);
     const bits = this.g.add('ext', [this.g.add('slice', [v], U(f.w), { hi: f.w - 1, lo: 0 })], U(W));
     const at = lo ? this.g.add('shl', [bits, this.g.const(lo, INT)], U(W)) : bits;
     const kept = this.g.add('and', [w, this.g.const(ones(W) & ~fieldMask(f, j), U(W))], U(W), WIRES);

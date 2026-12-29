@@ -18,8 +18,10 @@
 //     { ports: the module's, inner: the members' ports as signals, vhdl: [lines], verilog: [lines], groups }
 //   structPragmas(fn) -> Map(struct argument -> { disaggregate, compact, loc }), and their warnings
 //   wordGroups(structArgs, fn, how) -> [{ name, kind: 'mem' | 'fifo', fields, w, n }]
+//   bitOf(field, j) -> the first bit of its element j in the word
 //   cBits(bits) -> the size of a C integer of that width, in bits
 import { typeOf } from './c-types.js';
+import { alignOf, layoutOf, placeOf, sizeOf } from './c-struct-layout.js';
 
 /** The size of a C integer of `bits` bits: whole bytes, a power of 2 of them. */
 export function cBits(bits) {
@@ -70,10 +72,34 @@ export function structPragmas(fn) {
   return { how, named };
 }
 
+/** The first bit of element j of a field in its word: one step after another, or each where C has it. */
+export const bitOf = (f, j) => f.at?.[j] ?? f.off + j * f.size;
+
+/** The widest word of a struct: AXI's widest bus, in bytes. */
+const WIDEST = 128;
+
+/** A struct's word with its members where C has them, the padding's bits 0: { fields, w, cut }; or { why } not: it is wider than any bus. */
+function cWord(shape, fields) {
+  const bytes = new Map(fields.map((f) => [f.param, cBits(f.w) / 8])), size = sizeOf(shape, bytes);
+  if (size > WIDEST) return { why: `its ${size} bytes are more than AXI's widest bus, ${WIDEST}` };
+  // (cut: a size no power of 2, a word that may lie in two beats of the bus, at a multiple of `unit` bytes, core/c-axi-master.js)
+  const cut = size & (size - 1) ? { cut: { bytes: size, unit: alignOf(shape, bytes) } } : {};
+  const laid = layoutOf(shape, bytes);
+  return { w: size * 8, ...cut, fields: fields.map((f) => {
+    const l = laid.get(f.param), at = Array.from({ length: f.k }, (_, j) => placeOf(l, j) * 8);
+    // (an array in an array of structs: its elements not one step after another)
+    const even = at.every((x, j) => x === (l.off + j * l.stride) * 8);
+    return { ...f, off: l.off * 8, size: l.stride * 8, ...(even ? {} : { at }) };
+  }) };
+}
+
 /** The streams and the memories of structs made one (#1668): [{ name, kind: 'fifo' | 'mem', fields: [{ param, off,
  *  w, size, k (its elements in a word) }], w, n (a memory's words) }]; a member not an integer, or the members' sizes
- *  not of the same words: none. (A pointer to structs indexed: a member never used, a pointer, the others' depth.) */
-export function wordGroups(structArgs, fn, how = new Map(), whole = null) {
+ *  not of the same words: none. (A pointer to structs indexed: a member never used, a pointer, the others' depth.)
+ *  laid: Map(struct -> its shape, core/c-struct.js's), those on an AXI master: words as C lays them out in the caller's memory,
+ *  unless AGGREGATE packs them; none of a struct wider than any bus: apart, a Map, says why
+ *  (#10828). */
+export function wordGroups(structArgs, fn, how = new Map(), whole = null, laid = null, apart = null) {
   const out = [];
   const used = new Set();
   const walk = (x) => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { x.forEach(walk); return; } if (x.kind === 'id') used.add(x.name); for (const [k, v] of Object.entries(x)) if (k !== 'loc' && k !== 'type') walk(v); };
@@ -102,7 +128,9 @@ export function wordGroups(structArgs, fn, how = new Map(), whole = null) {
       fields.push({ param: p.name, off, w: bits, size: memberBits(bits, compact), k });
       off += memberBits(bits, compact) * k;
     });
-    if (ok) out.push({ name: a.name, kind, fields, w: off, n });
+    const shape = kind === 'mem' && !['bit', 'byte'].includes(how.get(a.name)?.compact) ? laid?.get(a.name) : null;
+    if (ok && shape) { const c = cWord(shape, fields); if (c.why) apart?.set(a.name, c.why); else out.push({ name: a.name, kind, ...c, n }); }
+    else if (ok) out.push({ name: a.name, kind, fields, w: off, n });
   }
   return out;
 }

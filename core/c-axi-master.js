@@ -123,11 +123,24 @@ const byUnits = (r, name, w, n, unit) => {
   return { read: (at) => joined(r, lanes.map((m) => m.read(at))), write: (on, at, d, m) => lanes.forEach((q, k) => q.write(r.and(on, r.slice(m, unit * k, unit * k)), at, r.slice(d, B * (k + 1) - 1, B * k))) };
 };
 /** The bytes the arrays written over a bus are written by: its narrowest element's. */
-const unitOf = (clients) => Math.min(...clients.filter((c) => c.written).map((c) => c.bytes));
+const unitOf = (clients) => Math.min(...clients.filter((c) => c.written).map((c) => c.unit ?? c.bytes));
 
 // (an element in its beat: at a multiple of its size, as C aligns it, so its place is one of a few, not any byte: no shifter,
 // whose LUTs grew with the bus, #2454)
 const places = (r, c, lane, w) => { const n = w / 8 / c.bytes; return { n, at: n > 1 ? r.slice(lane, log2(w / 8) - 1, log2(c.bytes)) : null }; };
+/** A struct whose size is no power of 2 bytes (#10828), in units of its alignment: in one beat, or its end in the next; `second` 1:
+ *  the access of that one. { crosses, dsh, bm, sm (laid's), of(beat, per): elementOf's, its units turned to their places }. */
+function cutUp(r, c, lane, w, second) {
+  const B = w / 8 / c.unit, n = c.bytes / c.unit, at = r.slice(lane, log2(w / 8) - 1, log2(c.unit)), all = (f) => Array.from({ length: B }, (_, k) => f(k));
+  const one = (on) => r.const(on ? 1 : 0, 1), units = (x, size, k) => r.slice(x, size * (k + 1) - 1, size * k), U = 8 * c.unit;
+  // (the unit l of a beat, the struct at the unit p of the first)
+  const crosses = pick(r, all((p) => one(p + n > B)), at);
+  const on = all((l) => r.mux(second, pick(r, all((p) => one(l < p + n - B)), at), pick(r, all((p) => one(l >= p && l < p + n)), at)));
+  const spread = (bits) => joined(r, on.map((x) => r.mux(x, r.const((1n << BigInt(bits)) - 1n, bits), r.const(0, bits))));
+  return { crosses, low: Array.from({ length: n }, (_, j) => pick(r, all((p) => one(p + j < B)), at)),
+    ...(c.written ? { dsh: joined(r, all((l) => pick(r, all((p) => units(c.d, U, ((l - p + B) % B) % n)), at))), bm: spread(U), sm: spread(c.unit) } : {}),
+    of: (beat, per = 8) => joined(r, Array.from({ length: n }, (_, j) => pick(r, all((p) => units(beat, per * c.unit, (p + j) % B)), at))) };
+}
 /** A client's data at every place of the beat, and the masks, a bit a bit and a bit a byte, of the one written. */
 const laid = (r, c, lane, w) => {
   const { n, at } = places(r, c, lane, w), here = Array.from({ length: n }, (_, k) => inSlot(r, at, k));
@@ -195,7 +208,7 @@ function writeBuffer(r, name, stName, w, n, unit) {
 }
 
 export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, wlen = BURST } = {}) {
-  if (nothingAtOnce(clients, w, { rlen, wlen })) return oneAtATime(r, b, w, clients, ceNet, { done, rlen, wlen });
+  if (!clients.some((c) => c.unit) && nothingAtOnce(clients, w, { rlen, wlen })) return oneAtATime(r, b, w, clients, ceNet, { done, rlen, wlen });
   const M = (n) => `m_axi_${b}_${n}`, reg = (n, wd) => r.reg(`m_${b}_${n}`, wd), g = r.g;
   const U = (x) => ({ w: x, s: false }), BY = w / 8, lg = log2(BY), AB = 64 - lg;
   const add = (a, x) => g.add('add', [a, x], U(g.get(a).w)), sub = (a, x) => g.add('sub', [a, x], U(g.get(a).w));
@@ -227,10 +240,12 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   };
   // each client's access: its beat, its lane, its data and byte mask on the bus
   const xs = clients.map((c, k) => {
-    const A = addressOf(r, c), ba = r.slice(A, 63, lg), lane = r.slice(A, lg - 1, 0);
+    const A = addressOf(r, c), beat = r.slice(A, 63, lg), lane = r.slice(A, lg - 1, 0), second = c.unit ? reg(`second${k}`, 1) : null;
+    const ba = second === null ? beat : add(beat, r.ext(second, AB));
     const isW = c.we ?? r.const(0, 1);
-    const x = { c, k, ba, lane, rd: r.and(c.ce, r.not(isW)), wr: r.and(c.ce, isW), served: reg(`served${k}`, 1) };
-    if (c.written) Object.assign(x, laid(r, c, lane, w));
+    const x = { c, k, ba, lane, second, rd: r.and(c.ce, r.not(isW)), wr: r.and(c.ce, isW), served: reg(`served${k}`, 1) };
+    if (second !== null) { x.cut = cutUp(r, c, lane, w, second); x.last = r.or(second, r.not(x.cut.crosses)); }
+    if (c.written) Object.assign(x, x.cut ?? laid(r, c, lane, w));
     return x;
   });
   const W_ = xs.filter((y) => y.c.written), R_ = xs.filter((y) => y.c.read);
@@ -248,7 +263,13 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
     x.off = sub(x.ba, x.rb);
     const held = lt(x.off, r.ext(x.rn, AB)), coming = lt(x.off, r.ext(add(x.rn, x.rl), AB));
     x.hit = r.and(x.rd, held);
-    x.data = r.slice(x.rbuf.at(slotOf(x.ba, RS), elementOf(r, c, x.lane, w)), c.w - 1, 0);
+    const got = x.rbuf.at(slotOf(x.ba, RS), x.cut?.of ?? elementOf(r, c, x.lane, w));
+    if (x.cut) {
+      // (its first beat's units kept while its second is read)
+      const U8 = 8 * c.unit, first = reg(`first${x.k}`, c.w);
+      r.next(first, r.mux(r.and(x.hit, r.not(x.second)), got, first));
+      x.data = joined(r, x.cut.low.map((low, j) => { const at = (v) => r.slice(v, U8 * (j + 1) - 1, U8 * j); return r.mux(r.and(x.second, low), at(first), at(got)); }));
+    } else x.data = r.slice(got, c.w - 1, 0);
     x.miss = r.and(x.rd, r.not(held), r.not(x.served));
     x.idle = r.is(x.rl, 0);
     x.ask = r.and(x.miss, r.not(coming), x.idle);
@@ -270,7 +291,7 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   for (const x of W_) {
     x.wn = reg(`wn${x.k}`, CW); x.wc = reg(`wc${x.k}`, CW); x.wb = reg(`wb${x.k}`, AB); x.uc = reg(`uc${x.k}`, CW);
     x.ub = sub(x.wb, r.ext(x.uc, AB));
-    x.wbuf = writeBuffer(r, `m_${b}_wbuf${x.k}`, `m_${b}_wst${x.k}`, w, WS, x.c.bytes);
+    x.wbuf = writeBuffer(r, `m_${b}_wbuf${x.k}`, `m_${b}_wst${x.k}`, w, WS, x.c.unit ?? x.c.bytes);
     x.empty = r.is(x.wn, 0);
     x.live = r.or(r.not(x.empty), r.not(none));
     x.tail = add(x.wb, r.ext(x.wn, AB));
@@ -361,11 +382,13 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   // each client served: a read when its window holds it, a write when its ring takes it; kept until the module goes on
   let ok = r.const(1, 1);
   for (const x of xs) {
-    const now = r.or(x.served, ...(x.c.read ? [x.hit] : []), ...(x.c.written ? [x.take] : []));
+    const steps = [...(x.c.read ? [x.hit] : []), ...(x.c.written ? [x.take] : [])], step = x.cut ? any(steps) : null;
+    const now = r.or(x.served, ...(x.cut ? [r.and(step, x.last)] : steps));
     r.next(x.served, r.mux(ceNet, r.const(0, 1), now));
+    if (x.cut) r.next(x.second, r.mux(ceNet, r.const(0, 1), r.or(x.second, r.and(step, r.not(x.served), x.cut.crosses))));
     if (x.c.read) {
       const kept = reg(`next${x.k}`, x.c.w), q = reg(`q${x.k}`, x.c.w);
-      r.next(kept, r.mux(r.and(x.hit, r.not(x.served)), x.data, kept));
+      r.next(kept, r.mux(r.and(x.hit, r.not(x.served), ...(x.cut ? [x.last] : [])), x.data, kept));
       r.next(q, r.mux(r.and(ceNet, x.c.ce), r.mux(x.served, kept, x.data), q));
       x.c.q = q;
     }
