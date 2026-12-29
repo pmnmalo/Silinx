@@ -28,8 +28,8 @@ the project holds. There is no menu to change it.
   **lock-circuit** (the combination lock: a state diagram, a truth table, an ASM chart, a Petri net and a 74LS175 on a
   breadboard); and six analog ones, **rc-circuit** (a capacitor charged through a resistor),
   **oscillator-circuit** (a 7414 as an oscillator), **debounce-circuit** (a chattering contact cleaned), **pwm-circuit** and
-  **ladder-circuit** (two simple DACs) and **nightlight-circuit** (an LED lit in the dark), each tried on its bench with Try it; or the simulation-only example **isqrt-sim** (a C function's hardware and
-  its SystemVerilog test benches, one with a covergroup, one with UVM), opened on its test bench and simulated.
+  **ladder-circuit** (two simple DACs) and **nightlight-circuit** (an LED lit in the dark), each tried on its bench with Try it; or a simulation-only example, **isqrt-sim** (a C function's hardware and
+  its SystemVerilog test benches, one with a covergroup, one with UVM) or **reaction-chip** (a reaction timer made to be [a chip](chips.md)), opened on its test bench and simulated.
 - **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, PIC16, Raspberry Pi Pico, ESP32, micro:bit, STM32 or MSP430
   LaunchPad, and the settings page
   lists that type's boards (the ESP32's: the ESP32 DevKitC, the ESP32 DevKit V1, the ESP32-C3-DevKitM-1, the ESP32-S3-DevKitC-1, the XIAO ESP32C3, the XIAO ESP32S3, the ESP32-C3 SuperMini, the Arduino Nano ESP32, the LOLIN D1 mini and the NodeMCU). An FPGA board makes the FPGA project of every release before (start it empty or from any

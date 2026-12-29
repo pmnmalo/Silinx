@@ -23,11 +23,12 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 
 test('#9116 list_examples: isqrt-sim a simulation-only example, a circuit\'s start, after the Circuit examples; none of a single device\'s', async () => {
   const c = await ok('list_examples', { start: 'circuit' });
-  assert.deepEqual(c.data.examples.map(e => e.name).slice(-2), [CIRCUIT_ORDER.at(-1), 'isqrt-sim']);
-  assert.deepEqual(c.data.examples.at(-1), { name: 'isqrt-sim', starts: ['circuit'], simulation: true, boardType: null, top: null, simTop: 'tb_isqrt_cov', board: null, device: null, files: 4 });
-  assert.equal(c.text.split('\n').at(-1), 'isqrt-sim: a simulation-only example (modules and their test benches, no device), test bench tb_isqrt_cov, 4 file(s)');
+  assert.deepEqual(c.data.examples.map(e => e.name).slice(-3), [CIRCUIT_ORDER.at(-1), 'isqrt-sim', 'reaction-chip']);
+  assert.deepEqual(c.data.examples.at(-1), { name: 'reaction-chip', starts: ['circuit'], simulation: true, boardType: null, top: null, simTop: 'tb_reaction', board: null, device: null, files: 6 });   // (#11130)
+  assert.deepEqual(c.data.examples.at(-2), { name: 'isqrt-sim', starts: ['circuit'], simulation: true, boardType: null, top: null, simTop: 'tb_isqrt_cov', board: null, device: null, files: 4 });
+  assert.equal(c.text.split('\n').at(-2), 'isqrt-sim: a simulation-only example (modules and their test benches, no device), test bench tb_isqrt_cov, 4 file(s)');
   // (the others say nothing of it)
-  assert.ok(c.data.examples.slice(0, -1).every(e => e.simulation === undefined));
+  assert.ok(c.data.examples.slice(0, -2).every(e => e.simulation === undefined));
   const s = await ok('list_examples', { start: 'single' });
   assert.ok(!s.data.examples.some(e => e.name === 'isqrt-sim'));
   assert.ok(s.data.examples.some(e => e.name === 'isqrt-fpga'));

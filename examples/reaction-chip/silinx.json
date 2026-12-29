@@ -1,0 +1,49 @@
+{
+  "name": "reaction-chip",
+  "version": 1,
+  "device": {
+    "family": "spartan3e",
+    "part": "xc3s250e",
+    "package": "cp132",
+    "speed": "-4"
+  },
+  "board": null,
+  "top": "",
+  "simTop": "tb_reaction",
+  "files": [
+    {
+      "path": "src/button.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/timer.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/display.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/reaction.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "sim/tb_reaction.vhd",
+      "lang": "vhdl",
+      "role": "sim"
+    }
+  ],
+  "constraints": null,
+  "stimuli": {},
+  "impl": {
+    "optMode": "Speed",
+    "optLevel": 1,
+    "startupClk": "JtagClk"
+  },
+  "kind": "design",
+  "preferredLanguage": "vhdl"
+}

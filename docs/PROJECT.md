@@ -1264,7 +1264,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   })`, `createRefusal(start, template)`: `a circuit starts empty or from a Circuit or simulation-only example (…)`, `multi-device starts
   empty or from a System example (…)`, `a single device starts from an FPGA or a processor board's example: uart-avr is a
   System example (start multi)`). The simulation-only examples (#9116, `core/examples.js` SIM_ORDER, named with the suffix
-  `-sim`: isqrt-sim) begin as a circuit, with no device on their bench, their modules and test benches the bench's own
+  `-sim`: isqrt-sim; or `-chip`, one made to be a chip: reaction-chip, #11130) begin as a circuit, with no device on their bench, their modules and test benches the bench's own
   (the root's `src/` and `sim/`), simulated and never built: New Project offers them under Circuit, after the Circuit
   examples, and opens one on its test bench (its `simTop`'s file, `core/first-document.js`); `list_examples` gives them
   `starts: ["circuit"]` and `simulation: true` (an example's, not a type of project); another start is refused,

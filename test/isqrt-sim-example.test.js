@@ -19,14 +19,14 @@ await loadInterfaces();   // (the classes and covergroups, loaded as the app's c
 const read = f => fs.readFileSync(new URL(`../examples/isqrt-sim/${f}`, import.meta.url), 'utf8');
 const C = read('src/isqrt.c'), TB = read('sim/tb_isqrt_cov.sv');
 
-test('#9116 the simulation-only examples: isqrt-sim, started with no device, after the Circuit examples, not a single device\'s nor a multi-device\'s', () => {
-  assert.deepEqual(SIM_ORDER, ['isqrt-sim']);
+test('#9116 the simulation-only examples: isqrt-sim (and reaction-chip, #11130), started with no device, after the Circuit examples, not a single device\'s nor a multi-device\'s', () => {
+  assert.deepEqual(SIM_ORDER, ['isqrt-sim', 'reaction-chip']);
   assert.equal(simulationExample('isqrt-sim'), true);
   for (const n of ['isqrt-fpga', 'gates-circuit', 'uart-avr', 'nothing']) assert.equal(simulationExample(n), false, n);
   assert.deepEqual(exampleStarts('isqrt-sim'), ['circuit']);
   assert.equal(exampleBoardType('isqrt-sim'), null);
   assert.deepEqual(CIRCUIT_EXAMPLES, CIRCUIT_ORDER);   // (the Circuit examples alone)
-  assert.deepEqual(NO_DEVICE_EXAMPLES, [...CIRCUIT_ORDER, 'isqrt-sim']);
+  assert.deepEqual(NO_DEVICE_EXAMPLES, [...CIRCUIT_ORDER, 'isqrt-sim', 'reaction-chip']);
   assert.equal(exampleName('isqrt-sim'), 'isqrt-sim');
   // (in the listing after the Circuit ones, before the processor boards')
   const order = orderExamples(['blinky-arduino', 'isqrt-sim', 'lock-circuit', 'isqrt-fpga', 'gates-circuit']);
@@ -34,7 +34,7 @@ test('#9116 the simulation-only examples: isqrt-sim, started with no device, aft
   assert.equal(createRefusal('circuit', 'isqrt-sim'), null);
   for (const s of ['single', 'multi']) assert.equal(createRefusal(s, 'isqrt-sim'), 'isqrt-sim is a simulation-only example, with no device: a circuit starts from it (start circuit)');
   // (the rule's examples in its message: the Circuit ones and it)
-  assert.equal(createRefusal('circuit', 'isqrt-fpga'), `a circuit starts empty or from a Circuit or simulation-only example (${[...CIRCUIT_ORDER, 'isqrt-sim'].join(', ')})`);
+  assert.equal(createRefusal('circuit', 'isqrt-fpga'), `a circuit starts empty or from a Circuit or simulation-only example (${[...CIRCUIT_ORDER, 'isqrt-sim', 'reaction-chip'].join(', ')})`);
   // (isqrt-fpga, a single device's as before)
   assert.deepEqual(exampleStarts('isqrt-fpga'), ['single']);
 });
