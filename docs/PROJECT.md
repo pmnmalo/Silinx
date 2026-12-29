@@ -974,6 +974,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   a module's, its ports' and its parameters' are written as the unit it is of has them, whatever the file's own names are: an entity of the
   project as its own translation writes it (a reserved word renamed, `reg_`), a module of a Verilog source as it declares them, a primitive as
   its library does (`FDCE`, `.C(clk)`; one that Silinx has no model of, in capitals), and any other component as its declaration writes it.
+* **An input that an instance leaves open, in a translated file** (#11680, `core/translate-open-inputs.js`): one with a default has it in VHDL and
+  floats in Verilog, so the default is written in the port map (`.en(1'b1)`), left out or `open`: the component's where the instance is of one, the
+  entity's otherwise, with the instance's generics. A default that reads a name that is not of the file (a constant of the entity's package) is
+  refused. One with no default stays open, with the elaboration's warning, `input port 'en' of 'u' is not connected`.
 * **A net driven twice** (#10415, the maintainer's decision of 2026-12-25; XST's answers are the reference,
   `core/lint-drivers.js`): two processes, assignments or instances that drive one signal, a record's field or an array's
   element at once are an error, "Multi-source in Unit <u> on signal <s>; this signal is connected to multiple drivers
