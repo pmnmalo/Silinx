@@ -53,7 +53,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   every writer of the MCP's). With **no device** on its bench, its top is the bench's own `module` (`bench.circ.json`'s
   top-level field, which the circuit's normal form keeps), no board, the default device; with **one FPGA or chip**, its
   board, device, top, constraints, language, standard and Zynq PS are its part's, as below; with **one processor
-  board**, its board is its part's type's, its program its part's `firmware` (#7197), its top none; with **several
+  board**, its board is its part's type's, its program its part's `firmware` (#7197: a `.py` itself, else the `.hex` its build makes, `<device>/build/<program>.hex`), its top none; with **several
   devices or an instrument**, no board nor top of its own; a device in a circuit placed on the bench counts as the
   bench's (#7716: the project's circuits read with its bench when it places one). With no device or several, its
   language and VHDL standard (`preferredLanguage`, `vhdlStandard`) stay silinx.json's. **A project has no kind** (the
