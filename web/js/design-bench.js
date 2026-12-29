@@ -286,7 +286,7 @@ function systemRow(treeItem, select, project = null) {
   // (its processes no task's tree shows first, #6423: Implement Bench)
   const menu = e => import('./processes.js').then(p => systemContextMenu(e, f, p.rowMenuProcesses({ type: 'file', file: f, system: true })));
   // (a node's row: its device's items first, #5878: Add Source… (#6417); its I/O Pin Planning the Tasks' trees', #6808)
-  // (a single device project's board: its device's items alone, no System's, #6322; its processes no task's tree shows first:
+  // (a single device project's board: its device's items, its Open the menu's own, #11682; its processes no task's tree shows first:
   // the Processes pane is not shown in the Silinx interface, #6423)
   // (#7606: a multi-device project's node's Open (the bench) first, its processes last)
   const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js'), import('./ui.js')]).then(async ([m, p, ui]) => {
