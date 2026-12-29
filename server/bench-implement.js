@@ -56,7 +56,7 @@ async function nodeOf(name, id) {
   if (!node) throw new P.HttpError(400, `no FPGA '${id}' on the bench of '${name}' (${nodes.map(n => n.id).join(', ') || 'none'})`);
   return { pj, node };
 }
-const buildDirOf = node => `build/nodes/${node.id}/build`;
+const buildDirOf = node => `${nodeDir(node.id)}/build`;
 /** The FPGA node `id`'s build (#11281): { project (as it is built: its module the top, its board's device), dir (its build folder, the
  *  project's path) }; refused as nodeReports. */
 export async function nodeBuild(name, id) {
@@ -73,7 +73,7 @@ export async function nodeReports(name, id) {
   const { node } = await nodeOf(name, id);
   const at = { node: node.id, module: node.module, dir: buildDirOf(node) };
   // (no link on its way from the project's folder, #6931)
-  const root = P.projectDir(name), file = `${nodeDir(node.id)}/build/reports.json`;
+  const root = P.projectDir(name), file = `${at.dir}/reports.json`;
   // (its reports named by the top it was built from, a Zynq's <module>_zynq, #10043; as the browser edition's localNodeReports)
   try { const r = JSON.parse(await readOwn(root, file, 'utf8')); return { ...r, ...at, module: r.top ?? node.module }; }
   catch { return { available: false, ...at }; }
