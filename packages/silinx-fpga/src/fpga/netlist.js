@@ -55,7 +55,7 @@ export function paramInt(v, dflt = 0) {
  * A named one is found with or without its backslash (#5605): a public name that starts with `$` or a digit
  * (`\$__SHREG_DFF_P_`, `\1dff`) is "\\$__SHREG_DFF_P_" in Yosys 0.70's JSON, "$__SHREG_DFF_P_" in 0.71's.
  */
-function topModule(json, top) {
+export function topModule(json, top) {
   const mods = json.modules || {};
   if (top) {
     const name = [top, top.replace(/^\\/, ''), `\\${top}`].find(n => Object.hasOwn(mods, n));

@@ -18,6 +18,7 @@ const SUBSETS = new Map([
   ['web/js/project-zip-dialogs.js: cst,lpf,pcf,ucf', 'Import Project\'s Xilinx ISE choice (#3548): its accept as written then (why PCF, LPF and CST and not the others: to review)'],
   ['core/pin-planning.js: ccf,cst,lpf,pcf,pdc,qsf', 'the formats whose text constraintsDiagnostics checks'],
   ['packages/silinx-fpga/src/nextpnr-ports.js: ccf,cst,lpf,pdc', 'the formats whose model keeps attributes of its own, a port\'s { lpf: { KEY: value } } (#9481; test/io-attributes.test.js checks they are all)'],
+  ['packages/silinx-fpga/src/constraint-paths.js: lpf,pcf,ucf', 'the formats that name an instance or an internal net (#11603): the others are read for ports only'],
 ]);
 const IDS = FORMATS.join('|');
 // a run of three format ids or more joined by | or , (each quoted or not, with its dot or not)
