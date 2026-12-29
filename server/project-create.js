@@ -52,13 +52,13 @@ async function exampleNamed(template) {
 // no board, no constraints); multi, several devices (its bench empty, or a System example's); single or none, one
 // (under the name's lock: two at once were both made, one over the other, #9797)
 export async function createProject(o) {
+  await settleRenames().catch(() => {});   // (a project's old name, its rename left halfway, is not taken over by a new one, #11407: before the lock, it takes two)
   return projectNameError(o.name) ? create(o) : lockProject(o.name, () => create(o));   // (no project's name: refused, no lock)
 }
 
 async function create({ name, template: given = 'empty', device, board, start = null, fromOutside = false, madeBy = null }) {
   const template = exampleName(given);   // (an example's old name, #5894)
   // (a circuit starts empty or from a Circuit or simulation-only example, multi-device empty or from a System example: core/project-start.js, #4702)
-  await settleRenames().catch(() => {});   // (a project's old name, its rename left halfway, is not taken over by a new one, #11407)
   const refused = createRefusal(start, template);
   if (refused) throw new HttpError(400, refused);
   const dir = projectPlace(name);

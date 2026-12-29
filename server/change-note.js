@@ -23,7 +23,7 @@ import { changeFinished, changeTakenBack } from '../core/change-note.js';
 const FILE = '.silinx/change.json';
 
 /** The note of a file's change written; whether it was. Called under the project's lock. */
-export async function noteChange(name, note) {
+async function noteChange(name, note) {
   try { await writeOwn(P.projectDir(name), FILE, `${JSON.stringify({ version: 1, ...note })}\n`); return true; } catch { return false; }
 }
 // (its folder with it when it holds nothing else: rmdir removes no other)
@@ -81,7 +81,7 @@ const backTo = ({ from, to }) => pj => {
 
 /** The change of a file that a stop left halfway in the project `name` finished: its description says what is on the disk.
  *  -> the line that says it, or null (none, or nothing left to do). */
-export async function settleChange(name) {
+async function settleChange(name) {
   if (!await readNote(name)) return null;
   return P.lockProject(name, async () => {
     const n = await readNote(name);   // (one under way when it was looked at: done now)

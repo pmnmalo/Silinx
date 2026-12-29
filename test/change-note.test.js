@@ -192,6 +192,26 @@ test('#11407 a step that fails at the settling: all taken back, the old name, tr
   }
 });
 
+test('#11407 a rename left halfway is finished before a project is made, imported or cloned at its old name: its trust and its name are its own', async () => {
+  const { importXiseProject } = await import('../server/impl-routes.js');
+  const { intoNewProjectDir } = await import('../server/new-project-dir.js');
+  const XISE = '<?xml version="1.0"?>\n<project xmlns="http://www.xilinx.com/XMLSchema"><files/><properties/></project>\n';
+  const ways = {
+    made: name => P.createProject({ name }),
+    imported: name => importXiseProject(P, name, XISE, {}),
+    cloned: name => intoNewProjectDir(P.projectDir(name), async dir => { fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ name })); }),
+  };
+  for (const [way, make] of Object.entries(ways)) {
+    const from = `Was-${way}`, to = `Now-${way}`;
+    await P.createProject({ name: from, template: 'gates-fpga' });
+    await halfway(from, to);
+    await make(from);   // (the projects not listed before)
+    assert.deepEqual([(await P.readProject(to)).trusted !== false, JSON.parse(fs.readFileSync(path.join(ws(), to, 'silinx.json'), 'utf8')).name], [true, to], way);
+    assert.deepEqual([fs.existsSync(path.join(ws(), from, 'silinx.json')), N.notedRenames(trust.folderKey(ws())).length], [true, 0], way);
+    assert.equal(await open(to), `Project "${to}": its rename from "${from}", stopped halfway, was finished.`, way);
+  }
+});
+
 test('its lines in Portuguese', async () => {
   const M = await import('../core/change-note.js');
   // (the module takes the language from localStorage when it loads)
