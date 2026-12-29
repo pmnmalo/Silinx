@@ -387,7 +387,7 @@ editor (#6590): its components and its parts and wires. The System editor, the l
   board's PKOB4 for the PIC24 (#8492).
 - The order: the FPGAs first, then the microcontrollers one after another, each starting once it is programmed.
 - Boards are told apart by their USB id (vendor, product, serial number), each matched to its device.
-- **Program All** and **Program Device**, one line a device in the console (`uno: programmed.`); the MCP's
+- **Program All** and a device's own (an FPGA's Configure Target Device, a processor's Program), one line a device in the console (`uno: programmed.`); the MCP's
   `program_board` with `device`.
 
 **Analog** is roadmap #5387: behavioural first (sensor curves, a potentiometer on an ADC, PWM through an RC filter),
@@ -5244,7 +5244,7 @@ configured as the Spartan-3E is; neither board has been tried yet.
   Generate Programming File and a processor's Build are its build.
 - The MCP's `run_process` process `build` (a device's id, built whatever its state; `*` Build All) and `check_drawing`'s
   `plan`.
-- **Program All** (the Bench row), **Program Device** (an FPGA's row) and **Program** (a processor's row, #6542) program the devices in the plan's
+- **Program All** (the Bench row), **Configure Target Device** (under an FPGA's top module, #11281) and **Program** (a processor's row, #6542) program the devices in the plan's
   order (#5489's part 3, #5447, `core/bench-program.js`, `server/bench-program.js`), only on the user's action and a
   trusted project's: an FPGA device's bitstream by its board's programmer, over JTAG or by its own USB (said by the plan and by
   the step: an iCE40 board's SPI flash, the OrangeCrab's DFU bootloader; the GateMate's board is not programmed from Silinx, and is refused with the command to run), its board picked by its serial
