@@ -1,6 +1,6 @@
 // Portuguese strings of the drawings' expression parser's errors (core/asm-expr.js: an ASM chart's, a state diagram's,
 // a Petri net's condition or action; merged into the dictionary of i18n.js), and exprReason: such an error translated
-// inside the editors' own messages (i18n-petri.js, i18n-fsm.js, i18n-asm below: "transition t1: guard 'go &': …", #5196).
+// inside the editors' own messages (i18n-petri.js, i18n-fsm.js, i18n-checks.js: "transition t1: guard 'go &': …", #5196).
 export const EXPR_PT_PATTERNS = [
   [/^x\/z digits are not supported in literal (.+)$/, 'os dígitos x/z não são suportados no literal $1'],
   [/^invalid digits in literal (.+)$/, 'dígitos inválidos no literal $1'],
@@ -29,21 +29,14 @@ export const EXPR_WARNING_PT_PATTERNS = [
   [/^(?!Transition .+ → |Decision '|transition \S+: guard '|(?:State|Every-cycle block) '.*' action '|Conditional output action ')(.+) is read as (.+) here; in a truth table it is (.+): write the parentheses$/, '$1 é lido aqui como $2; numa tabela de verdade é $3: escreva os parênteses'],
 ];
 
-/** A parser's error, or its warning, in Portuguese, its "column N: " too (the state diagram's); another text as it is. */
+// (what a valid condition's operands and widths have wrong, core/asm-emit.js: i18n-checks.js's, loaded after start-up, #11553)
+let typing = [];
+export const setTypingReasons = (patterns) => { typing = patterns; };
+
+/** A parser's error, or its warning, or the typing's, in Portuguese, its "column N: " too (the state diagram's); another text as it is. */
 export function exprReason(text) {
   const m = /^column (\d+): ([\s\S]*)$/.exec(text);
   const [col, reason] = m ? [`coluna ${m[1]}: `, m[2]] : ['', text];
-  const p = [...EXPR_PT_PATTERNS, ...EXPR_WARNING_PT_PATTERNS].find(([re]) => re.test(reason));
+  const p = [...EXPR_PT_PATTERNS, ...EXPR_WARNING_PT_PATTERNS, ...typing].find(([re]) => re.test(reason));
   return p ? col + reason.replace(p[0], p[1]) : text;
 }
-
-// the ASM chart's messages that hold a parser's error (core/asm.js's checks): translated only when theirs is one (the
-// line as it is otherwise, its other reasons not half in Portuguese)
-const ifExpr = (m, r, pt) => { const x = exprReason(r); return x === r ? m : pt(x); };
-export const ASM_EXPR_PT_PATTERNS = [
-  [/^Decision '(.*?)': ([\s\S]+)$/, (m, c, r) => ifExpr(m, r, (x) => `Decisão '${c}': ${x}`)],
-  [/^Case '(.*?)': ([\s\S]+)$/, (m, c, r) => ifExpr(m, r, (x) => `Caso '${c}': ${x}`)],
-  [/^(State|Every-cycle block) '(.*?)' action '(.*?)': ([\s\S]+)$/,
-    (m, k, n, a, r) => ifExpr(m, r, (x) => `Ação '${a}' ${k === 'State' ? 'do estado' : 'do bloco de cada ciclo'} '${n}': ${x}`)],
-  [/^Conditional output action '(.*?)': ([\s\S]+)$/, (m, a, r) => ifExpr(m, r, (x) => `Ação '${a}' da saída condicional: ${x}`)],
-];
