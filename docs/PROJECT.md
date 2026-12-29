@@ -1557,6 +1557,15 @@ rename of src/a.vhd to src/b.vhd, stopped halfway, was finished."):
 
 A note that cannot be written (a full disk) does not stop the change.
 
+**A power cut** (#4758, #11552; `server/flushed.js`) loses what was written and not flushed to the disk yet. So a project's file, its
+versions and its notes are flushed before they are renamed into place; so are the configuration folder's records (the trust, the
+renames), the settings, the parts library and the GitHub clones' records; and every file of a new, imported or cloned project before its
+folder is moved into place. The folder a file or a project is renamed in is flushed after it, but on Windows, which flushes no folder. What git itself writes in a project that is there already (a pull, a change of branch) is not flushed by Silinx: git has it still.
+
+**The settings or a record that cannot be read** (`server/damaged-files.js`): what it held is taken as none (the settings at their defaults,
+no project trusted). The file is kept beside, as `<file>.damaged-<time>`, before the next change writes a new one, and the console says it as a
+project opens; one that cannot be kept is not written over, and the change is refused.
+
 **Undo and Redo of the project's commands** (`web/js/history.js`): a command that changes the project is one step. A
 file or a folder it renamed is renamed back by Undo, and again by Redo (#9289), never written again from its text, so
 that its bytes stay as they are; a folder that has got other files since leaves them where they are, and its own go

@@ -9,7 +9,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { configDir, refuseUserConfigInTests } from './toolchain.js';
 import { withFileLock } from './project-lock.js';
+import { replaceFlushed } from './flushed.js';
+import { keepDamaged } from './damaged-files.js';
 
+const FILES = new Set();   // (the records' files, their names)
+/** The records' files that are there to be read (absolute): none in a test run on the user's own folder. */
+export const recordFiles = () => (inMemory() ? [] : [...FILES].map(f => path.join(configDir(), f)));
 const inMemory = () => { try { refuseUserConfigInTests(); return false; } catch { return true; } };
 
 /** The records of the configuration folder's `file`. `parse(text, error)`: what its text holds (null: no file
@@ -17,6 +22,7 @@ const inMemory = () => { try { refuseUserConfigInTests(); return false; } catch 
  *  { read() → the records as they are now, change(fn) → fn(records) run on them, then what it returns, or the records it
  *  changed, written (nothing when they are the same) }. */
 export function configRecords(file, parse) {
+  FILES.add(file);
   let memory = null, queue = Promise.resolve();
   const fileOf = () => path.join(configDir(), file);
   const read = () => {
@@ -29,12 +35,8 @@ export function configRecords(file, parse) {
     const text = JSON.stringify(s, null, 2) + '\n';
     if (inMemory()) { memory = text; return; }
     await fs.promises.mkdir(configDir(), { recursive: true, mode: 0o700 });
-    // (atomically: a hidden file beside it, renamed over it)
-    const tmp = path.join(configDir(), `.${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
-    try {
-      await fs.promises.writeFile(tmp, text, { mode: 0o600 });
-      await fs.promises.rename(tmp, fileOf());
-    } catch (e) { await fs.promises.rm(tmp, { force: true }).catch(() => {}); throw e; }
+    keepDamaged(fileOf());   // (never replaced in silence, #11552)
+    await replaceFlushed(fileOf(), text, { mode: 0o600 });
   };
   const once = async fn => {
     const s = read(), before = JSON.stringify(s);

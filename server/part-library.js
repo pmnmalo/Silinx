@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { configDir, refuseUserConfigInTests } from './toolchain.js';
+import { replaceFlushed } from './flushed.js';
 import { PART_EXT, PART_LIMITS } from '../core/part-check.js';
 
 const NAME = /^([a-z][a-z0-9_]*)\.silinx-part\.json$/;
@@ -33,12 +34,7 @@ export const libraryStore = () => ({
   async write(id, text) {
     refuseUserConfigInTests();
     await fs.promises.mkdir(dirOf(), { recursive: true, mode: 0o700 });
-    // (atomically: a hidden file beside it, renamed over it)
-    const file = path.join(dirOf(), `${id}${PART_EXT}`), tmp = path.join(dirOf(), `.${id}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
-    try {
-      await fs.promises.writeFile(tmp, text, { mode: 0o600 });
-      await fs.promises.rename(tmp, file);
-    } catch (e) { await fs.promises.rm(tmp, { force: true }).catch(() => {}); throw e; }
+    await replaceFlushed(path.join(dirOf(), `${id}${PART_EXT}`), text, { mode: 0o600 });
   },
   async remove(id) {
     refuseUserConfigInTests();

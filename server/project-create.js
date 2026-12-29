@@ -21,6 +21,7 @@ import { sameEncoding, textOfBytes } from '../core/file-bytes.js';
 import { takenBack } from '../core/take-back.js';
 import * as trustStore from './trust-store.js';
 import { parseDescription } from '../core/project-json.js';
+import { flushTree } from './flushed.js';
 import { madeAside } from './new-project-dir.js';
 import { workspaceDir, projectDir, projectPlace, safeJoin, HttpError, PROJECT_FILE, isProjectFile, EXAMPLES_DIR, TEST_DESIGNS_DIR,
   exists, recordedTrust, writeProject, writeAtomic, lockProject, settleRenames } from './projects.js';
@@ -79,6 +80,7 @@ async function create({ name, template: given = 'empty', device, board, start = 
       await fs.writeFile(safeJoin(at, f), data);
     }
     if (made.pins) await boardConstraints(at, made.json);
+    await flushTree(at, { folders: false });   // (on the disk before the folder is moved into place, madeAside's flushing its folders, #11552)
     // (its silinx.json last: until then its folder is no project, whoever lists them, and never a trusted one's of an
     // untrusted project, #3413)
     return writeProject(name, made.json);

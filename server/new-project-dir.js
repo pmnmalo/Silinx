@@ -13,7 +13,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { takenName } from '../core/project-create.js';
 import { sayTakenBack } from '../core/take-back.js';
-import { HttpError, exists, lockProject, projectPlace, renameOver, settleRenames, tellChanged, whileMoving, workspaceDir } from './projects.js';
+import { HttpError, exists, lockProject, projectPlace, settleRenames, tellChanged, whileMoving, workspaceDir } from './projects.js';
+import { flushTree, moveFlushed } from './flushed.js';
 import { making, whileMaking } from './project-making.js';
 
 /** The project folder `dir` filled by fill(tmp) in a folder of its own, then moved into place after place(). */
@@ -24,8 +25,9 @@ export async function intoNewProjectDir(dir, fill, place = async () => {}) {
   const tmp = path.join(ws, `.silinx-clone-${crypto.randomBytes(6).toString('hex')}`);
   try {
     const result = await fill(tmp);
+    await flushTree(tmp);   // (git flushes no file it checks out, #11552)
     await place();
-    await fsp.rename(tmp, dir);
+    await moveFlushed(tmp, dir);
     return result;
   } finally {
     await fsp.rm(tmp, { recursive: true, force: true }).catch(() => {});
@@ -55,9 +57,10 @@ export async function madeAside(name, make, { place = async () => {}, unplace = 
     let made;
     try {
       made = await whileMaking(name, tmp, make);
+      await flushTree(tmp, { files: false });   // (its files flushed as they were written, #11552)
       if (await exists(dir)) throw taken();
       await whileMoving(async () => {
-        try { await place(); await renameOver(tmp, dir); } catch (e) {
+        try { await place(); await moveFlushed(tmp, dir); } catch (e) {
           const left = await unplace().then(() => [], x => [`${name}'s trust record (${x.message})`]);
           if (['ENOTEMPTY', 'EEXIST', 'ENOTDIR'].includes(e.code)) throw taken();
           sayTakenBack(e, left);

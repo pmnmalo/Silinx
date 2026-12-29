@@ -23,6 +23,8 @@ import fss from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { capture } from './jobs.js';
+import { replaceFlushed } from './flushed.js';
+import { keepDamaged } from './damaged-files.js';
 import { TOOLS as PROGRAMMER_TOOLS, VALUE as PROGRAMMER_VALUE } from './programmer-values.js';
 
 const ISE_TOOLS = ['xst', 'ngdbuild', 'map', 'par', 'trce', 'bitgen'];
@@ -392,7 +394,9 @@ export async function saveConfig(partial, { fromApi = false } = {}) {
   await fs.mkdir(configDir(), { recursive: true, mode: 0o700 });
   const { tightenConfigFolder } = await import('./config-folder.js');
   tightenConfigFolder();
-  await fs.writeFile(configPath(), JSON.stringify(cfg, null, 2) + '\n', { mode: 0o600 });
+  keepDamaged(configPath());
+  // (whole or not at all, #11552; a link the user put at its place kept, the file it leads to replaced)
+  await replaceFlushed(await fs.realpath(configPath()).catch(() => configPath()), JSON.stringify(cfg, null, 2) + '\n', { mode: 0o600 });
   configSeen = null;
   await fs.chmod(configPath(), 0o600).catch(() => {});   // a file written before with another mode
   return cfg;

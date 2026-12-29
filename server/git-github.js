@@ -10,6 +10,8 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import * as P from './projects.js';
+import { replaceFlushed } from './flushed.js';
+import { keepDamaged } from './damaged-files.js';
 import { intoNewProjectDir } from './new-project-dir.js';
 import { githubClient, GitHubError } from '../core/github-api.js';
 import { restGit } from '../core/git-rest.js';
@@ -116,7 +118,8 @@ function backend({ madeBy = null } = {}) {
       const f = await recordFile(name);
       if (!m) { await fsp.rm(f, { force: true }); return; }
       await fsp.mkdir(path.dirname(f), { recursive: true });
-      await fsp.writeFile(f, JSON.stringify(m));
+      keepDamaged(f);
+      await replaceFlushed(f, JSON.stringify(m));
     },
   };
   const f = GITHUB_TESTING.fetch || globalThis.fetch;

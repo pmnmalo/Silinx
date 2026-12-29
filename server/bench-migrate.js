@@ -25,6 +25,10 @@ export function migrateOnOpen(P, name) {
 // (a change that a stop left halfway finished first, #11406, #11407: said with the opening's other lines)
 async function open(P, name) {
   const lines = await (await import('./change-note.js')).settleOnOpen(name);
+  // (the settings or a record that cannot be read, kept beside: #11552)
+  const [{ damagedLines }, { recordFiles }, { configPath }] = await Promise.all([import('./damaged-files.js'), import('./config-records.js'), import('./toolchain.js')]);
+  const records = recordFiles();
+  lines.push(...damagedLines(records.length ? [configPath(), ...records] : []));
   if (!lines.length) return migrate(P, name);
   const m = await migrate(P, name).catch(() => null);
   return { migrated: [], removed: [], refused: null, ...m, moved: [...lines, ...(m?.moved ? [m.moved] : [])].join('\n') };
