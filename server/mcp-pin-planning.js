@@ -5,6 +5,7 @@
 // with auto, its new file's name and folder the project's constraints file when it has none.
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
+import { askedNode } from './mcp-node.js';
 import { FILE_RE } from '../core/ident.js';
 import { topGenerics } from '../core/board-constraints.js';
 import { deviceSub } from '../core/import-source.js';
@@ -127,11 +128,17 @@ export const PIN_PLANNING_TOOLS = [
     description: 'Deprecated (#5877): pin_planning, which edits the project\'s constraints file. Runs it with auto; module, the top\'s only; name and location, the file made when the project has none.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, module: STR('The top module (pin_planning plans the top\'s pins).'), name: STR('The file\'s name, when the project has no constraints file.'), location: STR('Its folder (default constraints).'),
-      pins: PINS, attributes: ATTRIBUTES,
+      pins: PINS, attributes: ATTRIBUTES, node: STR('As pin_planning\'s: its module and its constraints file, no name nor location.'),
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ project: name, module, name: file, location, pins, attributes }) {
+    async run({ project: name, module, name: file, location, pins, attributes, node: asked }) {
       const pj = await readProject(name);
+      const node = await askedNode(name, pj, asked);
+      if (node !== undefined) {
+        if (module || file || location) throw toolError(`node: give no module, name or location with it (its own top, its own constraints file). ${GONE.slice(9)}`);
+        const r = await planProject(name, { auto: true, pins, attributes, node });
+        return { ...r, text: `${r.text}\n${GONE}` };
+      }
       if (module && String(module).toLowerCase() !== String(pj.top ?? '').toLowerCase()) throw toolError(`module: pin_planning plans the top's pins (${pj.top || 'none'}): set_top ${module} first. ${GONE.slice(9)}`);
       if ((file || location) && pj.constraints) throw toolError(`name, location: the project's constraints file is ${pj.constraints}, which pin_planning edits. ${GONE.slice(9)}`);
       let path = null;

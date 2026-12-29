@@ -59,7 +59,7 @@ test('#11281 two Basys2, each its own top: the implemented design, the timing, t
   // (refusals: a device that is no FPGA of the bench)
   const r = await view('zz');
   assert.deepEqual([r.status, r.body.error], [400, "no FPGA 'zz' on the bench of 'views' (aa, bb)"]);
-  assert.equal((await call('timing_paths', { project: name, node: 'zz' })).text, "timing_paths: no FPGA 'zz' on the bench of 'views' (aa, bb)");
+  assert.equal((await call('timing_paths', { project: name, node: 'zz' })).text, "timing_paths: node: no device 'zz' on the bench (aa, bb)");
 });
 
 // a device with no pin: what its toolchain says of it alone (a Xilinx board's ports each need one; an iCE40's are placed anywhere)

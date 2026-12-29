@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { toolError, readProject, projectPath, PROJECT, STR } from './mcp-util.js';
 import * as P from './projects.js';
+import { askedNode } from './mcp-node.js';
 import { betweenPaths, pathHighlight, pathsText } from '../packages/silinx-fpga/src/index.js';
 import { drawingPath, pathNames } from '../core/path-drawing.js';
 import { iseTimingPaths } from '../core/twr-paths.js';
@@ -77,8 +78,9 @@ export const TIMING_TOOLS = [
       to: { type: 'string', description: 'The register the paths end in: the worst path into it from each register reaching it (with from: from that one).' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, count = 10, path, from, to, node }) {
+    async run({ project: name, count = 10, path, from, to, node: asked }) {
       const pj = await readProject(name);
+      const node = await askedNode(name, pj, asked);
       let dir;
       if (node !== undefined) try { ({ dir } = await (await import('./bench-implement.js')).nodeBuild(name, node)); } catch (e) { throw toolError(e.message); }
       const tc = dir ? 'silinx' : lastToolchain(name, pj);

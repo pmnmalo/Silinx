@@ -13,6 +13,7 @@ import { topForBoardText } from '../core/board-generics.js';
 import { boardOfProject } from '../core/board-constraints.js';
 import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
+import { fpgaDevices } from './mcp-node.js';
 import { DESIGN_ONLY_MESSAGES, systemOnBench, oneFpga, noDevice } from '../core/project-devices.js';
 import { benchFileOf, readBenchModel, mcuBoard, mcuType } from '../core/bench-doc.js';
 import { boardWithChip } from '../core/boards-mcu.js';
@@ -393,7 +394,7 @@ export const SETTINGS_TOOLS = [
     name: 'set_process_properties', title: 'Process Properties',
     description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried; maximum: up to 40 placements in five minutes, iCE40, ECP5 and Gowin only), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); the bench\'s (try_nodes: Try it Properties; simulation); Try it\'s Watch and oscilloscope (emulator).',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT,
+      project: PROJECT, node: STR('An FPGA of several on the bench, whose device they are checked for (the properties are the project\'s, every FPGA\'s).'),
       optimization: { type: 'string', enum: OPTIMIZATIONS, description: 'The Optimization.' },
       startup_clock: { type: 'string', enum: Object.keys(STARTUP_CLOCKS), description: 'The FPGA start-up clock.' },
       s6_map: { type: 'string', enum: S6_MAPS, description: 'A Spartan-6\'s Map: nextpnr (the default) or silinx.' },
@@ -406,8 +407,9 @@ export const SETTINGS_TOOLS = [
         properties: { real: { type: 'array', items: { type: 'string' }, description: 'The devices that are real: each its connected board, joined by its one UART cable, the run in real time ([]: all simulated).' }, triggers: { type: 'array', items: { type: 'object' }, description: 'What stops Simulate Bench: { kind: edge, on: uno.D13 or a wire, edge: rising | falling | any }, { kind: uart, on: cable or wire, byte }, { kind: spi, on, mosi, miso }, { kind: i2c, on, addr, dir: read | write, byte }; bytes 0-255, left out: any.' } } },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, try_nodes: nodes, simulation, emulator }) {
+    async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, try_nodes: nodes, simulation, emulator, node }) {
       const pj = await readProject(name);
+      if (node !== undefined && [tool, cable, nodes, simulation, emulator].some((x) => x !== undefined)) throw toolError('node: with optimization, startup_clock, s6_map or xc7_seeds');
       // (Try it's Watch and oscilloscope, #6812)
       if (emulator !== undefined) return emulatorProperties(name, pj, emulator, { optimization, clock, map, seeds, tool, cable, nodes, simulation });
       // (a multi-device project's Try it and Simulation Properties, #5581, #8051: the nodes the bench's Try it runs; Simulate Bench's
@@ -419,16 +421,19 @@ export const SETTINGS_TOOLS = [
       }
       if (!optimization && !clock && !map && seeds === undefined) throw toolError('give optimization, startup_clock, s6_map, xc7_seeds, programmer_tool, cable, try_nodes or emulator');
       const { familyProfile } = await import('../core/family-profile.js');
-      const s6 = !!familyProfile((await parts()).deviceFamily(pj.device)).mapChoice;   // (a Spartan-6's Map, as Process Properties shows it)
+      // (each FPGA's of the bench, #11290: a property one of them has is the project's to set)
+      const devs = await fpgaDevices(name, pj, node), { deviceFamily } = await parts();
+      const has = key => devs.some(d => !!familyProfile(deviceFamily(d))[key]), whose = devs.length > 1 ? `none of the bench's devices (${devs.map(deviceName).join(', ')}) is` : `the project's device (${deviceName(devs[0])}) is not`;
+      const s6 = has('mapChoice');   // (a Spartan-6's Map, as Process Properties shows it)
       if (map && !S6_MAPS.includes(map)) throw toolError(`s6_map: one of ${S6_MAPS.join(', ')}`);
-      if (map && !s6) throw toolError(`s6_map: the project's device (${deviceName(pj.device)}) is not a Spartan-6`);
+      if (map && !s6) throw toolError(`s6_map: ${whose} a Spartan-6`);
       // (a 7-series' seeds, #3825)
-      const xc7 = !!familyProfile((await parts()).deviceFamily(pj.device)).seedsChoice;
+      const xc7 = has('seedsChoice');
       if (seeds !== undefined && !XC7_SEEDS.includes(seeds)) throw toolError(`xc7_seeds: one of ${XC7_SEEDS.join(', ')}`);
-      if (seeds !== undefined && !xc7) throw toolError(`xc7_seeds: the project's device (${deviceName(pj.device)}) is not a 7-series`);
+      if (seeds !== undefined && !xc7) throw toolError(`xc7_seeds: ${whose} a 7-series`);
       if (optimization && !OPTIMIZATIONS.includes(optimization)) throw toolError(`optimization: one of ${OPTIMIZATIONS.join(', ')}`);
-      const most = !!familyProfile((await parts()).deviceFamily(pj.device)).maximumChoice;   // (Maximum, #9522, where Process Properties offers it)
-      if (optimization === 'maximum' && !most) throw toolError(`optimization maximum: the project's device (${deviceName(pj.device)}) is not an iCE40, an ECP5 or a Gowin`);
+      const most = has('maximumChoice');   // (Maximum, #9522, where Process Properties offers it)
+      if (optimization === 'maximum' && !most) throw toolError(`optimization maximum: ${whose} an iCE40, an ECP5 or a Gowin`);
       if (clock && !STARTUP_CLOCKS[clock]) throw toolError(`startup_clock: one of ${Object.keys(STARTUP_CLOCKS).join(', ')}`);
       const { synthGoal, GOAL_IMPL } = await import('../packages/silinx-fpga/src/index.js');
       const { s6MapOf, xc7SeedsOf, maximumOf } = await parts();

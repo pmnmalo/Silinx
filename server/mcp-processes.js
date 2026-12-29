@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
-import { toolError, clip, redactor, projectPath, readProject, PROJECT, STR, diagLine, elaborateView } from './mcp-util.js';
+import { toolError, clip, clipMiddle, redactor, projectPath, readProject, PROJECT, STR, diagLine, elaborateView } from './mcp-util.js';
+import { askedNode, benchNames } from './mcp-node.js';
 import { designUtilization } from '../core/summary-utilization.js';
 import { severityOf } from '../core/log-severity.js';
 import { lineMessage, messageData } from '../core/message.js';
@@ -78,9 +79,9 @@ export const OPEN_REPORTS = {
 };
 
 /** run_process's text: the run's errors and warnings, then '…' and the end of its log, then its result; no '…' with
- *  nothing before it (#2795). */
+ *  nothing before it (#2795); a long one cut in its middle, its result kept (#11290). */
 export function processText({ errors, warnings, lines, head, logLines = 40 }) {
-  return clip([...(errors.length || warnings.length ? [...errors, ...warnings, '…'] : []), ...lines.slice(-Math.max(1, logLines)), head].join('\n'));
+  return clipMiddle([...(errors.length || warnings.length ? [...errors, ...warnings, '…'] : []), ...lines.slice(-Math.max(1, logLines)), head].join('\n'));
 }
 
 /** A process's log's errors and warnings, as the console classes them (#4730: core/log-severity.js, the interface's
@@ -122,8 +123,11 @@ async function checkedFirst(name, pj, proc, node = null) {
 
 /** A process of the project's top run to its end (or stopped after timeoutS): its log redacted, its errors and
  *  warnings, whether it ended well, its toolchain. Errors: tool errors. */
-export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800, signal, progress } = {}) {
+export async function runProcess(name, proc, { toolchain, node: asked, timeoutS = 1800, signal, progress } = {}) {
   const pj = await readProject(name);
+  // (the FPGA alone on the bench by its name: the project's, #11290)
+  const node = PROCESSES[proc] ? await askedNode(name, pj, asked) : asked;
+  if (proc === 'build') await buildOfSeveral(name, pj, asked);
   // (a System's Arduino node's firmware compiled by Silinx's avr-gcc or arduino-cli, #5503, #5934, a PIC24's by XC16, #5482: server/avr-compile.js, the
   // node's Compile Firmware)
   if (proc === 'firmware') return runFirmware(name, { toolchain, node, timeoutS, signal, progress });
@@ -138,7 +142,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   // (a System's FPGA node, or every one, on its own board, #5446: server/bench-implement.js; else its top's)
   // (no device chosen, its devices each in its folder: every one built, the maintainer's decision on #7925, as Build does;
   // by what its bench holds, core/project-devices.js devicesApart)
-  if (node === undefined && !builtTop(pj) && devicesApart(pj) && ['synthesize', 'implement', 'bitstream'].includes(proc)) node = '*';
+  if (node === undefined && !builtTop(pj) && devicesApart(pj) && ['synthesize', 'implement', 'bitstream'].includes(proc)) return runProcess(name, proc, { toolchain, node: '*', timeoutS, signal, progress });
   if (node === undefined && (!builtTop(pj) || (!pj.top && Object.values(MODEL_PROCESS).includes(proc)))) throw toolError(`the project '${name}' has no top module`);   // (a lone Zynq's with no module of its own built, #9657)
   // (a model the flow does not make: refused, as simulate refuses it, #3707)
   const model = Object.keys(MODEL_PROCESS).find(m => MODEL_PROCESS[m] === proc);
@@ -252,6 +256,12 @@ async function nodeReport(name, report, node) {
   return { text: `No ${report} report for ${at} of '${name}' from its last run (Silinx toolchain${file ? `: ${base}${file}` : ''}).`, data: { project: name, node, report, toolchain: 'silinx', available: false } };
 }
 
+// run_process build of a bench whose FPGA is alone (#11290): it has no plan of several devices, its bitstream is its build
+async function buildOfSeveral(name, pj, node) {
+  const { lone } = await benchNames(name, pj);
+  if (lone && (node == null || node === '*' || node === lone)) throw toolError(`build: ${lone} is alone on the bench of '${name}': run_process bitstream builds it`);
+}
+
 // a System built (node: its id, or * every node not up to date): run_process build's result, as a flow's
 async function runBuild(name, { toolchain, node = '*', timeoutS, signal, progress }) {
   if (toolchain !== undefined) throw toolError('toolchain: a bench\'s devices are built by their own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler, Silinx\'s PIC16 C compiler)');
@@ -330,12 +340,12 @@ export const PROCESS_TOOLS = [
     description: 'The Design Summary of the last run (summary: the utilization, the timing, the files, as JSON; designSummary.utilization: the Device Utilization Summary\'s caption and rows, as the interface shows them), or the text of a report of the last run: synthesis, map, par, timing, power, pins, drc; memory: a processor\'s last Build\'s flash and RAM against its device\'s (with the Silinx toolchain: Yosys\'s statistics for synthesis, the pack and route summaries for map and par; with AMD Vivado: its utilization after synthesis and after routing, its route status, timing summary, power, I/O and DRC reports).',
     inputSchema: { type: 'object', properties: { project: PROJECT, report: { type: 'string', enum: ['summary', ...Object.keys(REPORT_FILES.ise), 'memory'], description: 'The report (default summary).' }, node: STR('An FPGA\'s; memory: a processor\'s (a lone board\'s by default).') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, report = 'summary', node }) {
+    async run({ project: name, report = 'summary', node: asked }) {
       // (a processor node's memory report, its last Build's, #6542: View Memory Report's)
-      if (report === 'memory') return memoryReport(name, node);
+      if (report === 'memory') return memoryReport(name, asked);
       // (a System's FPGA node's, #5632: its build folder's, build/nodes/<id>/, the Silinx toolchain's; its own device)
+      const pj = await readProject(name), node = await askedNode(name, pj, asked);
       if (node !== undefined) return nodeReport(name, report, node);
-      const pj = await readProject(name);
       const redact = await redactor();
       if (report === 'summary') {
         const { projectReports } = await import('./impl-routes.js');

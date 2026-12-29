@@ -17,6 +17,12 @@ import { readBy, unreadRefusal, changedSince } from './mcp-known.js';
 export const toolError = (message) => Object.assign(new Error(message), { toolError: true });
 export const MAX_TEXT = 20000;
 export const clip = (text, max = MAX_TEXT) => (text.length > max ? `${text.slice(0, max)}\n… (${text.length - max} more characters)` : text);
+/** A long text cut in its middle (#11290): its start and its end kept, where a run says how it went. */
+export const clipMiddle = (text, max = MAX_TEXT) => {
+  if (text.length <= max) return text;
+  const end = Math.floor(max / 2);
+  return `${text.slice(0, max - end)}\n… (${text.length - max} more characters) …\n${text.slice(text.length - end)}`;
+};
 /** The label of a result that holds text from outside (#3363: a project's files, a commit's message, a report, a shared
  *  project's files and names): a tool's result says `untrusted: what` (every tool that takes a project by default,
  *  `untrusted: false` its own text only, #4738), and server/mcp.js adds this line after its text and
