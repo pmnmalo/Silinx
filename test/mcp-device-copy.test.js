@@ -28,7 +28,7 @@ test('#11299 a lone FPGA copied: its files its own; the copy\'s pins and source 
   await lone('one');
   const said = await bench('one', [{ op: 'copy', id: 'F1', by: [0, 80] }]);
   assert.match(said, /^basys2_2: a copy of basys2, its files its own: basys2_2\/constraints\/top\.ucf, basys2_2\/src\/seq\.fsm\.json, basys2_2\/src\/seq\.vhd, basys2_2\/src\/top\.v$/m);
-  assert.deepEqual(said.split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), ['WARNING: F1 (Digilent Basys2) joins nothing', 'WARNING: F2 (Digilent Basys2) joins nothing']);
+  assert.deepEqual(said.split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), ['WARNING: basys2 (Digilent Basys2) joins nothing', 'WARNING: basys2_2 (Digilent Basys2) joins nothing']);
   assert.doesNotMatch(JSON.stringify(await partOf('one', 'F2')), /"basys2\//);
   assert.equal(JSON.parse(await P.readFile('one', 'basys2_2/src/seq.fsm.json')).generatedFile, 'basys2_2/src/seq.vhd');
   const paths = (await P.readProject('one')).files.map((f) => f.path).sort();
@@ -111,7 +111,7 @@ test('#11299 #11289 an empty bench: a board placed with a name, copied, its copy
   const said = await bench('named', [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'aa' }, { op: 'copy', id: 'F1', by: [0, 80] }, { op: 'set', id: 'F2', label: 'bb' }]);
   assert.match(said, /^bb: a copy of aa, which has no files$/m);
   assert.match(said, /^named: on its bench now: Digilent Basys2 \(aa\), Digilent Basys2 \(bb\)\.$/m);
-  assert.deepEqual(said.split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), ['WARNING: F1 (Digilent Basys2) joins nothing', 'WARNING: F2 (Digilent Basys2) joins nothing']);
+  assert.deepEqual(said.split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), ['WARNING: aa (Digilent Basys2) joins nothing', 'WARNING: bb (Digilent Basys2) joins nothing']);
   assert.deepEqual([(await partOf('named', 'F1')).label, (await partOf('named', 'F2')).label], ['aa', 'bb']);
   // (beside others: the first one's files the copy's, under the name given to it)
   await ok('write_file', { project: 'named', path: 'aa/src/top.v', text: TOP });

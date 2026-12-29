@@ -52,7 +52,7 @@ test('#8356 set_design_properties onto the Nexys3 with the Basys2\'s constraints
   assert.equal(lines(r.text).at(-1), 'WARNING: nexys3/constraints/digital_clock.ucf puts 6 port(s) on parts of the Digilent Nexys3 of another kind: clk on B8, its BTN0, not a clock; led<2> on P7, its VGA_VSYNC, not an LED; seg<3> on N11, its LED5, not a display\'s segment; seg<5> on L13, its PS2_MOUSE_CLK, not a display\'s segment; an<2> on M13, its DP, not a digit\'s anode; an<3> on K14, its PS2_MOUSE_DATA, not a digit\'s anode: its pins are another board\'s (Update Constraints, or I/O Pin Planning)');
   // (Check Circuit's: each at the board part, after the signals and the chip)
   const c = await ok('check_drawing', { project: 'Kept', file: 'bench.circ.json', inside: true });
-  assert.deepEqual(lines(c.text).slice(2), [...N3.map((x) => `WARNING: F1 (Digilent Nexys3): ${x}: ${OTHER}`), 'Process "Check Circuit" of bench.circ.json completed successfully with 6 warning(s).']);
+  assert.deepEqual(lines(c.text).slice(2), [...N3.map((x) => `WARNING: nexys3 (Digilent Nexys3): ${x}: ${OTHER}`), 'Process "Check Circuit" of bench.circ.json completed successfully with 6 warning(s).']);
   assert.deepEqual(c.data.warnings.map((w) => w.item), Array(6).fill('F1'));
   assert.match(c.text, /P7 → VGA_VSYNC \(led<2>\)/);   // (the drawing as the constraints have it)
   // (Check Constraints: each at its line)
