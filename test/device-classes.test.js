@@ -108,7 +108,7 @@ test('#7899 the sources: every architecture\'s row has its words, its sources an
   for (const [a, row] of Object.entries(MCU_KINDS)) {
     assert.ok(/^an? /.test(row.text) && row.sources.length && row.imports.length, a);
     assert.equal(row.views, undefined, `${a}: its drawings show its program, no hardware view`);
-    assert.deepEqual(Object.keys(row).filter((k) => !['text', 'builds', 'programmers', 'langs', 'sources', 'imports', 'exts', 'type', 'buses', 'usbUart', 'firmware', 'outside'].includes(k)), [], a);
+    assert.deepEqual(Object.keys(row).filter((k) => !['text', 'builds', 'programmers', 'langs', 'sources', 'imports', 'exts', 'type', 'buses', 'usbUart', 'firmware'].includes(k)), [], a);
     // (its languages' sources among them: a C program's, a Python's)
     assert.equal(row.sources.includes('python'), runsPython(a), a);
     assert.equal(row.sources.includes('c_source'), row.langs?.includes('c') ?? true, a);
@@ -120,7 +120,7 @@ test('#7899 the builds and the programmers: every class\'s and architecture\'s i
   const rows = [['fpga', DEVICE_CLASSES.fpga], ['codesign', DEVICE_CLASSES.codesign], ...Object.entries(MCU_KINDS)];
   const of = (k) => Object.fromEntries(rows.map(([id, r]) => [id, r[k]]));
   assert.deepEqual(of('builds'), { fpga: ['silinx'], codesign: ['silinx'], avr: ['avr-gcc', 'arduino-cli', 'avr-asm'], rp2040: ['rp2040'], esp32: [], esp32c3: ['esp32c3'], rp2350: [],
-    nrf52: ['microbit-hex'], nrf52840: [], ra4m1: ['ra4m1'], pic24: ['pic24-asm', 'xc16'], dspic33: ['xc16'], pic32: [], pic16: ['pic16'], stm32: ['stm32'], msp430: ['msp430'] });
+    nrf52: ['microbit-hex'], nrf52840: [], ra4m1: ['ra4m1'], pic24: ['pic24-asm', 'xc16'], dspic33: ['xc16'], pic32: ['pic32'], pic16: ['pic16'], stm32: ['stm32'], msp430: ['msp430'] });
   assert.deepEqual(of('programmers'), { fpga: ['jtag'], codesign: ['jtag'], avr: ['avrdude'], rp2040: ['repl', 'circuitpy', 'uf2'], esp32: ['repl'], esp32c3: ['repl'], rp2350: ['repl', 'circuitpy'],
     nrf52: ['microbit'], nrf52840: ['repl'], pic24: ['pickit'], dspic33: ['ipe'], pic32: ['ipe'], pic16: ['ipe'], ra4m1: [] /* (an Uno R4's: none yet, #10124) */, stm32: ['stlink'], msp430: ['mspdebug'] });
   assert.deepEqual([...new Set(rows.flatMap(([, r]) => r.builds))].sort(), Object.keys(BUILDS).sort());
@@ -129,8 +129,8 @@ test('#7899 the builds and the programmers: every class\'s and architecture\'s i
   for (const [id, p] of Object.entries(PROGRAMMERS)) assert.ok(p.said && p.tool, id);
   assert.deepEqual(Object.keys(PROGRAMMERS).filter((p) => PROGRAMMERS[p].port), ['avrdude', 'repl']);
   assert.deepEqual(Object.keys(BUILDS).filter((b) => !BUILDS[b].firmware), ['silinx', 'microbit-hex']);
-  // (whose C the debugger shows no line nor variable of, core/program-vars.js: a PIC16's, #10325)
-  assert.deepEqual(Object.keys(BUILDS).filter((b) => BUILDS[b].noLines), ['pic16']);
+  // (whose C the debugger shows no line nor variable of, core/program-vars.js: a PIC16's, #10325, a PIC32's, #11103)
+  assert.deepEqual(Object.keys(BUILDS).filter((b) => BUILDS[b].noLines), ['pic16', 'pic32']);
   for (const b of MCU_BOARDS) {
     const row = MCU_KINDS[boardKind(b)];
     if (b.build) assert.ok(row.builds.includes(b.build), `${b.id}: ${b.build}`);
@@ -182,13 +182,13 @@ test('#7899 a PS UART is given to the boards with a processing system, asked of 
 test('#7899 the server makes every firmware of the table, no other; a program is compiled as its architecture\'s builds say', () => {
   assert.deepEqual(Object.keys(FIRMWARE_BUILDS).sort(), Object.keys(BUILDS).filter((b) => BUILDS[b].firmware).sort());
   const all = Object.keys(MCU_KINDS);
-  assert.deepEqual(all.filter((a) => compiles(a, 'c')).sort(), ['avr', 'dspic33', 'esp32c3', 'msp430', 'pic16', 'pic24', 'ra4m1', 'rp2040', 'stm32']);
-  assert.deepEqual(all.filter((a) => compiles(a, 'micropython')).sort(), ['avr', 'dspic33', 'msp430', 'pic16', 'pic24', 'ra4m1', 'stm32']);   // (its language is refused before)
+  assert.deepEqual(all.filter((a) => compiles(a, 'c')).sort(), ['avr', 'dspic33', 'esp32c3', 'msp430', 'pic16', 'pic24', 'pic32', 'ra4m1', 'rp2040', 'stm32']);
+  assert.deepEqual(all.filter((a) => compiles(a, 'micropython')).sort(), ['avr', 'dspic33', 'msp430', 'pic16', 'pic24', 'pic32', 'ra4m1', 'stm32']);   // (its language is refused before)
   for (const none of ['zynq', 'artix7', 'nope', '__proto__', null, undefined]) assert.equal(compiles(none, 'c'), false, String(none));
-  // (the refusal of each board: a compiled one's none, a MicroPython board's no compiler, nor a PIC32's C, #5506)
+  // (the refusal of each board: a compiled one's none, a MicroPython board's no compiler)
   for (const b of MCU_BOARDS) for (const lang of b.langs) {
     const no = firmwareRefusal({ id: 'm', kind: 'mcu', board: b.id, lang });
-    assert.equal(no, lang === 'micropython' || b.arch === 'pic32' ? `m: no compiler for its board ${b.id}` : null, `${b.id} ${lang}`);
+    assert.equal(no, lang === 'micropython' ? `m: no compiler for its board ${b.id}` : null, `${b.id} ${lang}`);
   }
   assert.equal(firmwareRefusal({ id: 'm', kind: 'mcu', board: 'nope', lang: 'c' }), 'm: no compiler for its board nope');
 });

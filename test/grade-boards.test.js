@@ -86,7 +86,7 @@ test('#7894 each board\'s starter project, in each of its languages: built with 
 });
 
 test('#7894 what a board\'s exercise may ask: its languages; a baud and a text where its serial port has them', () => {
-  // (every board but the PIC32's, its C built outside Silinx, #5506; the dsPIC33's since Silinx builds its C, #11044; the PICDEMs too since Silinx builds their C, #10325; their serial port not graded)
+  // (every board but the PIC32's, not graded yet, #11103; the dsPIC33's since Silinx builds its C, #11044; the PICDEMs too since Silinx builds their C, #10325; their serial port not graded)
   assert.deepEqual(GRADE_BOARDS, MCU_BOARDS.map(b => b.id).filter(b => !/pic32$/.test(b)));
   assert.deepEqual(GRADE_BOARDS.filter(b => !hasBaud(b)), MCU_BOARDS.filter(b => b.langs?.includes('micropython') || b.usbCdc || b.build === 'pic16').map(b => b.id));
   assert.deepEqual(['arduino-uno', 'explorer-1632', 'pico', 'pico2', 'bluepill', 'none'].map(boardLanguages), [['c', 'cpp', 'asm'], ['c', 'asm'], ['micropython', 'c'], ['micropython'], ['c'], []]);

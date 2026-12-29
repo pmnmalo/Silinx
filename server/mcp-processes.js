@@ -66,7 +66,7 @@ export const REPORT_FILES = {
     drc: null,
   },
 };
-const TOOLCHAIN_NAMES = { silinx: 'Silinx toolchain', ise: 'Xilinx ISE', vivado: 'AMD Vivado', quartus: 'Intel Quartus Prime', arduino: 'arduino-cli', 'avr-gcc': 'Silinx\'s avr-gcc', 'msp430-gcc': 'Silinx\'s msp430-elf-gcc', 'avr-asm': 'Silinx\'s AVR assembler', xc16: 'XC16', 'pic24-asm': 'silinx-pic24\'s assembler', micropython: 'MicroPython\'s compiler', 'arm-gcc': 'arm-none-eabi-gcc', 'clang-arm': 'clang and lld in WebAssembly', 'arduino+xc16': 'arduino-cli and XC16', system: 'its devices\' toolchains' };
+const TOOLCHAIN_NAMES = { silinx: 'Silinx toolchain', ise: 'Xilinx ISE', vivado: 'AMD Vivado', quartus: 'Intel Quartus Prime', arduino: 'arduino-cli', 'avr-gcc': 'Silinx\'s avr-gcc', 'msp430-gcc': 'Silinx\'s msp430-elf-gcc', 'mips-gcc': 'Silinx\'s mipsel-elf-gcc', 'avr-asm': 'Silinx\'s AVR assembler', xc16: 'XC16', 'pic24-asm': 'silinx-pic24\'s assembler', micropython: 'MicroPython\'s compiler', 'arm-gcc': 'arm-none-eabi-gcc', 'clang-arm': 'clang and lld in WebAssembly', 'arduino+xc16': 'arduino-cli and XC16', system: 'its devices\' toolchains' };
 // the map and par reports of a Silinx toolchain run, from its Design Summary (build/reports.json); the router's passes
 // only when the engine counts them (nextpnr's do not, #2420)
 export const OPEN_REPORTS = {

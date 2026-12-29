@@ -53,7 +53,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
     ['pro-micro-3v3', true, 'pro-micro-3v3', 'micro', 'micro/build/blink.hex', ['bench.circ.json', 'micro/blink.asm'], [['micro', 'mcu', 'pro-micro-3v3', 'micro/build/blink.hex']], 0],
     ['explorer-1632', true, 'explorer-1632', 'pic', 'pic/build/pic.hex', ['bench.circ.json', 'pic/main.c'], [['pic', 'mcu', 'explorer-1632', 'pic/build/pic.hex']], 0],
     ['explorer-1632-dspic33', true, 'explorer-1632-dspic33', 'dspic', 'dspic/build/dspic.hex', ['bench.circ.json', 'dspic/main.c'], [['dspic', 'mcu', 'explorer-1632-dspic33', 'dspic/build/dspic.hex']], 0],
-    ['explorer-1632-pic32', true, 'explorer-1632-pic32', 'pic32', null, ['bench.circ.json', 'pic32/main.c'], [['pic32', 'mcu', 'explorer-1632-pic32', null]], 0],
+    ['explorer-1632-pic32', true, 'explorer-1632-pic32', 'pic32', 'pic32/build/pic32.hex', ['bench.circ.json', 'pic32/main.c'], [['pic32', 'mcu', 'explorer-1632-pic32', 'pic32/build/pic32.hex']], 0],
     ['picdem2plus', true, 'picdem2plus', 'pic16', 'pic16/build/pic16.hex', ['bench.circ.json', 'pic16/main.c'], [['pic16', 'mcu', 'picdem2plus', 'pic16/build/pic16.hex']], 0],
     ['picdem4', true, 'picdem4', 'picdem4', 'picdem4/build/picdem4.hex', ['bench.circ.json', 'picdem4/main.c'], [['picdem4', 'mcu', 'picdem4', 'picdem4/build/picdem4.hex']], 0],
     ['pico', true, 'pico', 'pico', 'pico/main.py', ['bench.circ.json', 'pico/main.py'], [['pico', 'mcu', 'pico', 'pico/main.py']], 0],

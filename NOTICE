@@ -72,6 +72,11 @@ pic30 back end, GPL-3.0-or-later, and the pic30 binutils, GPL-2.0-or-later, from
 packages/silinx-xc16/build/build.sh pins; GCC's headers and helpers with the GCC Runtime Library Exception; picolibc,
 its BSD-style licences; Silinx's runtime, MIT; its JavaScript, Silinx's, AGPL-3.0-only, its LICENSE): Silinx does not
 ship it, it downloads it from npm's registry on the first build of a PIC24's C program.
+A PIC32's C program is built by the GNU Project's GCC 16.2.0 and binutils 2.45 in WebAssembly, the package
+@silinx/mips-gcc (GPL-3.0-or-later, with GMP, MPFR and MPC in the compiler, LGPL-3.0-or-later, their sources at the URLs
+packages/silinx-mips-gcc/build/sources.sh pins; libgcc with the GCC Runtime Library Exception; picolibc, its BSD-style
+licences; Silinx's runtime, MIT; its JavaScript, Silinx's, AGPL-3.0-only, its LICENSE): Silinx does not ship it, it
+downloads it from npm's registry on the first build of a PIC32's C program.
 A System's Raspberry Pi Pico runs MicroPython's firmware (MIT) or CircuitPython's (Adafruit's, MIT) and the RP2040's
 bootrom (Raspberry Pi's, BSD-3-Clause; its float library mufplib for the RP2040 alone, or GPL-2.0): not in the release's
 zip, the local server downloads them on their first use; the browser edition's site publishes them with its assets, with

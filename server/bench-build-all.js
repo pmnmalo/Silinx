@@ -112,6 +112,8 @@ export const FIRMWARE_BUILDS = {
   esp32c3: async (j, name, sys, n) => (await import('./esp32c3-device-build.js')).compileEsp32c3Node(j, name, sys, n),
   // (a PIC16's C by Silinx's own compiler, #10325)
   pic16: async (j, name, sys, n) => (await import('./pic16-device-build.js')).compilePic16Node(j, name, sys, n),
+  // (a PIC32's C by GNU GCC in WebAssembly, #11103)
+  pic32: async (j, name, sys, n) => (await import('./pic32-device-build.js')).compilePic32Node(j, name, sys, n),
 };
 
 // the builds of the table: the tool each looks for (TOOLS), and its toolchain's name, its job's (`tools` those found); several
@@ -124,7 +126,7 @@ export const BUILD_TOOLCHAINS = {
   xc16: XC16, 'pic24-asm': XC16,
   stm32: { tool: 'gcc', toolchain: ({ gcc }) => (gcc ? 'arm-gcc' : 'clang-arm') }, ra4m1: { toolchain: () => 'clang-arm' },
   msp430: { toolchain: () => 'msp430-gcc' }, rp2040: { toolchain: () => 'clang-arm' }, esp32c3: { toolchain: () => 'clang-riscv' },
-  pic16: { toolchain: () => 'pic16-cc' },
+  pic16: { toolchain: () => 'pic16-cc' }, pic32: { toolchain: () => 'mips-gcc' },
 };
 
 /** The build of the microcontroller `n`, by its kind's row alone (core/device-classes.js `builds`: those of one kind are made by one

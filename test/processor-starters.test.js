@@ -2,7 +2,7 @@
 // the ones its languages need, and none is left over; every board's is one of its kind's, whatever is asked for.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MCU_KINDS, outsideCompiler } from '../core/device-classes.js';
+import { MCU_KINDS } from '../core/device-classes.js';
 import { MCU_BOARDS, boardKind } from '../core/bench-doc.js';
 import { STARTERS, starterDoes, starterFiles } from '../core/processor-starters.js';
 import * as board from '../core/processor-board.js';
@@ -30,10 +30,8 @@ test('#7899 every board starts with a program of its own name, in the language a
       const circuit = b.runtimes?.includes('circuitpython') && (runtime ?? b.runtimes[0]) === 'circuitpython';
       const want = lang === 'c' && c ? 'main.c' : circuit ? 'code.py' : { assembly: 'blink.asm', c: 'main.c', micropython: 'main.py' }[Object.keys(STARTERS[kind])[0]];
       assert.equal(path, `n1/${want}`, what);
-      // (a program compiled or assembled: its firmware the .hex its Build makes; built outside Silinx, #5506: none yet; a Python
-      // one's: itself)
-      if (outsideCompiler(kind)) assert.equal(firmware, null, what);
-      else if (want.endsWith('.py')) assert.equal(firmware, path, what); else assert.match(firmware, /^n1\/build\/\w+\.hex$/, what);
+      // (a program compiled or assembled: its firmware the .hex its Build makes; a Python one's: itself)
+      if (want.endsWith('.py')) assert.equal(firmware, path, what); else assert.match(firmware, /^n1\/build\/\w+\.hex$/, what);
       assert.ok(text.length > 100 && !/undefined|NaN|\[object/.test(text), `${what}: ${text.slice(0, 200)}`);
     }
   }

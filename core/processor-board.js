@@ -10,7 +10,7 @@
 // an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).
 import { MCU_BOARDS, boardKind, mcuBoard, mcuType, newSystem, writeSystem, BENCH_PATH } from './bench-doc.js';
-import { DEVICE_CLASSES, outsideCompiler } from './device-classes.js';
+import { DEVICE_CLASSES } from './device-classes.js';
 import { addNode } from './bench-edit.js';
 import { withBenchDevices } from './bench-shape.js';
 import { systemOnBench } from './project-devices.js';
@@ -90,9 +90,7 @@ const programOf = (board, firmware) => {
 };
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => (outsideCompiler(boardKind(mcuBoard(board))) ? outsideProjectText(name, board) : `Project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board, firmware) ? `its program ${programOf(board, firmware)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${starterDoes(board)}`}.`);
-// (its C not built by Silinx, #5506)
-const outsideProjectText = (name, board) => `Project '${name}' made for the ${mcuBoard(board).name}: its program ${processorNodeId(board)}/main.c, which blinks its LED: build it with ${outsideCompiler(boardKind(mcuBoard(board)))} (in MPLAB X) and give the .hex as its Firmware.`;
+export const processorProjectText = (name, board, firmware) => `Project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board, firmware) ? `its program ${programOf(board, firmware)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${starterDoes(board)}`}.`;
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's
  *  new_project_from_example's text, #5874). */

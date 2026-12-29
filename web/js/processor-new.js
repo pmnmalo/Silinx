@@ -6,7 +6,6 @@
 import { PROCESSOR_BOARDS, boardType, boardsOfType, isProcessorBoard, processorProject, processorProjectText, processorNodeId, processorNodeOf, starterFiles, processorExampleText } from '/core/processor-board.js';
 import { benchFileOf, boardKind, mcuBoard, mcuType, readBenchModel } from '/core/bench-doc.js';
 import { RUNTIME_NAMES } from '/core/boards-mcu.js';
-import { outsideCompiler } from '/core/device-classes.js';
 import { api } from './api.js';
 import { app } from './app.js';
 import { openFirstDocument } from './view-state.js';
@@ -57,7 +56,7 @@ export function processorSummary(name, board, runtime, template = 'empty') {
   return 'Project Navigator will create a new project with the following specifications.\n\n'
     + `Project:\n  Project Name: ${name}\n${example ? `  Template:     ${template}\n` : ''}  Start with:   Single device\n\n`
     + `Board:\n  Board:        ${b.name}\n  Processor:    ${b.mcu}`
-    + (example ? '' : `\n\nFirmware:\n  ${/\.c$/.test(start.files[0]?.path ?? '') ? `Starter:      ${start.files[0].path} (${start.firmware ? `its Build makes ${start.firmware}` : `Silinx does not build it: ${outsideCompiler(boardKind(b))} does, in MPLAB X, and its .hex is given as the Firmware`})` : `Starter:      ${start.firmware}`}${b.runtimes && !inC ? `\n  Python:       ${RUNTIME_NAMES[runtime]}` : ''}`);
+    + (example ? '' : `\n\nFirmware:\n  ${/\.c$/.test(start.files[0]?.path ?? '') ? `Starter:      ${start.files[0].path} (its Build makes ${start.firmware})` : `Starter:      ${start.firmware}`}${b.runtimes && !inC ? `\n  Python:       ${RUNTIME_NAMES[runtime]}` : ''}`);
 }
 
 // a node's program as the user reads it: a .hex's sketch, C (the PIC24 examples', #7898) or assembly in its node's folder (a

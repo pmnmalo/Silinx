@@ -182,10 +182,10 @@ int main(void) {
     }
 }
 `;
-// the Explorer 16/32's with a PIC32 (#5506), for XC32: its LED D3 (RA0) blinked every half second, by the core's timer
-const pic32Starter = (b) => `/* main.c: the starter program of an ${b.name} project, for Microchip's XC32. Its LED D3 (RA0)
- * blinks every half second. Silinx has no compiler for it: build it in MPLAB X with XC32, import the .hex into this folder and
- * make it the device's Firmware (its Properties), then try it on its board (Try it). */
+// the Explorer 16/32's with a PIC32 (#5506), built by GNU GCC in WebAssembly (#11103), which XC32 reads
+// too: its LED D3 (RA0) blinked every half second, by the core's timer
+const pic32Starter = (b) => `/* main.c: the starter program of an ${b.name} project. Its LED D3 (RA0)
+ * blinks every half second. Build it (Implement ▸ Build), then try it on its board (Try it). */
 #include <xc.h>
 
 #pragma config FNOSC = FRC    /* the device's own oscillator, 8 MHz */
@@ -323,8 +323,6 @@ int main(void) {
 
 // a C program's: its firmware the .hex its Build makes; a Python one's: the program itself
 const inC = (text) => (b, id) => ({ firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: text(b) }] });
-// (one built outside Silinx, #5506: no firmware till its .hex is given)
-const outsideC = (text) => (b, id) => ({ firmware: null, files: [{ path: `${id}/main.c`, text: text(b) }] });
 const inPython = (text, name = 'main.py') => (b, id) => ({ firmware: `${id}/${name}`, files: [{ path: `${id}/${name}`, text: text(b) }] });
 // (an ESP32's Pin has no toggle(), MicroPython's RP2040's only: its level kept by the program, #5875; on GPIO2, or where
 // its maker's own first program has it: `starterLed`, #10123)
@@ -341,7 +339,7 @@ export const STARTERS = {
   avr: { assembly: (b, id) => ({ firmware: builtFirmwarePath(id, 'blink'), files: [{ path: `${id}/blink.asm`, text: AVR_ASMS[b.id] ?? AVR_ASM }] }) },
   pic24: { c: inC((b) => pic24Starter(b.id)) },                  // (by Silinx's XC16, #7896)
   dspic33: { c: inC(dspic33Starter) },                           // (by Silinx's XC16, #5506, #11044)
-  pic32: { c: outsideC(pic32Starter) },                          // (by XC32, #5506)
+  pic32: { c: inC(pic32Starter) },                               // (by GNU GCC, #5506, #11103)
   pic16: { c: inC((b) => pic16Starter(b)) },                     // (by Silinx's own compiler, #5506, #10325)
   rp2040: { micropython: inPython((b) => MICROPYTHON(b.name, b.id === 'pico-w' ? '"LED"' : 25)), circuitpython: circuitPython, c: inC((b) => picoCStarter(b.id)) },
   esp32: { micropython: esp32Python },

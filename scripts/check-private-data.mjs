@@ -78,6 +78,7 @@ const ALLOW = [
     'made-up credentials in URLs, which git\'s messages lose (#3195)'],
   ['test/launcher-page.test.js', /^C:\\+Users\\+A&B\^%x%$/, 'a made-up Windows home folder whose name holds & ^ %, the characters cmd /c start re-read (#4743)'],
   ['scripts/licences/@silinx__xc16.txt', 'eudcodcvder3104.internal', 'a copyright line of picolibc\'s (its COPYING.picolibc, kept as it is in @silinx/xc16\'s notices, #7813)'],
+  ['scripts/licences/@silinx__mips-gcc.txt', 'eudcodcvder3104.internal', 'a copyright line of picolibc\'s (its COPYING.picolibc, kept as it is in @silinx/mips-gcc\'s notices, #11103)'],
   ['scripts/third-party.mjs', 'org.eclipse.emf.ecore.xml.type.internal', 'a Java package of Eclipse EMF, in elkjs\'s layout worker (#10422)'],
   ['test/corpus/vloghammer-gen.mjs', 'claire@yosyshq.com', 'the copyright notice of VlogHammer (ISC licence), which a port must keep'],
   ['test/lang-vhdl-types.test.js', '6.4.2.3', 'a section of the VHDL standard'],

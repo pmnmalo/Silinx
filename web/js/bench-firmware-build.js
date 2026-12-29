@@ -4,7 +4,7 @@
 // its like (server/avr-compile.js, server/xc16-compile.js, server/*-device-build.js) are its Build's and Build All's: an
 // Arduino's .asm by Silinx's AVR assembler (#5933), its sketch by avr-gcc (#5934); a PIC24's assembly by silinx-pic24's
 // (#5932), its C by Silinx's XC16 (#7813); an STM32's (#6647) and a Raspberry Pi Pico's C (#9231) by clang-arm, an ESP32-C3's (#9232) by clang-riscv, an MSP430's
-// by msp430-elf-gcc (#6648), each in WebAssembly in its worker; a Python device's checked (#6542), a micro:bit's .hex made
+// by msp430-elf-gcc (#6648), a PIC32's by GNU GCC (#11103), each in WebAssembly in its worker; a Python device's checked (#6542), a micro:bit's .hex made
 // (#6646). Its .hex, its debugger's ELF, its memory report and the record of what it is built from written in the project,
 // its firmware set on the bench when it had none, or one made outside Silinx (#10453).
 import { benchFileOf, readBenchModel, systemFileText } from '../../core/bench-doc.js';
@@ -24,6 +24,7 @@ export { nodeProgramOf };
 export const PAGE_TOOLS = {
   avrGcc: async (log) => (await import('./avr-gcc-browser.js')).browserAvrGcc({ log }),
   msp430Gcc: async (log) => (await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log }),
+  mipsGcc: async (log) => (await import('./mips-gcc-browser.js')).browserMipsGcc({ log }),
   xc16: async (log) => (await import('./xc16-browser.js')).browserXc16({ log }),
   // (clang's and ld.lld's steps in the flow's worker, as core/stm32-clang.js's runner)
   clang: async (log, signal) => async (tool, args, tree) => {

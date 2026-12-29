@@ -82,9 +82,10 @@ export const DEVICE_CLASSES = {
       // (its C by Silinx's XC16, #11044; its drawings' C, #11169; no I²C bus of its board's)
       dspic33: { text: 'a dsPIC33', type: 'dsPIC33', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (XC16\'s)',
         builds: ['xc16'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header', ...CPU_DRAWINGS], imports: ['.c', '.h', '.hex', DRAWING] },
-      // (its C the same way, no PIC32 C compiler of Silinx's yet, #5506; its I²C modules not in its engine yet)
-      pic32: { text: 'a PIC32', type: 'PIC32', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (made outside Silinx: XC32\'s)', outside: 'XC32',
-        builds: [], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
+      // (its C by GNU GCC in WebAssembly, #11103, or a .hex made elsewhere, XC32's, #5506; its drawings' C not made yet; its I²C modules not
+      // in its engine yet)
+      pic32: { text: 'a PIC32', type: 'PIC32', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (its Build\'s or XC32\'s)',
+        builds: ['pic32'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
       // (its C by Silinx's own compiler, #10325, or a .hex made elsewhere, XC8's, #5506; no SPI in its engine yet)
       pic16: { text: 'a PIC16', type: 'PIC16', buses: ['i2c'], firmware: 'firmware: a .hex of the project (its Build\'s or XC8\'s)',
         builds: ['pic16'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
@@ -163,7 +164,8 @@ export const PLACES = {
 
 /** What makes a device's image, by its id (a build plan's `build`, core/bench-plan.js): `said`, as the console says it;
  *  `firmware`: a microcontroller's firmware, made before it runs when it is out of date (#7787);
- *  `noLines`: its C's lines and variables not shown by the debugger yet (#10325). */
+ *  `noLines`: its C's lines and variables not shown by the debugger yet (#10325, #11103);
+ *  `ungraded`: its programs not graded yet, so no exercise is offered its boards. */
 export const BUILDS = {
   silinx: { said: 'built by the Silinx toolchain' },
   'avr-gcc': { said: 'compiled by Silinx\'s avr-gcc', firmware: true },
@@ -176,6 +178,7 @@ export const BUILDS = {
   rp2040: { said: 'compiled by Silinx\'s clang', firmware: true },
   esp32c3: { said: 'compiled by Silinx\'s clang', firmware: true },
   pic16: { said: 'compiled by Silinx\'s PIC16 C compiler', firmware: true, noLines: true },
+  pic32: { said: 'compiled by Silinx\'s mipsel-elf-gcc', firmware: true, noLines: true, ungraded: true },
   ra4m1: { said: 'compiled by Silinx\'s clang', firmware: true },
   'microbit-hex': { said: 'made of its program and MicroPython\'s firmware' },
 };
@@ -208,7 +211,5 @@ export const USB_WAYS = { spi: 'into its SPI flash, over its USB', dfu: 'by its 
  *  `pickit`: a microcontroller board's own debugger, or none). */
 export const programmedSaid = ({ programmer, usb, pickit }) => USB_WAYS[usb] ?? ((pickit && PROGRAMMERS[programmer].own) || PROGRAMMERS[programmer].said);
 
-/** The compiler outside Silinx that builds a kind's C ('XC16', 'XC32'), when Silinx has none for it, or null (#5506). */
-export const outsideCompiler = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).outside ?? null : null);
 /** The programmer of the boards of the kind `kind`, its default; null: none. */
 export const archProgrammer = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).programmers[0] ?? null : null);

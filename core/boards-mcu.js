@@ -211,7 +211,7 @@ const BOARD_ROWS = [
     usbIds: [usb('04d8', null, ['00dd'])], serialUsbIds: [usb('04d8', '00dd')] },   // (the same board's)
   // (the same board with the PIC32MX360F512L's module, DS61147B, #5506: both sockets' SPI works, SPI2 and SPI1; their I²C reaches I2C1,
   // which its engine has not yet)
-  { id: 'explorer-1632-pic32', name: 'Explorer 16/32 (PIC32MX360F512L)', arch: 'pic32', mcu: 'PIC32MX360F512L', clockHz: 8e6, vio: 3.3, pins: pic32Pins(), firmwares: ['hex'],
+  { id: 'explorer-1632-pic32', name: 'Explorer 16/32 (PIC32MX360F512L)', arch: 'pic32', mcu: 'PIC32MX360F512L', clockHz: 8e6, vio: 3.3, pins: pic32Pins(), firmwares: ['hex'], build: 'pic32',
     programmer: 'ipe', pickit: 'the board\'s own debugger (PKOB4)', uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
     spis: { mikroBUS_A: { sck: 'RG6', mosi: 'RG8', miso: 'RG7', ss: 'RG9' }, mikroBUS_B: { sck: 'RF6', mosi: 'RF8', miso: 'RF7', ss: 'RB2' } }, i2cs: {},
     noBus: { I2C1: 'Silinx does not emulate the PIC32MX360F512L\'s I²C modules yet' },

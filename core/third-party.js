@@ -149,6 +149,13 @@ export const THIRD_PARTY = [
     "ported": true
   },
   {
+    "name": "@silinx/mips-gcc",
+    "version": "0.1.0",
+    "license": "GPL-3.0-or-later AND LGPL-3.0-or-later AND BSD-3-Clause AND MIT AND AGPL-3.0-only",
+    "url": "https://github.com/pmnmalo/Silinx/tree/main/packages/silinx-mips-gcc",
+    "ported": true
+  },
+  {
     "name": "@silinx/msp430-gcc",
     "version": "0.2.1",
     "license": "GPL-3.0-or-later AND BSD-3-Clause AND LicenseRef-newlib AND AGPL-3.0-only",

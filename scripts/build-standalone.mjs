@@ -290,6 +290,12 @@ const msp430GccWorkerRes = await esbuild.build({
   bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const msp430GccWorkerJs = msp430GccWorkerRes.outputFiles[0].text;
+// a PIC32's C build (web/js/mips-gcc-worker.js, #11103: GNU GCC in WebAssembly), embedded the same way
+const mipsGccWorkerRes = await esbuild.build({
+  entryPoints: [path.join(ROOT, 'web/js/mips-gcc-worker.js')],
+  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
+});
+const mipsGccWorkerJs = mipsGccWorkerRes.outputFiles[0].text;
 // a PIC24's C build (web/js/xc16-worker.js, #7813: Silinx's XC16, Microchip's XC16 in WebAssembly), embedded the same way
 const xc16WorkerRes = await esbuild.build({
   entryPoints: [path.join(ROOT, 'web/js/xc16-worker.js')],
@@ -317,7 +323,7 @@ html = html.replace(/<!-- the editor \(CodeMirror 6[\s\S]*?<script type="importm
 if (html.includes('importmap')) throw new Error('web/index.html: the import map was not removed');
 // replacer functions: the inserted code may contain `$'`, `$&`… which a replacement string would expand
 html = html.replace(APP_TAG,
-  () => `<script>window.SILINX_STANDALONE = true;\nwindow.SILINX_ASSET_LAYOUT = ${safeJs(JSON.stringify(LAYOUT))};\nwindow.SILINX_FLOW_WORKER_SRC = ${safeJs(JSON.stringify(workerJs))};\nwindow.SILINX_HDL_WORKER_SRC = ${safeJs(JSON.stringify(hdlWorkerJs))};\nwindow.SILINX_SYSTEM_WORKER_SRC = ${safeJs(JSON.stringify(sysWorkerJs))};\nwindow.SILINX_AVRGCC_WORKER_SRC = ${safeJs(JSON.stringify(avrGccWorkerJs))};\nwindow.SILINX_MSP430GCC_WORKER_SRC = ${safeJs(JSON.stringify(msp430GccWorkerJs))};\nwindow.SILINX_XC16_WORKER_SRC = ${safeJs(JSON.stringify(xc16WorkerJs))};</script>\n<script type="module">${safeJs(appJs)}</script>`);
+  () => `<script>window.SILINX_STANDALONE = true;\nwindow.SILINX_ASSET_LAYOUT = ${safeJs(JSON.stringify(LAYOUT))};\nwindow.SILINX_FLOW_WORKER_SRC = ${safeJs(JSON.stringify(workerJs))};\nwindow.SILINX_HDL_WORKER_SRC = ${safeJs(JSON.stringify(hdlWorkerJs))};\nwindow.SILINX_SYSTEM_WORKER_SRC = ${safeJs(JSON.stringify(sysWorkerJs))};\nwindow.SILINX_AVRGCC_WORKER_SRC = ${safeJs(JSON.stringify(avrGccWorkerJs))};\nwindow.SILINX_MSP430GCC_WORKER_SRC = ${safeJs(JSON.stringify(msp430GccWorkerJs))};\nwindow.SILINX_MIPSGCC_WORKER_SRC = ${safeJs(JSON.stringify(mipsGccWorkerJs))};\nwindow.SILINX_XC16_WORKER_SRC = ${safeJs(JSON.stringify(xc16WorkerJs))};</script>\n<script type="module">${safeJs(appJs)}</script>`);
 const TITLE = '<title>Silinx</title>';
 if (!html.includes(TITLE)) throw new Error(`web/index.html: no ${TITLE} to mark (standalone)`);
 html = html.replace(TITLE, () => '<title>Silinx (standalone)</title>');
