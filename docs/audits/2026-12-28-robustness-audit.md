@@ -22,7 +22,7 @@ The readers are solid: in about 50,000 damaged files none ran without end, none 
 message. Saving a file, the project's versions and every Git command survive a stop at any point. What does not hold is **a command that makes, renames
 or imports a project, stopped half-way**: it leaves a part of it, and nothing says so.
 
-In the browser, a full storage, a project open in two tabs, a slowed page and a class writing in one project all hold. What does not is a page left open
+In the browser, a full storage, a project open in two tabs, a slowed page, a class writing in one project and two hours of work in one tab all hold. What does not is a page left open
 while the local server is started again, and a tab closed in the middle of a command.
 
 | What was found | What the user sees | Issue | Correction |
@@ -114,7 +114,22 @@ Chrome, on the local server and, for the storage, on the browser edition; each t
 | The page slowed six times, 12 of the interface's main test files | yes: 106 tests pass |
 | A class: a teacher and ten students typing in one file for 40 s, two of them cut off for a while, then all reloaded at once | yes: 1760 lines written, none lost or doubled, the same text in every page and on the disk; all ten back |
 
-One trial is still to be made: some hours of work in one tab, its memory read at even steps.
+**Two hours in one tab**, then ten minutes of Try it left running: 5370 edits saved, 895 simulations, 299 runs of Try it and 447 changes of
+project, far more than a person makes. No error and no warning. The memory was read with every document closed, after the browser's collection:
+
+| Minutes | Page's memory (MB) | Nodes | The tab's process (MB) |
+|---|---|---|---|
+| 0 | 44.3 | 5,374 | 493 |
+| 30 | 52.1 | 17,875 | 941 |
+| 60 | 52.8 | 17,873 | 1,041 |
+| 90 | 53.4 | 17,873 | 1,126 |
+| 120 | 53.6 | 17,875 | 1,223 |
+| 130 | 53.6 | 17,883 | 1,101 |
+
+The page holds: it grows until the console has its 5000 lines, then by 0.8 MB in the last hour; its listeners and its two workers do not change. An
+edit and its save take 0.84 s from the first to the last; a simulation goes from 0.11 s to about 0.2 s in the first half hour and stays there. The
+process keeps memory that the browser gives back when it is asked to: in a second trial, of 20 minutes, it went from 696 to 795 MB, and back to 686.
+That was not asked at the end of the two hours, whose process was larger.
 
 The question at closing (#11449) does not cover a tab that ends without being asked: the browser stopped, or a tablet that drops the tab.
 
