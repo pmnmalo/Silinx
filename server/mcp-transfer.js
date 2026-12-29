@@ -266,7 +266,7 @@ export const TRANSFER_TOOLS = [
       for (const full of srcs) {
         const base = path.basename(full);
         // (through the import gate, #2830; a drawing named with a reserved word refused, #679: core/import-source.js)
-        const c = importSourceFile(base, new Uint8Array(await fsp.readFile(full)), role, at, { ps, device: deviceDir(before), library, devices });
+        const c = importSourceFile(base, new Uint8Array(await fsp.readFile(full)), role, at, { ps, device: deviceDir(before), src: place?.location, library, devices });
         if (c.refused) { lines.push(`${c.refused === 'gate' ? 'WARNING' : 'ERROR'}: ${c.message}`); refused.push({ path: c.path, message: c.message }); continue; }
         if (c.warning) lines.push(`WARNING: ${c.warning}`);
         if (tree.includes(c.path) && !replace) {

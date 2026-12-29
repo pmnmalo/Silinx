@@ -145,7 +145,7 @@ test('#5873 import_source in a System: each node its device\'s files, in its fol
   const uno = await ok('import_source', { project: 'sys', files: ['morse.ino'], node: 'uno' });
   assert.deepEqual(uno.data.added.map(a => a.path), ['uno/morse.ino']);
   const fpga = await ok('import_source', { project: 'sys', files: ['inv.vhd', 'pins.ucf'] });
-  assert.deepEqual(fpga.data.added.map(a => a.path), ['fpga/inv.vhd', 'fpga/constraints/pins.ucf']);
+  assert.deepEqual(fpga.data.added.map(a => a.path), ['fpga/src/inv.vhd', 'fpga/constraints/pins.ucf']);
   assert.equal((await P.readProject('sys')).constraints ?? null, null);   // (a node's constraints its own)
   await fails('import_source', { project: 'sys', files: ['inv.vhd'], node: 'uno' }, 'files: inv.vhd: not a file of an AVR (Arduino) (.ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, .json)');
   await fails('import_source', { project: 'sys', files: ['main.py'], node: 'fpga' }, 'files: main.py: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, .json)');

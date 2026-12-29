@@ -521,7 +521,7 @@ export async function importSources(files, { role: first = 'design', title = 'Ad
     // reserved word refused (#679) (core/import-source.js)
     const why = ps ? Z.psImportRefusal(f.name) : importFileRefusal(device, f.name, part);
     if (why) { commandError(title, why); continue; }
-    const c = importSourceFile(f.name, new Uint8Array(await f.arrayBuffer()), role.value, at?.node, { ps, device: deviceDir(S.project), library, devices: deviceIds() });   // (a device's folder, #7013)
+    const c = importSourceFile(f.name, new Uint8Array(await f.arrayBuffer()), role.value, at?.node, { ps, device: deviceDir(S.project), src: at?.location, library, devices: deviceIds() });   // (a device's folder, #7013)
     if (c.refused === 'gate') { appLog(`WARNING: ${c.message}`, 'warn'); continue; }
     if (c.refused) { await commandError(title, c.message); continue; }
     if (c.warning) appLog(`WARNING: ${c.warning}`, 'warn');

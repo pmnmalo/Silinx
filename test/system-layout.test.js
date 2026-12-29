@@ -99,9 +99,9 @@ test('#5488 a System saved: its nodes\' folders renamed with them (a chain of re
 
 test('#5488 a new source\'s place: the node\'s folder (its sub-folder), else the first FPGA node\'s; the node\'s base language', () => {
   const sys = { nodes: [{ id: 'uno', kind: 'mcu', lang: 'cpp' }, { id: 'term', kind: 'terminal' }, { id: 'pl', kind: 'fpga', lang: 'verilog' }, { id: 'f2', kind: 'fpga' }] };
-  assert.deepEqual(sourcePlace(sys), { node: 'pl', location: 'pl', lang: 'verilog' });
-  assert.deepEqual(sourcePlace(sys, { id: 'f2', preferred: 'verilog' }), { node: 'f2', location: 'f2', lang: 'verilog' });
-  assert.deepEqual(sourcePlace(sys, { id: 'f2' }), { node: 'f2', location: 'f2', lang: 'vhdl' });
+  assert.deepEqual(sourcePlace(sys), { node: 'pl', location: 'pl/src', lang: 'verilog' });   // (an FPGA's, its folder's src/, #11291)
+  assert.deepEqual(sourcePlace(sys, { id: 'f2', preferred: 'verilog' }), { node: 'f2', location: 'f2/src', lang: 'verilog' });
+  assert.deepEqual(sourcePlace(sys, { id: 'f2' }), { node: 'f2', location: 'f2/src', lang: 'vhdl' });
   assert.deepEqual(sourcePlace(sys, { id: 'uno' }), { node: 'uno', location: 'uno', lang: 'cpp' });
   assert.deepEqual(sourcePlace(sys, { id: 'pl', dir: 'sim' }), { node: 'pl', location: 'pl/sim', lang: 'verilog' });
   assert.deepEqual(sourcePlace(sys, { id: 'pl', dir: 'constraints' }), { node: 'pl', location: 'pl/constraints', lang: 'verilog' });
@@ -110,6 +110,6 @@ test('#5488 a new source\'s place: the node\'s folder (its sub-folder), else the
   assert.deepEqual(sourcePlace(sys, { id: 'term' }).node, 'pl');
   assert.deepEqual(sourcePlace(sys, { id: 'nope' }).node, 'pl');
   assert.equal(sourcePlace({ nodes: [{ id: 'uno', kind: 'mcu' }, { id: 't', kind: 'terminal' }] }), null);
-  assert.equal(sourcePlace({ nodes: [{ id: 'd', kind: 'design' }] }).location, 'd');
+  assert.equal(sourcePlace({ nodes: [{ id: 'd', kind: 'design' }] }).location, 'd/src');
   assert.equal(sourcePlace(null), null);
 });

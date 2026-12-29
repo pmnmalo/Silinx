@@ -20,6 +20,10 @@ test('importSourcePath: constraints to constraints/, a simulation source to sim/
 test('the associations; a System node\'s copies in its folder (#5873): its sources at its root, constraints/ and sim/ in it', () => {
   assert.deepEqual(IMPORT_SOURCE_ROLES.map(r => r[0]), ['design', 'impl', 'sim']);
   assert.equal(importSourcePath('top.vhd', 'design', 'fpga1'), 'fpga1/top.vhd');
+  // (an FPGA's in its folder's src/, its place's location, #11291; its other folders the same)
+  assert.equal(importSourcePath('top.vhd', 'design', 'fpga1', { src: 'fpga1/src' }), 'fpga1/src/top.vhd');
+  assert.equal(importSourcePath('pins.ucf', 'design', 'fpga1', { src: 'fpga1/src' }), 'fpga1/constraints/pins.ucf');
+  assert.equal(importSourcePath('main.c', 'design', 'zybo', { src: 'zybo/src', ps: true }), 'zybo/ps/main.c');
   assert.equal(importSourcePath('tb.v', 'sim', 'fpga1'), 'fpga1/sim/tb.v');
   assert.equal(importSourcePath('pins.ucf', 'design', 'fpga1'), 'fpga1/constraints/pins.ucf');
   assert.equal(importSourcePath('blink.ino', 'design', 'uno'), 'uno/blink.ino');

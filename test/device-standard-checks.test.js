@@ -20,7 +20,7 @@ const P = await import('../server/projects.js');
 const D = await import('../server/drawing-sync.js');
 const { handle } = await import('../server/mcp.js');
 const { call, ok } = mcpTools(handle, { data: unlabelled });
-const PN = 'fpga/ctl.fsm.json', HDL = 'fpga/ctl.vhd';
+const PN = 'fpga/src/ctl.fsm.json', HDL = 'fpga/src/ctl.vhd';
 // (a drawing with processes: the FSM Wizard's 4-state counter, its HDL VHDL-2008's process(all) or VHDL-93's lists)
 const FSM = { type: 'fsm', name: 'ctl', node: 'fpga', template: 'counter', template_params: { n: 4 } };
 // the project `name`'s FPGA (its bench's part fpga) in the language `lang` ('vhdl-93', 'vhdl-2008'; null: none of its own)
@@ -51,7 +51,7 @@ test('#7727 #7723 new_source under a VHDL-93 FPGA in a VHDL-2008 project: VHDL-9
   await D.checkDrawings(P, 'p93');
   assert.deepEqual([(await model('p93')).vhdlStandard, await processAll('p93')], [undefined, false]);
   // a module under it by new_source: its "Created" line names VHDL-93
-  assert.equal((await ok('new_source', { project: 'p93', type: 'module', name: 'glue', node: 'fpga' })).text.split('\n')[0], 'Created Module (HDL) (VHDL-93) \'fpga/glue.vhd\'.');
+  assert.equal((await ok('new_source', { project: 'p93', type: 'module', name: 'glue', node: 'fpga' })).text.split('\n')[0], 'Created Module (HDL) (VHDL-93) \'fpga/src/glue.vhd\'.');
 });
 
 test('#7723 the FPGA in VHDL-2008, its drawing of before #6820 put in it ("its device\'s"); one of no language of its own: the project\'s', async () => {

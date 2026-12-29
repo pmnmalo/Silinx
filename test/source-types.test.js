@@ -93,7 +93,7 @@ test('New Source\'s refusals; a PIC24\'s sources (#6093)', () => {
 
 test('devicePlace: the node asked, else the first FPGA node, else the first with sources; a terminal never; its kind of device', () => {
   const sys = { nodes: [{ id: 'term', kind: 'terminal' }, { id: 'uno', kind: 'mcu', board: 'arduino-uno', lang: 'cpp' }, { id: 'f1', kind: 'fpga', lang: 'verilog' }, { id: 'pic', kind: 'mcu', board: 'explorer-1632' }] };
-  assert.deepEqual(devicePlace(sys), { node: 'f1', location: 'f1', lang: 'verilog', kind: 'fpga', device: null });
+  assert.deepEqual(devicePlace(sys), { node: 'f1', location: 'f1/src', lang: 'verilog', kind: 'fpga', device: null });
   assert.deepEqual(devicePlace(sys, { id: 'uno' }), { node: 'uno', location: 'uno', lang: 'cpp', kind: 'avr', device: null });
   assert.deepEqual(devicePlace(sys, { id: 'f1', dir: 'sim' }), { node: 'f1', location: 'f1/sim', lang: 'verilog', kind: 'fpga', device: null });
   assert.equal(devicePlace(sys, { id: 'pic' }).kind, 'pic24');
