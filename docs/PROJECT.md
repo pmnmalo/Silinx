@@ -2426,7 +2426,7 @@ until it closes when *Remember me* is unticked; a `Silinx.html` opened from the 
 GitHub* asks first, forgets it here, and says where to revoke it on GitHub.
 
 **The MCP's `git`** differs in this: `init` sets only a remote that the user's settings name (`mcp.remotes`), and a project that the MCP cloned is pushed
-only to one of them. A project of the clone's name is an error unless `if_exists` says what to do, and one with changes nowhere else is replaced only
+only to one of them, under a new name too: a rename that cannot keep that record is refused, and a record that cannot be read refuses the push. A project of the clone's name is an error unless `if_exists` says what to do, and one with changes nowhere else is replaced only
 with `discard_changes`. Conflicts are named with their ids and chosen with `resolve`. It never signs in or out.
 
 ## Check for Updates

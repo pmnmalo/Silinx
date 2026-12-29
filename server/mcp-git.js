@@ -47,7 +47,9 @@ async function allowedRemote(remote) {
 // a project the MCP server cloned (#6982, mcp-clones.js: its git_clone takes any GitHub repository) pushed only where
 // mcp.remotes lets it: every repository its push reaches one of them; the interface's Push is the user's
 async function clonePushAllowed(project) {
-  const cloned = await mcpCloneOf(project);
+  const cloned = await mcpCloneOf(project).catch(e => {
+    throw toolError(`'${project}' is not pushed: whether the MCP server cloned it is not known, as ${e.message}; repair that file, or push the project from the interface (File ▸ Git ▸ Push)`);
+  });
   if (!cloned) return;
   const to = await run(async () => (GH.githubBackend() ? [(await GH.gitStatus(project)).remote].filter(Boolean) : Git.pushRepositories(project)));
   const out = to.filter(r => !inRemotes(r));
