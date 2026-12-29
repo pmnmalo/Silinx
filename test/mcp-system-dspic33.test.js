@@ -9,6 +9,7 @@ import { unlabelled } from './mcp-label.js';
 import { mcpTools } from './mcp-tools.js';
 import { processorProject } from '../core/processor-board.js';
 import { showHex } from './dspic33-node-lib.mjs';
+import { dspic33Main } from './node-main-helpers.mjs';
 import './xc16-example-build.mjs';   // (the package kept in the tests' shared folder)
 
 let tmp;
@@ -16,7 +17,7 @@ before(async () => { tmp = await scratchEnv('silinx-mcp-system-dspic33-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
-const { ok } = mcpTools(handle, { data: unlabelled });
+const { ok, call } = mcpTools(handle, { data: unlabelled });
 const BENCH = 'bench.circ.json', NAME = 'Explorer 16/32 (dsPIC33EP512MU810)';
 
 test('#5506 a project of the dsPIC33\'s board by the MCP: its starter; a .hex given, checked and tried with its controls', async () => {
@@ -40,4 +41,25 @@ test('#11044 its starter simulated by the MCP with no .hex yet: its C built firs
   // (D10: RA7, S5's input here, lit by its pull-up: #5880)
   assert.deepEqual([await at(250), await at(750)], [['D3', 'D10'], ['D10']]);
   assert.match((await ok('read_file', { project: 'c', path: 'dspic/build/dspic.hex' })).text, /^:/m);
+});
+
+test('#11169 a drawing on the dsPIC33 by the MCP: a state diagram written, its C made at once, called by main.c, built and tried on the board, no warning; a schematic refused', { timeout: 300000 }, async () => {
+  await ok('new_project', { name: 'dr', start: 'single', board: 'explorer-1632-dspic33' });
+  assert.equal((await call('new_source', { project: 'dr', type: 'schematic', name: 'no' })).isError, true);
+  // (two states, its button S3 held, 0, to the second: D3 lit in the first, D4 in the second)
+  const fsm = { version: 1, kind: 'fsm', name: 'lamp', lang: 'vhdl', type: 'moore', clock: 'clk', reset: { name: 'rst', active: 'high', sync: false }, encoding: 'binary',
+    inputs: [{ name: 'up', width: 1 }], outputs: [{ name: 'a', width: 1, default: '0' }, { name: 'b', width: 1, default: '0' }],
+    states: [{ id: 's0', name: 'FIRST', x: 0, y: 0, outputs: { a: '1' } }, { id: 's1', name: 'SECOND', x: 200, y: 0, outputs: { b: '1' } }],
+    transitions: [{ id: 't0', from: 's0', to: 's1', cond: '!up' }, { id: 't1', from: 's1', to: 's0', cond: 'up' }], initial: 's0' };
+  const w = await ok('write_file', { project: 'dr', path: 'dspic/lamp.fsm.json', text: JSON.stringify(fsm) });
+  assert.deepEqual(w.text.split('\n').slice(1), ['dspic/lamp.c generated from dspic/lamp.fsm.json']);
+  await ok('write_file', { project: 'dr', path: 'dspic/main.c', text: dspic33Main('dspic', [{ module: 'lamp', file: 'lamp.fsm.json' }], { mark: 'its test\'s' }) });
+  const b = await ok('run_process', { project: 'dr', process: 'firmware' });
+  assert.doesNotMatch(b.text, /WARNING|ERROR/);
+  const lit = async (controls) => {
+    const s = await ok('try_it', { project: 'dr', bench: BENCH, time_ns: 60e6, controls });
+    assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
+    return ['D3', 'D4'].filter((d) => s.data.boards.dspic.leds[d] > 0.5);
+  };
+  assert.deepEqual([await lit([]), await lit([{ node: 'dspic', control: 'S3', on: true, at_ns: 5e6 }])], [['D3'], ['D4']]);
 });

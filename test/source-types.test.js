@@ -36,6 +36,7 @@ test('the table: every kind of device, every type a source New Source makes (or 
   assert.deepEqual(DEVICE_SOURCES.ra4m1, ['c_source', 'c_header', 'assembly']);   // (an Uno R4's, #10124: no drawing generates its C yet)
   // (#6093: a PIC24's C, assembly and headers, XC16's, and its drawings)
   assert.deepEqual(DEVICE_SOURCES.pic24, ['c_source', 'assembly', 'c_header', 'fsm', 'asm', 'petri', 'boolean']);
+  assert.deepEqual(DEVICE_SOURCES.dspic33, ['c_source', 'c_header', 'fsm', 'asm', 'petri', 'boolean']);   // (its drawings, #11169)
   // (an FPGA: no microcontroller's program; a microcontroller: no HDL, no schematic, no HLS)
   for (const t of ['sketch', 'c_source', 'cpp_source', 'assembly', 'python']) assert.ok(!DEVICE_SOURCES.fpga.includes(t), t);
   for (const k of ['avr', 'rp2040', 'esp32', 'esp32c3', 'rp2350', 'nrf52', 'nrf52840', 'pic24', 'dspic33', 'pic32', 'pic16', 'ra4m1', 'stm32', 'msp430']) for (const t of ['module', 'test_bench', 'schematic', 'circuit', 'c', 'cpp']) assert.ok(!DEVICE_SOURCES[k].includes(t), `${k}: ${t}`);
@@ -65,6 +66,7 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   assert.equal(importAcceptOf('stm32'), '.c,.h,.s,.S,.hex,.json');   // (#6647; its drawings, #7842)
   assert.equal(importAcceptOf('msp430'), '.c,.h,.s,.S,.hex,.json');
   assert.equal(importAcceptOf('pic24'), '.c,.h,.s,.asm,.hex,.json');
+  assert.equal(importAcceptOf('dspic33'), '.c,.h,.hex,.json');   // (#11169)
   assert.deepEqual(importsOf('terminal'), []);
   for (const f of ['a.v', 'A.VHD', 'a.vhdl', 'pins.ucf', 'pins.XDC', 'rom.mem', 'a.fsm.json']) assert.equal(importRefusal('fpga', f), null, f);
   for (const f of ['blink.ino', 'x.c', 'x.H', 'b.asm', 'fw.hex', 'a.fsm.json']) assert.equal(importRefusal('avr', f), null, f);

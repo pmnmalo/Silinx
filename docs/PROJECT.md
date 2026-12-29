@@ -297,7 +297,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   * the Library (`lib/`): HDL and the drawings a device shares (schematics, state diagrams, ASM charts, Petri nets, truth
     tables) and the benches' sub-circuits (#7716): no register map nor program;
   * an Arduino (AVR): `.ino`, C, C++ (`.c`, `.cc`, `.cpp`, `.cxx`, their headers), `.S`, `.asm`, `.hex`; a PIC24: `.c`,
-    `.h`, `.s`, `.asm`, `.hex`; both the drawings their generators make code of (state diagrams, ASM charts, Petri nets,
+    `.h`, `.s`, `.asm`, `.hex`; a dsPIC33: `.c`, `.h`, `.hex` (#11169); all three the drawings their generators make code of (state diagrams, ASM charts, Petri nets,
     truth tables: `core/drawing-code.js`), never a schematic, a circuit nor a register map (hardware);
   * an STM32, an MSP430: `.c`, `.h`, `.s`, `.S`, `.hex`, and the same drawings, their C made (#7842); the drawings a
     microcontroller takes are one list, `CPU_DRAWINGS`, its row switched on when its generator is;
@@ -507,7 +507,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     state diagram or an ASM chart with no states yet, a truth table, a Petri net, a register map) makes its file in its
     device's target language as New Source or the MCP's `new_source` creates it, its row's language badge shown at once:
     an FPGA's HDL (VHDL-93, VHDL-2008, Verilog or SystemVerilog; an empty state machine its entity or module of its ports,
-    its outputs at their defaults), a microcontroller's C (an Arduino's, a PIC24's, an STM32's, an MSP430's, #7842) or
+    its outputs at their defaults), a microcontroller's C (an Arduino's, a PIC24's, a dsPIC33's, #11169, an STM32's, an MSP430's, #7842) or
     MicroPython (an ESP32's, a Pico's); a C or C++ function of Silinx HLS its HDL.
     The generator of the circuits' HDL loads when a project first needs one (#9987, `core/circuit-hdl-lazy.js`): never for a
     bench of a board alone; as the bench gets its first circuit part, or a circuit comes in otherwise (an Undo, a merge, a

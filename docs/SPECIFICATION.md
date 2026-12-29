@@ -1834,8 +1834,14 @@ phases: the core, the chip around it, its board on the bench. All three are ther
   pointer to a local variable would read another page. The variables, the heap and the stack share about 28 KB, and a deeper stack
   is a Stack error; a large array goes in the other 24 KB, with `__eds__` and `space(eds)`.
 - **Its assembly** (`.s`) is built by XC16 too, a program all in assembly as well (its `_main` called by the start-up code):
-  silinx-pic24's assembler builds the PIC24's alone. Its drawings make no C yet.
-  Silinx does not program the real board: Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
+  silinx-pic24's assembler builds the PIC24's alone.
+- **A drawing's C** (#11169, `core/reactive-c-pic24.js`): a state diagram, an ASM chart, a Petri net or a truth table in the device's
+  folder, or a Library one it lists, is a unit of its program as the PIC24's is (compiling a PIC24 device's firmware, below), made
+  from the moment the drawing is, on this chip's registers: `ANSELx` where the PIC24's is `ANSx`. Its ports' pins are the device's GPIO interfaces named
+  as the ports, else the buttons, the LEDs and the pins this module leaves free: RG0 is one, and RD12, the EEPROM's CS here, is not
+  (a port given it is warned of); an output given RG2 or RG3 is an error; RB0, RB1, RB6 and RB7 are taken only when given. The
+  tests build each kind of drawing with Silinx's XC16, no warning, and run it against the same drawing on the PIC24 and against its model.
+- **The real board** is not programmed by Silinx: Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
 - **37 of its port pins take 5 V** while the board is powered, as its data sheet's pin diagram marks them (RA0 to RA5, RD0 to RD5, RF0 to
   RF5…); the pins that are analog inputs, among them all of RB and RE, do not.
 - Its reference is its data sheet (DS70616G) and the family's manuals; of its peripherals, Timer1 alone is compared with MPLAB X's simulator.

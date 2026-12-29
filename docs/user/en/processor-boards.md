@@ -522,7 +522,8 @@ device's pins on the headers J46 and J48 are not: hole P25 is RB10 with the PIC2
 
 Its C is built by Silinx's XC16, as the PIC24's: **Build**, **Try it** and **Simulate** work the same, and its examples are
 blinky-dspic33, traffic-dspic33, stopwatch-dspic33, clock-dspic33 and lock-dspic33. Assembly (`.s`) is built by XC16 too: its program starts
-at `_main`. A drawing makes no C for this chip yet. A `.hex` made in MPLAB X runs too: import it into the board's
+at `_main`. A drawing in the board's folder (a state diagram, an ASM chart, a Petri net or a truth table) gets its C, as on the PIC24: its
+inputs go on the buttons and its outputs on the LEDs D3 to D10, unless you give its ports other pins. A `.hex` made in MPLAB X runs too: import it into the board's
 folder (**Import Source…**) and choose it as its **Firmware**, in its Properties. To load a program into the real board, use
 MPLAB IPE and the board's own debugger (PKOB4): Silinx does not program it.
 
