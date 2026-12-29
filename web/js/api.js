@@ -166,6 +166,14 @@ export const api = {
   ownTag: own.of,
   ownSent: own.sent,   // (its writes on their way answered, all or a file's, #10226)
   renameFile: (name, from, to) => req('POST', `/api/projects/${enc(name)}/rename`, { from, to }),
+  // (a command's writes as one change, noted by the server, #11544: core/whole-change.js; `tags`: what this page wrote)
+  commitChange: async (name, change) => {
+    const sent = req('POST', `/api/projects/${enc(name)}/change`, { change });
+    for (const w of change.writes) own.send(sent.then(r => own.note(name, w.path, { tag: r.tags[w.path] })), name, w.path).catch(() => {});
+    const r = await sent;
+    for (const [path, tag] of Object.entries(r.tags)) own.note(name, path, { tag });
+    return r;
+  },
   // (trash: the user's Delete File / Delete Folder, into the workspace's .trash -> { trashed }, #3364)
   deleteFile: (name, path, { trash = false } = {}) => req('DELETE', `/api/projects/${enc(name)}/file?path=${enc(path)}${trash ? '&trash=1' : ''}`),
   sources: name => own.readAll(name, () => req('GET', `/api/projects/${enc(name)}/sources`)),

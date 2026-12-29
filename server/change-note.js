@@ -11,6 +11,10 @@
 //     the workspace, both names, the hidden folder a change of case goes through, the folder's own number on the disk, the
 //     project's id and its trust record's key; settled when the projects are listed or one opens (server/projects.js
 //     settleRenames).
+//   A command of several writes made as one change (Rename Module's, #11544, core/whole-change.js): .silinx/command.json in the
+//     project, { version: 1, change }, the change whole, its texts before and after; settled when the project opens or before its
+//     next such change, after the first note (its steps are noted so too). It writes, moves and removes what the change names, the project's own
+//     files alone, as its requests could, and only a file that is as the change had it before or left it.
 // Not written (a full disk, a link at its place): the change is made all the same, as before it.
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -18,18 +22,20 @@ import * as P from './projects.js';
 import { configRecords } from './config-records.js';
 import { readOwn, removeOwn, writeOwn } from './own-files.js';
 import { renameEntries, deleteEntries, registerWritten } from '../core/project-entries.js';
-import { changeFinished, changeTakenBack } from '../core/change-note.js';
+import { changeFinished, changeTakenBack, changeUnsettled } from '../core/change-note.js';
+import { applyChange, readChange, settleWhole } from '../core/whole-change.js';
+import { untrash } from './command-store.js';
 
-const FILE = '.silinx/change.json';
+const FILE = '.silinx/change.json', COMMAND = '.silinx/command.json';
 
 /** The note of a file's change written; whether it was. Called under the project's lock. */
-async function noteChange(name, note) {
-  try { await writeOwn(P.projectDir(name), FILE, `${JSON.stringify({ version: 1, ...note })}\n`); return true; } catch { return false; }
+async function noteChange(name, note, file = FILE) {
+  try { await writeOwn(P.projectDir(name), file, `${JSON.stringify({ version: 1, ...note })}\n`); return true; } catch { return false; }
 }
 // (its folder with it when it holds nothing else: rmdir removes no other)
-const clear = async name => {
-  await removeOwn(P.projectDir(name), FILE).catch(() => {});
-  await fsp.rmdir(path.join(P.projectDir(name), path.dirname(FILE))).catch(() => {});
+const clear = async (name, file = FILE) => {
+  await removeOwn(P.projectDir(name), file).catch(() => {});
+  await fsp.rmdir(path.join(P.projectDir(name), path.dirname(file))).catch(() => {});
 };
 
 /** fn(note) run, a file's change under the project's lock: `note({ op, … })` writes its note just before its first step. The
@@ -108,6 +114,43 @@ async function settleChange(name) {
   });
 }
 
+// ----- a command's change, whole
+const store = () => ({ ...P, untrash });
+/** The change `c` of the project `name` (core/whole-change.js) noted, then made, all of it or nothing: { tags }. */
+export async function commitChange(name, c) {
+  const change = readChange(c);
+  if (!change) throw Object.assign(new Error('change: not a change of the project\'s files'), { status: 400 });
+  return P.lockProject(name, async () => {
+    const left = await settleCommand(name);   // (one left by a stop: before another takes its place)
+    if (left) sayAtOpening(name, left);
+    const written = await noteChange(name, { change }, COMMAND);
+    try {
+      const out = await applyChange(store(), name, change);
+      if (written) await clear(name, COMMAND);
+      return out;
+    } catch (e) {
+      if (written && !e?.notBack?.length) await clear(name, COMMAND);
+      throw e;
+    }
+  });
+}
+// the change of a command that a stop left halfway settled -> the line that says it, or null
+async function settleCommand(name) {
+  const read = () => readOwn(P.projectDir(name), COMMAND, 'utf8').catch(() => null);
+  if (await read() === null) return null;
+  return P.lockProject(name, async () => {
+    const text = await read();   // (one under way when it was looked at: done now)
+    if (text === null) return null;
+    let c = null;
+    try { const n = JSON.parse(text); c = n?.version === 1 ? readChange(n.change) : null; } catch { /* damaged: none */ }
+    if (!c) { await clear(name, COMMAND); return null; }
+    let r;
+    try { r = await settleWhole(store(), name, c); } catch (e) { return changeUnsettled(name, c, e.code || e.message); }
+    if (!r.keep) await clear(name, COMMAND);
+    return r.line;
+  });
+}
+
 // ----- a project's rename
 const records = configRecords('project-renames.json', text => {
   let j = null;
@@ -130,7 +173,7 @@ export const sayAtOpening = (name, line) => { const k = name.toLowerCase(); said
  *  the console says. */
 export async function settleOnOpen(name) {
   await P.settleRenames().catch(() => {});
-  const own = await settleChange(name).catch(() => null), k = String(name).toLowerCase(), lines = [...(said.get(k) ?? []), ...(own ? [own] : [])];
+  const own = await settleChange(name).catch(() => null), whole = await settleCommand(name).catch(() => null), k = String(name).toLowerCase(), lines = [...(said.get(k) ?? []), ...[whole ?? own].filter(Boolean)];   // (a command's step left with it: said by the command)
   said.delete(k);
   return lines;
 }

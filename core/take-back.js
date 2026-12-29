@@ -54,6 +54,7 @@ export async function allOrNothing(P, name, fn) {
   const keep = async path => { await begin(); steps.push({ path, was: await now(path) }); };
   const store = {
     ...P, [COMMAND]: true,
+    commitChange: undefined,   // (one written at once, core/whole-change.js, would not be among its steps)
     /** the file `path` put back too: one that is about to be written otherwise than through this store */
     keep,
     writeFile: async (n, path, ...rest) => { await keep(path); return P.writeFile(n, path, ...rest); },
@@ -115,6 +116,7 @@ export async function allOrNothing(P, name, fn) {
       }) || did;
     }
     if (left.length || did) sayTakenBack(e, left);
+    if (left.length) e.notBack = left;   // (its note stays, #11544)
     throw e;
   }
 }

@@ -87,6 +87,19 @@ function listCalls(api, raw, command) {
   return calls;
 }
 
+/** The api's call that makes a command's writes in one request (#11544: core/whole-change.js), its files and its moves
+ *  recorded as those of its writes one by one. */
+const changeCall = (raw, note, command) => async (name, change) => {
+  const e = command(name);
+  await note(name, [...change.moves.flat(), ...change.writes.map(w => w.path), ...change.removes.map(r => r.path)]);
+  const r = await raw.commitChange(name, change);
+  if (!e) return r;
+  for (const [a, b] of change.moves) { e.moves.push({ from: a, to: b, folder: false }); e.tree.delete(a); e.tree.add(b); }
+  for (const w of change.writes) e.tree.add(w.path);
+  for (const x of change.removes) e.tree.delete(x.path);
+  return r;
+};
+
 /** A step's renames made again (side 'after', in their order) or undone ('before', the last first), through `ops`
  *  (renameFile), on the project's files `tree` (a Set of paths, kept up to date) (#9289). A folder goes whole when it
  *  holds the step's files only (`known`: path → whether it is the step's) and its other name is free, or when only its
@@ -131,7 +144,7 @@ export const notRemovedLine = (label, path, why) => `WARNING: ${label}: ${path} 
  * written and conflict() says it.
  */
 export function createHistory(api, hooks) {
-  const raw = { writeFile: api.writeFile, deleteFile: api.deleteFile, renameFile: api.renameFile, saveProject: api.saveProject, readFile: api.readFile, readFileBytes: api.readFileBytes, project: api.project,
+  const raw = { writeFile: api.writeFile, deleteFile: api.deleteFile, renameFile: api.renameFile, commitChange: api.commitChange, saveProject: api.saveProject, readFile: api.readFile, readFileBytes: api.readFileBytes, project: api.project,
     ...Object.fromEntries(SERVER.map(k => [k, api[k]])) };
   let cur = null;          // the command being recorded
   let pending = null;      // its end (an Undo clicked meanwhile waits for it)
@@ -197,6 +210,7 @@ export function createHistory(api, hooks) {
       return r;
     },
   };
+  if (api.commitChange) wrapped.commitChange = changeCall(raw, note, name => (recorded(name) ? cur : null));
   Object.assign(wrapped, listCalls(api, raw, name => (recorded(name) ? cur : null)));
   Object.assign(api, wrapped);
 
@@ -417,7 +431,7 @@ export function createHistory(api, hooks) {
     attach() {
       const before = { ...raw };
       for (const k of Object.keys(raw)) if (typeof api[k] === 'function' && api[k] !== wrapped[k]) raw[k] = api[k];
-      Object.assign(api, wrapped);
+      Object.assign(api, wrapped, api.commitChange ? {} : { commitChange: undefined });   // (a followed project's has none, #11544)
       reset();
       return () => { Object.assign(raw, before); reset(); };
     },

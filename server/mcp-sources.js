@@ -222,7 +222,7 @@ export const SOURCE_TOOLS = [
     async run({ project: name, module: oldName, to: newName, file, node }) {
       await readProject(name);
       if (typeof newName !== 'string' || !newName) throw toolError('to: the module\'s new name');
-      const R = await import('./rename-module.js');
+      const R = await import('./rename-module.js'), { commitChange } = await import('./change-note.js');
       // (several places with one of that name, #9242: whose is asked; the interface's row says it)
       let mod;
       try { mod = (await import('../core/module-names.js')).moduleOf(await R.projectModules(P, name, { all: true }), oldName, node ?? null); } catch (e) { throw toolError(e.message); }
@@ -231,7 +231,7 @@ export const SOURCE_TOOLS = [
       if (file === undefined) to = R.followingFile(mod.file, mod.name, newName);
       else if (file !== 'keep') to = await sourcePath(name, file, 'renamed');
       let r;
-      try { r = await R.renameModule(P, name, mod.name, newName, { to, file: mod.file }); } catch (e) { throw toolError(e.message); }
+      try { r = await R.renameModule({ ...P, commitChange }, name, mod.name, newName, { to, file: mod.file }); } catch (e) { throw toolError(e.message); }
       return { text: [r.message, ...r.hdl].join('\n'), data: { project: name, module: r.module, file: r.file, changed: r.changed, moved: r.moved.map(([a, b]) => ({ from: a, to: b })), ...await tops(name) } };
     },
   },

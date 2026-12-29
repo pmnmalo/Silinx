@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A change of several steps that a stop of the local server leaves halfway (#11406, #11407, #11517, server/change-note.js): a file
+// A change of several steps that a stop of the local server leaves halfway (#11406, #11407, #11517, #11544, server/change-note.js): a file
 // and a folder renamed, a file deleted, a new source, a project renamed (its case alone too), the process ended (SIGKILL) before each change of the disk,
 // then another server on the same workspace: the project as before or as after, trusted as it was, said when it opens. And what a
 // note cannot do: give a trust, reach a file that is not the project's.
@@ -35,11 +35,15 @@ fsp.open = async (p, flags = 'r', ...rest) => { if (/[wa+]/.test(flags)) change(
 syncBuiltinESMExports();
 const P = await import(server + 'projects.js');
 const COMMANDS = {
-  make: () => P.createProject({ name: 'A', template: 'gates-fpga' }),
+  make: () => P.createProject({ name: 'A', template: process.env.STOP_TEMPLATE }),
   file: async () => { const f = (await P.readProject('A')).files[0].path; await P.renameFile('A', f, f.replace(/[^/]+$/, 'moved.vhd')); },
   folder: async () => { const f = path.posix.dirname((await P.readProject('A')).files[0].path); await P.renameFile('A', f, path.posix.join(path.posix.dirname(f), 'other')); },
   remove: async () => P.deleteFile('A', (await P.readProject('A')).files[0].path, { trash: true }),
   add: () => P.writeFile('A', 'src/more/new.vhd', 'entity n is end;\\n'),
+  module: async () => {
+    const [mod, to, file] = process.env.STOP_MODULE.split(' ');
+    await (await import(server + 'rename-module.js')).renameModule({ ...P, commitChange: (await import(server + 'change-note.js')).commitChange }, 'A', mod, to, { to: file });
+  },
   project: () => P.renameProject('A', 'B'),
   case: () => P.renameProject('A', 'a'),
   look: async () => {
@@ -59,8 +63,8 @@ if (command !== 'look') console.log('done ' + n);
 process.exit(0);
 `;
 const SERVER = new URL('../server/', import.meta.url).href;
-const run = (command, at, c) => new Promise(done => {
-  const e = { ...process.env, SILINX_WORKSPACE: path.join(c, 'ws'), SILINX_CONFIG_DIR: path.join(c, 'cfg') };
+const run = (command, at, c, { template = 'gates-fpga', module = '' } = {}) => new Promise(done => {
+  const e = { ...process.env, STOP_TEMPLATE: template, STOP_MODULE: module, SILINX_WORKSPACE: path.join(c, 'ws'), SILINX_CONFIG_DIR: path.join(c, 'cfg') };
   for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete e[k];
   execFile(process.execPath, ['--input-type=module', '-e', CHILD, SERVER, command, String(at)], { env: e },
     (x, out, err) => done(x ? (x.signal === 'SIGKILL' ? 'stopped' : `failed ${err}`) : out.trim()));
@@ -73,24 +77,27 @@ const shown = c => {
     .filter(f => !f.split(path.sep).some(p => p.startsWith('.')) && fs.statSync(path.join(ws, f)).isFile()).map(f => [f, fs.readFileSync(path.join(ws, f), 'latin1')]));
 };
 
-for (const [command, names, line] of [
+for (const [command, names, line, opts = {}, dir = command] of [
   ['file', ['A', 'A'], /^Project "A": the rename of \S+ to \S+moved\.vhd, stopped halfway, was finished\.$/],
   ['folder', ['A', 'A'], /^Project "A": the rename of \S+ to \S*other, stopped halfway, was finished\.$/],
   ['remove', ['A', 'A'], /^Project "A": the deletion of \S+, stopped halfway, was finished\.$/],
   ['add', ['A', 'A'], /^Project "A": the addition of src\/more\/new\.vhd, stopped halfway, was finished\.$/],
+  // (#11544: Rename Module: its source, its instances in another and the test bench; one drawn, its drawing and its HDL)
+  ['module', ['A', 'A'], /^Project "A": the rename of the module debounce to bounce, stopped halfway, was finished\.$/, { template: 'pong-fpga', module: 'debounce bounce basys2/src/bounce.v' }],
+  ['module', ['A', 'A'], /^Project "A": the rename of the module speed_ctrl to pace, stopped halfway, was finished\.$/, { template: 'blinky-fpga', module: 'speed_ctrl pace basys2/src/pace.vhd' }, 'drawn'],
   ['project', ['A', 'B'], /^Project "B": its rename from "A", stopped halfway, was finished\.$/],
   ['case', ['A', 'a'], /^Project "a": its rename from "A", stopped halfway, was finished\.$/],
-]) test(`the server stopped at each change of the disk: ${command}: the project as before or as after, trusted, its files there; said once`, { skip: POSIX_ONLY, timeout: 300_000 }, async () => {
-  const whole = place(`${command}-0`);
-  assert.match(await run('make', 0, whole), /^done/);
-  const base = place(`${command}-base`), copy = (from, to) => {
+]) test(`the server stopped at each change of the disk: ${command}${opts.module ? ` ${opts.module}` : ''}: the project as before or as after, trusted, its files there; said once`, { skip: POSIX_ONLY, timeout: 300_000 }, async () => {
+  const whole = place(`${dir}-0`);
+  assert.match(await run('make', 0, whole, opts), /^done/);
+  const base = place(`${dir}-base`), copy = (from, to) => {
     fs.rmSync(to, { recursive: true, force: true });
     fs.cpSync(from, to, { recursive: true });
     const f = path.join(to, 'cfg', 'trusted-projects.json');   // (the records name the folders: the copy's)
     fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replaceAll(`${path.sep}${path.basename(from)}${path.sep}ws`, `${path.sep}${path.basename(to)}${path.sep}ws`));
   };
   copy(whole, base);
-  const was = shown(whole), n = Number(/^done (\d+)$/.exec(await run(command, 0, whole))?.[1]);
+  const was = shown(whole), n = Number(/^done (\d+)$/.exec(await run(command, 0, whole, opts))?.[1]);
   assert.ok(n >= 4, `${n} changes`);
   const now = shown(whole);
   assert.deepEqual(JSON.parse(await run('look', 0, whole)), [{ name: names[1], said: null, trusted: true, missing: [], again: null }]);
@@ -98,9 +105,9 @@ for (const [command, names, line] of [
   let finished = 0;
   await Promise.all([0, 1, 2].map(async () => {
     for (let k; (k = points.shift());) {
-      const c = path.join(tmp, `${command}-${k}`), what = `stopped before change ${k} of ${n}`;
+      const c = path.join(tmp, `${dir}-${k}`), what = `stopped before change ${k} of ${n}`;
       copy(base, c);
-      assert.equal(await run(command, k, c), 'stopped', what);
+      assert.equal(await run(command, k, c, opts), 'stopped', what);
       const [p, ...more] = JSON.parse(await run('look', 0, c)), at = JSON.stringify(shown(c));
       assert.deepEqual([more, p.trusted, p.missing, p.again], [[], true, [], null], what);
       const done = at === JSON.stringify(now);
@@ -257,6 +264,11 @@ test('its lines in Portuguese', async () => {
   assert.equal(t(M.changeFinished('A', { op: 'delete', path: 'src/a.vhd' })), 'Projeto "A": a eliminação de src/a.vhd, parada a meio, foi terminada.');
   assert.equal(t(M.changeFinished('A', { op: 'add', path: 'src/a.vhd' })), 'Projeto "A": a adição de src/a.vhd, parada a meio, foi terminada.');
   assert.equal(t(M.changeTakenBack('A', { op: 'rename', from: 'a.vhd', to: 'b.vhd' }, 'ENOSPC')), 'WARNING: Projeto "A": a mudança de nome de a.vhd para b.vhd, parada a meio, não pôde ser terminada (ENOSPC): foi desfeita.');
+  const n = { op: 'module', from: 'old', to: 'now' };
+  assert.equal(t(M.changeFinished('A', n)), 'Projeto "A": a mudança de nome do módulo old para now, parada a meio, foi terminada.');
+  assert.equal(t(M.changeTakenBack('A', n, 'src/a.v, src/b.v changed since by another program')), 'WARNING: Projeto "A": a mudança de nome do módulo old para now, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: src/a.v, src/b.v): foi desfeita.');
+  assert.equal(t(M.changeUnsettled('A', n, 'ENOSPC')), 'WARNING: Projeto "A": a mudança de nome do módulo old para now, parada a meio, não pôde ser terminada nem desfeita (ENOSPC): procure os dois nomes nos seus ficheiros.');
+  assert.equal(t('\'src/a.v\' was changed meanwhile (by another window, tab or tool): nothing was renamed; try again'), '\'src/a.v\' foi alterado entretanto (por outra janela, separador ou ferramenta): não foi mudado nenhum nome; tente de novo');
   assert.equal(t(M.projectRenameFinished('A', 'B')), 'Projeto "B": a mudança do seu nome, antes "A", parada a meio, foi terminada.');
   assert.equal(t(M.projectRenameTakenBack('A', 'B', 'EPERM')), 'WARNING: Projeto "A": a mudança do seu nome para "B", parada a meio, não pôde ser terminada (EPERM): foi desfeita.');
 });

@@ -157,7 +157,7 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   // (the requests whose writes are all recorded, server/own-writes.js: another process's changes meanwhile told, #4726;
   // a version's restore too, whose page reads its documents again by the answer's `changes`, #9255; one that starts a run,
   // whose writes are judged so while it runs, and a version kept, #10113)
-  const KNOWN = /^(PUT \/projects\/[^/]+(\/file)?|DELETE \/projects\/[^/]+\/file|POST \/projects\/[^/]+\/(rename|trust|versions(\/[^/]+\/restore)?|implement|firmware|build|ps|ps-run|program|program-system|prom|identify|capture)|GET \/projects\/[^/]+\/export\.zip)$/;
+  const KNOWN = /^(PUT \/projects\/[^/]+(\/file)?|DELETE \/projects\/[^/]+\/file|POST \/projects\/[^/]+\/(rename|change|trust|versions(\/[^/]+\/restore)?|implement|firmware|build|ps|ps-run|program|program-system|prom|identify|capture)|GET \/projects\/[^/]+\/export\.zip)$/;
   async function gitCommand([, p, command], client, res) {
     let name;
     try { name = decodeURIComponent(p); } catch { return; }   // (a bad name: refused by its route)
@@ -314,6 +314,7 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
     if (!from || !to) throw Object.assign(new Error('from and to are required'), { status: 400 });
     return P.renameFile(req.params.p, String(from), String(to));
   }));
+  api.post('/projects/:p/change', wrap(async req => (await import('./change-note.js')).commitChange(req.params.p, req.body?.change)));   // (a command's writes, noted, #11544)
   // (trash=1: the user's Delete File / Delete Folder, into the workspace's .trash, #3364)
   api.delete('/projects/:p/file', wrap(async req => {
     const { trashed } = await P.deleteFile(req.params.p, req.query.path, { trash: req.query.trash === '1', mustExist: true });

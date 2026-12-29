@@ -6,7 +6,10 @@
 // with it), its symbol file (<module>.sym.json, #3829: renamed with it, beside its file), its constraints files (each
 // device's <folder>/constraints/<module>.<ext>, #8302), the project's top and test bench, its stimuli; optionally its file (the drawings' links follow), and the
 // drawings changed make their HDL again (core/drawing-sync.js). All or nothing: a rename that fails
-// halfway is taken back (core/take-back.js, #9367). Isomorphic module (browser + Node).
+// halfway is taken back (core/take-back.js, #9367); in a store with `commitChange` it is worked out first, then noted and
+// written as one change, so that one a stop leaves halfway is settled at the project's next opening (#11544,
+// core/whole-change.js). Isomorphic module (browser + Node).
+import { applyChange, fitsNote, plannedChange } from './whole-change.js';
 import { compileForList } from './uvm-outline.js';
 import { projectModulesOf } from './circuit-modules.js';
 import { renameModuleInSource, renameModuleInSchematic, renameModuleInCircuit } from './rename.js';
@@ -56,9 +59,16 @@ export const followingFile = (file, oldName, newName) => (eq(baseOf(file), oldNa
  * the checks passed, before a file moves (the interface closes their editors, #4731). `file`: the module's file, or its
  * drawing, when several places of the project have one of that name (#9242): what uses that one alone is renamed, its own
  * place's, and the Library's for the devices with none of their own; none: the one a library keeps. Errors: Error with `rename: true`
- * (the dialog's messages). Returns { module: newName, file, changed: [paths written], moved: [[from, to]], message, hdl }.
+ * (the dialog's messages). Returns { module: newName, was: its name before, file, changed: [paths written], moved: [[from, to]], message, hdl }.
  */
-export const renameModule = (P, name, oldName, newName, opts) => allOrNothing(P, name, p => rename(p, name, oldName, newName, opts));
+export async function renameModule(P, name, oldName, newName, opts) {
+  if (!P.commitChange) return allOrNothing(P, name, p => rename(p, name, oldName, newName, opts));
+  const { result, change } = await plannedChange(P, name, { op: 'module', from: oldName, to: newName }, p => rename(p, name, oldName, newName, opts));
+  change.from = result.was;   // (as it is declared: Verilog's names have their case)
+  if (![change.moves, change.writes, change.removes, Object.keys(change.settings)].some(l => l.length)) return result;
+  await (fitsNote(change) ? P.commitChange(name, change) : applyChange(P, name, change));
+  return result;
+}
 async function rename(P, name, oldName, newName, { to = null, before = null, file = null } = {}) {
   const fail = message => Object.assign(new Error(message), { rename: true });
   const named = (await projectModules(P, name, { all: true })).filter(m => eq(m.name, oldName) && m.kind !== 'package');
@@ -160,5 +170,5 @@ async function rename(P, name, oldName, newName, { to = null, before = null, fil
   const parts = [];
   if (newName !== oldName) parts.push(`module '${oldName}' renamed to '${newName}' (${changed.size} file(s) updated)`);
   for (const [a, b] of moved) parts.push(`${a} → ${b}`);
-  return { module: newName, file: moved.get(from) || from, changed: [...changed.keys()].map(p => moved.get(p) || p), moved: [...moved], message: parts.length ? `Rename: ${parts.join('; ')}.` : 'Rename: nothing to rename.', hdl };
+  return { module: newName, was: oldName, file: moved.get(from) || from, changed: [...changed.keys()].map(p => moved.get(p) || p), moved: [...moved], message: parts.length ? `Rename: ${parts.join('; ')}.` : 'Rename: nothing to rename.', hdl };
 }

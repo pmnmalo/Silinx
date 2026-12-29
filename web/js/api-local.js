@@ -30,6 +30,7 @@ import { ownTexts, rewriteOf } from '../../core/text-tag.js';
 import { revisionedSaves } from '../../core/project-desc-merge.js';
 import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '../../core/project-rev.js';
 import { localSnapshots } from './snapshots-local.js';
+import { localNotes } from './notes-local.js';
 import { readStoreWhole } from './whole-local.js';
 import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
 import { localPsProgram } from './api-local-ps.js';
@@ -78,7 +79,8 @@ async function giveCopyLocal(name, p) {
 // (a new project from an example; not from a test design, not offered by New Project: #5108)
 // (a version before a document's first save in a newer format, #5906)
 // (a single device's project of before moved into its device's folder as it opens, #7013, always: one layout, #7925)
-const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })),
+const ops = projectOps(() => store, EXAMPLES, { notes: localNotes(() => globalThis.localStorage, () => `${store.kind}:${store.label || ''}`),
+  beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })),
   keepParts: name => keepPartsOf(name),
   devicesMovable: async (name, moves) => (await import('./api-local-moves.js')).movable(name, moves, [...jobs.values()]),
   devicesMoved: async (name, moves) => (await import('./api-local-moves.js')).devicesMoved(name, moves, { store, build: builds.get(name), serials: { read: localBoardSerials, write: setLocalBoardSerials } }) });
@@ -464,6 +466,14 @@ export const api = {
   }),
   trustProject: name => ops.trustProject(name),
   renameFile: async (name, from, to) => changedProject(name, await ops.renameFile(name, from, to)),
+  // (a command's writes as one change, #11544: core/whole-change.js; `tags`: what this page wrote)
+  commitChange: async (name, change) => {
+    const sent = ops.commitChange(name, change);
+    for (const w of change.writes) own.send(sent.then(r => own.note(name, w.path, { tag: r.tags[w.path] })), name, w.path).catch(() => {});
+    const r = await sent;
+    for (const [path, tag] of Object.entries(r.tags)) own.note(name, path, { tag });
+    return changedProject(name, r);
+  },
   // (its snapshots too, #4725)
   // (its back-up record too, #4971)
   deleteProject: async name => { const r = await ops.deleteProject(name); await git.gitForget(name); snapshotsOf(name).forget(); forgetProjectBackup(backupKey(store, name)); const warning = await versionsSaid(v => v.forget(name), (why, e) => versionsNotDeleted(name, why, e)); return { ...r, ...warning }; },
