@@ -9,22 +9,22 @@ import { fold } from './elaborate.js';
 import { callsInPlace } from './synth-in-place.js';
 import * as V from './values.js';
 
-const ones = w => (1n << BigInt(w)) - 1n;
+export const ones = w => (1n << BigInt(w)) - 1n;
 const isC = n => n?.k === 'c' && n.val && typeof n.val === 'object' && 'w' in n.val;
 const zOf = val => (val.x ?? 0n) & val.v;
 const someZ = v => (Array.isArray(v) ? v.some(someZ) : !!v && typeof v === 'object' && v.v !== undefined && zOf(v) !== 0n);
 const num = n => { const c = fold(n); return isC(c) && !(c.val.x ?? 0n) ? V.toNum(c.val) : null; };
-const isModel = i => String(i?.mod?.file || i?.file || '').startsWith('<silinx>/');
-const isVector = t => t?.kind === 'logic' && t.w > 0 && !t.fields;
+export const isModel = i => String(i?.mod?.file || i?.file || '').startsWith('<silinx>/');
+export const isVector = t => t?.kind === 'logic' && t.w > 0 && !t.fields;
 // (a record's field, an array's word: whole ones, whose bits are not told apart)
 const isWhole = t => (t?.kind === 'array' || !!t?.fields) && !isVector(t);
-const PARTS = new Set(['bit', 'slice', 'dslice', 'pslice', 'elem']);
+export const PARTS = new Set(['bit', 'slice', 'dslice', 'pslice', 'elem']);
 const allOf = t => (isVector(t) ? ones(t.w) : 1n);
-const rootOf = n => { while (PARTS.has(n?.k)) n = n.base; return n; };
+export const rootOf = n => { while (PARTS.has(n?.k)) n = n.base; return n; };
 const KIDS = { __proto__: null, blk: ['stmts'], if: ['then', 'else'], for: ['body'], forrange: ['body'] };
 
 /** The low position of a part in its base, or null when it is not constant. */
-function placeOf(n) {
+export function placeOf(n) {
   if (n.k === 'elem') return null;
   if (n.k === 'slice') return n.lo;
   const at = (n.k === 'bit' ? [n.index] : n.k === 'pslice' ? [n.start] : [n.left, n.right]).map(num), { t } = n.base;
@@ -34,13 +34,16 @@ function placeOf(n) {
 }
 
 /** The bits that a part's bits (m) are in the whole that it is a part of, down to its root. */
-function inRoot(T, m) {
+export function inRoot(T, m) {
   for (let n = T; PARTS.has(n.k); n = n.base) { const at = placeOf(n); m = !m ? 0n : at == null ? allOf(n.base.t) : (m << BigInt(Math.max(at, 0))) & allOf(n.base.t); }
   return m;
 }
 
+/** The bits of a signal that a concatenation's parts are. */
+const inParts = (T, sig) => (T.k === 'cat' ? T.parts.reduce((m, x) => m | inParts(x, sig), 0n) : rootOf(T)?.sig === sig ? inRoot(T, allOf(T.t)) : 0n);
+
 /** The statement s with each assignment replaced by f(assignment); the kinds of the statements it does not look into told to `other`. */
-function mapStmt(s, f, other = () => {}) {
+export function mapStmt(s, f, other = () => {}) {
   if (!s) return s;
   if (s.k === 'asg') return f(s);
   if (s.k === 'if') {   // (an else if chain in a loop: thousands of branches, #2577)
@@ -198,9 +201,9 @@ function plainDriver(p, R) {
 
 /**
  * The design as synthesis reads it: { design, warnings }, its tri-state nets that Yosys would not read made values and enables; the same
- * design when there is none.
+ * design when there is none. idle: a function of an inout port's signal, its bits that nothing drives (synth-idle-inouts.js), which get no buffer.
  */
-export function resolveTristates(given) {
+export function resolveTristates(given, { idle = () => 0n } = {}) {
   let R;
   const design = callsInPlace(given, d => {
     R = new Reader(d);
@@ -222,7 +225,7 @@ export function resolveTristates(given) {
   const chosen = new Set([...groups].filter(([, g]) => !g.refused && wrong(g)).map(([r]) => r));
   if (!chosen.size) return same;
   const mine = s => twins.has(s) && chosen.has(parent(s));
-  return { design: rewrite(design, R, { mine, twins, writers, groupOf: s => groups.get(parent(s)) }), warnings };
+  return { design: rewrite(design, R, { mine, twins, writers, groupOf: s => groups.get(parent(s)), idle }), warnings };
 }
 
 /** The fields and the words of a signal that a process writes: { p, path }, a path that is not constant told as the whole. */
@@ -294,7 +297,7 @@ function netsOf(R) {
       for (const r of targets(s.target)) {
         if (r?.k === 'sig' && twins.has(r.sig)) {
           into.add(r.sig);
-          const m = s.target.k === 'cat' ? allOf(r.t) : inRoot(s.target, allOf(s.target.t));
+          const m = s.target.k === 'cat' ? inParts(s.target, r.sig) : inRoot(s.target, allOf(s.target.t));
           written.set(r.sig, (written.get(r.sig) ?? 0n) | m);
         } else if (r?.k !== 'sig' && r?.k !== 'loc') odd = true;
       }
@@ -338,7 +341,7 @@ function netsOf(R) {
 }
 
 /** The new design: the drivers with their enables, the nets' values, the pins. */
-function rewrite(design, R, { mine, twins, writers, groupOf }) {
+function rewrite(design, R, { mine, twins, writers, groupOf, idle }) {
   const signals = [...design.signals], procs = [], offs = new Map(), owns = new Map(), ownOffs = new Map(), drives = new Map();
   let id = Math.max(0, ...signals.map(s => s.id ?? 0));
   const unknown = t => (t.fields ? t.fields.map(f => unknown(f.t)) : t.kind === 'array' ? Array.from({ length: t.len }, () => unknown(t.elem)) : V.mk(t.w, 0n, ones(t.w)));
@@ -384,10 +387,14 @@ function rewrite(design, R, { mine, twins, writers, groupOf }) {
       default: return { ...v, base: off(v.base, p) };
     }
   }
+  const roots = T => (T.k === 'cat' ? T.parts.flatMap(roots) : [rootOf(T)?.sig]);
   const retarget = (T, f) => (T.k === 'cat' ? { ...T, parts: T.parts.map(x => retarget(x, f)) } : PARTS.has(T.k) ? { ...T, base: retarget(T.base, f) } : f(T));
 
+  // the copies of a module's inout that nothing drives inside: the one that goes out left out, the other the net as it is read (#11647)
+  const dropped = p => R.idle.has(p) && roots(p.body.target).some(mine), readers = new Set(design.procs.filter(dropped).map(p => rootOf(p.part.port)?.sig));
   for (const p of design.procs) {
-    if (R.idle.has(p) && mine(rootOf(p.body.target).sig)) continue;
+    if (dropped(p)) continue;
+    if (p.part?.way === 'in' && roots(p.body.target).some(s => readers.has(s)) && !roots(p.body.target).some(mine)) { procs.push({ ...p, part: undefined }); continue; }
     const mySigs = R.procs.includes(p) ? [...twins].filter(s => mine(s) && writers.get(s)?.some(w => w.p === p)) : [];
     if (!mySigs.length) { procs.push(p); continue; }
     const into = p.part?.way === 'in', writes = new Set(p.writes);
@@ -435,7 +442,7 @@ function rewrite(design, R, { mine, twins, writers, groupOf }) {
     const s = pt.sig;
     if (pt.dir === 'in' || !mine(s)) return pt;
     const isPad = R.pads.has(s), pad = isPad ? s : make(s, ''), d = isPad ? ownValue(s) : s, o = isPad ? offOwn(s) : offFull(s), m = R.own.get(s) ?? 0n;
-    const driven = (writers.get(s) ?? []).reduce((a, w) => a | w.m, 0n);
+    const driven = (writers.get(s) ?? []).reduce((a, w) => a | w.m, 0n) & ~idle(s);
     for (let i = 0; i < s.t.w; i++) {
       if (!((driven >> BigInt(i)) & 1n)) continue;
       like(s, bitN(pad, i), (m >> BigInt(i)) & 1n ? { k: 'cond', c: bitN(o, i), a: z1, b: bitN(d, i), t: T1, ew: 1, es: false } : bitN(d, i), [d, o]);

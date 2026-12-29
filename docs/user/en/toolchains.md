@@ -100,6 +100,8 @@ slice of a bus (`pad u (d, en, io[0]);`), an `IOBUF`'s `IO` too: *expression 're
 Connect it to a whole bus or to a one-bit port, or write the tri-state in the language, bit by bit, in a generate loop too:
 `assign io[i] = en ? q[i] : 1'bz;`. On the Spartan-6 none of these routes (above).
 
+An `inout` port that your design only reads (`ps2c <= 'Z';`, as many PS/2 receivers have it) is built as an input.
+
 A bit of a port in the constraints file is the one with that index in your source, whatever range the port is declared of:
 `led<0>` is `led(0)` of a `std_logic_vector(0 to 7)` too, and a port `(7 downto 4)` has `led<4>` to `led<7>`.
 

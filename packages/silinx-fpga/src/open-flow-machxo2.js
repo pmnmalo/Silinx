@@ -97,7 +97,7 @@ function mountMachxo2(ctx, id, parts) {
 
 const backEnd = (id, parts, family) => ({
   id, mount: ctx => mountMachxo2(ctx, id, parts), steps: MACHXO2_STEPS, constraints: LPF,
-  synth: scriptSynthesis({ script: top => `synth_lattice -family ${family} -top ${top}`, utilization: machxo2Utilization, pads: PAD_CELLS.trellis }),
+  synth: scriptSynthesis({ script: top => `synth_lattice -family ${family} -top ${top}`, utilization: machxo2Utilization, pads: PAD_CELLS.trellis, offBuffers: true }),
   synthName: (rid, resource) => resource?.report || NAMES[rid] || rid,
 });
 export const MACHXO2 = backEnd('machxo2', MACHXO2_PARTS, 'xo2');

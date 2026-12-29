@@ -95,6 +95,6 @@ function mountIce40(ctx) {
 
 export const ICE40 = {
   id: 'ice40', mount: mountIce40, steps: ICE40_STEPS, constraints: PCF,
-  synth: scriptSynthesis({ script: top => `synth_ice40 -top ${top}`, utilization: ice40Utilization, pads: PAD_CELLS.ice40 }),
+  synth: scriptSynthesis({ script: top => `synth_ice40 -top ${top}`, utilization: ice40Utilization, pads: PAD_CELLS.ice40, offBuffers: true }),
   synthName: (id, resource) => resource?.report || NAMES[id] || id,
 };
