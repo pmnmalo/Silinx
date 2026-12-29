@@ -11,7 +11,7 @@ export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 # pinned: {"kind": "tag", "name": "GitHub's Actions runner (the Mac's CI)", "repo": "actions/runner", "match": "^RUNNER=(?<version>[0-9.]+) +RUNNER_TAG=(?<tag>v[0-9.]+)$", "update": "the version, its tag and the SHA-256 of its osx-arm64 archive (the release's notes) here, then scripts/ci-mac/mac.sh image on the Mac; GitHub gives no job to a runner a month behind, and CI then runs on GitHub's Macs"}
 RUNNER=2.339.1 RUNNER_TAG=v2.339.1
 RUNNER_SHA=7858ee3f0b31047857e4d2a5ab1858ac57dc585152033cc3c806434376826962
-OWN=/usr/local/silinx-ci        # root's: the hook, the network's rules
+OWN=/usr/local/silinx-ci        # root's: the hook, the network's rules, the mark of a job begun
 JOBS=ci                         # the jobs' user
 HOMEDIR=/Users/$JOBS
 DIR=$HOMEDIR/runner
@@ -32,6 +32,9 @@ image() {
   echo /opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin > "$DIR/.path"
   chown -R "$JOBS:staff" "$HOMEDIR"
   chown -R root:wheel "$OWN"; chmod 755 "$OWN" "$OWN/job-started.sh"
+  # the mark of a job begun here, which the hook writes and reads: the jobs' user adds to it and can neither empty it, delete it
+  # nor take its flag off (append-only, the system's flag: root's alone)
+  : > "$OWN/jobs"; chmod 622 "$OWN/jobs"; chflags sappnd "$OWN/jobs"
   sync
 }
 
@@ -66,6 +69,7 @@ close() {
   # the image's own administrator has a password everybody knows: disabled (it is logged in already, no more needed)
   pwpolicy -u admin -disableuser < /dev/null > /dev/null
   if sudo -u "$JOBS" sudo -n true < /dev/null 2> /dev/null; then echo "the jobs' user has sudo: no job" >&2; exit 3; fi
+  [ "$(stat -f '%Su %Sf %z' "$OWN/jobs" 2> /dev/null)" = 'root sappnd 0' ] || { echo "the mark of a job begun is not there, or not empty: no job" >&2; exit 3; }
 }
 
 job() {

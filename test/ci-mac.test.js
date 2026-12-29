@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -105,7 +106,20 @@ test('#11442 the Mac gone: the run cancelled ten minutes after nothing but its p
 });
 
 const REPO = 'pmnmalo/Silinx', ID = '1407836659';
-const hook = env => spawnSync('sh', [path.join(DIR, 'job-started.sh')], { env: { PATH: process.env.PATH, GITHUB_REPOSITORY: REPO, GITHUB_REPOSITORY_ID: ID, ...env }, encoding: 'utf8' });
+const MARK = '/usr/local/silinx-ci/jobs';
+/** The hook with its mark (guest.sh's, root's in a machine) in a folder of its own: `before` its text, null for none. */
+function hook(env, { before = '', after } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-ci-mac-')), mark = path.join(dir, 'jobs'), sh = path.join(dir, 'job-started.sh');
+  try {
+    const text = read('scripts/ci-mac/job-started.sh');
+    assert.equal(text.split(MARK).length, 2, 'the mark named once');
+    fs.writeFileSync(sh, text.replace(MARK, mark));
+    if (before !== null) fs.writeFileSync(mark, before);
+    const run = e => spawnSync('sh', [sh], { env: { PATH: process.env.PATH, GITHUB_REPOSITORY: REPO, GITHUB_REPOSITORY_ID: ID, ...e }, encoding: 'utf8' });
+    const r = run(env);
+    return after ? [r, run(after), fs.readFileSync(mark, 'utf8')] : r;
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
 const job = (event, ref, file, at = ref) => ({ GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_WORKFLOW_REF: `${REPO}/.github/workflows/${file}@${at}` });
 const MAIN = 'refs/heads/main', TAG = 'refs/tags/v16.2.0';
 
@@ -131,6 +145,25 @@ test('#11442 hook: every other job is refused before its first step', { skip: !p
     assert.match(r.stderr, /^Silinx CI Mac: refused, /);
     assert.equal(r.stdout, '');
   }
+});
+
+test('#11442 hook: one job a machine, a second one refused whatever it is, also after a refused one; no mark, no job', { skip: !posix }, () => {
+  const ok = { ...job('schedule', MAIN, 'ci.yml'), GITHUB_RUN_ID: '7' }, SECOND = /^Silinx CI Mac: refused, a second job in the same machine /;
+  for (const [first, status] of [[ok, 0], [job('pull_request', MAIN, 'ci.yml'), 1]]) {
+    const [a, b, mark] = hook(first, { after: ok });
+    assert.equal(a.status, status, a.stderr);
+    assert.equal(b.status, 1);
+    assert.match(b.stderr, SECOND);
+    assert.equal(b.stdout, '');
+    assert.equal(mark, status ? 'job\n' : '7\n', 'the first job\'s alone');
+  }
+  const none = hook(ok, { before: null });
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /^Silinx CI Mac: refused, no mark of the machine's jobs /);
+  // the machine's own mark: where the hook looks, root's and append-only, in place and empty before the runner starts
+  const guest = read('scripts/ci-mac/guest.sh'), OWN = /^OWN=(\S+)/m.exec(guest)[1];
+  assert.equal(`${OWN}/jobs`, MARK);
+  assert.match(guest, /chown -R root:wheel "\$OWN"[\s\S]*: > "\$OWN\/jobs"; chmod 622 "\$OWN\/jobs"; chflags sappnd "\$OWN\/jobs"\n[\s\S]*\nclose\(\) \{[\s\S]*= 'root sappnd 0' \][\s\S]*\njob\(\) \{\n {2}close\n/);
 });
 
 test('#11442 the machines: the scripts parse; no private network but the DNS; the runner pinned; no host nor user named', { skip: !posix }, () => {
