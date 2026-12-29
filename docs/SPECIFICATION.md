@@ -1915,8 +1915,7 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
   - Its program is graded, on its pins and its USB-UART's text.
   - Its examples are the dsPIC33's five, on this chip's registers: `blinky-pic32`, `traffic-pic32`, `stopwatch-pic32`,
     `clock-pic32` and `lock-pic32`.
-  - **Not yet**: its drawings make no code, an assembly file is not built, the debugger shows no line nor variable of its C, and Try
-    it calls none of its functions alone.
+  - **Not yet**: its drawings make no code, an assembly file is not built, and the debugger shows no line nor variable of its C.
 - **Programmed by hand:** Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
   register sets (DS61108E), the memories, the instructions' names and effects and the divider's latencies (DS61143H; the manual's
@@ -2893,6 +2892,13 @@ its C), run from its reset to its `main` (the start-up code's `.data` and `.bss`
 calls it, until its RET: its registers and SR's flags (V, N, Z, C), the RAM it changed by its labels, the pins, its cycles.
 The device's Try it is its `main.c`, else its first `.c`, else its assembly. `try_it` with an MSP430's `.c` (with
 `arguments`), its `.s` or `.S` (with `registers`) or its `node` does the same.
+
+**Try it a PIC32's C function** (#11103, `core/try-c-pic32.js`, `server/pic32-try.js`): the editor of the PIC32's `.c` offers its
+functions the same way (an `int` and a `long` 32 bits, a `double` 64). Its program is built by mipsel-elf-gcc (in the page's
+worker, from the file as the editor has it; in Node for the MCP, from the saved files; no trust is asked) with a generated
+caller in place of its `main`, and runs on the emulated PIC32MX to the function's entry, then to its return: its result (v0; a
+`double`'s v1:v0), the globals it changed by their C names, the pins, its cycles, the compiler's and the emulator's
+warnings. `try_it` with a PIC32's `.c` (with `arguments`) does the same.
 
 **Try it a MicroPython function** (#6603, #6541's phase 3c, `core/try-python.js`): the editor of a Pico's, an ESP32's or a
 micro:bit's `.py` offers its file's top-level `def`s (their parameters and defaults), their arguments typed as Python's (`3, [1, 2]`).

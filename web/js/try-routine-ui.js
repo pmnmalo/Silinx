@@ -7,7 +7,7 @@
 // local server and run there (POST /projects/:p/try-c, server/xc16-try.js), in the browser edition by Silinx's XC16 in the
 // page's worker and run in the page (#7897: core/xc16-open-build.js buildPic24Try, web/js/xc16-browser.js); an STM32's C (#7081) built by clang in the
 // page's worker, as its Build (core/try-c-stm32.js tryStm32Function), and its assembly (#7288, core/try-asm-stm32.js); a Raspberry Pi Pico's C (#9231) the same way (core/try-c-rp2040.js); an MSP430's C or assembly (#7082) by msp430-elf-gcc
-// in the page's worker (core/try-c-msp430.js, core/try-asm-msp430.js). A Pico's, an ESP32's or a micro:bit's MicroPython
+// in the page's worker (core/try-c-msp430.js, core/try-asm-msp430.js); a PIC32's C (#11103) by mipsel-elf-gcc there (core/try-c-pic32.js). A Pico's, an ESP32's or a micro:bit's MicroPython
 // (.py, #6603, #6576): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
 // System worker (core/try-python.js tryPythonFunction, web/js/bench-remote.js). The MCP's try_it does the same; what
 // it did shown in the panel, its line said in the console.
@@ -169,6 +169,27 @@ const MSP430_C = {
   },
 };
 
+// a PIC32's C (#11103): its node's sources as the editors have them, built by mipsel-elf-gcc in the page's worker
+// (web/js/mips-gcc-browser.js), as its Build builds it; its file's functions, their arguments, one called
+const PIC32_C = {
+  title: [C.title[0], C.title[1], 'Build the program with a caller by mipsel-elf-gcc and call the function'],
+  list: C.list,
+  async call(d, node, path, name, text) {
+    const { parseArguments } = await import('/core/try-c.js');
+    const { buildPic32Try, tryPic32Function } = await import('/core/try-c-pic32.js');
+    const { nodePic32 } = await import('/core/bench-plan.js');
+    const a = parseArguments(text);
+    if (a.error) return a;
+    const prog = nodePic32(node, filesState.diskTree || filesState.fileTree || []);
+    if (prog.error) return prog;
+    const files = {};
+    for (const f of prog.sources) files[relInNode(f, node.id)] = f === path ? d.editor.getValue() : await api.readFile(S.project.name, f);
+    const { browserMipsGcc } = await import('./mips-gcc-browser.js'), gcc = browserMipsGcc({ log: l => uiLog(l) });
+    uiLog(`Try it ${path}: ${name} built by mipsel-elf-gcc…`);
+    return tryPic32Function({ build: o => buildPic32Try(gcc, { files, device: prog.device, harness: o.harness, dir: `${node.id}/` }), files, file: relInNode(path, node.id), fn: name, args: a.args });
+  },
+};
+
 // an MSP430's assembly: its routines (its code's labels), its registers, one called (its program built as its Build)
 const MSP430_ASM = {
   title: ASM.title,
@@ -211,7 +232,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor's folder`); return; }
   const build = mcuBoard(node.board)?.build;
-  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' || build === 'ra4m1' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isXc16(node) ? PIC24_C : build === 'stm32' || build === 'ra4m1' ? STM32_C : build === 'rp2040' ? RP2040_C : build === 'esp32c3' ? ESP32C3_C : build === 'msp430' ? MSP430_C : C;
+  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' || build === 'ra4m1' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isXc16(node) ? PIC24_C : build === 'stm32' || build === 'ra4m1' ? STM32_C : build === 'rp2040' ? RP2040_C : build === 'esp32c3' ? ESP32C3_C : build === 'msp430' ? MSP430_C : build === 'pic32' ? PIC32_C : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });

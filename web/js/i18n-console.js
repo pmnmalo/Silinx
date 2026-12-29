@@ -64,6 +64,7 @@ export const CONSOLE_PT = {
   'Build the program with a caller by XC16 and call the function': 'Construir o programa com uma chamada pelo XC16 e chamar a função',   // (a PIC24's C, #6652)
   'Build the program with a caller by clang and call the function': 'Construir o programa com uma chamada pelo clang e chamar a função',   // (an STM32's C, #7081)
   'Build the program with a caller by msp430-elf-gcc and call the function': 'Construir o programa com uma chamada pelo msp430-elf-gcc e chamar a função',   // (an MSP430's C, #7082)
+  'Build the program with a caller by mipsel-elf-gcc and call the function': 'Construir o programa com uma chamada pelo mipsel-elf-gcc e chamar a função',   // (a PIC32's C, #11103)
   'Its arguments, as Python\'s, separated by commas': 'Os seus argumentos, como em Python, separados por vírgulas', 'Call the function on its device, as Simulate runs it': 'Chamar a função no seu dispositivo, como Simular o corre',   // (#6603)
   'Try it: open the RTL schematic of the module at the cursor and try it, its inputs set by hand': 'Experimentar: abrir o esquemático RTL do módulo onde está o cursor e experimentá-lo, com as entradas definidas à mão',   // (#9243)
   'Try it: call a routine or a function of this program, see what it did': 'Experimentar: chamar uma rotina ou uma função deste programa, ver o que fez',
@@ -287,6 +288,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\w+) built by clang…$/, '$1 construída pelo clang…'],   // (an STM32's C function, #7081)
   [/^(\w+) built by Silinx's XC16 in this page…$/, '$1 construída pelo XC16 do Silinx nesta página…'],   // (a PIC24's C function in the browser edition, #7897)
   [/^(\w+) built by msp430-elf-gcc…$/, '$1 construída pelo msp430-elf-gcc…'],   // (an MSP430's C function or assembly routine, #7082)
+  [/^(\w+) built by mipsel-elf-gcc…$/, '$1 construída pelo mipsel-elf-gcc…'],   // (a PIC32's C, #11103)
   [/^Try it (\S+): (.+)$/, (m, f, l) => `Experimentar ${f}: ${t(l)}`],
   // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
   [/^(\S+) saved\.$/, '$1 guardado.'],

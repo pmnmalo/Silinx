@@ -1,9 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A processor's routine tried on the MCP server (try_it's, #7785; try_routine's before: #6577, #6592, #6603, #6652, #7081, #7082, #7288, #6541's phase 3): a processor's assembly routine,
-// a C function of an Arduino's sketch, of a PIC24's, an STM32's, a Raspberry Pi Pico's or an MSP430's program, or a MicroPython function, tried as
+// a C function of an Arduino's sketch, of a PIC24's, an STM32's, a Raspberry Pi Pico's, an MSP430's or a PIC32's program, or a MicroPython function, tried as
 // the code editor's Try it does (core/try-routine.js tryRoutine, core/try-c.js tryCFunction, core/try-c-pic24.js through
 // server/xc16-try.js, core/try-c-stm32.js through server/stm32-try.js (clang in WebAssembly), a Pico's through server/rp2040-try.js, an ESP32-C3's through server/esp32c3-try.js, an MSP430's through
-// server/msp430-try.js (msp430-elf-gcc in WebAssembly),
+// server/msp430-try.js (msp430-elf-gcc in WebAssembly), a PIC32's through server/pic32-try.js (mipsel-elf-gcc in WebAssembly),
 // core/try-python.js tryPythonFunction: the same functions; a sketch built by the local server's avr-gcc,
 // server/avr-gcc.js; a PIC24's C by XC16; a .py run on its node here, as the MCP's simulate runs it): its file's node's
 // board, its routine by its label and its input registers, or its function and its arguments; its lines and what it
@@ -11,7 +11,7 @@
 import { toolError, projectText } from './mcp-util.js';
 import { mcuBoard } from '../core/bench-doc.js';
 import { isXc16 } from '../core/xc16-compile.js';
-import { isRa4m1, isStm32, isMsp430, isRp2040C, isEsp32c3C } from '../core/bench-plan.js';
+import { isRa4m1, isStm32, isMsp430, isPic32, isRp2040C, isEsp32c3C } from '../core/bench-plan.js';
 import { relInNode } from '../core/bench-layout.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
@@ -77,6 +77,15 @@ async function tryPicoC(name, n, file, fn, args, maxCycles) {
   return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
 }
 
+// a PIC32's C function tried (#11103): built by GNU GCC in WebAssembly here, as the browser's Try it builds it
+async function tryPic32C(name, file, fn, args, maxCycles) {
+  let r;
+  try { r = await (await import('./pic32-try.js')).tryPic32(name, { file, fn, args, maxCycles }); } catch (e) { throw toolError(e.message); }
+  if (r.error) throw toolError(r.error);
+  const { lines, ...data } = r;
+  return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
+}
+
 // an MSP430's C function or assembly routine tried (#7082): built by msp430-elf-gcc in WebAssembly here, as the browser's
 // Try it builds it
 async function tryMsp430(name, file, routine, args, regs, maxCycles) {
@@ -116,6 +125,7 @@ export async function tryProgram(name, { file, routine, registers = {}, argument
   const n = await nodeOf(name, file);
   if (py) return tryPy(name, n, file, routine, args, maxMs);
   if (isRp2040C(n) || isEsp32c3C(n)) return tryPicoC(name, n, file, routine, args, maxCycles);
+  if (/\.c$/i.test(file) && isPic32(n)) return tryPic32C(name, file, routine, args, maxCycles);
   if (/\.c$/i.test(file) && isXc16(n)) return tryPic24C(name, file, routine, args, maxCycles);
   if (isStm32(n) || isRa4m1(n)) return tryStm32(name, file, routine, args, registers, maxCycles);
   if (isMsp430(n)) return tryMsp430(name, file, routine, args, registers, maxCycles);
