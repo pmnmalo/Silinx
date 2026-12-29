@@ -19,6 +19,7 @@ import { BENCH_PATH, partNodeKind } from '/core/bench-doc.js';
 import { systemOnBench } from '/core/project-devices.js';
 import { partDef } from '/core/circuit-parts.js';
 import { deleteItems } from '/core/circuit-group.js';
+import { cablesGoneText } from '/core/circuit-edit.js';
 import { removeDeviceSources, addDeviceSourcesBack, folderTop, removedText, addedBackText, singleFolder, placedFolder } from '/core/device-remove.js';
 
 const tree = () => filesState.diskTree || filesState.fileTree || [];
@@ -36,7 +37,9 @@ export async function deleteDevices(ed, ids, { always = false } = {}) {
   if (!devices.length) return false;
   const { removed } = removeDeviceSources(S.project, tree(), devices, { single });
   if (!removed.length && !always) return false;
-  if (removed.length && !await confirmDlg('Delete Device', `${removed.map(removedText).join('\n')}.\n\nDelete ${devices.join(', ')}? One Undo brings it back.`, { yes: 'Delete', no: 'Cancel' })) return true;
+  // (its cables, which go with it, named too, #11685)
+  const now = ed.getModel(), cut = deleteItems(now, ids), cables = cut.error ? null : cablesGoneText(now, cut.model, ids);
+  if (removed.length && !await confirmDlg('Delete Device', `${[...removed.map(removedText), ...(cables ? [cables] : [])].join('\n')}.\n\nDelete ${devices.join(', ')}? One Undo brings it back.`, { yes: 'Delete', no: 'Cancel' })) return true;
   // (whole, #9369: silinx.json not written, the bench as it was)
   const whole = (fn) => runAction(`Delete ${devices.join(', ')}`, fn, { whole: true }).catch((e) => commandError('Delete', e.message));
   await whole(async () => {
@@ -50,6 +53,8 @@ export async function deleteDevices(ed, ids, { always = false } = {}) {
     if (next.removed.length) { Object.assign(S.project, { files: next.pj.files, excluded: next.pj.excluded, constraints: next.pj.constraints, top: next.pj.top, simTop: next.pj.simTop }); await saveProjectJson(); }
     await (await import('./project.js')).reloadProject();
     for (const x of next.removed) appLog(`Delete: ${removedText(x)}.`, 'info');
+    const gone = cablesGoneText(model, r.model, ids);
+    if (gone) appLog(`Delete: ${gone}.`, 'info');
   });
   return true;
 }

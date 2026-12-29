@@ -242,7 +242,7 @@ async function apply(E, m, op, sys = null) {
       const r = E.pasteParts(m, clip, op.by ?? [2, 2]);
       return r.error ? r : { model: r.model, line: `${named(op)} copied: ${r.ids.join(', ')}`, pasted: { parts: clip.parts, ids: r.ids } };
     }
-    case 'delete': { const r = op.ids != null ? (await G()).deleteItems(m, op.ids) : E.deleteItem(m, op.id); return r.error ? r : { model: r.model, line: `${named(op)} deleted` }; }
+    case 'delete': { const r = op.ids != null ? (await G()).deleteItems(m, op.ids) : E.deleteItem(m, op.id); if (r.error) return r; const gone = E.cablesGoneText(m, r.model, op.ids ?? [op.id]); return { model: r.model, line: `${named(op)} deleted${gone ? `\n${gone}` : ''}` }; }
     // (in the circuit's style, as the editor draws it, #4083: routed when orthogonal, its route said)
     case 'wire': {
       const r = (await import('../core/circuit-route.js')).addStyledWire(m, op);

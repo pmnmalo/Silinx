@@ -180,17 +180,36 @@ export function pasteParts(m, clip, by = [2, 2]) {
   return r.error ? r : { ...r, ids, wireIds };
 }
 
-/** A part, a wire, a cable (#6328) or an MQTT link (a broker part's, #6701) deleted (a part's wires and cables stay, as on
- *  the bench). */
+/** A part, a wire, a cable (#6328) or an MQTT link (a broker part's, #6701) deleted: a part's wires stay, as on the bench;
+ *  its cables and its MQTT links, which name it, go with it (#11685; said by cablesGoneText). */
 export const deleteItem = (m, id) => edit(m, (c) => {
   const links = () => c.parts.reduce((k, p) => k + (p.links?.length ?? 0), 0);
   const count = () => c.parts.length + c.wires.length + (c.cables?.length ?? 0) + links(), n = count(), is = (x) => x.id.toLowerCase() === String(id).toLowerCase();
+  const name = (p) => String(p.label || p.id).toLowerCase(), cut = c.parts.filter(is).map(name);
   c.parts = c.parts.filter((p) => !is(p));
   c.wires = c.wires.filter((w) => !is(w));
   if (c.cables) c.cables = c.cables.filter((x) => !is(x));
   c.parts = c.parts.map((p) => (p.links?.some(is) ? { ...p, links: p.links.filter((l) => !is(l)) } : p));
-  return count() === n ? `no part, wire or cable ${id} in the circuit` : null;
+  if (count() === n) return `no part, wire or cable ${id} in the circuit`;
+  const gone = new Set(cut.filter((x) => !c.parts.some((p) => name(p) === x)));
+  if (!gone.size) return null;
+  const stays = (l) => ![l.a, l.b].some((e) => gone.has(String(e ?? '').split('.')[0].toLowerCase()));
+  if (c.cables) c.cables = c.cables.filter(stays);
+  c.parts = c.parts.map((p) => (p.links?.every(stays) === false ? { ...p, links: p.links.filter(stays) } : p));
+  return null;
 });
+
+const linksIn = (m) => [...(m.cables ?? []), ...(m.parts ?? []).flatMap((p) => p.links ?? [])];
+/** What the deletion of the items `ids` of the circuit `m`, `next` now, took with its parts, said: the cables and MQTT links
+ *  not among `ids` (#11685); null when none. */
+export function cablesGoneText(m, next, ids) {
+  const asked = new Set(ids.map((x) => String(x).toLowerCase())), left = new Set(linksIn(next).map((l) => l.id));
+  const cut = linksIn(m).filter((l) => !left.has(l.id) && !asked.has(l.id.toLowerCase()));
+  if (!cut.length) return null;
+  const ends = new Set(cut.flatMap((l) => [l.a, l.b]).map((e) => String(e).split('.')[0].toLowerCase()));
+  const of = m.parts.filter((p) => asked.has(p.id.toLowerCase()) && ends.has(String(p.label || p.id).toLowerCase())).map((p) => p.label || p.id);
+  return `${of.join(', ')}: its cables deleted with it: ${cut.map((l) => l.id).join(', ')}`;
+}
 
 // what a wire's net is joined to (#4932, #4933): the supply's + or −, an IC's VCC (VDD) or GND (VSS) pin, a + or − rail
 const RAIL = { vcc: /^(tp|bp)\d+$/i, gnd: /^(tn|bn)\d+$/i };

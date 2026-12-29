@@ -158,6 +158,7 @@ export const SYSTEM_PT = {
   'no interface': 'sem interface', 'Serial terminal': 'Terminal série', 'no circuit': 'sem circuito',
   // (a circuit node, #5215)
   'Circuit': 'Circuito',
+  'Delete the cable': 'Apagar o cabo',
   'SPI clock (Hz)': 'Relógio SPI (Hz)', 'its SPI parts\' SCK (a Pmod AD1, DA2): its wires answer in a sixteenth of its period; empty: 3.125 MHz': 'o SCK das suas peças SPI (um Pmod AD1, DA2): os seus fios respondem num dezasseis avos do seu período; vazio: 3,125 MHz', 'no module': 'sem módulo', 'no firmware': 'sem firmware', 'no board': 'sem placa',
   'Not made: its file is not in the project folder: a click makes it': 'Não gerado: o seu ficheiro não está na pasta do projeto: um clique gera-o',   // (#7708)
   "its run's time: more than 0 and at most 10000 ms (10 s)": 'o tempo da sua corrida: mais de 0 e no máximo 10000 ms (10 s)',   // (a Simulation Properties' refusal, #5652, #6257)
@@ -178,6 +179,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^channel (\d+), group (\d+): (\d+) sent, (\d+) received$/, 'canal $1, grupo $2: $3 enviados, $4 recebidos'],
   [/^no device of (\S+) is chosen to run$/, 'nenhum dispositivo de $1 está escolhido para correr'],   // (Simulation and Emulation Properties' refusal, #6257)
   // (a bench's communication cables, #6328: core/circuit-cables.js, web/js/circuit-cables-ui.js)
+  [/^Cable (\S+): (no device '.+' on the bench)$/, (m, c, why) => `Cabo ${c}: ${t(why)}`],   // (#11685)
   [/^(\S+): its cable (\S+): (.+)$/, (m, n, c, why) => `${n}: o seu cabo ${c}: ${t(why)}`],
   [/^(\S+) is on (\S+) already: an interface joins one cable or link$/, '$1 já está em $2: uma interface liga um só cabo ou ligação'],
   [/^a cable joins two boards: (\S+) and (\S+) are both of (\S+)$/, 'um cabo liga duas placas: $1 e $2 são ambos de $3'],

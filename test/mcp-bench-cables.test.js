@@ -74,6 +74,21 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.deepEqual([no.error, no.text], [true, 'edit_circuit: operation 0 (cable): a cable joins two boards of the project\'s bench: this circuit is none of its bench (nothing written)']);
 });
 
+test('#11685 a device deleted takes its cable, said; the other device\'s interface free, Check Bench without the cable\'s error', async () => {
+  await P.createProject({ name: 'dc', template: 'uart-avr' });
+  const file = () => JSON.parse(fs.readFileSync(path.join(P.projectDir('dc'), BENCH), 'utf8'));
+  assert.deepEqual((file().cables ?? []).map((c) => [c.a, c.b]), [['uno.Serial', 'fpga.uart']]);
+  const r = await ok('edit_circuit', { project: 'dc', path: BENCH, operations: [{ op: 'delete', id: 'F1' }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 2), ['F1 deleted', 'fpga: its cables deleted with it: serial']);
+  assert.equal('cables' in file(), false);
+  const c = await ok('check_drawing', { project: 'dc', file: BENCH });
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  // (the cable named among the items deleted: not said again)
+  await P.createProject({ name: 'dc2', template: 'uart-avr' });
+  const both = await ok('edit_circuit', { project: 'dc2', path: BENCH, operations: [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'F1' }] });
+  assert.doesNotMatch(both.text, /its cables deleted/);
+});
+
 test('#6328 simulate runs a bench\'s cable as the System\'s link: two Unos\' UART through it, its bytes decoded', async () => {
   const { echoProgram, intelHex } = await import('./avr-asm.mjs');
   await P.createProject({ name: 'two', start: 'multi' });

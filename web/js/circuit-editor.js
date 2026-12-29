@@ -23,7 +23,7 @@ import { mountSideFold } from './side-fold.js';
 import { showSidePanel } from './narrow.js';
 import { normalizeCircuit, newCircuit, circuitCounts } from '/core/circuit.js';
 import { partPins, partHoles } from '/core/circuit-parts.js';
-import { addPart, movePart, deleteItem } from '/core/circuit-edit.js';
+import { addPart, movePart, deleteItem, cablesGoneText } from '/core/circuit-edit.js';
 import { deleteItems } from '/core/circuit-group.js';
 import { mountCircuitTurn } from './circuit-turn.js';
 import { mountCircuitSelect } from './circuit-select.js';
@@ -145,7 +145,7 @@ export function mountCircuitEditor(container, opts = {}) {
   }
   // (several items, #7518: deleted together, one Undo)
   // (a bench's device: its sources asked about, the project's command, #7570: opts.deleteDevices; a cable kept in the parts view, #8552)
-  async function deleteSelection() { if (!sel || readOnly || trying()) return; const ids = deletable(); if (!ids.length) { status(CABLES_THERE, true); return; } if (await opts.deleteDevices?.(ids)) { pick.set(null); render(); return; } pick.set(null); applyEdit(ids.length > 1 ? deleteItems(M, ids) : deleteItem(M, ids[0])); }
+  async function deleteSelection() { if (!sel || readOnly || trying()) return; const ids = deletable(); if (!ids.length) { status(CABLES_THERE, true); return; } if (await opts.deleteDevices?.(ids)) { pick.set(null); render(); return; } pick.set(null); const was = M, done = applyEdit(ids.length > 1 ? deleteItems(M, ids) : deleteItem(M, ids[0])), gone = done && cablesGoneText(was, M, ids); if (gone) status(gone); }
   const deletable = () => vt.deletable(pick.ids());
   // (turned and mirrored, #4065, #7518, #8554: web/js/circuit-turn.js)
   const turn = mountCircuitTurn({ M: () => M, sel: () => sel, pick, readOnly, trying: () => trying(), keep, applyEdit });
