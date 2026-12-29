@@ -20,7 +20,7 @@ async function topPorts(name, pj) {
   if (!pj.top) return { ports: [], lang: 'vhdl' };
   try {
     const { elaborateView } = await import('./mcp-util.js');
-    const { design, srcs, lib } = await elaborateView(name, { top: pj.top });
+    const { design, srcs, lib } = await elaborateView(name, { top: pj.top, device: pj.node ?? null });   // (of several devices, `node`'s own: nodeTarget's, #11532)
     const ports = (design?.top?.ports || []).map(ucfPort);
     const file = [...(lib?.modules?.values() || [])].find(m => m.name === pj.top)?.file;
     return { ports, lang: srcs?.find(s => s.path === file)?.lang || 'vhdl' };

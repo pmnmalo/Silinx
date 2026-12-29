@@ -12,7 +12,7 @@ import { elaborate } from '/core/compile.js';
 import { severityOf } from '/core/log-severity.js';
 import { builtTop, flowTop } from '/core/project-devices.js';
 import { countEvent } from './analytics.js';
-import { S, closeDoc, findDoc, moduleInfo, openDoc, projectBoard, refreshSummary, setDirty } from './app.js';
+import { S, closeDoc, findDoc, openDoc, projectBoard, refreshSummary, setDirty } from './app.js';
 import { appText, log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
 import { showCommandLines } from './messages.js';
 import { reloadProject } from './project.js';
@@ -27,6 +27,7 @@ import { runState } from './state-run.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { projectLib } from './top-sources.js';
+import { moduleAt, placeLib } from './place-modules.js';
 import { procState } from './state-proc.js';
 
 // Live per-step status from run.sh's "=== SILINX STEP <step> ===" markers and ISE WARNING/ERROR lines.
@@ -107,7 +108,7 @@ export function stepTracker(steps, out = logLine, { at = id => id } = {}) {
 // (`target`: a System's FPGA node's top, device and board, #5581; else the project's)
 export async function ucfDiagnostics(text, file, target = null) {
   const pj = target ? { ...S.project, ...target } : S.project;
-  const { ports, iostandards } = constraintsData(target), lang = moduleInfo(pj.top)?.lang || 'vhdl';
+  const { ports, iostandards } = constraintsData(target), lang = moduleAt(pj.top, target?.node)?.lang || 'vhdl';
   const { inputOnlyPins } = await import('/core/input-only-pins.js');   // (#10335: on first use, not at start-up)
   // (the top, its package's pins, its board's pins and their banks, #2296; core/constraints-diagnostics.js, the MCP's
   // check_constraints's, #4732)
@@ -128,12 +129,12 @@ let lastData = null;
  *  iostandards (its family's) } (`target`: a System's FPGA node's, #5581); the editor's completion's too (#6512). */
 export function constraintsData(target = null) {
   const pj = target ? { ...S.project, ...target } : S.project;
-  const key = [designState.lib, pj.top, pj.board, pj.device?.part, pj.device?.family, S.devices];
+  const key = [designState.lib, target?.node, pj.top, pj.board, pj.device?.part, pj.device?.family, S.devices];
   if (lastData && key.every((x, i) => x === lastData.key[i])) return lastData.data;
   let ports = [];
   if (pj.top && designState.lib) {
     try {
-      const design = elaborate(projectLib(), pj.top);
+      const design = elaborate(target?.node != null ? placeLib(target.node) : projectLib(), pj.top);   // (a device's own top, #11532)
       if (design.top) ports = design.top.ports.map(ucfPort);
     } catch { /* no port data */ }
   }

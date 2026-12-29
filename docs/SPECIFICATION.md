@@ -6844,6 +6844,9 @@ text again from the table. `pin_planning` writes it again too, as follows.
 | A drive or slew the family does not have | error | error |
 | Port bits with no pin | warning, once a pin is placed | warning |
 
+Of several devices, a device's file is checked against its own top (its ports, its language), whatever another device's top
+of the same name has (#11532): the interface's check, the check as it is typed, its completion, I/O Pin Planning's, and the MCP's.
+
 - One pin given to two ports, where two parts of the board are on it (#10932), says which: *the pin 20 is given to led[4] too (line 1): LED4 and
   SW4 are both on it, and a design uses only one of them*; `pin_planning` refuses it in the same words.
 - An XDC's first syntax error and a slew the family does not have are errors; a name that is no port, a warning.

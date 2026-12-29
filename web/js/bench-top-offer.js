@@ -5,13 +5,14 @@
 // project, which its opening does not change) and the project silent from then on; not answered, offered again at its next
 // opening. Offered only where the move can be done: not in a project followed (its owner's to move), one saved by a newer
 // Silinx or open on a phone (read-only), nor before the project is trusted (web/js/project.js trustProject offers it then).
-import { S, moduleInfo } from './app.js';
+import { S } from './app.js';
 import { appLog, commandWarning } from './console.js';
 import { runAction } from './ui.js';
 import { prefKey } from './prefs.js';
 import { pageStore } from './page-store.js';
 import { following } from './collab-state.js';
 import { designState } from './state-design.js';
+import { moduleAt } from './place-modules.js';
 import { phoneNotice } from './phone-readonly.js';
 import { isTrusted } from '/core/trust.js';
 import { guardContext } from '/core/source-guard.js';
@@ -28,7 +29,7 @@ const decline = (k) => { try { localStorage.setItem(KEY, JSON.stringify([...decl
  *  a copy of another name left there instead: no). */
 export async function moveIntoFpga(mod, to) {
   await (await import('./library-moves-ui.js')).moveModuleCmd(mod, to, 'bench');
-  return placeOfFile(moduleInfo(mod)?.file) === to;
+  return placeOfFile(moduleAt(mod, to)?.file) === to;
 }
 
 /** The project open: its FPGAs' tops that are the bench's, each offered its move in the console, as said above. */
