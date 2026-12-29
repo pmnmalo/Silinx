@@ -28,7 +28,7 @@ import { benchItems, benchRowItems, treeItems } from './tasks-sim-tree.js';
 import { newBench, simulate as simulateBench } from './tasks-sim.js';
 import { deviceDef, projectDef } from './task-hierarchy.js';
 import { withMenus } from './device-menu-rows.js';
-import { everyModule, moduleAt, simPlace, twinPlace } from './place-modules.js';
+import { everyModule, moduleAt, moduleKey, twinPlace } from './place-modules.js';
 import { benchDevices } from './top-sources.js';
 import { treeName } from './i18n.js';
 
@@ -101,8 +101,8 @@ function ownBenches(owner) {
         await app.setTop(name, true);
         panes.procCollapsed.delete(id);   // (its row open, #1267)
         // (simulated already: its simulation brought to the front, #1161, #11282)
-        const open = app.findDoc(`isim:${name}`);
-        return open && simPlace(open) === twin ? app.activateDoc(open) : simulateBench(app, { device: twin });
+        const open = app.findDoc(`isim:${moduleKey(name, twin)}`);
+        return open ? app.activateDoc(open) : simulateBench(app, { device: twin });
       } };
   });
 }

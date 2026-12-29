@@ -103,24 +103,23 @@ for (const order of [['aa', 'bb', 'cc'], ['cc', 'bb', 'aa']]) {
       assert.equal(place, d);
       await page.eval((x) => window.SilinxApp.runSimulation('tb', undefined, { device: x }), d);
       await page.waitConsole(new RegExp(`tb of ${d}: ${want}`));
-      assert.equal(await page.eval(() => window.SilinxApp.findDoc('isim:tb').reopen), `isim:${d}/tb`);
-      assert.equal(await page.eval(() => window.SilinxApp.findDoc('isim:tb').title), `SSim (tb (${d}))`);
+      assert.equal(await page.eval((x) => window.SilinxApp.findDoc(`isim:${x}/tb`).title, d), `SSim (tb (${d}))`);
     }
     // the waves of the first's, changed: saved beside it at once, the others' not; the project opened again: its simulation
     const has = () => page.eval(() => 1).then(() => Promise.all(order.map((d) => readWs(env, name, `${d}/sim/tb.wcfg`).then(() => d, () => null)))).then((l) => l.filter(Boolean));
     assert.deepEqual(await has(), []);
     // (once its first frames are drawn: a change is one from the waves drawn)
-    await page.eval(async () => {
-      const v = window.SilinxApp.findDoc('isim:tb').view, frame = () => new Promise((r) => requestAnimationFrame(r));
+    await page.eval(async (d) => {
+      const v = window.SilinxApp.findDoc(`isim:${d}/tb`).view, frame = () => new Promise((r) => requestAnimationFrame(r));
       for (let i = 0; i < 3; i++) { v.redraw(); await frame(); }
       v.state.rows[0].radix = 'hex'; v.redraw();
-    });
+    }, first);
     await page.waitFor((f) => window.Silinx.project && fetch(`/api/projects/${window.Silinx.project.name}/file?path=${encodeURIComponent(f)}`).then((r) => r.ok), [`${first}/sim/tb.wcfg`], { what: 'the waves saved' });
     assert.deepEqual(await has(), [first]);
     await page.eval(() => window.SilinxApp.closeProject());
     await page.openProject(name);
-    await page.waitFor(() => window.SilinxApp.findDoc('isim:tb')?.reopen, [], { what: 'the simulation again' });
-    assert.equal(await page.eval(() => window.SilinxApp.findDoc('isim:tb').reopen), `isim:${first}/tb`);
+    // (every simulation again, a tab each, #11308)
+    await page.waitFor((l) => l.every((d) => window.SilinxApp.findDoc(`isim:${d}/tb`)), [order], { what: 'the simulations again' });
   }, { timeout: 240000 });
 
   uiTest(`#11301 (${order.join(', ')}): Duplicate, Edit Symbol, Convert to Schematic, Rename and Remove change the row's device's files alone`, E, async (page) => {
@@ -264,7 +263,7 @@ uiTest('#11301 the test bench\'s menu in an open simulation\'s tree: Open, Renam
     const { i } = await page.waitFor((t) => { const k = [...document.querySelectorAll('.isim-menu-item')].findIndex((e) => e.querySelector('.lbl').textContent === t); return k < 0 ? null : { i: k }; }, [text], { what: text });
     await page.click('.isim-menu-item', { index: i });
   };
-  const shown = (d) => page.waitFor((x) => window.SilinxApp.findDoc('isim:tb')?.title === `SSim (tb (${x}))` && [...document.querySelectorAll('.isim-tree .row')].some((r) => r.getClientRects().length && r.textContent.includes('tb : top')), [d], { what: `${d}'s simulation` });
+  const shown = (d) => page.waitFor((x) => window.Silinx.active?.id === `isim:${x}/tb` && window.Silinx.active.title === `SSim (tb (${x}))` && [...document.querySelectorAll('.isim-tree .row')].some((r) => r.getClientRects().length && r.textContent.includes('tb : top')), [d], { what: `${d}'s simulation` });
   for (const d of ['aa', 'cc']) {
     await page.eval((x) => window.SilinxApp.runSimulation('tb', undefined, { device: x }), d);
     await shown(d);
@@ -278,11 +277,11 @@ uiTest('#11301 the test bench\'s menu in an open simulation\'s tree: Open, Renam
     }
     await item('Open', d);
     await active(page, `file:${d}/sim/tb.v`);
-    await page.eval(() => window.SilinxApp.openDoc({ id: 'isim:tb' }));
+    await page.eval((x) => window.SilinxApp.openDoc({ id: `isim:${x}/tb` }), d);
     await shown(d);
-    await page.eval(() => { window.SilinxApp.findDoc('isim:tb').was = true; });
+    await page.eval((x) => { window.SilinxApp.findDoc(`isim:${x}/tb`).was = true; }, d);
     await item('Simulate', d);
-    await page.waitFor(() => window.SilinxApp.findDoc('isim:tb') && !window.SilinxApp.findDoc('isim:tb').was, [], { what: 'simulated again' });
+    await page.waitFor((x) => { const s = window.SilinxApp.findDoc(`isim:${x}/tb`); return s && !s.was; }, [d], { what: 'simulated again' });
     await shown(d);
   }
   assert.deepEqual(await tagged(page), []);

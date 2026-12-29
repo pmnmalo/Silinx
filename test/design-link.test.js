@@ -412,6 +412,12 @@ test('#10705 every kind of drawing\'s tab is in a link\'s view, and every file\'
 });
 const encodeOk = k => decodeUi(encodeUi({ open: [k] })).view.open.length === 1;
 
+test('#11308 a simulation of one of several devices\' test benches of a name is in a link\'s view, its device before it', () => {
+  const open = ['isim:aa/tb', 'isim:bb/tb@postsynth', 'isim:tb'], r = decodeUi(encodeUi({ open, active: 'isim:bb/tb@postsynth' })).view;
+  assert.deepEqual([r.open, r.active], [open, 'isim:bb/tb@postsynth']);
+  for (const k of ['isim:../tb', 'isim:aa/b/tb', 'isim:/tb', 'isim:aa/', 'emulator:aa/top']) assert.equal(encodeOk(k), false, k);
+});
+
 test('#2886 decodeUi: a hostile view is left out, said; a broken one refused (#2829)', () => {
   const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   const r = decodeUi(b64({ o: ['file:../../etc/passwd', 'file:/abs.vhd', 'sch:.git/config', 'javascript:alert(1)', 'rtl:<img>', 'isim:tb_a@x y', 'rtl:top@synth', 42, 'file:src/ok.vhd'],

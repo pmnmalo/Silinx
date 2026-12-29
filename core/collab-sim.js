@@ -1,5 +1,5 @@
 // The simulations a shared project's owner has open, as its followers follow them (#4002, part 3; core/collab-activity.js):
-// the channel `sim`, by SSim document (`isim:<module>[@model]`): the time it has reached, its drawn stimuli (a key of
+// the channel `sim`, by SSim document (`isim:[<place>/]<module>[@model]`, #11308): the time it has reached, its drawn stimuli (a key of
 // them), its forces and its wave view (the signals shown, their radix and groups, the cursor, the markers, the zoom, the
 // run time, the instance shown). A follower's page runs its own simulation of the same files to the same time (the
 // same waves: the simulator is deterministic) and shows the same view. Each value as the owner makes it and as a
@@ -7,7 +7,7 @@
 
 /** The limits: the documents, the rows of one, the markers, the forces, the time (ps: 1 s). */
 export const SIM_LIMITS = Object.freeze({ docs: 8, rows: 2000, markers: 64, forces: 64, now: 1e12 });
-const DOC_RE = /^isim:[A-Za-z_][\w$]{0,127}(?:@\w{1,32})?$/;
+const DOC_RE = /^isim:(?:[A-Za-z]\w{0,127}\/)?[A-Za-z_][\w$]{0,127}(?:@\w{1,32})?$/;
 const PATH_RE = /^[\w$.()[\]\\-]{1,512}$/;
 const num = (x, lo = 0, hi = Number.MAX_SAFE_INTEGER) => (typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi ? x : null);
 const str = (x, max = 200) => (typeof x === 'string' && x.length <= max ? x : null);

@@ -389,7 +389,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     taken since. A row of the Design pane is its place's module, whatever other places have one of its name (#11301; an FPGA alone on the bench too, its folder's, the bench's and the Library's): what is opened from it, its
     menu, its buttons, its processes and the main menu's and the toolbar's commands for it act on that module's files, a Library module's row on the
     Library's; each device shows its own modules under it, once, and the rows marked as a module's instances are that module's, the selected row's, by its name, a badge or a tag clicked alike (#11331). An RTL schematic of
-    one of several of a name has its device in its tab's name, as a simulation has (one tab a name: another device's replaces it), and a simulation saves its waves beside its own test bench, as Verify its
+    one of several of a name has its device in its tab's name, as a simulation and its Coverage Report have (a tab each, #11308: simulated again, it replaces its own alone; a device renamed, they follow it, and taken off the bench, they are closed), and a simulation saves its waves beside its own test bench, as Verify its
     counterexample's test bench in its device's folder. A chip on the bench has its module's name alone, so a device's module another place has too
     is refused when its row is dropped on the bench, with the reason. The menu bar's and the search box's Set / Unset as Top Module,
     I/O Pin Planning and Design Summary are, with several devices on the bench, the selected row's device's (its own row, or a module's
