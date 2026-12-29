@@ -228,7 +228,6 @@ export const SYSTEM_PT_PATTERNS = [
   [/^([A-Za-z]\w*) is not an FPGA$/, '$1 não é uma FPGA'],   // (web/js/menu-device.js, #11302)
   [/^([A-Za-z]\w*): an FPGA with no module$/, '$1: uma FPGA sem módulo'],
   [/^(\S+): no top module \(Set as Top Module on one of its modules\)$/, '$1: sem módulo de topo (Definir como Módulo de Topo num dos seus módulos)'],   // (core/bench-build.js, #7925)
-  [/^([A-Za-z]\w*): the device's own chip \(([A-Z0-9-]+)\): run with the circuit its pins are wired to, not implemented on the bench; a board on the bench is$/, "$1: o próprio chip do dispositivo ($2): executado com o circuito a que os seus pinos estão ligados, não implementado na bancada; uma placa na bancada é"],   // (#7189, #8049)
   [/^([A-Za-z]\w*): no FPGA board '(.*)'$/, "$1: não há a placa FPGA '$2'"],
   // (a CPU node's drawing's last badge, #5488: web/js/design.js)
   [/^The device's base language: (.+)$/, 'A linguagem de base do dispositivo: $1'],

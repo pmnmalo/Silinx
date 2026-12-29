@@ -5,7 +5,8 @@
 // project's own description is not changed: the node's is derived, its build its own (server/bench-implement.js:
 // build/nodes/<id>/). Isomorphic module (browser + Node).
 import { boardConstraintsText, bitName, constraintsExtOf, deviceLabel, periodNs, withStandards } from '../packages/silinx-fpga/src/parts.js';
-import { resolveBoard, familyOf } from './devices.js';
+import { resolveBoard } from './devices.js';
+import { chipDevice } from './bench-shape.js';
 import { ON_BENCH, psAlone } from './project-devices.js';
 import { isName } from './ident.js';
 import { nodeIdError } from './bench-doc.js';
@@ -28,22 +29,26 @@ export function nodeBoard(node) {
 export function nodeDevice(node) {
   const b = nodeBoard(node);
   if (b) return b.device;
-  const m = node?.chip ? /^(.+)-([^-]+)$/.exec(String(node.chip)) : null;
-  return m ? { family: familyOf(m[1]), part: m[1], package: m[2], ...(node.speed ? { speed: String(node.speed) } : {}) } : null;
+  // (its speed grade its part's, else its chip's default, as a device's alone, #11630: core/device-settings.js partDevice)
+  const d = node?.chip ? chipDevice(`chip:${node.chip}`) : null, speed = node?.speed ?? d?.speed;
+  return d?.part ? { family: d.family, part: d.part, package: d.package, ...(speed ? { speed: String(speed) } : {}) } : null;
 }
 
-/** What a device's own chip's node (#7189: no board, `chip` its part and package) says: run with the circuit its pins are
- *  wired to (#8049), not implemented in a System yet. */
-export const chipNotRun = (node) => `${node.id}: the device's own chip (${String(node.chip).toUpperCase()}): run with the circuit its pins are wired to, not implemented on the bench; a board on the bench is`;
+/** What an FPGA node's build says it is built on: its board and its variant, or its own chip (#11630). */
+export const onWhat = (node) => (node.board ? `${node.board}${node.variant ? ` (${node.variant})` : ''}` : `its own chip (${String(node.chip).toUpperCase()})`);
 
-/** Why the FPGA node `node` cannot be implemented, or null: not an FPGA node, no module, no board; with `pins`, the bench's Build
+/** Whether the FPGA node `node` with no constraints file is built with none, as when alone: its own chip, no pin given (#11630). */
+export const noConstraints = (node) => !node.board && !Object.keys(node.pins || {}).length && !Object.keys(node.psEmio || {}).length;
+
+/** Why the FPGA node `node` cannot be implemented, or null: not an FPGA node, no module, neither board nor chip of
+ *  its own (a chip is built as when alone, its ports with no pin placed by the tools, #11630); with `pins`, the bench's Build
  *  All's and programming's (its build plan), no pin either: a run of its own processes goes on, as a device alone's (#11281: read
  *  its schematic or its resources before its pins are chosen), its ports placed by the tools. */
 export function nodeRefusal(node, { pins = true } = {}) {
   if (!isName(String(node?.id ?? ''))) return nodeIdError(node?.id ?? '');   // (its id names its build folder, #5446)
   if (node?.kind !== 'fpga') return `${node?.id ?? '?'}: only an FPGA is implemented on a board`;
   if (!node.module && !psAlone(node)) return `${node.id}: an FPGA with no module`;   // (a Zynq's program on its EMIO lines needs none, #9657)
-  if (!node.board && node.chip) return chipNotRun(node);
+  if (!node.board && nodeDevice(node)) return null;
   if (!node.board) return `${node.id}: an FPGA with no board`;
   if (!nodeBoard(node)) return `${node.id}: no FPGA board '${node.board}'${node.variant ? ` (variant ${node.variant})` : ''}`;
   // (a Zynq's PS's EMIO lines are on its board's pins too, #9245: a design of theirs alone)
@@ -57,11 +62,11 @@ export function nodeRefusal(node, { pins = true } = {}) {
  * attributes; a pin of a clock its period.
  */
 export function nodeConstraints(node, ports) {
-  const board = nodeBoard(node), d = board.device;
+  const board = nodeBoard(node), d = nodeDevice(node);   // (its own chip's, no board: its pins as they are given, #11630)
   const assignments = {}, clocks = [];
   const scalar = new Set(ports.filter(p => (p.width ?? 1) === 1 && (p.msb === null || p.msb === undefined)).map(p => bitName(p.name)));
   for (const [net, pin] of Object.entries(psAlone(node) ? {} : node.pins)) {   // (a Zynq's with no module of its own: a pin left of one it had, #9657)
-    const r = board.resources.find(x => x.pins.some(q => same(q, pin)));
+    const r = board?.resources.find(x => x.pins.some(q => same(q, pin)));
     const a = { loc: String(pin).toUpperCase() };
     if (r?.pull) a.pull = r.pull;
     if (r?.drive) a.drive = r.drive;
@@ -70,9 +75,9 @@ export function nodeConstraints(node, ports) {
     Object.defineProperty(assignments, net, { value: a, enumerable: true, writable: true, configurable: true });
     if (r?.group === 'Clock' && scalar.has(net)) clocks.push({ net, period: periodNs(r.extra?.period || '20 ns'), duty: 50 });
   }
-  withStandards(board, assignments);   // (a new file: each pin's I/O standard its board's, #10539)
+  if (board) withStandards(board, assignments);   // (a new file: each pin's I/O standard its board's, #10539)
   const text = boardConstraintsText({ device: d, board, ports, assignments, clocks,
-    header: `UCF for the device '${node.id}' (${node.module ? `top '${node.module}'` : 'no module of its own'}) on ${board.name} (${deviceLabel(d)}), generated by Silinx` });
+    header: `UCF for the device '${node.id}' (${node.module ? `top '${node.module}'` : 'no module of its own'}) on ${board ? `${board.name} (${deviceLabel(d)})` : deviceLabel(d)}, generated by Silinx` });
   return { path: `${node.id}${constraintsExtOf(d)}`, text };
 }
 

@@ -59,7 +59,7 @@ test('a bare FPGA, a Basys2 and an Arduino Uno on one bench: every top module, t
   await ok('pin_planning', { project, node: 'b', pins: { a: 'P11', b: 'L3', y: 'M5' } });
   for (const node of ['c', 'b']) assert.equal(partsOf(project).find(p => p.label === node).module, 'top');
   assert.equal(partsOf(project).find(p => p.label === 'c').constraints, pins.data.path);
-  // (the chip's own build on a bench of several devices is refused by decision: core/bench-fpga-project.js chipNotRun)
+  // (the chip's own build: test/bare-chip-build.test.js)
   const built = await ok('run_process', { project, process: 'bitstream', toolchain: 'silinx', node: 'b', log_lines: 1000 });
   assert.deepEqual(built.text.match(/(WARNING|ERROR).*/g), null);
   // (the Uno's firmware set, so that it runs)

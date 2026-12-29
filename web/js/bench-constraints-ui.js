@@ -17,7 +17,7 @@ import { benchFileOf, readBenchModel, systemFileText } from '/core/bench-doc.js'
 import { systemOnBench } from '/core/project-devices.js';
 import { textTag } from '/core/text-tag.js';
 import { changeNode } from '/core/bench-edit.js';
-import { nodeBoard } from '/core/bench-fpga-project.js';
+import { nodeDevice } from '/core/bench-fpga-project.js';
 import { constraintsPaths, isFpga, nodeConstraintsIn, pinsMovedOut, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';
 
 /** The System `sys` with its FPGA nodes' pins read from their constraints files (as the project read them). */
@@ -77,14 +77,14 @@ const nodeOf = id => projectSystemDoc()?.system.nodes.find(x => x.id === id && x
 export async function openNodePins(id, { view, path: file = null } = {}) {
   const title = 'I/O Pin Planning', n = nodeOf(id);
   if (!n?.module) return commandError(title, `${id}: an FPGA with no module`);
-  const board = nodeBoard(n);
-  if (!board) return commandError(title, `${id}: no FPGA board '${n.board}'`);
+  const device = nodeDevice(n);   // (its own chip's, no board, #11630)
+  if (!device) return commandError(title, `${id}: no FPGA board '${n.board}'`);
   const path = (!n.constraints && file) || nodeConstraintsIn(n, filesState.fileTree || []), docId = `pins:${id}`;
   const { mountPinPlanner } = await import('./pinplanner.js');
   const old = findDoc(docId);
   if (old) await closeDoc(old);
   openDoc({ id: docId, title: `I/O Pin Planning (${id})`, icon: 'pins', create: (el, d) => mountPinPlanner(el, d, n.module, {
-    board: n.board, device: board.device, constraints: path, node: n.id,
+    board: n.board, device, constraints: path, node: n.id,
     saved: async () => { await recordConstraints(id, path, title); await app.reloadProject(); },
   }, { view }) });
 }

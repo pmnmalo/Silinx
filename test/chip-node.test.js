@@ -2,8 +2,8 @@
 // A device's own chip on the bench (#6840, chip:<part>-<package>, a device with no board) is an FPGA's node (#7189: every
 // device on the bench a node, its settings on its part, before #7191 moves a single device's there): its part keeps its
 // node settings (its top module, constraints, language) through the circuit's normal form, edit_circuit's set sets them as
-// a board's, the System made from the bench has its node (no board, its chip named), whose check says it is not implemented
-// in a System, a warning, not the error of an FPGA with no board. Its pins (#8049): read from its constraints in its
+// a board's, the System made from the bench has its node (no board, its chip named), whose check says nothing of it (built as
+// a board's, #11630), not the error of an FPGA with no board. Its pins (#8049): read from its constraints in its
 // chip's device's format, each wired on the bench its port's in a run (core/bench-circuit.js), a single device's bench its
 // System (core/project-bench-model.js singleBenchSystem).
 import { test, before, after } from 'node:test';
@@ -18,7 +18,6 @@ import { setNodeProps } from '../core/bench-node.js';
 import { scratchEnv } from './server-helpers.js';
 
 const CHIP = 'chip:xc3s250e-cp132';
-const NOT_RUN = 'fpga: the device\'s own chip (XC3S250E-CP132): run with the circuit its pins are wired to, not implemented on the bench; a board on the bench is';
 const bench = (parts) => normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] });
 
 test('#7189 a device\'s own chip is an FPGA\'s node; a breadboard\'s IC is none', () => {
@@ -35,11 +34,11 @@ test('#7189 its part keeps its node settings through the normal form; the System
   const sys = benchModelOf(m, { defOf: partDef });
   assert.deepEqual(sys.nodes.map((n) => [n.id, n.kind, n.board ?? null, n.chip ?? null, n.module ?? null, n.lang ?? null]),
     [['fpga', 'fpga', null, 'xc3s250e-cp132', 'top', 'verilog'], ['uno', 'mcu', 'arduino-uno', null, null, 'c'], ['bench', 'circuit', null, null, null, null]]);
-  // (its check: not run, a warning; no error; its run refused with the same words)
+  // (its check: no word of a chip that is built as a board is, #11630; its build not refused)
   const r = checkSystem(sys, {});
-  assert.deepEqual(r.filter((x) => x.ref?.id === 'fpga').map((x) => [x.severity, x.message]), [['warning', NOT_RUN], ['warning', 'fpga joins nothing: no link reaches it']]);
+  assert.deepEqual(r.filter((x) => x.ref?.id === 'fpga').map((x) => [x.severity, x.message]), [['warning', 'fpga joins nothing: no link reaches it']]);
   assert.ok(!r.some((x) => x.severity === 'error'), JSON.stringify(r));
-  assert.equal(nodeRefusal(sys.nodes[0]), NOT_RUN);
+  assert.equal(nodeRefusal(sys.nodes[0], { pins: false }), null);
   // (an FPGA with no board and no chip: the error, as before)
   assert.ok(checkSystem({ ...sys, nodes: sys.nodes.map((n) => (n.id === 'fpga' ? { ...n, chip: undefined } : n)) }, {}).some((x) => x.severity === 'error' && x.message === 'fpga: an FPGA with no board'));
 });
@@ -98,7 +97,7 @@ test('#8049 its device its chip\'s; its pins read from its constraints; the benc
   const { singleBenchSystem } = await import('../core/project-bench-model.js');
   // (its device: its chip's part and package, its family the part's; a board's its board's; none for neither)
   assert.deepEqual(nodeDevice({ id: 'fpga', kind: 'fpga', chip: 'xc3s250e-cp132', speed: '-4' }), { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' });
-  assert.deepEqual(nodeDevice({ id: 'f', kind: 'fpga', chip: 'lfe5u-25f-cabga256' }), { family: 'ecp5', part: 'lfe5u-25f', package: 'cabga256' });
+  assert.deepEqual(nodeDevice({ id: 'f', kind: 'fpga', chip: 'lfe5u-25f-cabga256' }), { family: 'ecp5', part: 'lfe5u-25f', package: 'cabga256', speed: '-6' });
   assert.equal(nodeDevice({ id: 'basys', kind: 'fpga', board: 'basys2' }).part, 'xc3s250e');
   assert.equal(nodeDevice({ id: 'f', kind: 'fpga' }), null);
   // a bench: the chip, a switch on its P11 (sw<0>), an LED on its M5 (led<0>), a wire on its A4 where no port is

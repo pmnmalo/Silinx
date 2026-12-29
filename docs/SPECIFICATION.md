@@ -2756,7 +2756,7 @@ device, variant and constraints; the bench's circuit device; a board with no ben
 on its board, #8174, and so does an iCEstick bench made before the iCEstick had its part, #8365), its pins read from its constraints file (a chip's in its
 device's format, `nodeDevice` in `core/bench-fpga-project.js`); a chip's package pins wired on the bench are its device's pins,
 each its top's port its constraints place there, as a board's header pins are (`circuitNodePins`,
-`core/bench-circuit.js`; a chip is not implemented in a bench, its check's warning says so). The MCP's `try_it` with `bench` or the bench's file runs it so too.
+`core/bench-circuit.js`; a chip is built as a board's FPGA is, #11630). The MCP's `try_it` with `bench` or the bench's file runs it so too.
 A Terminal on the bench shows its text's last lines on its screen (`drawNodePart`'s `live`); a click on it opens a line
 over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`benchFace.type`, the view's `send`), as the
 bench's Try it's terminal panel's. A circuit that is not the bench says its boards run on the bench's Try it
@@ -5365,7 +5365,8 @@ shows the bench's tree where it said "No top module is set":
   not: the build says the compiler's errors itself.
   Translate and Map run alone, as Place & Route does; Back-annotate Pin Locations (the Xilinx families') reads the device's own
   constraints file. A device beside others is on a board, whose build refuses a port with no pin and says which (I/O Pin Planning gives it
-  one): so there it finds every port with its pin, says it and writes nothing.
+  one): so there it finds every port with its pin, says it and writes nothing. A bare chip's ports may have none: the tools place them,
+  and it asks to write their pins, as alone (#11630).
   The logic analyzer is each device's own (#11281): its settings are on the bench, on the device's part beside its constraints
   (`capture`: probes, clock, depth, pre, trigger), so they follow the device when it is renamed or taken off; its build alone has its core, and is
   out of date when they change (`its logic analyzer changed since its last build`); its capture is read from its own board, the one

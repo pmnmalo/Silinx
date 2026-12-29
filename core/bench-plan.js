@@ -27,7 +27,7 @@ import { psAlone } from './project-devices.js';
 export { PLAN_KINDS } from './bench-doc.js';   // (the kinds of node the plan builds or programs)
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
-const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'mcu', 'lang', 'psMap', 'psFn', 'psEmio', 'capture'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)
+const DESCRIBED = ['kind', 'board', 'chip', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'mcu', 'lang', 'psMap', 'psFn', 'psEmio', 'capture'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)
 const DESCRIBED_NAMES = { mcu: 'chip', psMap: 'PS–PL register map', psFn: 'PL function', psEmio: 'PS\'s EMIO lines', capture: 'logic analyzer' };
 const sorted = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v);
 
@@ -35,6 +35,8 @@ const sorted = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fr
 export function describedNode(node) {
   const out = {};
   for (const k of DESCRIBED) if (node?.[k] !== undefined && node[k] !== null && node[k] !== '') out[k] = sorted(node[k]);
+  // (its own chip, no board, with its speed grade, #11630; a board's is its board's)
+  if (out.board) delete out.chip; else if (out.chip && node.speed) out.chip += ` ${node.speed}`;
   return out;
 }
 
