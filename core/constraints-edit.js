@@ -15,6 +15,7 @@
 import { constraintsFormatOf, ucfPattern, ucfSyntaxError } from '../packages/silinx-fpga/src/parts.js';
 import { readPins, writePins } from './constraints-format.js';
 import { unitsOf } from './constraints-units.js';
+import { escRegExp } from './escape.js';
 
 export const editsInPlace = device => ['ucf', 'xdc'].includes(constraintsFormatOf(device));
 
@@ -232,7 +233,7 @@ function insertion(src, units, u, lines, eol) {
 // the clocks changed: a UCF's TIMESPEC (and the TNM_NET nothing else names), an XDC's create_clock
 function clockEdits({ device, format, src, read, units, clockChanges, before, lastPin, eol }) {
   const edits = [], clockUnits = [], fresh = [];
-  const specOf = c => units.find(u => u.m && c.name && new RegExp(`^TIMESPEC\\s+"?${escape(c.name)}"?\\s*=`, 'i').test(u.text));
+  const specOf = c => units.find(u => u.m && c.name && new RegExp(`^TIMESPEC\\s+"?${escRegExp(c.name)}"?\\s*=`, 'i').test(u.text));
   const has = (u, c) => u.m?.clocks.some(x => x.net === c.net);
   for (const [net, now] of clockChanges) {
     const was = before.clocks.filter(c => c.net === net);
@@ -245,8 +246,8 @@ function clockEdits({ device, format, src, read, units, clockChanges, before, la
       // (the TIMESPEC alone: its group's TNM_NET is there)
       edits.push(...replacement(src, u, format === 'ucf' && c.tnm ? text.slice(-1) : text, eol));
       if (!now[i] && c.tnm) {
-        const names = new RegExp(`(^|[^\\w$])${escape(c.tnm)}($|[^\\w$])`), group = units.filter(x => x.m?.other.some(o => /\sTNM(_NET)?\s*=/i.test(o)) && x !== u);
-        const tnm = group.find(x => new RegExp(`TNM(_NET)?\\s*=\\s*"?${escape(c.tnm)}"?\\s*(\\||;|$)`, 'i').test(x.text));
+        const names = new RegExp(`(^|[^\\w$])${escRegExp(c.tnm)}($|[^\\w$])`), group = units.filter(x => x.m?.other.some(o => /\sTNM(_NET)?\s*=/i.test(o)) && x !== u);
+        const tnm = group.find(x => new RegExp(`TNM(_NET)?\\s*=\\s*"?${escRegExp(c.tnm)}"?\\s*(\\||;|$)`, 'i').test(x.text));
         const used = units.some(x => x.m && x !== u && x !== tnm && !/^NET\s/i.test(x.text) && names.test(x.text));
         if (tnm && !used && !Object.keys(tnm.m.assignments).length && tnm.m.other.length === 1) edits.push(...replacement(src, tnm, [], eol));
       }
@@ -265,7 +266,6 @@ function clockEdits({ device, format, src, read, units, clockChanges, before, la
   return edits;
 }
 const specName = t => /^TIMESPEC\s+"?([^"\s=]+)/i.exec(t)?.[1].toLowerCase() ?? null;
-const escape = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function apply(src, edits) {
   let out = '', p = 0;
@@ -290,7 +290,7 @@ function uncertain(format, u, changes) {
     const props = PROPS.filter(k => c.was[k] !== c.now[k]);
     if (!props.some(k => sets[k]?.test(u.text))) continue;
     const base = net.replace(/<\d+>$/, ''), certain = !/[$*?]|-filter|-regexp|\[\s*(list|concat)\b/.test(u.text);
-    if (certain && !new RegExp(`(^|[^\\w])${escape(base)}($|[^\\w])`).test(u.text)) continue;
+    if (certain && !new RegExp(`(^|[^\\w])${escRegExp(base)}($|[^\\w])`).test(u.text)) continue;
     stop(u, loop ? `a pin set inside '${loop[1]}' may be ${net}'s: change it in the text` : `the ports this command sets cannot be told, ${net} may be one: change it in the text`);
   }
 }
