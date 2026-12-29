@@ -2020,6 +2020,8 @@ project's devices (#5414, #5416's phase 2).
   Uno for a Mega 2560, #10121) takes the firmware its Build made with it no further: its `.hex` goes to the trash and the
   next build makes the new chip's; a `.hex` the user gave is kept, with a warning to build it again. A folder is a path's, in every store (git's and a zip's too): a new device has none
   until its first file. An FPGA device is built from its folder alone (`build/nodes/<id>/`).
+  In a workspace folder of the browser edition a build first removes the outputs of the one before, and says in a WARNING line
+  one that cannot be removed (#10853).
 - **The Design pane** (#5488, #6537, the one tree of [PROJECT.md](PROJECT.md), #7429): the project's row on top, which
   is the bench's (#7642, #7593: its `[Circuit]` badge opening `bench.circ.json`, no file named, its path the row's tip;
   no Bench row under it), and under it one branch per board with its folder's rows: an FPGA device's module and its

@@ -221,5 +221,6 @@ export const BUILD_PT_PATTERNS = [
   [/^([A-Za-z]\w*): (\S+) \((\S+)\) made in (\S+), its language: (\S+?)(?: in place of (\S+))?$/,
     (m, id, mod, d, l, f, was) => `${id}: ${mod} (${d}) feito em ${l}, a sua linguagem: ${f}${was ? ` em vez de ${was}` : ''}`],
   [/^([A-Za-z]\w*): (\S+) not made in (\S+), (\S+) built as it is: ([\s\S]+)$/, (m, id, d, l, f, e) => `${id}: ${d} não foi feito em ${l}, ${f} construído tal como está: ${t(e)}`],
-  [/^(build\/nodes\/\S+) was not written into the workspace folder: ([\s\S]+)$/, '$1 não foi escrito na pasta da área de trabalho: $2'],
+  [/^(build\/\S+) was not written into the workspace folder: ([\s\S]+)$/, '$1 não foi escrito na pasta da área de trabalho: $2'],
+  [/^(\S+), of the build before, was not removed from the workspace folder: ([\s\S]+)$/, '$1, da compilação anterior, não foi removido da pasta da área de trabalho: $2'],
 ];

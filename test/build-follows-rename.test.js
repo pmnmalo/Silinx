@@ -115,6 +115,23 @@ test('a build that cannot be moved, at each of its steps: the bench as it was, e
   }
 });
 
+test('#10853 a build that can be neither moved nor put back is named, with where it is, never "Nothing was changed"', async t => {
+  const { default: fsp } = await import('node:fs/promises'), rename = fsp.rename, was = await two('lost');
+  // (d2 not moved aside, then d1 not moved back)
+  t.mock.method(fsp, 'rename', async (a, b) => { if (/d2-moving$/.test(b) || /d1-moving$/.test(a)) throw Object.assign(new Error('EBUSY: busy'), { code: 'EBUSY' }); return rename(a, b); });
+  const left = why => `\nWhat was done before the error could not all be taken back: build/nodes/d1-moving → build/nodes/d1 (${why}).`;
+  await assert.rejects(P.writeFile('lost', BENCH, SWAPPED), { status: 409, message: `${notMoved('d2', 'EBUSY')}${left('EBUSY: busy')}` });
+  t.mock.restoreAll();
+  assert.deepEqual([await P.readFile('lost', BENCH), whose('lost')], [was, { 'd1-moving': 'd1', d2: 'd2' }]);
+  // (the browser edition's)
+  const { browserStore } = await import('../web/js/project-store.js');
+  const { moveLocalBuilds } = await import('../web/js/api-local-moves.js');
+  const store = browserStore(memStorage()), { renamePath } = store;
+  await store.create('B', { name: 'B', files: [] }, { 'build/nodes/d1/memory.txt': '1', 'build/nodes/d2/memory.txt': '2' });
+  store.renamePath = async (n, a, b) => { if (/d2-moving$/.test(b) || /d1-moving$/.test(a)) throw new Error('full'); return renamePath(n, a, b); };
+  await assert.rejects(moveLocalBuilds('B', { renames: [{ from: 'd1', to: 'd2' }, { from: 'd2', to: 'd1' }], drop: [] }, { store }), { status: 409, message: `${notMoved('d2', 'full')}${left('full')}` });
+});
+
 test('a bench that cannot be written, or changed meanwhile: the builds under the names the bench on the disk has', async t => {
   const project = 'full', was = await two(project);
   const { default: fsp } = await import('node:fs/promises'), rename = fsp.rename;

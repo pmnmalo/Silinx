@@ -17,7 +17,7 @@ import { buildRecord, buildRecordPath, fpgaBuildSources } from '../../core/bench
 import { textHashes } from '../../core/bench-plan-read.js';
 import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
 import { MODEL_VERSION, experimentalDevice, noFlowMessage, noOpenFlowMessage, openFlowDevice, vivadoDevice } from '../../packages/silinx-fpga/src/parts.js';
-import { BUILD_VIEW, readBuildView, saveBuildView } from './project-store.js';
+import { BUILD_VIEW, readBuildView, removeOldOutputs, saveBuildView } from './project-store.js';
 
 // (the flow's worker, loaded with the first run: a test gives its own)
 const runBrowserFlow = (o) => import('./open-flow-browser.js').then((m) => m.runBrowserFlow(o));
@@ -132,7 +132,7 @@ export async function implementOne({ name, p, paths, steps, checked = false, pus
   for (const k of Object.keys(b.files)) if (k.startsWith(`${dir}/`)) delete b.files[k];
   if (b.nodeReports) delete b.nodeReports[node.id];
   if (b.nodeViews) delete b.nodeViews[node.id];
-  if (fold) await fold.removePath(name, dir).catch(() => {});
+  if (fold) await removeOldOutputs(fold, name, [dir], push);
   if (p.files[recordAt] !== undefined) await writeFile(name, recordAt, '{}\n');
   const writes = [];
   let report = null;

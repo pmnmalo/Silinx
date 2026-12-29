@@ -3,6 +3,7 @@
 // server/device-builds.js): a renamed device's moved with it, a removed one's gone; in this session's build, and in the
 // project's storage (its records, and in a workspace folder its outputs). This browser's serial numbers of their boards with
 // them (#11295). Loaded when a bench so written is.
+import { takenBack } from '../../core/take-back.js';
 import { REWRITTEN, busyProblem, deviceBuildDir, movedByName, movingDir, namedInBuild, notMoved, remadeParts, remadeRecords, rewritten } from '../../core/bench-device-moves.js';
 
 /** Refused: devices renamed or taken off (`moves`) while one of `jobs` runs for the project `name`. */
@@ -17,16 +18,15 @@ export async function moveLocalBuilds(name, moves, { store, build = null }) {
   // (the storage's: all aside first, as two devices may swap their names; one with no build there: nothing to move. One that
   // fails: all as they were)
   const move = (a, b) => store.renamePath(name, a, b).then(() => true, (e) => { if (e.status === 404) return false; throw e; });
-  const done = [];
-  const step = async (id, a, b) => {
-    try { if (await move(a, b)) done.push([a, b]); } catch (e) {
-      for (const [x, y] of done.reverse()) await move(y, x).catch(() => {});
-      throw Object.assign(new Error(notMoved(id, e.message)), { status: 409 });
-    }
-  };
   const all = [...new Set([...renames.map((r) => r.from), ...gone])];
-  for (const n of all) { await store.removePath(name, movingDir(n)); await step(n, deviceBuildDir(n), movingDir(n)); }
-  for (const r of renames) await step(r.from, movingDir(r.from), deviceBuildDir(r.to));
+  // (a move that cannot be undone is said, with where the build is, #10853)
+  await takenBack(async (undo) => {
+    const step = async (id, a, b) => {
+      try { if (await move(a, b)) undo(`${b} → ${a}`, () => move(b, a)); } catch (e) { throw Object.assign(new Error(notMoved(id, e.message)), { status: 409 }); }
+    };
+    for (const n of all) { await store.removePath(name, movingDir(n)); await step(n, deviceBuildDir(n), movingDir(n)); }
+    for (const r of renames) await step(r.from, movingDir(r.from), deviceBuildDir(r.to));
+  });
   for (const n of all) await store.removePath(name, movingDir(n)).catch(() => {});
   const again = remadeRecords(moves);
   for (const r of [...renames, ...again]) {

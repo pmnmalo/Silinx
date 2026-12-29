@@ -353,6 +353,11 @@ export async function saveBuildResults(store, name, { report, view, modelVersion
   if (view) await saveBuildView(store, name, BUILD_VIEW, view, modelVersion);
   else await store.removePath(name, BUILD_VIEW);
 }
+/** The outputs `paths` of the build before removed from the project's build/ folder in `store`, as a new build starts: one that stays
+ *  (another program has it open) is said (`say`, a line), or it would be taken for the new build's (#10853). */
+export async function removeOldOutputs(store, name, paths, say) {
+  for (const p of paths) await store.removePath(name, p).catch((e) => say(`WARNING: ${p}, of the build before, was not removed from the workspace folder: ${e.message}`));
+}
 /** The FPGA view's model `view` written as `path` (BUILD_VIEW; a bench's device's in its own build, #11281), and read back: null when
  *  there is none of this model format. */
 export const saveBuildView = (store, name, path, view, modelVersion) => store.writeBuild(name, path, JSON.stringify({ key: viewKey(modelVersion), model: view }));
