@@ -18,6 +18,7 @@ import { projectNames, takenMessage } from './module-names.js';
 import { sourcesWithDrawn } from './drawn-sources.js';
 import { moduleConstraintsFiles } from './top-constraints.js';
 import { allOrNothing } from './take-back.js';
+import { stimuliFollow } from './stimuli-place.js';
 import { BENCH, LIBRARY, moduleOwner, placeOfFile } from './module-places.js';
 import { deviceDir } from './import-source.js';
 import { VIEW_RE as VIEW, drawingText } from './drawing-kinds.js';
@@ -89,7 +90,7 @@ async function rename(P, name, oldName, newName, { to = null, before = null, fil
   for (const f of tree.filter(f => VIEW.test(f))) {
     try { views[f] = JSON.parse(await P.readFile(name, f)); } catch { /* skip */ }
   }
-  const settings = { top: pj.top, simTop: pj.simTop, stimuli: pj.stimuli };
+  const settings = { top: pj.top, simTop: pj.simTop };
   if (newName !== oldName) {
     // (a drawing with no HDL file, #8219: renamed as a drawing, below)
     for (const src of (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'))) {
@@ -122,8 +123,6 @@ async function rename(P, name, oldName, newName, { to = null, before = null, fil
     const own = usedAt(deviceDir(pj) ?? BENCH);
     if (own && eq(settings.top, oldName)) settings.top = newName;
     if (own && eq(settings.simTop, oldName)) settings.simTop = newName;
-    // (kept by the module's name: the other's of that name too)
-    if (settings.stimuli?.[oldName]) { settings.stimuli = { ...settings.stimuli, [newName]: settings.stimuli[oldName] }; if (!twins) delete settings.stimuli[oldName]; }
   }
   if (to && to !== from) {
     moved.set(from, to);
@@ -147,8 +146,9 @@ async function rename(P, name, oldName, newName, { to = null, before = null, fil
   }
   // 2. the updated contents, at their new paths
   for (const [p, text] of changed) await P.writeFile(name, moved.get(p) || p, text);
-  // 3. the project's settings on the file list the moves made
-  await P.updateProject(name, cur => ({ ...cur, top: settings.top, simTop: settings.simTop, ...(settings.stimuli ? { stimuli: settings.stimuli } : {}), ...(settings.constraints ? { constraints: settings.constraints } : {}) }));
+  // 3. the project's settings on the file list the moves made; the stimuli drawn on it, its place's (#11308)
+  const follow = cur => stimuliFollow(cur, { module: oldName, file: from }, { module: newName, file: moved.get(from) || from }, { shared: twins });
+  await P.updateProject(name, cur => ({ ...cur, top: settings.top, simTop: settings.simTop, ...(cur.stimuli ? { stimuli: follow(cur) } : {}), ...(settings.constraints ? { constraints: settings.constraints } : {}) }));
   // the drawings renamed: their HDL made again, its header's names with them
   const hdl = unsure.map(f => `WARNING: ${f} instantiates ${oldName}, which several devices have, each its own: left as it is.`);
   if (newName !== oldName) {

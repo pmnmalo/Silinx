@@ -16,6 +16,7 @@ import { syncDrawing, adoptDrawing } from './drawing-sync.js';
 import { isName } from './ident.js';
 import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
 import { addToProject } from './project-entries.js';
+import { stimuliFollow } from './stimuli-place.js';
 import { storeRefusal } from './source-guard.js';
 import { sameEncoding } from './file-bytes.js';
 import { VIEW_RE as VIEW, drawingText } from './drawing-kinds.js';
@@ -143,7 +144,7 @@ export async function duplicateSource(P, name, path, { to = null, module = null,
     if (entry) pj.files = pj.files.map(f => (f.path === copy ? { ...entry, path: copy } : f));
     // a drawing's own language (Source Properties), a module's stimuli (Try it's) copied with it
     if (pj.sourceLanguage?.[src]) pj.sourceLanguage = { ...pj.sourceLanguage, [p.path]: pj.sourceLanguage[src] };
-    for (const [o, n] of p.ren) if (pj.stimuli?.[o]) pj.stimuli = { ...pj.stimuli, [n]: structuredClone(pj.stimuli[o]) };
+    for (const [o, n] of p.ren) if (pj.stimuli) pj.stimuli = stimuliFollow(pj, { module: o, file: src }, { module: n, file: p.path }, { copy: true });
     return pj;
   });
   // the drawing's HDL made again for its new name (its header, its generator's names)

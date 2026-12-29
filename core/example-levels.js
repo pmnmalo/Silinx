@@ -11,6 +11,8 @@
 // Design Properties and Change… (server/mcp-settings.js, web/js/board-top.js, core/device-change-apply.js) and the tests'
 // projects (scripts/example-project.mjs). Isomorphic module.
 import { viewHdl } from './view-hdl.js';
+import { severalDevices } from './project-devices.js';
+import { stimuliOf, stimuliWith } from './stimuli-place.js';
 import { drawingHash, stampHdl } from './hdl-cache.js';
 
 const TITLE = 'Logic gates: a 4-bit prime-number detector.';
@@ -128,8 +130,8 @@ export function gatesChange(project, texts, resolved) {
       const tb = f.role === 'sim' && gatesBench(texts[f.path], changed);
       if (tb) files[f.path] = tb;
     }
-    const st = gatesStimuli(project.stimuli?.[m.name], changed);
-    return { files, stimuli: st && { ...project.stimuli, [m.name]: st }, path, changed, hdl };
+    const st = gatesStimuli(stimuliOf(project, m.name, path), changed);
+    return { files, stimuli: st && stimuliWith(project, m.name, path, st, { shared: severalDevices(project) }), path, changed, hdl };
   }
   return null;
 }
