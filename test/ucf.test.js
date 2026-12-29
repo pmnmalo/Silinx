@@ -114,7 +114,9 @@ test('boardAutoAssign maps blinky ports to the Basys2 and locsNotOnBoard flags f
 });
 
 // ---- checkUcf
-import { checkUcf } from '../packages/silinx-fpga/src/ucf.js';
+import { checkUcf, ucfSyntaxError } from '../packages/silinx-fpga/src/ucf.js';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 const PORTS = [{ name: 'clk', dir: 'in', width: 1 }, { name: 'led', dir: 'out', width: 8, msb: 7, lsb: 0 }, { name: 'sw', dir: 'in', width: 4, msb: 3, lsb: 0 }];
 const chk = (t, o = {}) => checkUcf(t, { top: 'top', ports: PORTS, iostandards: ['LVCMOS33', 'LVTTL'], package: 'cp132', ...o });
 
@@ -708,4 +710,21 @@ test('Check Constraints: a missing \';\' between two statements is said where it
   const at = t => checkUcf(t).map(d => [d.severity, d.line, d.message]);
   assert.deepEqual(at('NET "clk" LOC = "B8"\nNET "led<0>" LOC = "M5" ;\n'), [['error', 1, `missing ';' after LOC = "B8" (before 'NET')`]]);
   assert.deepEqual(at('OFFSET = IN 10 ns BEFORE "clk" ;\nVOLTAGE = 1.14 V ;\nTEMPERATURE = 85 C ;\n'), []);
+});
+
+test('a timing name of a predefined group (FFS, RAMS, PADS…, a pattern in brackets) is no missing \';\'; one after it is (#10806)', () => {
+  const ok = ['FFS "grp"', 'RAMS "grp"', 'PADS(d*) "grp"', 'LATCHES (u1/q*) grp', 'ffs grp', 'BRAMS_PORTA "g"', 'FFS', '"grp"', 'grp'];
+  for (const key of ['TNM', 'TNM_NET']) for (const v of ok) {
+    const st = `NET "a" ${key} = ${v} ;\nNET "b" LOC = "B8" | ${key} = ${v} ;\n`;
+    assert.equal(ucfSyntaxError(st), null, st);
+    assert.deepEqual(checkUcf(st).filter(d => d.severity === 'error'), [], st);
+  }
+  assert.equal(ucfSyntaxError('NET "a" TNM_NET = FFS "grp"\nNET "b" LOC = "B8" ;'), 'line 1: missing \';\' after TNM_NET = FFS "grp" (before \'NET\')');
+  assert.equal(ucfSyntaxError('NET "a" TNM_NET = "grp"\nNET "b" LOC = "B8" ;'), 'line 1: missing \';\' after TNM_NET = "grp" (before \'NET\')');
+});
+
+test('every UCF and XCF of the repository is read: none refused for its syntax (#10806)', () => {
+  const files = execFileSync('git', ['ls-files', '*.ucf', '*.xcf'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  assert.deepEqual(files.map(f => [f, ucfSyntaxError(readFileSync(f, 'utf8'))]).filter(([, e]) => e), []);
+  assert.ok(files.length > 20, `${files.length} files`);
 });

@@ -31,7 +31,12 @@ export function statementsAt(text) {
 
 // an attribute of one value (LOC = "B8") with more after it: the ';' missing before the next statement; { value, next } or null
 const ONE_VALUE = /^(?:LOC|IOSTANDARD|DRIVE|SLEW|TNM_NET|TNM|CLOCK_DEDICATED_ROUTE)\s*=\s*("[^"]*"|[^\s"]+)\s+(\S+)/i;
-export const runOn = part => { const m = ONE_VALUE.exec(part); return m && !/^,/.test(m[2]) ? { value: m[1], next: m[2] } : null; };
+export function runOn(part) {
+  const m = ONE_VALUE.exec(part.replace(GROUP, (all, key, group) => key + ' '.repeat(group.length)));   // (the places kept)
+  return m && !/^,/.test(m[2]) ? { value: m[1], next: m[2] } : null;
+}
+// (a TNM's or a TNM_NET's predefined group, its pattern in brackets too, before its name: TNM_NET = FFS "grp", TNM = RAMS(u1/*) "grp")
+const GROUP = /^(TNM(?:_NET)?\s*=\s*)((?:FFS|RAMS|PADS|LATCHES|CPUS|HSIOS|MULTS|DSPS|BRAMS_PORT[AB])\b\s*(?:\([^)]*\))?\s*(?=["\w]))/i;
 
 /** The syntax errors of one statement of statementsAt: [{ at (its offset in the text), message, stop (nothing more of it to check) }]. */
 export function statementErrors(st) {
