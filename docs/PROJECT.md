@@ -1576,15 +1576,21 @@ browser edition and for the MCP's `rename_module`. It is worked out first, with 
 file's text before and after, the description's fields) is noted, written, and the note removed. The page asks for it in one request, so a tab
 closed meanwhile stops nothing. The note is `.silinx/command.json` in the project, `{ "version": 1, "change": { "op": "module", "from", "to",
 "moves", "writes", "removes", "settings" } }`; the browser edition's is in the browser's storage, out of the project. A note still there when the
-project opens, or before its next Rename Module, is settled, and the console says so once:
+project opens, or before its next change noted so, is settled, and the console says so once:
 
 * **finished**, when no other program changed its files since, or those changed have the module's new name, or no longer name it;
 * **taken back**, with a WARNING naming them, when a file changed since has the old name, or when a step fails;
 * **left as it is**, with a WARNING naming them, when files changed since are on both sides, or a file was made at a path the rename moved from or to,
   or taking it back fails too (its note then stays, for the next opening).
 
-A file that another program changed is never written over: not at the settling, nor by a rename whose files change while it is worked out, which is
-refused with nothing done. In a project shared live the rename is made step by step, into the shared document, and is not noted; nor is one of
+**Move to Library** (#11608, `core/library-moves.js`) is one noted change in the same way, asked for in one request: from the Design pane, by
+*Move to ▸ the Library*, and by the MCP's `move_to_library` and `move_module`. Its note is `{ "op": "library", "from": <the module>, "to": "lib", … }`,
+settled as above, and the console says "Project "A": the move of the module debounce to the Library, stopped halfway, was finished.". The module keeps
+its name, so a file that another program changed since is told by the paths it has: a drawing that names its HDL file where it was has the move
+taken back, any other is left as it is and the move finished.
+
+A file that another program changed is never written over: not at the settling, nor by a rename or a move whose files change while it is worked out, which is
+refused with nothing done. In a project shared live the rename or the move is made step by step, into the shared document, and is not noted; nor is one of
 more than 8 million characters, its texts of before and after together.
 
 A note is settled only on the computer that wrote it, in the folder it wrote it for: it is signed with a key of the configuration folder

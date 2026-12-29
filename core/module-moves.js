@@ -27,7 +27,7 @@ import { modulePartType } from './circuit-modules.js';
 import { partDef } from './circuit-parts.js';
 import { useProjectParts } from './circuit-kicad.js';
 import { setNodeProps } from './bench-node.js';
-import { moveToLibrary, makeLocalCopy } from './library-moves.js';
+import { intoLibrary, moveToLibrary, makeLocalCopy } from './library-moves.js';
 import { BENCH, LIBRARY, placeOfFile, placeText, devicesOf } from './module-places.js';
 import { nodeLangs } from './bench-layout.js';
 import { storeRefusal } from './source-guard.js';
@@ -109,7 +109,7 @@ async function editBench(P, name, fn) {
  * moved ([from, to]), message }; an Error (`inUse`: its users, when the place still uses it and no `keep` says what to do;
  * `submodules`: its sub-modules, when it goes into the Library and `submodules` is null) with nothing changed.
  */
-export const moveModule = (P, name, module, to, opts) => allOrNothing(P, name, (p) => move(p, name, module, to, opts));
+export const moveModule = (P, name, module, to, opts) => (to === LIBRARY ? intoLibrary : allOrNothing)(P, name, (p) => move(p, name, module, to, opts));
 async function move(P, name, module, to, { keep = null, submodules, at: whose = null } = {}) {
   const pj = await P.readProject(name);
   const { tree, module: mod, hdl, drawing, tbs, from } = await moduleFiles(P, name, module, whose);

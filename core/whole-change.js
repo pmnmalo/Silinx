@@ -1,10 +1,12 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A command of several writes made as one change (#11544: Rename Module's, core/rename-module.js): worked out first on a copy
+// A command of several writes made as one change (#11544: Rename Module's, core/rename-module.js; #11608: Move to Library's,
+// core/library-moves.js): worked out first on a copy
 // of the project in memory, then written at once by the project's place (the local server, server/change-note.js; the browser
 // edition, web/js/project-store.js), which notes it before its first step and removes the note after its last. A stop in
 // between (the server's, the browser's) leaves the note, and the change is finished, or taken back, the next time the
 // project opens. The page asks for it in one request: a tab closed meanwhile stops nothing.
-//   A change: { op: 'module', from, to, moves: [[from, to]], writes: [{ path, was, text }], removes: [{ path, was }],
+//   A change: { op: 'module', from, to } (a module's rename) or { op: 'library', from, to: 'lib' } (the module `from` moved into the
+//     Library), with { moves: [[from, to]], writes: [{ path, was, text }], removes: [{ path, was }],
 //     settings: { key: { was, now } } }: the files moved, then the texts written at their new paths (`was`: before it, null:
 //     a new file), the files removed, and the description's fields set besides what the moves do to it. Isomorphic.
 import { allOrNothing } from './take-back.js';
@@ -39,6 +41,7 @@ export async function plannedChange(P, name, what, fn) {
   const read = async path => (texts.has(path) ? texts.get(path) : tree.get(path) ? had(tree.get(path)) : Promise.reject(Object.assign(new Error(`file '${path}' not found`), { status: 404 })));
   const store = {
     ...P,
+    commitChange: undefined,   // (a command inside this one is part of it)
     readProject: async () => ({ ...copyOf(now), fileTree: [...tree.keys()].sort() }),
     fileTree: async () => [...tree.keys()].sort(),
     // (the sources read at once the first time, not a request each)
@@ -72,6 +75,15 @@ export async function plannedChange(P, name, what, fn) {
   return { result, change: { ...what, moves, writes, removes, settings } };
 }
 
+/** `fn(store)` run as one change of the project `name` of the store `P`, which has `commitChange`: worked out first, then noted
+ *  and written at once; one too large for a note step by step. `what(result)`: the change's { op, from, to }. -> fn's result. */
+export async function asOneChange(P, name, what, fn) {
+  const { result, change: c } = await plannedChange(P, name, {}, fn), change = { ...what(result), ...c };
+  if (![change.moves, change.writes, change.removes, Object.keys(change.settings)].some(l => l.length)) return result;
+  await (fitsNote(change) ? P.commitChange(name, change) : applyChange(P, name, change));
+  return result;
+}
+
 // a path a change may name: the project's, none hidden, not its description nor a run's outputs
 const ownPath = p => normalizePath(p).path === p && !foldsToProjectFile(p);
 const list = (v, ok) => Array.isArray(v) && v.every(ok);
@@ -81,7 +93,7 @@ const isName = v => v === undefined || v === null || isText(v);
 const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isName], ['stimuli', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))]]);
 /** The change `c`, from a request or a note, or null when it is none. */
 export function readChange(c) {
-  const ok = c && c.op === 'module' && isText(c.from) && isText(c.to) && c.from && c.to
+  const ok = c && (c.op === 'module' || (c.op === 'library' && c.to === 'lib')) && isText(c.from) && isText(c.to) && c.from && c.to
     && list(c.moves, m => list(m, ownPath) && m.length === 2) && list(c.writes, w => w && ownPath(w.path) && isText(w.text) && (w.was === null || isText(w.was)))
     && list(c.removes, r => r && ownPath(r.path) && isText(r.was)) && c.settings && typeof c.settings === 'object' && !Array.isArray(c.settings)
     && Object.entries(c.settings).every(([k, s]) => s && typeof s === 'object' && FIELDS.get(k)?.(s.was) && FIELDS.get(k)(s.now));
@@ -99,7 +111,7 @@ const sameText = (a, b) => (a === null || b === null ? a === b : withoutMark(a) 
 export async function applyChange(P, name, c) {
   const read = reader(P, name), tree = await P.fileTree(name), before = new Map(c.moves.map(([a, b]) => [b, a]));
   for (const f of [...c.writes.map(w => ({ path: before.get(w.path) ?? w.path, was: w.was })), ...c.removes]) {
-    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was renamed; try again`), { status: 409 });
+    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was ${c.op === 'library' ? 'moved' : 'renamed'}; try again`), { status: 409 });
   }
   const bench = tree.includes(BENCH_PATH) ? await read(BENCH_PATH) : null;
   await allOrNothing(P, name, async W => {
@@ -134,6 +146,12 @@ function names(path, text, { from, to }) {
 // which side a file that another program changed since is on: 'old', 'now', or null (it names the module on neither). A text
 // of the change may keep the old name, another device's module of that name: told by the new one then
 function sideOf(w, text, c) {
+  if (c.op === 'library') {
+    // (a module moved keeps its name: told by the files' paths the text has, a drawing's link to its HDL file)
+    const has = (t, p) => (t ?? '').includes(JSON.stringify(p));
+    if (c.moves.some(([a]) => has(text, a) && !has(w.text, a))) return 'old';
+    return c.moves.some(([, b]) => has(text, b) && !has(w.was, b)) ? 'now' : null;
+  }
   const at = names(w.path, text, c), was = w.was === null ? { old: false, now: false } : names(w.path, w.was, c), then = names(w.path, w.text, c);
   if (at.old && !then.old) return 'old';
   if (at.now && !was.now) return 'now';

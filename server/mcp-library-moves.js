@@ -7,6 +7,9 @@
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 
+// (a module's move into the Library: one noted change, #11608)
+const noted = async () => ({ ...P, commitChange: (await import('./change-note.js')).commitChange });
+
 const MODULE = STR('The module\'s name.');
 const NODE = STR('Whose, when several places have the name: a device\'s name, bench or lib.');
 const SUBMODULES = { type: 'boolean', description: 'Into the Library, its sub-modules: true, they go too (the target device listing them); false, the module alone.' };
@@ -23,7 +26,7 @@ export const LIBRARY_MOVE_TOOLS = [
       await readProject(name);
       const { moveToLibrary } = await import('../core/library-moves.js');
       let r;
-      try { r = await moveToLibrary(P, name, String(module ?? ''), { at: node ?? null, submodules: submodules ?? null }); } catch (e) { throw refusal(e); }
+      try { r = await moveToLibrary(await noted(), name, String(module ?? ''), { at: node ?? null, submodules: submodules ?? null }); } catch (e) { throw refusal(e); }
       return { text: r.message, data: { project: name, module: r.module, moved: r.moved.map(([from, to]) => ({ from, to })), listed: r.listed, submodules: r.submodules } };
     },
   },
@@ -49,7 +52,7 @@ export const LIBRARY_MOVE_TOOLS = [
       await readProject(name);
       const { moveModule } = await import('../core/module-moves.js');
       let r;
-      try { r = await moveModule(P, name, String(module ?? ''), String(to ?? ''), { at: node ?? null, keep: keep ?? null, submodules: submodules ?? null }); } catch (e) { throw refusal(e); }
+      try { r = await moveModule(await noted(), name, String(module ?? ''), String(to ?? ''), { at: node ?? null, keep: keep ?? null, submodules: submodules ?? null }); } catch (e) { throw refusal(e); }
       return { text: r.message, data: { project: name, module: r.module, to: r.to, moved: (r.moved ?? []).map(([from, t]) => ({ from, to: t })), ...(r.submodules ? { submodules: r.submodules } : {}) } };
     },
   },

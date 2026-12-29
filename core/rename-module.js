@@ -9,7 +9,7 @@
 // halfway is taken back (core/take-back.js, #9367); in a store with `commitChange` it is worked out first, then noted and
 // written as one change, so that one a stop leaves halfway is settled at the project's next opening (#11544,
 // core/whole-change.js). Isomorphic module (browser + Node).
-import { applyChange, fitsNote, plannedChange } from './whole-change.js';
+import { asOneChange } from './whole-change.js';
 import { compileForList } from './uvm-outline.js';
 import { projectModulesOf } from './circuit-modules.js';
 import { renameModuleInSource, renameModuleInSchematic, renameModuleInCircuit } from './rename.js';
@@ -63,11 +63,8 @@ export const followingFile = (file, oldName, newName) => (eq(baseOf(file), oldNa
  */
 export async function renameModule(P, name, oldName, newName, opts) {
   if (!P.commitChange) return allOrNothing(P, name, p => rename(p, name, oldName, newName, opts));
-  const { result, change } = await plannedChange(P, name, { op: 'module', from: oldName, to: newName }, p => rename(p, name, oldName, newName, opts));
-  change.from = result.was;   // (as it is declared: Verilog's names have their case)
-  if (![change.moves, change.writes, change.removes, Object.keys(change.settings)].some(l => l.length)) return result;
-  await (fitsNote(change) ? P.commitChange(name, change) : applyChange(P, name, change));
-  return result;
+  // (its name as it is declared: Verilog's names have their case)
+  return asOneChange(P, name, r => ({ op: 'module', from: r.was, to: newName }), p => rename(p, name, oldName, newName, opts));
 }
 async function rename(P, name, oldName, newName, { to = null, before = null, file = null } = {}) {
   const fail = message => Object.assign(new Error(message), { rename: true });
