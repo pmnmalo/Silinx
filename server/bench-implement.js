@@ -92,8 +92,9 @@ export async function portsOf(name, pj, node) {
   return d.top.ports.map(ucfPort);
 }
 
-// one node made ready in its folder (the project's files copied, its constraints written) and implemented
-export async function implementOne(job, name, pj, node, steps) {
+// one node made ready in its folder (the project's files copied, its constraints written) and implemented (`checked`: its Check
+// Syntax has said its design's warnings, #11158)
+export async function implementOne(job, name, pj, node, steps, { checked = false } = {}) {
   const why = nodeRefusal(node, { pins: false });
   if (why) throw new Error(why);
   const off = node.module ? benchTopError(node, topFiles(node.module, await P.readSources(name), await P.fileTree(name))) : null;   // (its top the bench's, #10770)
@@ -134,7 +135,7 @@ export async function implementOne(job, name, pj, node, steps) {
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, ...[...ps.extra, ps].map(f => ({ path: f.file, lang: f.lang, role: 'design' }))] } : plain;
   job.log(`${node.id}: ${node.module ? `its module ${node.module}` : 'no module of its own'} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : node.module ? ' from its pins' : ' from its EMIO lines'}, built in build/nodes/${node.id}/.`);
   if (ps) job.log(ps.said);
-  const out = await runOpenImplementation(job, { project, projectDir: dir, steps: openSteps(steps, { family: openFamilyOf(deviceFamily(project.device)) }) });
+  const out = await runOpenImplementation(job, { project, projectDir: dir, steps: openSteps(steps, { family: openFamilyOf(deviceFamily(project.device)) }), checked });
   await writeBuildRecord(name, node, record);
   return out;
 }
@@ -144,7 +145,7 @@ export async function implementOne(job, name, pj, node, steps) {
  * System), one after another, by the Silinx toolchain: its steps `steps` (the implement route's). A node that fails
  * is said and the next one goes on; the job fails when one did.
  */
-export async function startNodeImplementation(name, { node, steps, toolchain } = {}) {
+export async function startNodeImplementation(name, { node, steps, toolchain, checked = false } = {}) {
   if (toolchain && !['silinx', 'open'].includes(toolchain)) throw new P.HttpError(400, 'an FPGA of a bench of several devices is implemented by the Silinx toolchain, for now');
   const { pj, nodes } = await systemOf(name);
   const chosen = node === '*' ? nodes : nodes.filter(n => n.id === node);
@@ -156,7 +157,7 @@ export async function startNodeImplementation(name, { node, steps, toolchain } =
   const job = createJob('implement', async j => {
     const failed = [];
     for (const n of chosen) {
-      try { await implementOne(j, name, pj, n, steps); j.log(`${n.id}: done.`); }
+      try { await implementOne(j, name, pj, n, steps, { checked: !!checked }); j.log(`${n.id}: done.`); }
       catch (e) { failed.push(n.id); j.log(`ERROR: ${n.id}: ${e.message}`); }
     }
     if (failed.length) throw new Error(`the device(s) ${failed.join(', ')} failed`);

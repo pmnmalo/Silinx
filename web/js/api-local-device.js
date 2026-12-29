@@ -64,7 +64,7 @@ export async function portsOf(node, sources) {
  */
 export function localNodeImplement({ load, sources, addJob, jobId, buildOf, folder, writeFile, reportsOf, resources, run }) {
   const running = new Map();   // project -> job
-  return async (name, { steps, node } = {}) => {
+  return async (name, { steps, node, checked = false } = {}) => {
     const p = await load(name);
     const { paths, nodes } = systemOf(name, p);
     const chosen = node === '*' ? nodes : nodes.filter((n) => n.id === node);
@@ -77,7 +77,7 @@ export function localNodeImplement({ load, sources, addJob, jobId, buildOf, fold
     const push = (l) => { job.lines.push(l); job.next = job.lines.length; };
     const ctl = new AbortController();
     job.cancel = () => ctl.abort();
-    const ctx = { name, p, paths, steps, push, signal: ctl.signal, sources, buildOf, folder, writeFile, reportsOf, resources, run };
+    const ctx = { name, p, paths, steps, checked, push, signal: ctl.signal, sources, buildOf, folder, writeFile, reportsOf, resources, run };
     (async () => {
       const failed = [];
       for (const n of chosen) {
@@ -93,7 +93,7 @@ export function localNodeImplement({ load, sources, addJob, jobId, buildOf, fold
 
 /** One node made ready (its folder's files, its constraints) and implemented, as the local server's implementOne (Build
  *  All's too, #7988: web/js/api-local-build.js). */
-export async function implementOne({ name, p, paths, steps, push, signal, sources, buildOf, folder = () => null, writeFile, reportsOf, resources = () => null, run = runBrowserFlow }, node) {
+export async function implementOne({ name, p, paths, steps, checked = false, push, signal, sources, buildOf, folder = () => null, writeFile, reportsOf, resources = () => null, run = runBrowserFlow }, node) {
   const why = nodeRefusal(node, { pins: false }) || pageFlowRefusal(nodeDevice(node));
   if (why) throw new Error(why);
   let srcs = null;
@@ -137,7 +137,7 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
   const writes = [];
   let report = null;
   const res = await run({
-    project, files, steps, signal, onLine: push, resources: resources(project.device),
+    project, files, steps, signal, checked, onLine: push, resources: resources(project.device),
     onWrite: (path, data) => {
       b.files[`${dir}/${path}`] = data;
       if (fold) writes.push(fold.writeBuild(name, `${dir}/${path}`, data).catch((e) => push(`WARNING: ${dir}/${path} was not written into the workspace folder: ${e.message}`)));

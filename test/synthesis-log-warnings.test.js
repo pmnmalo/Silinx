@@ -82,6 +82,11 @@ test('#11158 the MCP\'s run_process: the warning in its text and its warnings, o
   await seen([said(file), YOSYS], {});
   await ok('edit_circuit', { project, path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [60, 0], label: 'fpga' }] });
   await seen([said(file), YOSYS], { node: 'basys2' });
+  // (#11281: the page's build of a device, whose Check Syntax has just said them: not said again)
+  const job = await (await import('../server/impl-routes.js')).startImplementation(project, { steps: ['synth'], node: 'basys2', checked: true });
+  while (job.status === 'running') await new Promise((done) => setTimeout(done, 50));
+  assert.equal(job.status, 'ok', job.lines.join('\n'));
+  assert.deepEqual(job.lines.filter((l) => /WARNING/.test(l)), [YOSYS]);
   await ok('write_file', { project, path: file, text: GOOD });
   await seen([], { node: 'basys2' });
 });
