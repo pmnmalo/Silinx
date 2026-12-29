@@ -8,7 +8,8 @@
 // rows: { kind: 'sig', path: '/tb_top/uut/cnt', name: 'cnt', type: 'logic' | 'array' | 'other', radix, expanded }
 //       { kind: 'div', name }       { kind: 'group', name, expanded, rows: [ …its signals and dividers ] }
 // radix: 'default' | 'bin' | 'hex' | 'oct' | 'udec' | 'sdec' | 'c1dec' | 'ascii' (the simulator's; c1dec, one's complement, no radix of
-// ISim's, is written as a property of Silinx's own, SilinxRadix, with no Radix: ISim's default there, #11361, #11557); markers: times in ps.
+// ISim's, is written as a property of Silinx's own, SilinxRadix, with no Radix: ISim's default there, #11361, #11557); markers: times in ps (in the
+// file, ISim's femtoseconds, written with their unit, `15000000fs`, #11681: markerTimes below).
 // wcfgPath and wcfgList: the configurations' files in a project (web/js/sim-wcfg.js). wcfgSignal and placeWcfg: a
 // configuration's rows from and onto an elaborated design's signals, the wave window's (web/js/isim-wcfg.js) and the
 // MCP's (server/mcp-wcfg.js, #2839).
@@ -61,7 +62,7 @@ export function writeWcfg({ tops = [], rows = [], markers = [] } = {}) {
   rows.forEach((r, i) => obj(r, '   ', i + 1));
   if (markers.length) {
     out.push('   <wave_markers>');
-    for (const t of markers) out.push(`      <marker time="${Math.round(t)}" label="" />`);
+    for (const t of markers) out.push(`      <marker time="${BigInt(Math.round(t)) * 1000n}fs" label="" />`);
     out.push('   </wave_markers>');
   }
   out.push('</wave_config>', '');
@@ -146,6 +147,26 @@ function tagAt(s, i) {
   return s[j] === '>' ? { close, name, attrs, self, end: j + 1 } : null;
 }
 
+// the elements Silinx writes in a <wave_config>, its markers last
+const OWN_LAYOUT = ['wave_state', 'db_ref_list', 'WVObjectSize', 'wvobject', 'wave_markers'];
+
+/** Whether Silinx wrote the file, not ISim (#11681), which puts the markers before the signals and their database's number,
+ *  db_ref_id, on each of these (with no signal and no divider the two write the same: taken as Silinx's). */
+function ownLayout(cfg) {
+  const ref = el => 'db_ref_id' in el.attrs || el.children.some(ref);
+  return cfg.children.at(-1)?.name === 'wave_markers' && cfg.children.every(c => OWN_LAYOUT.includes(c.name) && !ref(c));
+}
+
+/** The <marker>s' times in ps (#11681): one with its unit, `fs`, as Silinx writes it, which ISim reads and drops when it
+ *  saves; with none, in ISim's femtoseconds, but in a file Silinx wrote (to 16.1.0), in picoseconds. No valid time: left out. */
+function markerTimes(cfg, markers) {
+  const own = ownLayout(cfg);
+  return markers.map(({ attrs: { time = 'none' } }) => {
+    const fs = time.endsWith('fs'), v = Number(fs ? time.slice(0, -2) : time);
+    return !(v >= 0) ? NaN : own && !fs ? v : Math.round(v / 1000);
+  }).filter(Number.isFinite);
+}
+
 /** The configuration of a .wcfg file's text: { tops, rows, markers }. */
 export function readWcfg(text) {
   const cfg = parseXml(text).children.find(e => e.name === 'wave_config');
@@ -168,7 +189,7 @@ export function readWcfg(text) {
   return {
     tops: all(cfg, 'top_module').map(t => t.attrs.name).filter(Boolean),
     rows: cfg.children.filter(c => c.name === 'wvobject').map(row),
-    markers: all(cfg, 'marker').map(m => Number(m.attrs.time)).filter(t => Number.isFinite(t) && t >= 0),
+    markers: markerTimes(cfg, all(cfg, 'marker')),
   };
 }
 

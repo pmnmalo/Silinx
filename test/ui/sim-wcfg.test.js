@@ -123,7 +123,7 @@ for (const ui of ['silinx', 'tasks']) {
     });
     const saved = await rows(page);
     // (saved at once to the test bench's own, #9136)
-    const own = await waitFile(name, 'basys2/sim/tb_top.wcfg', /<marker time="400000"/);
+    const own = await waitFile(name, 'basys2/sim/tb_top.wcfg', /<marker time="400000000fs"/);
     assert.match(own, /<obj_property name="label">Board<\/obj_property>/);
     // Save: the own file offered; another one given
     await choose(page, 0);
@@ -137,7 +137,7 @@ for (const ui of ['silinx', 'tasks']) {
     assert.match(text, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<wave_config>/);
     assert.match(text, /<obj_property name="label">Board<\/obj_property>/);
     assert.match(text, /<obj_property name="Radix">HEXRADIX<\/obj_property>/);
-    assert.match(text, /<marker time="100000" label="" \/>\n {6}<marker time="400000" label="" \/>/);
+    assert.match(text, /<marker time="100000000fs" label="" \/>\n {6}<marker time="400000000fs" label="" \/>/);
     // the window changed, then loaded back: as it was
     await page.eval(() => window.Silinx.active.view.setState({ rows: [], markers: [] }));
     assert.deepEqual((await rows(page)).rows, []);

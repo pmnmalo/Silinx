@@ -1186,6 +1186,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   ISim opens the file with no message and keeps the property when it saves it. SSim and the MCP's `load_wave_config` read it
   back; any other value of it is ignored. A `Radix` in the file is used over it. The XML comment that said it before,
   `<!-- Silinx radix: c1dec -->`, which ISim drops, is still read, in that exact form. A file with neither reads as before.
+* **A marker's time** (#11681; `core/wcfg.js` `markerTimes`): ISim keeps the markers' times in the `.wcfg` in femtoseconds.
+  Silinx writes them so, with their unit (`<marker time="15000000fs" …>`, 15 ns), which ISim reads and leaves out when it
+  saves the file. A time with no unit is in femtoseconds too, but in a file written by Silinx to 16.1.0, whose times are in
+  picoseconds. Such a file is told by its layout: its markers come last, where ISim puts them before the signals; no signal
+  has ISim's `db_ref_id`; and nothing is in it that Silinx never wrote. A file with markers and nothing else is the same from
+  both, and is read as Silinx's. A file of 16.1.0's that ISim has saved keeps its markers where ISim showed them, 1000 times too
+  early: nothing in it says they were Silinx's. Silinx 16.1.0 reads a new file with no markers, the rest as it is.
 * **Program asks which device** (#7925, the maintainer's decisions): on a bench of devices each in its folder, Program with
   no device chosen (the toolbar's and the menu's Configure Target Device, the MCP's `program_board` with no `device`)
   programs the device alone on the bench; with several it asks which (a dialog: each device, or every one, Program All;
