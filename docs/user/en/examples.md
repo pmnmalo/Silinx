@@ -136,16 +136,15 @@ Papilio One by an earlier Silinx has a picture 27 % too fast: set its board agai
 
 With a board chosen, New Project's *Example:* list says **(shows nothing on this board alone)** after an example whose LEDs,
 display and other outputs are all on the board's headers: it works, but nothing is seen until you wire parts to them (its bench
-shows which). They are every example on the Tang Nano 1K, every one but gates-fpga on the Tang Nano 4K, every one but uart-fpga (its serial port) on the Tang Primer
-25K and the Papilio One, and vga-fpga on a board with no VGA connector of its own,
-unless you choose the board with its VGA (the ones named "+ VGA" or "+ PmodVGA"); the Tang Primer 25K + VGA and the Papilio One + VGA say it of the same examples but vga-fpga.
+shows which). They are every one but uart-fpga (its serial port) on the Papilio One, and vga-fpga on a board with no VGA connector of its own,
+unless you choose the board with its VGA (the ones named "+ VGA" or "+ PmodVGA"); the Papilio One + VGA says it of the same examples but vga-fpga.
 On the CrossLink-NX Evaluation Board + VGA, whose clock is slower than the 25 MHz of a pixel, vga-fpga says **(no picture: its 12 MHz clock is slower than a
 pixel's)** instead: no part you wire gives it a picture.
 
 They run on every board of the Silinx toolchain: the Basys2-100 / 250, Nexys2-500 / 1200 and
 the Spartan-3E Starter Kit (Spartan-3E; the kit's display on its headers J1, J2 and J4, its switches 4 to 7 on its FX2 connector), the Nexys3,
 the Atlys, the Mimas V2 and the EDGE Spartan 6 (Spartan-6), the iCEBreaker, the ULX3S (its switches 4 to 7 on its header J1), the OrangeCrab (its display, LEDs, switches and buttons on its Feather headers, its first LEDs its RGB LED; buttons 2 and 3, LEDs 3 to 7, switches 4 to 7 and a serial port on pins that the example leaves free, the others warned), the Colorlight i5 (its LEDs, display, switches and buttons on its extension
-board's Pmods), the STEP-MXO2 (its switches 4 to 7 on header pins its LEDs and buttons leave free) and the MachXO3LF Starter Kit, the CrossLink-NX Evaluation Board (on its Raspberry Pi header and its Pmods), the Certus-NX Versa (on its own switches, buttons and UART and its Pmods), the Tang Nano 9K, the Tang Nano 20K, the Tang Nano 4K (on its headers and its keys; not uart, micro80 nor selftest), the Tang Nano 1K (on its headers, its keys and its RGB LED; not micro80 nor selftest), the Tang Primer 20K (on its Dock's Pmods), the Tang Primer 25K (on its Dock's Pmods and header J3), the GateMate evaluation board, the Basys 3 and
+board's Pmods), the STEP-MXO2 (its switches 4 to 7 on header pins its LEDs and buttons leave free) and the MachXO3LF Starter Kit, the CrossLink-NX Evaluation Board (on its Raspberry Pi header and its Pmods), the Certus-NX Versa (on its own switches, buttons and UART and its Pmods), the Tang Nano 9K, the Tang Nano 20K, the Tang Nano 4K (on its headers, its keys and its LED; not uart, micro80 nor selftest), the Tang Nano 1K (on its headers, its keys and its RGB LED; not micro80 nor selftest), the Tang Primer 20K (on its Dock's Pmods), the Tang Primer 25K (on its Dock's Pmods and header J3, its first two LEDs the Dock's own), the GateMate evaluation board, the Basys 3 and
 the Nexys A7, the Arty A7, the Cmod A7-35T (its display, LEDs and switches on its DIP pins), the Arty S7-50, the Boolean Board and the Urbana, the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2 and the Cora Z7, and the Cyclone V's
 DE0-CV, DE1-SoC and DE10-Nano ([boards and toolchains](boards.md)). The Spartan-3E Starter Kit, with no 7-segment display, runs gates-fpga only. What a board lacks (a display,
 switches) is on its Pmods or its headers, as the constraints say; vga needs a VGA connector (on the iCEBreaker, a PmodVGA). The

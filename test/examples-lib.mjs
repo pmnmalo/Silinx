@@ -94,7 +94,7 @@ export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }, { boar
 // (#6642, its GW5A-25A): every port on its Dock's headers, vga on the tangprimer25k-vga (micro80 since #6847).
 // The Tang Nano 4K (#6961, its GW1NSR-4C): every port on its headers P6 and P7 and its keys, vga on the tangnano4k-vga; not isqrt
 // nor micro80 nor selftest (8 switches: 4 on its headers), nor uart (no UART on the board). The Tang Nano 1K (#6984, its GW1NZ-1): the same
-// ones (stopwatch since #9541), on its headers P4 and P5 and its keys, the display's AN0..AN2 its RGB LED's lines; vga on the tangnano1k-vga
+// ones (stopwatch since #9541), on its headers P4 and P5 and its keys, its first LEDs its RGB LED (#9792); vga on the tangnano1k-vga
 export const GOWIN_TARGETS = [{ board: 'tangnano9k' }, { board: 'tangnano20k' }, { board: 'tangprimer20k' },
   { board: 'tangprimer25k' },
   { board: 'tangnano4k', examples: EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)) },

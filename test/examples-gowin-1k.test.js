@@ -1,5 +1,5 @@
-// The examples on the Tang Nano 1K (#6984, its GW1NZ-1): each example's CST made from the board's pins (its display on P4, its
-// anodes AN0..AN2 the RGB LED's lines; its LEDs and switches on P5, BTN2 and BTN3 on P4, BTN0 and BTN1 its keys; vga on the
+// The examples on the Tang Nano 1K (#6984, its GW1NZ-1): each example's CST made from the board's pins (its first LEDs its RGB
+// LED, #9792, the others and its switches on P5; its display on P4, its anodes AN0..AN2 on P5; BTN2 and BTN3 on P4, BTN0 and BTN1 its keys; vga on the
 // tangnano1k-vga, on P4), built by the Silinx toolchain through nextpnr-himbaechel-gowin (its BANDGAP) and gowin_pack (Silinx's
 // port, its READY and DONE pins as GPIO) to its .fs, the board's 27 MHz met; the .fs byte for byte Apicula 0.32's
 // (test/fixtures/gowin-pack/apicula-0.32-gw1nz-1.json: its SHA-256, and the routed design's it was made from). No warnings. Not

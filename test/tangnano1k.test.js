@@ -24,7 +24,7 @@ const DEVICE = { family: 'gowin', part: 'gw1nz-1', package: 'qn48', speed: '-6' 
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const KEYS = ['13', '44'], RGB = ['9', '11', '10'];
 
-test('the Tang Nano 1K in the board data: its clock, its keys, its RGB LED on the display\'s anodes\' lines, the breadboard\'s on P4 and P5, the VGA on P4', () => {
+test('the Tang Nano 1K in the board data: its clock, its keys, its RGB LED, the breadboard\'s on P4 and P5, the display\'s anodes where the RGB LED frees LD0..LD2\'s pins, the VGA on P4', () => {
   const b = findBoard('tangnano1k');
   assert.equal(b.name, 'Sipeed Tang Nano 1K');
   assert.deepEqual(b.device, DEVICE);
@@ -37,11 +37,13 @@ test('the Tang Nano 1K in the board data: its clock, its keys, its RGB LED on th
   const pins = Object.fromEntries(b.resources.map(r => [r.name, r.pins]));
   const breadboard = { led: P5.slice(0, 8), sw: P5.slice(8, 12) };
   // (BTN3 on P4_13, CG on P4_2: an input on pin 27 nextpnr routes by a clock's wires, a warning)
-  assert.deepEqual(pins, { clk: ['47'], rgb_n: RGB, ...breadboard, btn: [...KEYS, P4[0], P4[12]], seg: ['16', '17', '18', '22', '23', '24', '27'], dp: ['45'], an: [...RGB, P4[2]] });
-  // (its RGB LED, active low, and the display's AN0..AN2 on the same three pins, #10299; no other pin twice)
+  assert.deepEqual(pins, { clk: ['47'], rgb_n: RGB, ...breadboard, btn: [...KEYS, P4[0], P4[12]], seg: ['16', '17', '18', '22', '23', '24', '27'], dp: ['45'], an: [...P5.slice(0, 3), P4[2]] });
+  // (the display's AN0..AN2 and the header's LD0..LD2 on the same three pins, the RGB LED LD0..LD2 then, #9792; no other pin twice)
   assert.equal(new Set(Object.values(pins).flat()).size, Object.values(pins).flat().length - 3);
   const own = (x) => { const r = x.resources.find(q => q.name === 'rgb_n'); return [r.pins, r.extra, r.group, r.shares]; };
-  assert.deepEqual(own(b), [RGB, { activeLow: true }, 'LEDs', 'an']);
+  assert.deepEqual(own(b), [RGB, { activeLow: true }, 'LEDs', undefined]);
+  const led = b.resources.find(r => r.name === 'led');
+  assert.deepEqual([led.first, led.shares, b.resources.find(r => r.name === 'an').before], ['rgb_n', 'an', [...RGB, P4[2]]]);
   for (const n of ['seg', 'dp', 'an', 'btn']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
   assert.equal(b.resources.find(r => r.name === 'led').extra.activeHigh, true);
   for (const r of b.resources) assert.equal(r.iostandard, 'LVCMOS33', r.name);

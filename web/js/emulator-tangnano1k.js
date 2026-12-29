@@ -19,7 +19,7 @@ const pinNames = (row, y) => row.map((p, j) => text(PIN_X(j), y, p.replace(/^BL_
 // where the parts are (their centres, on the board)
 const POWER = [124, 160];
 const BTN_AT = [[37, 272], [37, 46]];                      // KEY_A (P4's side), KEY_B (P5's): btn[0..1]
-const RGB_AT = [433, 243];                                 // the RGB LED (rgb_n), on AN0..AN2's lines
+const RGB_AT = [433, 243];                                 // the RGB LED (rgb_n)
 // over P5: LD7..LD0, SW3..SW0, each over its pin; under P4: the display AN3..AN0 or the VGA connector, BTN2, BTN3 under their pins
 const TOP_Y = T - 92, BOT_Y = T + BH + 52;
 const DIG_Y = T + BH + 118;
@@ -65,4 +65,4 @@ export function tangnano1kPlaces(board) {
 /** P5's breadboard over the board: LD0..LD7 and SW0..SW3 (or BTN2, BTN3), each over its pin, wired to it. */
 
 /** P4's breadboard under the board: BTN2 and BTN3 under their pins; the 4-digit display (its segments and DP on P4, AN3 on
- *  P4's pin 3, AN0..AN2 on the RGB LED's lines, not wired here), or a VGA connector, as the board's data has them. */
+ *  P4's pin 3, AN0..AN2 on P5's first pins, not wired here), or a VGA connector, as the board's data has them. */

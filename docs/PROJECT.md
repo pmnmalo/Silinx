@@ -218,9 +218,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   1.8 V, bank 3's, `led<6..7>` on J6 at 3.3 V), the UPduino's and the OrangeCrab's RGB LEDs, `led<0..2>` (the OrangeCrab's
   header has no room for the others); gates-fpga's too, by `inv_led`, the inverter its drawing gets where those LEDs are
   active low, which counts as its `LED_LOW` (`topGenerics`, `core/board-constraints.js`); a device's board changed gives `led`
-  the same LEDs as a new project's (#10451); the Tang Nano 4K's LED, active high as its header's are, comes first for any
-  top (#10299), but one with a port on its display's point (`dp`) or named after it, whose `led` is the header's whole: of
-  the examples, gates-fpga's `led<0>`; elsewhere a top without it (a schematic's) keeps the header's pins, active high as the header is, so that
+  the same LEDs as a new project's (#10451); the Tang Nano 1K's RGB LED, `led<0..2>`, its display's AN0 to AN2 on the header's
+  pins that frees (P5_1 to P5_3); the Tang Nano 4K's LED, `led<0>`, its display's point on the pin that frees (P6_1, at 2.5 V), and the Tang Primer
+  25K Dock's READY and DONE, `led<0..1>` (not verified on a board), both active high as their headers' are, so first for any
+  top (#10299) but one with a port named after them; elsewhere a top without it (a schematic's) keeps the header's pins, active high as the header is, so that
   what it reads and lights is what it means; not a board's own part on a global clock's pin, where nextpnr routes a button
   through the clock network and warns (the Tang Primer 25K Dock's S1: its buttons the Pmod's); a design with a port named after the board's own part too, `dip_n` beside `sw`: that port on the
   board's part and the other on the whole header, never a pin twice), the ports left by direction on the free switches, buttons and LEDs only when they
@@ -1262,7 +1263,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   passes whatever the board's or the bench's, #8122; **gates-fpga, a schematic, has no generic**: where the switches its
   `sw` goes on read '0' when on, the Mimas V2's, the Elbert V2's, the Certus-NX Versa's, the iCEstick's and the UPduino's, and there only, its drawing has
   a 4-bit inverter, `inv_sw`, between its port `sw` and its gates; where the LEDs its `led` goes on light at '0', the
-  OrangeCrab + VGA's, the Tang Nano 1K + VGA's (#10299) and every board's whose own LEDs come first and are active low (#9792: the Tang Nano 9K's and 20K's, the UPduino's, the
+  OrangeCrab + VGA's, the Tang Nano 1K + VGA's (#10299) and every board's whose own LEDs come first and are active low (#9792: the Tang Nano 9K's, 20K's and 1K's, the UPduino's, the
   OrangeCrab's, the MachXO3LF Starter Kit's…), a 2-bit one, `inv_led`, between its gates and its port `led`; its test bench and its Try it stimuli inverted with
   each, #9753, `core/example-levels.js`; Design Properties and Change… draw them or take them away with
   a device's board and say so, and leave a drawing the user changed there as it is; **vga-fpga's pixels' clock** is made by the

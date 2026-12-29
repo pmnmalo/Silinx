@@ -155,7 +155,7 @@ test('#10932 a project made before: no pin of its file changes its part, and the
 
 test('#10932 the MCP\'s list_devices: the pin\'s two parts, the second\'s condition as the page says it', () => {
   const at = (id, pin) => boardPins(id).data.pins.find((p) => p.id === pin).label;
-  assert.equal(at('tangnano1k', '20'), 'LEDs LD0..LD7 (active high) on P5 (a breadboard); Switches SW4..SW7 on P5 (a breadboard), only if the design does not use LD4..LD7 on these pins');
+  assert.equal(at('tangnano1k', '20'), 'LEDs LD0..LD7 (active high; with LED_LOW: LD0..LD2 the RGB LED, all active low; LD0..LD2 on the pins of the 7-segment anodes AN0..AN2) on P5 (a breadboard); Switches SW4..SW7 on P5 (a breadboard), only if the design does not use LD4..LD7 on these pins');
   assert.match(at('step-mxo2', 'B2'), /; Switches SW4\.\.SW7 on the header's GPIO1, 2, 13, 14 \(a breadboard\), only if the design does not use the header's LD0, LD1, BTN0 and BTN1 on these pins$/);
   assert.match(boardPins('tangnano1k').text, /^ {2}41 \(.*; UART RX \(from a USB-UART adapter\) on P5 \(a breadboard\), only if the design does not use SW2 on this pin\)/m);
 });

@@ -2372,10 +2372,12 @@ are:
     LEDs on J5: with a display too, Auto-assign puts its anodes where they were before #8770 (the resource's `before`: 18,
     19, 20, 17, the lines of LED3, LED4, LED5 and LED2, which light with the digits). A design has one port per pin: two on
     one are an error, as on any pin.
-  - A board's own LED on the line of a display or a VGA is listed under "LEDs" too, sharing that pin (#10299): the Tang Nano 4K's
-    LED on pin 10, active high (`led_board`), its display's point or its + VGA board's green there; the Tang Nano 1K's RGB LED on
-    pins 9, 11 and 10, active low (`rgb_n`: red, green, blue), its display's AN0..AN2 there. On the bench it lights by what the
-    pin carries, a display's line or a port of any name.
+    The same on the Tang Nano 1K, P5's 31, 30 and 29 (its display's AN0..AN2, a breadboard's LD0..LD2; `before`: 9, 11 and 10, the RGB
+    LED's), and on the Tang Nano 4K, P6's 30 (its display's point, a breadboard's LD0; `before`: 10, the LED's), #9792.
+  - A board's own LED is listed under "LEDs" too where a header has its pin (#10299): the Tang Nano 4K's LED on pin 10, active high
+    (`led_board`), its + VGA board's green there, sharing that pin; the Tang Nano 1K's RGB LED on pins 9, 11 and 10, active low
+    (`rgb_n`: red, green, blue). On the bench it lights by what the pin carries, a port of any name: the 4K's point or the 1K's
+    AN0..AN2 in a project made before #9792, which keeps its pins and whose display shows the same.
   - A part that is on another part's pins only while the design leaves them free (#10932, a board's `spare`) is listed after the board's
     others, under a heading that says so: "Switches 4 to 7, only if the design does not use the LEDs on these pins" (the Tang
     Nano 1K's and 4K's), "… the LEDs and buttons on these pins" (the STEP-MXO2's), "Serial port, only if the design does not use the

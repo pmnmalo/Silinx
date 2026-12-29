@@ -36,8 +36,9 @@ its display's digit enables are on J5 too (pins 42, 41, 56 and 54). In I/O Pin P
 under **LEDs**; those you add on J5 are under **LEDs on J5 (a breadboard)**.
 
 The Tang Nano 4K's LED, on pin 10, lights while the pin is high; the Tang Nano 1K's RGB LED (red on pin 9, green on 11, blue on
-10) lights each colour while its pin is low. An example with a display drives these pins with it: the 4K's decimal point, whose
-LED is lit while the point is off, and the 1K's digit enables AN0 to AN2. gates, which has no display, lights the 4K's LED with its first output.
+10) lights each colour while its pin is low. They are an example's first LEDs, `led[0]` on the 4K and `led[0]` to `led[2]` on the 1K; its other
+LEDs are on a header. A project made by an earlier Silinx keeps its pins: its display drives these LEDs' pins, the 4K's with its decimal point, whose LED is lit while
+the point is off, and the 1K's with its digit enables AN0 to AN2.
 
 | A Nexys3 and its VGA monitor (the vga-fpga example) | An iCEBreaker and its Pmods (the clock-fpga example) |
 |---|---|

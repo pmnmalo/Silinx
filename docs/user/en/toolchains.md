@@ -242,23 +242,23 @@ on it with their LEDs, switches, buttons and display on the Dock's four Pmods; v
 
 And **the Sipeed Tang Primer 25K** (Gowin GW5A-25A, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula 0.32's
 on the examples but for the used pins, which have their own settings alone, #11466; gowin_pack's port of the GW5A, #6864), loaded by openFPGALoader -b tangprimer25k (the Dock's BL616; not from the
-browser). The examples run on it with their LEDs on the Dock's Pmod J4, their switches on J5, their buttons and display on J6 and
+browser). The examples run on it with their first two LEDs the Dock's own (#9792) and the others on its Pmod J4, their switches on J5, their buttons and display on J6 and
 its header J3; vga on the **Sipeed Tang Primer 25K + VGA**, where the other examples' display is on
 J3's pins 7 to 10 and 15 to 22 (#10933; no SDRAM module on J3 with it). The Dock's
-two LEDs are on the FPGA's READY and DONE pins, which its `.fs` makes I/O pins.
+two LEDs are on the FPGA's READY and DONE pins, which its `.fs` makes I/O pins: that a design lights them is not verified on a board yet.
 
 And **the Sipeed Tang Nano 4K** (Gowin GW1NSR-4C, #6961): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded
 by openFPGALoader -b tangnano4k (the board's BL702; not from the browser). Its banks are at 1.8 V (the left header's pins, the keys),
 2.5 V (the HDMI's pins) and 3.3 V, and its constraints give each pin its bank's I/O standard. The examples run on it with their display
-on its header P7 (its DP on the line of the board's LED, which lights while the point is off), their LEDs (gates' first one the board's own), four switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys KEY1
+on its header P7 (its DP on P6's pin 1), their LEDs (the first one the board's own, #9792, the others on P6), four switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys KEY1
 and KEY2 (active low); vga on the **Sipeed Tang Nano 4K + VGA**; isqrt's switches 4 to 7 on the pins of its LD4 to
 LD7, there only while the design does not use those LEDs (#10932); not micro80 nor selftest (8 switches and 8 LEDs), nor uart (the board has no
 UART; the + VGA board has pins for a USB-UART adapter, P7's 14 and 15, for a design of yours: the examples' display has none there, so they do not build). Programming it is not verified yet.
 
 And **the Sipeed Tang Nano 1K** (Gowin GW1NZ-1, #6984): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded
 by openFPGALoader -b tangnano1k (the board's BL702; not from the browser). The GW1NZ-1 has no DSP (Yosys puts the multipliers in the
-logic) and 1152 LUTs. The examples run on it with their LEDs and four switches on its header P5, their display, BTN2 and BTN3 on P4,
-the display's AN0..AN2 on the lines of the board's RGB LED (which lights with their digits), BTN0 and BTN1 its keys A and B (active
+logic) and 1152 LUTs. The examples run on it with their first three LEDs the board's RGB LED (#9792), the others and four switches on its header P5, their display, BTN2 and BTN3 on P4,
+the display's AN0..AN2 on P5's pins 1 to 3, BTN0 and BTN1 its keys A and B (active
 low); vga on the **Sipeed Tang Nano 1K + VGA**; isqrt's switches 4 to 7 on the pins of its
 LD4 to LD7, and uart's `rx` and `tx`, for a USB-UART adapter, on those of its SW2 and SW3, each there only while the design does not
 use the LEDs or the switches on them (#10932); not micro80 nor selftest (8 switches and 8 LEDs); the + VGA board has eight switches and pins for a USB-UART adapter on P5, for a design of yours: the examples' display has none there, so they do not build. Programming it is not verified yet.
