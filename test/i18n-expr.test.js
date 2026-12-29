@@ -70,7 +70,8 @@ test('#5196 the editors\' messages that hold a parser\'s error: the reason trans
   ]);
   assert.equal(t("Conditional output action 'z =': unexpected end of expression"), "Ação 'z =' da saída condicional: fim inesperado da expressão");
   assert.equal(t("Every-cycle block 'B' action '= 1': an action must start with an output or register name"), "Ação '= 1' do bloco de cada ciclo 'B': uma ação tem de começar pelo nome de uma saída ou de um registo");
-  // (an ASM chart's other reason: the line as it is, not half in Portuguese)
+  // (a reason that is none of the chart's: the line as it is, not half in Portuguese)
   assert.equal(t("Decision 'q': 'q' is not an input"), "Decision 'q': 'q' is not an input");
-  assert.equal(t("Case 'op': add an 'others' exit (the values of a 32-bit expression cannot all be listed)"), "Case 'op': add an 'others' exit (the values of a 32-bit expression cannot all be listed)");
+  // (a case's own reason has its Portuguese, #11553)
+  assert.equal(t("Case 'op': add an 'others' exit (the values of a 32-bit expression cannot all be listed)"), "Caso 'op': acrescente uma saída 'others' (não se podem listar todos os valores de uma expressão de 32 bits)");
 });

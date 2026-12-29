@@ -659,6 +659,11 @@ and their places (`test/ui/emu-boards.test.js`).
   shown (`web/js/i18n-tools.js`), with what needs the tool and how to set it up; what the tool itself says stays as it wrote it. The
   server and the MCP give it in English. `test/tool-reasons.test.js` reads these messages from the code: a new one with no
   Portuguese fails.
+- **Portuguese, a drawing's check** (#11553): every error and warning of Check Schematic, of an ASM chart's Validate, of a state
+  diagram's, a Petri net's and a circuit's Check and of a truth table's names is drawn in Portuguese, in the console and in
+  its Errors and Warnings tabs, what is wrong with a condition's operands and widths included, and again when the language
+  changes; a schematic's message itself stays English. `test/check-messages-pt.test.js` and `test/web-i18n.test.js` (the
+  Petri nets' and the circuits') read these messages from the code: a new one with no Portuguese fails.
 - **Portuguese, the errors and checks of the HDL** (#9788, #9995): an error or a warning of Silinx's own VHDL and Verilog
   parsers (a syntax error), elaboration, design checks (a latch inferred, an incomplete sensitivity list…; Check Syntax, the
   editor as one types, a simulation's start) or simulator is drawn in Portuguese in the console, the Errors / Warnings tabs, the editor's tooltip and SSim's console, its **English original in the

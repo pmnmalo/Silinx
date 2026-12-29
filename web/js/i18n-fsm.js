@@ -171,7 +171,7 @@ export const FSM_PT_PATTERNS = [
   [/^State (.+): no transition is true when (.*?)(?: \(and (\d+) other combination\(s\)\))?; the machine stays in (.+)$/, (m, s, v, k, s2) => `Estado ${s}: nenhuma transição é verdadeira quando ${v}${k ? ` (e mais ${k} combinação(ões))` : ''}; a máquina fica em ${s2}`],
   [/^State (.+): the conditions use (\d+) input bits; they were checked on (\d+) random combinations, not on all of them$/, 'Estado $1: as condições usam $2 bits de entrada; foram verificadas em $3 combinações aleatórias, não em todas'],
   [/^Output '(.*)' is never set: it always keeps its default value (.*)$/, "A saída '$1' nunca é alterada: fica sempre com o valor por omissão $2"],
-  [/^Transition (.+) → (.+): (.*)$/, 'Transição $1 → $2: $3'],
+  [/^Transition (.+?) → (.+?): (.*)$/, (m, a, b, r) => `Transição ${a} → ${b}: ${exprReason(r)}`],   // (#11553)
   // editor
   [/^(\d+) state\(s\), (\d+) transition\(s\)$/, '$1 estado(s), $2 transição(ões)'],
   // the status line's encoding, the FSM's and the ASM chart's (#2763)
@@ -195,9 +195,6 @@ export const FSM_PT_PATTERNS = [
   [/^no transition is true: stays in (.+)$/, 'nenhuma transição é verdadeira: fica em $1'],
   [/^— the diagram cannot show it: ([\s\S]*)$/, '— o diagrama não o consegue representar: $1'],
   [/^— the state diagram has errors: ([\s\S]*)$/, '— o diagrama de estados tem erros: $1'],
-  // (an ASM chart's decision without its exits, core/asm-graph.js: what refuses its state diagram, #10815)
-  [/^Decision '(.*)' has no (1 \(true\)|0 \(false\)) branch$/, (m, c, b) => `A decisão '${c}' não tem ramo ${b[0]} (${b[0] === '1' ? 'verdadeiro' : 'falso'})`],
-  [/^Decision '(.*)' has no exits \(needs a 1 and a 0 branch\)$/, "A decisão '$1' não tem saídas (precisa de um ramo 1 e de um ramo 0)"],
   [/^'(.*)' cannot be shown as a state diagram: (.*)$/, (m, a, r) => `'${a}' não pode ser representado como diagrama de estados: ${chartReason(r)}`],
   [/^(\S+) cannot be shown as a state diagram: (.*)$/, (m, a, r) => `${a} não pode ser representado como diagrama de estados: ${chartReason(r)}`],
 ];
