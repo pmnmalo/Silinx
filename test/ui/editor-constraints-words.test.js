@@ -35,7 +35,7 @@ uiTest('#6512 a PCF completes the top\'s ports, the board\'s pins and its keywor
   assert.deepEqual(o[0], ['led_n', 'P', 'out [1:0]']);
   // the board's pins, each with its resource
   o = await offered(page, '[0] 27');
-  assert.ok(o.some((x) => x[0] === '27' && x[1] === '#' && x[2] === 'led[0] · Pmod LEDs LED1..LED5 (the snap-off part)'), JSON.stringify(o.slice(0, 6)));
+  assert.ok(o.some((x) => x[0] === '27' && x[1] === '#' && x[2] === 'led[0] · Pmod LEDs LED2, LED3, LED5, LED4, LED1 (the snap-off part)'), JSON.stringify(o.slice(0, 6)));
   // hover: the pin 35's resource
   const at = await page.eval(() => { const v = window.Silinx.active.editor.view, c = v.coordsAtPos(v.state.doc.toString().indexOf('35') + 1); return { x: c.left, y: (c.top + c.bottom) / 2 }; });
   await page.mouse('mouseMoved', 5, 5);

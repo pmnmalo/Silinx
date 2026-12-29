@@ -236,22 +236,26 @@ whose question it answers, never under a name of its own.
   Collaboration panel.". A project's landing page has no button: the actions are its side panel's.
 - **Simulate is a tab of the side panel, not a task** (#8545, `web/js/tasks-sim-tab.js`): the **Simulation** tab, between
   Design and Implementation, holds what Simulate's own side panel held (#800, #1376): with no simulation open, the
-  **project's row** (#9129, the maintainer's decision, 2026-12-19: its top row, as the Design pane's and the Implementation
-  tab's, named after the project, its `[Add]` tag the New Test Bench wizard, its menu the empty space's) and the project's
-  **test benches** under it, one under the other, as SSim lists them (#8875: no device's row, a single device's and a
-  Circuit project's; #8840 replaced the design's hierarchy with each test bench under the module it tests, #8650): each
+  **project's tree** (#9129, #11282, the maintainer's decisions): the project's row, its top row as the Design pane's and
+  the Implementation tab's, its `[Add]` tag the New Test Bench wizard (with several devices
+  too, the bench's own test bench there), its menu the empty space's (with several devices, its two test bench items the
+  bench's own, then Simulate Bench and Simulation Properties…); the device's row under
+  it; and the **test benches** by whose they are, one under the other: a device's under its row, the bench's own directly
+  under the project's row at the devices' step, the Library's under a Library row, there when it has some; with no device,
+  the bench's directly under the project's. Each
   test bench's row (one clicked is simulated, as its menu's first item, **Simulate**, does, #9164; the lines that tell the
   user to simulate it, the Test Bench Wizard's and Save as Test Bench's, name that click and that item, never a step the
   tasks layout does not show) **names the module it tests** after its own name, as an instance's row its
   module, `tb_clock : clock` (#9131; its name alone when it tests none), so that which module a test bench relates to is
   seen at once; its unit under test always under it (`uut : <module tested>`, the instance named `uut` / `dut`, else the
   highest design module it instantiates), with its other instances and their instances down the hierarchy; the module and
-  model prompts alone under the project's row when there is no test bench; its commands (New Test Bench…, Import Test
-  Bench…) the test benches' menus and the empty space's. A bench of several devices' Simulate tree: the bench's row, each
-  device's row, an FPGA device's test benches under it, one level, named as a single device's (no module's row), then its
-  runs; with a simulation open, a simulation's **Instances and Objects** (SSim's, taken out of its document): the
-  simulation in front's, else, a source in front, the last one's while it is open (#1343), its test benches under the
-  project's row and named the same way (the simulated one's row its badges, no `(module)` after its name, #9130). It has no tabs of its own (Simulate's Files
+  model prompts in the test benches' place when there is none; its commands (New Test Bench…, Import Test
+  Bench…) the test benches' menus and the empty space's. A bench of several devices' tree has the bench's runs too
+  (Simulation Properties… and Simulate Bench), and its test benches are simulated by a double-click. With a simulation open
+  the tree stays as it is with nothing simulated (#11282), a simulation's **Objects** (SSim's, taken out of its document)
+  under it: the simulation in front's, else, a source in front, the last one's while it is open (#1343); the simulated one's
+  row, in its place, opens into its instances and processes, with its badges and no `(module)` after its name (#9130); a
+  design module simulated is the first row under its device's or the Library's, the bench's own the last before the Library's. It has no tabs of its own (Simulate's Files
   page, #1395, is the side panel's Files tab). The simulations (the waves) are documents of the document area as any
   other, beside the sources, their tabs among theirs; a simulation brought to the front brings the Simulation tab forward
   from any tab, and a test bench's source from Design or Implementation (below, the document in front chooses the
@@ -263,7 +267,8 @@ whose question it answers, never under a name of its own.
   processes: the tree of the project, its device and its top module (the top's whatever the Design page has selected),
   Synthesize, Implement Design and Generate Programming File with their reports, timing, power, the pins, Configure Target
   Device and the rest, each with its state; a bench of several devices' Implement tree (Build Plan, Build All, Program
-  All, each device's); with no top module, why and Set Top Module…; with no device on the bench (a Circuit project's), the
+  All, then each device's row and under it its processes: **a device has the same list, in the same order and with the same
+  names, alone on the bench or beside others**, #11281, the maintainer's); with no top module, why and Set Top Module…; with no device on the bench (a Circuit project's), the
   reason alone, "Place an FPGA on the bench to implement or program it", with no Set Top Module… (#9162). Nothing else (#8444, the maintainer's): no list of the
   flow's files above them (the constraints and the memory images, under the top, #4609: the Files view's), no Try it
   row, and no state dot on the tab, its tip its name (the implementation's state is the task bar's Implement button's
@@ -308,7 +313,8 @@ whose question it answers, never under a name of its own.
   forward, and its last document is in front, with no extra document (no Design Summary, #8388). Every kind of drawing's
   tab comes back, a circuit's and a register map's too, and is in a copied link's view (#10705). A tab of the side panel
   clicked while it is still opening stays in front, its documents reopened all the same (#9915), a
-  project opened by a design's link too (#10131). So does a
+  project opened by a design's link too (#10131); one clicked before that, while the project before is left, changes
+  none of the documents kept for it (#11270). So does a
   document the user opens meanwhile: a new project's first document (its bench, its program) opens behind it, in front
   only when none was opened (#9965). The side panel's tabs take their places in one step as the project begins to open,
   Design in front, and none moves until it is open (#10093); the Simulation and Implementation tabs, empty until the
@@ -382,6 +388,31 @@ focused (its tip says so), its width remembered for the next document opened (`w
 The main window's two (#9398), the side panel's (← →) and the messages' (↑ ↓), are the same: a `step` of 10 px, a tip that
 says the keys, a separator to a screen reader, its width or height said (`aria-valuenow`, between its limits).
 
+## The Split Editor
+
+The editor may be split in two sides (`web/js/split-view.js`), each with its own tabs and its own document in front, a divider
+between them:
+
+- **Split Editor** (the header's Split button, or View ▸ Split Editor) puts every open document on the left. The right side is
+  empty and worked in: it says how to bring a document there, and offers up to six open ones, one click each.
+- **A document opened** goes to the side worked in, the one of the document in front; a click in a side, or on one of its tabs,
+  makes it that one. Any document may be on either side; none is on both.
+- **To the other side:** a tab dragged to its tabs or its pane, or *Move to the Other Side* in the tab's menu.
+- **Show … Beside** (the tab's menu, and View) opens on the other side what belongs with the document, splitting the editor if it
+  was not, the document staying in front: a drawing's HDL and what it converts to, a C source's HDL, ASM chart and synthesis
+  report, an HDL source's translation, a test bench's unit under test, a waveform's module; from each of these, its source. Only
+  what can be made now is offered. A drawing's HDL and a C source's follow their source as it is saved. One that cannot be made
+  leaves the editor as it was.
+- **It closes** with *Close Split*, with Split Editor again, or when a side's last document closes. The documents left are on one
+  side, the one in front kept.
+- **A reload, or the project opened again**, brings back the split: each side's documents in their order and the document in
+  front. A document that cannot be opened again is left out. An empty right side is empty again. This is kept in the browser for each
+  project; the divider's place is one for all of them. Double-clicked, the divider goes back to halves.
+- **Narrower than 720 px**, the workspace stacks the sides, each with its tabs above it.
+
+It is the view alone: the MCP has no tool for it ([ai-mcp.md](user/en/ai-mcp.md)); a related view's content is
+`related_view`'s.
+
 ## From the keyboard
 
 Whatever the mouse does in a pane, the keyboard does too, and what has the focus is seen (an outline):
@@ -444,17 +475,28 @@ viewer of its own:
   no Export Project nor Close Project, #8874, #8936, the maintainer's decision of 2026-12-19 replacing #8840's Close
   Project last and #8918's return of both: the Start page is shown with no project open only, both are the main
   toolbar's and the File menu's). A device's row has one menu
-  in the Design pane, the Implementation tab and a bench of several devices' Simulate tree (#5878), each one's own items
-  first (a single device's Simulation tab has no device's row, #8875).
+  in the Design pane, the Simulation tab and the Implementation tab (#5878), each one's own items first.
 - A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a bench of several devices) is never
   Assembly (#6466, which is assembly language's). The tree shows what is built, not the folders it is kept in. Every
   project is its bench (#6834, #7642): the top row is the project's, named after it, its bench's `[Circuit]` badge opening
   the bench (no file named, #7593: `bench.circ.json` its tip) and its menu the project's; a project's modules with
   no device under it (no Design device), a lone FPGA's device row under it, a bench of several devices' boards
-  under it. The Implementation tab's top row is the bench too (#7660), and a bench of several devices' Simulate tree's
-  (a single device's and a Circuit project's Simulation tab its test benches alone, #8875), a device's row its
-  name then its board or part as meta, their rows drawn by the Design pane's badge and meta function
-  (`web/js/tree-badges.js`), one row height and indent.
+  under it. The Implementation and Simulation tabs' top row is the bench too (#7660, #11282), a device's row its
+  name then its board or part as meta.
+- **A tree's row is the same in every tree** (#11282, the maintainer's decision, 2026-12-27: this is always how it is shown):
+  the Design pane's, the Simulation tab's and the Implementation tab's rows are drawn by one function
+  (`web/js/tree-badges.js` `treeRow`) with one style.
+  - **The order of its parts**: its arrow, its icon, its name, **the mark of its state right after the name** (done, done
+    with warnings, out of date, running, failed: `rowState`), its badges, what is in brackets (with it a
+    Library module's uses, ×N), its tags. The mark is there
+    only when the row has a state (a test bench's, Simulate Device's and Simulate Bench's: their last run's, #11307,
+    the mark's own tip saying more); no place is kept for it, and none comes before an icon or a name, in a tree or in a list
+    (a guided lab's steps, a class's students and their last runs). Git's mark alone stays at the row's end.
+  - **The indentation**: each level is one step to the right of its parent's, the same step whatever the row's kind, and a
+    project's, a device's and a module's row have their arrow, icon and name at the same place in the three tabs, with one
+    device, several or none. One row height, icon size, font, arrow, selected look and pointer.
+  - **In a narrow panel** what is in brackets gives way first, then the name, cut with "…", its tip the whole name; the
+    mark, the badges and the tags are never cut.
 - A project with no device on its bench (its bench's devices asked, #7892: `core/project-devices.js`, not its profile;
   the last one taken off turns the flow off at once) shows its HDL as any project does (#7892, which retired #3891's rule): its drawings' HDL
   badges, Show VHDL / Verilog Beside, the HDL files in Files, Check Syntax by its name, a Language field in the wizards.
@@ -474,6 +516,9 @@ viewer of its own:
   waves' recording limit and Previous / Next Transition's refusals `WARNING` lines, never in its status line alone, #8941). iMPACT's
   bitstream built for another part is a `WARNING: iMPACT: …` line when its page reads the bitstream, once for a bitstream,
   never a mark beside its file (#8954).
+- **The console follows its end**, and stays where it is when the user has scrolled up; it keeps its last 5000 lines. It is
+  moved, and its oldest lines dropped, once a frame for all the lines that came, never at each line: a full console laid
+  out at every line slows what writes to it (#11484).
 - **A command done again replaces its own refusal** where it is of one object: Implement in… of a chip drops that chip's
   earlier errors from the Errors tab (their console lines stay), so a chip implemented leaves none; another chip's stay
   (`commandError`'s `run`, `dropRun` of `web/js/console.js`, #9277).
@@ -504,6 +549,19 @@ viewer of its own:
   the refusal; an autosave, a process's save or closing never does. Any other document's save so refused (#9328, #9329)
   asks at once, File Changed on Disk.
 - A toast only says an action was done, carrying its Undo when it can be undone.
+
+## Git's commands and marks
+
+What the commands do is in [PROJECT.md](PROJECT.md#git-and-github); how they show:
+
+- The same items, in the same words, in the File menu, under *Git* in the project's menu and in the Collaboration tab
+  (`gitMenuItems` of `web/js/git.js`): a new command is added there, once.
+- A row of the Design pane with a changed file has one mark, the strongest of its files': `C` in conflict, `N` new, `M` changed. A
+  deleted file (`D`) has no row: it is in *Changes…*, which lists the conflicts first and follows the changes while it is open.
+- A status that cannot be read is read again by itself, its failure said once, and only when it lasts; the commands are disabled until it is read.
+- A failure is an `ERROR` line with git's own words, then a `Hint:` line saying what to do. What is wrong in a dialog's field is
+  said beside it.
+- A question whose answer loses something (Replace Project, Sign out of GitHub) has *Cancel* as its primary button.
 
 ## The class's page
 

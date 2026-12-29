@@ -19,7 +19,7 @@ import { drawingsAsBase, adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
 import { renderProcesses, restoreImplStatus, reservedNameDiags } from './processes.js';
 import { projectSaved, projectSavesCount, renderHierarchy } from './design.js';
 import { prefKey } from './prefs.js';
-import { dropLateDocs, viewOpening } from './view-state.js';
+import { dropLateDocs, viewLeaving, viewOpening } from './view-state.js';
 import { watchProject, stopWatching } from './project-watch.js';
 import { gitAvailable } from './git.js';
 import { refreshSteps } from './menus.js';
@@ -50,7 +50,7 @@ const $ = id => document.getElementById(id);
 function resetProjectState() {
   setNewerProject(null);   // (#7190)
   procState.diagsCleared++;   // (the start-up checks' lines coming later: not in the tabs, #339)
-  procState.status = {}; panes.sel = null; panes.selKey = null; panes.selProc = null; procState.diags = []; filesState.ucfText = null;
+  procState.status = {}; procState.sims = {}; panes.sel = null; panes.selKey = null; panes.selProc = null; procState.diags = []; filesState.ucfText = null;
   resetSync();   // (the drawings' HDL kept in step: state-sync.js)
   resetC();   // (the C sources': state-c.js)
   renderDiagnostics();
@@ -123,6 +123,7 @@ async function readyToLeave() {
   do {
     if (!await commandsDone()) return false;
     if (!await closeAllDocs()) return false;   // (the documents of the project left are kept as they were)
+    viewLeaving();   // (and stay so until the next one is read, #11270)
     await projectSaved();   // (its settings' saves asked so far: each writes the open project's, #9934)
   } while (changing(history));
   projectLeft();
@@ -131,7 +132,7 @@ async function readyToLeave() {
 // a project asked for (not the start-up's): the start-up does not reopen the last one over it (#2492)
 let requested = false;
 export const projectRequested = () => requested;
-export function closeProject() { return inOrder(closeProjectNow); }
+export function closeProject() { return inOrder(() => closeProjectNow().finally(() => viewOpening(false))); }
 
 async function openProjectNow(name, { startup = false, read = () => {}, finish = null } = {}) {
   if (blockedByRun('Open Project')) return;
@@ -217,6 +218,7 @@ async function openProjectNow(name, { startup = false, read = () => {}, finish =
   // used: not awaited, it drew the Processes panel again under a double-click on a process and Implement Design
   // then did not start, or synthesized again (#346)
   await restoreImplStatus();
+  import('./sim-status.js').then(m => m.loadSimStatus()).catch(() => {});   // (its test benches' last runs, #11307: loaded once the project is open)
   watchedOpen();   // (what another process changed in it meanwhile, shown now)
   // the browser edition: what Implement needs, downloaded in the background once the page is idle, kept by the browser
   // (#967; never while the page and the project load, nor on a metered connection: the first Implement's then, #4628)

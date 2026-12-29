@@ -193,7 +193,7 @@ function mountClass() {
     const menu = (left, top) => popupMenu(menuItems(x.row), left, top);
     const name = h('button', { type: 'button', class: 'class-open', title: 'Open the project in a tab of its own, read only' });
     const dot = h('span', { class: 'class-dot', 'aria-hidden': 'true' });
-    const cells = COLUMNS.map((c, i) => h('td', { 'data-column': c, 'data-label': t(c), 'data-no-i18n': '' }, i ? null : [dot, name]));
+    const cells = COLUMNS.map((c, i) => h('td', { 'data-column': c, 'data-label': t(c), 'data-no-i18n': '' }, i ? null : [name, dot]));
     const more = h('button', { type: 'button', class: 'asm-btn class-more', title: 'Commands', 'aria-label': 'Commands', 'aria-haspopup': 'menu',
       onclick: e => { e.stopPropagation(); const r = more.getBoundingClientRect(); menu(r.left, r.bottom); } }, '⋮');
     const again = h('button', { type: 'button', class: 'asm-btn asm-small', 'data-cmd': 'try-again', onclick: e => { e.stopPropagation(); cls.retry(id); } }, 'Try Again');
@@ -211,7 +211,7 @@ function mountClass() {
     // (the editor's lines count from 0)
     put(file, r.file ? `${r.file}${Number.isInteger(r.line) ? ` : ${r.line + 1}` : ''}` : '–');
     put(active, r.at === null ? '–' : t(ago(r.at, now)), t(didText(r.did)));
-    put(run, last ? `${MARK[last.mark]} ${last.label ? t(last.label) : last.id}` : '–');
+    put(run, last ? `${last.label ? t(last.label) : last.id} ${MARK[last.mark]}` : '–');
     run.dataset.mark = last?.mark ?? '';
     // (in it: the student, the others, and the user)
     put(who, inIt ? t(`${1 + r.others.length} + you`) : t(CLASS_STATES[r.state]), inIt ? r.others.join(', ') : r.reason ? t(r.reason) : '');

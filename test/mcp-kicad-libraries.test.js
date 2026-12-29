@@ -33,8 +33,8 @@ after(() => K.setKicadFetch(null));
 test('part_libraries: the libraries, a search, what one holds; import_part with a library; its refusals', async () => {
   const all = await ok('part_libraries', {});
   assert.deepEqual(all.text.split('\n'), [
-    'org.kicad.libraries.symbols.74xx: KiCad 74xx symbols 9.0.0 (CC-BY-SA-4.0, KiCad Libraries team; 1.2 MB) — KiCad\'s own 74 series logic symbols (TTL and CMOS): its 74LS, 74HC, 74HCT…',
-    'org.kicad.libraries.symbols.4xxx: KiCad 4xxx symbols 9.0.0 (CC-BY-SA-4.0, KiCad Libraries team; 0.35 MB) — KiCad\'s own 4000 series CMOS logic symbols',
+    'org.kicad.libraries.symbols.74xx: KiCad 74xx symbols 9.0.9.1 (CC-BY-SA-4.0, KiCad Libraries team; 1.2 MB) — KiCad\'s own 74 series logic symbols (TTL and CMOS): its 74LS, 74HC, 74HCT…',
+    'org.kicad.libraries.symbols.4xxx: KiCad 4xxx symbols 9.0.9.1 (CC-BY-SA-4.0, KiCad Libraries team; 0.35 MB) — KiCad\'s own 4000 series CMOS logic symbols',
     'org.example.alpha: Alpha footprints 0.3 (CC0-1.0; 0.00 MB) — Only footprints',
     'org.example.logic-parts: Example logic parts 1.2.0 (CC-BY-4.0, Test Author; 0.00 MB) — A test package: a 74LS00 and a module']);
   assert.deepEqual([all.data.fetched, all.data.note, all.data.untrusted.content], [true, null, 'the libraries\' names and descriptions']);
@@ -108,13 +108,13 @@ test('#8722 regression: a .kicad_symdir folder\'s symbolic link to a file elsewh
 
 test('part_libraries with catalogue: its parts, searched; import_part with a part: its refusals (no network here)', async () => {
   const c = await ok('part_libraries', { catalogue: true, query: 'nand hct' });
-  assert.deepEqual(c.text.split('\n'), ['kicad-74xx/74HCT00: 74HCT00, as the 7400: Quad 2-input NAND (KiCad 74xx symbols 9.0.0, CC-BY-SA-4.0)']);
+  assert.deepEqual(c.text.split('\n'), ['kicad-74xx/74HCT00: 74HCT00, as the 7400: Quad 2-input NAND (KiCad 74xx symbols 9.0.9.1, CC-BY-SA-4.0)']);
   assert.deepEqual(c.data.parts.map((p) => [p.id, p.as, p.title]), [['kicad-74xx/74HCT00', '7400', '74HCT00, as the 7400: Quad 2-input NAND']]);
   assert.ok((await ok('part_libraries', { catalogue: true })).data.parts.length >= 200);
   // (what a part is, #4495: KiCad's function where Silinx's title does not say it; found by it, in English and Portuguese)
   const m = await ok('part_libraries', { catalogue: true, query: 'retriggerable monostable 74ls' });
-  assert.deepEqual(m.text.split('\n'), ['kicad-74xx/74LS122: 74LS122, as the 74122: Retriggerable monostable, clear (KiCad 74xx symbols 9.0.0, CC-BY-SA-4.0)',
-    'kicad-74xx/74LS123: 74LS123, as the 74123: Dual retriggerable monostable, clear (KiCad 74xx symbols 9.0.0, CC-BY-SA-4.0)']);
+  assert.deepEqual(m.text.split('\n'), ['kicad-74xx/74LS122: 74LS122, as the 74122: Retriggerable monostable, clear (KiCad 74xx symbols 9.0.9.1, CC-BY-SA-4.0)',
+    'kicad-74xx/74LS123: 74LS123, as the 74123: Dual retriggerable monostable, clear (KiCad 74xx symbols 9.0.9.1, CC-BY-SA-4.0)']);
   assert.deepEqual(m.data.parts.map((p) => p.function), ['Retriggerable monostable, clear', 'Dual retriggerable monostable, clear']);
   assert.deepEqual((await ok('part_libraries', { catalogue: true, query: 'monoestável' })).data.parts.map((p) => p.id), ['kicad-4xxx/4047']);
   assert.equal(c.data.parts[0].function, 'Quad 2-input NAND');

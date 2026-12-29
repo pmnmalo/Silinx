@@ -20,7 +20,7 @@ import { refreshOpenEditor, topUcfPorts, ucfPort } from './drawings.js';
 import { EXTRA_STEPS, IMPL_IDS, SIM_MODEL_NAMES, checkSyntax, loadUcfText, openMode, projectTool, quartusMode, renderProcesses, vivadoMode,
   saveAll, saveImplStatus, setStatus, synthFingerprint } from './processes.js';
 import { saveProjectJson, setTop } from './design.js';
-import { OPEN_SYNTH } from './tool-descriptors.js';
+import { OPEN_SYNTH, worstMark } from './tool-descriptors.js';
 import { jobLog } from './job-log.js';
 import { downloadUrl } from './download.js';
 import { runState } from './state-run.js';
@@ -32,8 +32,7 @@ import { procState } from './state-proc.js';
 // Live per-step status from run.sh's "=== SILINX STEP <step> ===" markers and ISE WARNING/ERROR lines.
 const STEP_PROC = { synth: 'synth', translate: 'translate', map: 'map', par: 'par', trce: 'par', bitgen: 'bitgen', prombit: 'bitgen',
   postsynth: 'postsynth', posttrans: 'posttrans', postmap: 'postmap', postpar: 'postpar', pin2ucf: 'pin2ucf', xpwr: 'xpwr', fpgaview: 'fpgaview', fpgadevice: 'fpgaview' };
-const RANK = { ok: 0, warn: 1, err: 2 };
-export const worst = (...xs) => xs.filter(Boolean).reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'ok');
+export const worst = worstMark;
 
 // ISE writes many warnings only to its report files (XST's .syr, MAP's .mrp): use their counts too.
 async function applyReportWarnings(track) {
@@ -50,17 +49,18 @@ async function applyReportWarnings(track) {
 
 // (steps: the run's; a warning of the constraints counts in Translate's icon when the run has it,
 // else in the first step's: #129)
-// out: where its lines go (a run's, #4749: its line; the console's logLine)
-export function stepTracker(steps, out = logLine) {
+// out: where its lines go (a run's, #4749: its line; the console's logLine); at(id): the id its mark is kept by (a bench's
+// device's, #11281)
+export function stepTracker(steps, out = logLine, { at = id => id } = {}) {
   const result = {};              // process id -> ok | warn | err (this run)
   let cur = null, warns = 0;
   const early = {};               // warnings printed before the step they concern has started
   const t = { warnings: 0, failed: false, diags: [], result, get current() { return cur; } };
-  const setProc = (id, st) => { result[id] = st === 'running' ? result[id] : worst(result[id], st); procState.status[id] = st === 'running' ? 'running' : result[id]; };
+  const setProc = (id, st) => { result[id] = st === 'running' ? result[id] : worst(result[id], st); procState.status[at(id)] = st === 'running' ? 'running' : result[id]; };
   const refreshGroups = () => {
-    if (['translate', 'map', 'par'].some(k => result[k] || procState.status[k] === 'running')) {
-      const done = result.par && procState.status.par !== 'running';
-      procState.status.impl = done || t.failed ? worst(result.translate, result.map, result.par) : 'running';
+    if (['translate', 'map', 'par'].some(k => result[k] || procState.status[at(k)] === 'running')) {
+      const done = result.par && procState.status[at('par')] !== 'running';
+      procState.status[at('impl')] = done || t.failed ? worst(result.translate, result.map, result.par) : 'running';
     }
   };
   const finish = (ok = true) => {
@@ -325,7 +325,7 @@ async function runImplInner(mod, steps, opts, pjName) {
       R.log('The build directory, run.tcl and run.sh are still generated so they can be run on a machine with Vivado 2025.2. Configure it in Toolchain Settings (the gear in the toolbar).', 'info', { draw: appText });
     }
     if (synthUpToDate) { procState.status.synth = runState.synthDone.status; renderProcesses(); }
-    const { job } = await api.implement(S.project.name, { steps, generateOnly: !ran, ...(synthUpToDate && { synthUpToDate }) });
+    const { job } = await api.implement(S.project.name, { steps, generateOnly: !ran, ...(synthUpToDate && { synthUpToDate }), ...(!alone && { checked: true }) });
     runState.currentJob = job;
     runState.stopRequested = false;
     renderProcesses();

@@ -22,6 +22,7 @@ import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '.
 import { readSnapshot, saveSnapshot } from './project-snapshots.js';
 import { hiddenName } from './paths.js';
 import { readProjectWhole } from './whole-read.js';
+import { madeAside } from './new-project-dir.js';
 import { textOfBytes } from '../core/file-bytes.js';
 import { exportCSources, exportIseSchematics, exportXise } from './xise.js';
 import { iseSvWarnings } from '../core/xise.js';
@@ -115,14 +116,9 @@ async function asCopy(P, name, entries) {
  *  core/project-software.js projectFile), or `software`'s (the MCP's explicit format). */
 export async function importProjectEntries(P, name, gated, bad, { software = null } = {}) {
   const entries = requireGated(gated, 'importProjectEntries');
-  // a project this import made and could not finish (a file that cannot be written, a full disk) removed again, so that
-  // a half-built project is never left and the import can be done again (no 409, #4758); one that was there, kept
-  const dir = P.projectDir(name);
-  const there = await fs.stat(dir).then(() => true, () => false);
-  try { return await importInto(P, name, gated, entries, bad, software); } catch (e) {
-    if (!there && e.status !== 409) await fs.rm(dir, { recursive: true, force: true }).catch(() => {});   // (409: another's, made meanwhile)
-    throw e;
-  }
+  // (made in a hidden folder, then moved into place: one that cannot be finished, a file that cannot be written, a full disk,
+  // a server stopped, never leaves a part of a project, and the import can be done again, #4758, #11405)
+  return madeAside(name, () => importInto(P, name, gated, entries, bad, software));
 }
 async function importInto(P, name, gated, entries, bad, software) {
   const text = e => Buffer.from(e.data).toString('utf8');

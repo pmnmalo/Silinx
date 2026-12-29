@@ -322,7 +322,7 @@ test('#2311 #1678 the descriptors import the toolchain\'s light entry only', () 
 test('#2311 the mechanism of the disabled process is gone: absent, not disabled', () => {
   const src = read('web/js/processes.js');
   assert.doesNotMatch(src, /ISE_ONLY|forOpenMode|OPEN_ONLY_ABSENT/);
-  assert.match(src, /buildProcesses\(projectTool\(\)/);
+  assert.match(src, /fpgaRows\(projectTool\(\)/);
 });
 
 test('#1649 AMD Vivado on the Artix-7 (the local server): ISE\'s step names, Vivado\'s products and reports, no simulation model; Emulate (#3704); the other families as before', () => {

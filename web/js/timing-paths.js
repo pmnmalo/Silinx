@@ -13,6 +13,8 @@ import { prefKey } from './prefs.js';
 import { uiLog } from './console.js';
 import { markLines } from './editor.js';
 import { S, findDoc, openFile, openFpgaView } from './app.js';
+import { docsState } from './state-docs.js';
+import { fpgaViewId } from './impl-views.js';
 import { betweenPaths, pathHighlight } from '/packages/silinx-fpga/src/index.js';
 import { clearDrawings, showInDrawings } from './drawing-path.js';
 import { iseTimingPaths } from '/core/twr-paths.js';
@@ -20,7 +22,8 @@ import { vivadoTimingPaths } from '/core/vivado-paths.js';
 import { designState } from './state-design.js';
 
 const TIMING_REPORT = 'build/open/timing.txt';
-const PATHS_FILE = 'build/open/paths.json';
+// (a bench's device's, in its own build, #11281: the device of its report's path, null the project's)
+const deviceOfReport = path => /^build\/nodes\/([^/]+)\/build\//.exec(path ?? '')?.[1] ?? null;
 const KIND = { 'clock-to-out': 'clock-to-out', net: 'net', logic: 'logic', setup: 'setup' };
 const ns = x => `${x.toFixed(3)} ns`;
 const end = s => `${s.inst}.${s.pin}`;
@@ -36,7 +39,7 @@ function clearPathMarks() {
   marked = [];
   markedFrom = null;
   clearDrawings();
-  findDoc('fpgaview')?.view?.showPath?.(null);
+  for (const d of docsState.docs) if (/^fpgaview(:|$)/.test(d.id)) d.view?.showPath?.(null);
 }
 
 /** Show Path: the path's source lines marked in their editors (the first file in front), the elements of the drawings
@@ -55,16 +58,23 @@ async function showPath(p, { fpga = false, from = null } = {}) {
   }
   // (a file generated from a drawing: the drawing's elements on the path, the drawing in front of its HDL)
   hl.drawings = await showInDrawings(p, [...files].reverse());
-  if (fpga && !findDoc('fpgaview')) await openFpgaView();
-  findDoc('fpgaview')?.view?.showPath?.(hl);
+  const device = deviceOfReport(from), id = fpgaViewId(device);
+  if (fpga && !findDoc(id)) await (device == null ? openFpgaView() : openDeviceFpgaView(device));
+  findDoc(id)?.view?.showPath?.(hl);
   return hl;
+}
+
+async function openDeviceFpgaView(id) {
+  const [{ fpga }, { projectNodes }] = await Promise.all([import('./device-views.js'), import('./design-bench.js')]);
+  const n = projectNodes().find(x => x.id === id);
+  if (n) await fpga(n);
 }
 
 // the paths of a timing report: the Silinx toolchain's (its analysis's paths.json), ISE's and Vivado's (their reports',
 // back to the project's HDL by their netlists' names: core/twr-paths.js, core/vivado-paths.js)
 async function pathsOf(pj, file) {
   const sources = () => designState.sources.filter(s => !s.view && s.role !== 'sim');
-  const text = await api.readFile(pj, file.endsWith('.twr') || file.endsWith('_timing.rpt') ? file : PATHS_FILE);
+  const text = await api.readFile(pj, file.endsWith('.twr') || file.endsWith('_timing.rpt') ? file : file.replace(/timing\.txt$/, 'paths.json'));
   const r = file.endsWith('.twr') ? iseTimingPaths(text, sources(), S.project.top)
     : file.endsWith('_timing.rpt') ? vivadoTimingPaths(text, sources(), S.project.top) : JSON.parse(text);
   return { r, origin: `${file}\n${hash(text)}` };

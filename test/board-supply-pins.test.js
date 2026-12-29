@@ -14,7 +14,10 @@ const wirable = (d) => d.pins.filter((p) => !p.onboard);
 test('#10771 every board with pins to wire has a supply and a ground among them, each supply\'s pins joined', () => {
   const boards = Object.values(PARTS).filter((d) => d.kind === 'board' && wirable(d).length);
   assert.ok(boards.length > 40, `${boards.length} boards`);
-  assert.deepEqual(boards.filter((d) => !['vcc', 'gnd'].every((dir) => wirable(d).some((p) => p.supply && p.dir === dir))).map((d) => d.type), []);
+  // (but the Cmod S6, #10748: of its 48 pins, by Digilent's schematic, VU is the input of a 5 to 15 V supply and none gives one)
+  assert.deepEqual(boards.filter((d) => !['vcc', 'gnd'].every((dir) => wirable(d).some((p) => p.supply && p.dir === dir))).map((d) => d.type), ['fpga-cmod-s6']);
+  const s6 = wirable(PARTS['fpga-cmod-s6']);
+  assert.deepEqual(s6.filter((p) => p.dir !== 'board').map((p) => [p.n, p.name, p.dir, Boolean(p.supply)]), [[24, 'VU', 'nc', false], [25, 'GND', 'gnd', true]]);
 });
 
 // name, column, row, volts: from GP0, and from J6's pin 1

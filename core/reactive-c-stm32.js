@@ -18,29 +18,19 @@ import { assignBoardPins, readBits } from './reactive-c-board-pins.js';
 
 const PIN = /^P([A-H])(\d{1,2})$/;
 const pinOf = (pin) => { const m = PIN.exec(pin); return { port: m[1], bit: Number(m[2]) }; };
-const NUCLEO_ARDUINO = ['PA10', 'PB3', 'PB5', 'PB4', 'PB10', 'PA8', 'PA9', 'PC7', 'PB6', 'PA7', 'PA6', 'PA0', 'PA1', 'PA4', 'PB0', 'PC1', 'PC0'];
+// the STM32F103's JTAG port's pins, free once its start turns the port off
 const F1_JTAG = ['PA15', 'PB3', 'PB4'];
-// the boards: their buttons, their LEDs, the pins they leave free in their order, what they put on their other pins
-const BOARDS = {
-  'nucleo-f401re': { buttons: ['PC13'], leds: ['PA5'], first: NUCLEO_ARDUINO, used: { PA2: 'the ST-Link\'s virtual COM port\'s TX (USART2)', PA3: 'the ST-Link\'s virtual COM port\'s RX (USART2)' } },
-  'nucleo-f446re': { buttons: ['PC13'], leds: ['PA5'], first: NUCLEO_ARDUINO, used: { PA2: 'the ST-Link\'s virtual COM port\'s TX (USART2)', PA3: 'the ST-Link\'s virtual COM port\'s RX (USART2)' } },
-  bluepill: { buttons: [], leds: ['PC13'], first: [], last: F1_JTAG,
-    used: { PA9: 'USART1\'s TX (its bootloader\'s)', PA10: 'USART1\'s RX (its bootloader\'s)', PA11: 'the USB connector\'s D-', PA12: 'the USB connector\'s D+ (pulled up)',
-      PC14: 'the 32 kHz crystal\'s', PC15: 'the 32 kHz crystal\'s' } },
-  // (#10122: its KEY needs the pin's pull-up on, so it is a free pin, not a button; PB2 pulled down by the board)
-  blackpill: { buttons: [], leds: ['PC13'], first: [], last: ['PA0', 'PB2'],
-    used: { PA9: 'USART1\'s TX (its bootloader\'s)', PA10: 'USART1\'s RX (its bootloader\'s)', PA11: 'the USB connector\'s D-', PA12: 'the USB connector\'s D+',
-      PC14: 'the 32 kHz crystal\'s', PC15: 'the 32 kHz crystal\'s' } },
-};
 
-/** The board `id`'s pins for assignBoardPins. */
+/** The board `id`'s pins for assignBoardPins: its row's (core/boards-mcu.js), its buttons those it pulls up (the others' pins need
+ *  the program's own pull-up: free ones), `pinsFirst` and `pinsLast` the free ones given before and after the others, `pinsUsed`. */
 function boardOf(id) {
-  const b = mcuBoard(id), d = BOARDS[id];
+  const b = mcuBoard(id), first = b.pinsFirst ?? [], last = b.pinsLast ?? [], used = b.pinsUsed;
+  const buttons = Object.entries(b.buttons ?? {}).filter(([name]) => b.pullups?.includes(name) ?? true).map(([, pin]) => pin), leds = [b.led];
   const all = b.pins;
-  const own = new Set([...d.buttons, ...d.leds, ...d.first, ...(d.last ?? []), ...Object.keys(d.used)]);
+  const own = new Set([...buttons, ...leds, ...first, ...last, ...Object.keys(used)]);
   return {
-    name: b.name, chip: b.mcu, range: `${all[0]} to ${all[all.length - 1]}`, buttons: d.buttons, leds: d.leds, used: d.used,
-    free: [...d.first, ...all.filter((p) => !own.has(p)), ...(d.last ?? [])],
+    name: b.name, chip: b.mcu, range: `${all[0]} to ${all[all.length - 1]}`, buttons, leds, used,
+    free: [...first, ...all.filter((p) => !own.has(p)), ...last],
     pinOf: (x) => { const m = /^\s*P([A-H])(\d{1,2})\s*$/i.exec(String(x)); const p = m ? `P${m[1].toUpperCase()}${Number(m[2])}` : null; return p && all.includes(p) ? p : null; },
   };
 }

@@ -7,18 +7,18 @@
 
 export const ICE40_CHIPS = {
   icebreaker: {
-    chip: { x: 368, y: 165, w: 112, h: 112, rot: 45 },   // (turned 45 degrees, as its drawing has it, #8553)
+    chip: { x: 320.5, y: 160.5, w: 85, h: 85, rot: 45 },   // (turned 45 degrees, as its drawing has it, #8553)
     points: {
       // (its 12 MHz crystal's right edge; the FT2232H's UART on its right edge)
-      'clk 0': { x: 116, y: 116 },
-      'rx 0': { x: 264, y: 230 }, 'tx 0': { x: 264, y: 244 },
-      // (the break-off's LEDs' left sides, past the PMOD2 connector, the middle one's and the right one's by the gaps of
+      'clk 0': { x: 101, y: 106 },
+      'rx 0': { x: 226, y: 209 }, 'tx 0': { x: 226, y: 223 },
+      // (the snap-off part's LEDs' left sides, past the PMOD2 connector, the middle one's and the right one's by the gaps of
       // their cross, and its buttons' left sides; UBUTTON's right side, LEDG_N's and LEDR_N's right sides beside it)
       led: { dx: -6, y: 6, exit: 'right' }, btn: { dx: -17, y: 15, exit: 'right' },
-      'led 0': { x: 842, y: 253, exit: 'right', via: [{ v: 237 }, { v: 834 }] },
-      'led 2': { x: 871, y: 253, exit: 'right', via: [{ v: 233 }, { v: 862 }] },
+      'led 4': { x: 743, y: 246, exit: 'right', via: [{ v: 230 }, { v: 735 }] },
+      'led 1': { x: 772, y: 246, exit: 'right', via: [{ v: 226 }, { v: 763 }] },
       // (Button 2's top, from a lane over the LEDs: its side faces their row)
-      'btn 1': { x: 955, y: 239, exit: 'right', via: [{ v: 205 }] },
+      'btn 1': { x: 844, y: 233, exit: 'right', via: [{ v: 198 }] },
       btn_n: { dx: 17, y: 15, exit: 'left' },
       ledg_n: { dx: 8, y: 6, exit: 'left' }, ledr_n: { dx: 8, y: 6, exit: 'left' },
     },

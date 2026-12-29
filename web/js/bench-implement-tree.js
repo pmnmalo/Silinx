@@ -3,7 +3,8 @@
 // (web/js/processes.js draws it, as Emulate's and Simulate's): the System's row, its Build Plan, Connected Boards, Build
 // All and Program All (#5489: the FPGA nodes first, then the microcontrollers); a row per node of the plan, its build
 // plan's state its mark (✓ up to date or given, ! out of date) and its plan's line its tip; an FPGA node's User
-// Constraints, Synthesize, Implement Design and Generate Programming File (its Build Node, #5446) and Program Device; a
+// top module's row and its processes, a device alone's (#11281: web/js/bench-device-reports.js deviceProcesses), each its own
+// build's and with its own state; a
 // processor node's Build (#5503, #6542: an Arduino's or a PIC24's program to its .hex, a Python node's checked), its View
 // Memory Report under it, and Program (a PIC24's by MPLAB IPE's ipecmd, #8492).
 // The plan is the local server's (GET /projects/:p/build-plan) or, in the browser edition, the page's (#7988:
@@ -11,22 +12,27 @@
 import { S, app } from './app.js';
 import { api } from './api.js';
 import { nodeNamed, shownSystem, systemTaskTree } from './design-bench.js';
-import { nodeConstraintsProcs } from './bench-constraints-ui.js';
 import { mcuBoard, nodeArch } from '/core/bench-doc.js';
 import { pickitOf } from '/core/boards-mcu.js';
 import { runsPython } from '/core/device-classes.js';
 import { PLAN_KINDS, planLine, programRefusal } from '/core/bench-plan.js';
 import { psAlone } from '/core/project-devices.js';
 import { firmwareRefusal } from '/core/avr-compile.js';
-import { nodeStepReports, nodeSummaryRow } from './bench-device-reports.js';
+import { deviceProcesses } from './bench-device-reports.js';
+import { FLOW_PROCS, deviceMark, reportMarks, rowId } from './tool-descriptors.js';
+import { topDef } from './task-hierarchy.js';
+import { procState } from './state-proc.js';
+import { designState } from './state-design.js';
+import { moduleAt } from './place-modules.js';
+import { cProcesses, isC } from './c-source.js';
+import { inLibrary, relInNode } from '/core/bench-layout.js';
+import { psAloneName, psTopName } from '/core/project-devices.js';
 
-// a node's (or the System's, '*') steps, as the Processes panel's (web/js/bench-processes.js)
-const FLOW = [['synth', 'Synthesize', ['synth']], ['impl', 'Implement Design', ['synth', 'translate', 'map', 'par']], ['bitgen', 'Generate Programming File', ['synth', 'translate', 'map', 'par', 'trce', 'bitgen']]];
-const impl = (node, steps, label) => async () => (await import('./bench-implement-ui.js')).runNodeImpl(node, steps, label);
 const program = node => async () => (await import('./bench-program-ui.js')).runProgramNodes(node);
 const build = async () => (await import('./bench-build-ui.js'));
 
-// the plan of the open project, as it was last said: { project, nodes } (nodes null: not asked yet, or failed); the
+// the plan of the open project, as it was last said: { project, nodes, built } (nodes null: not asked yet, or failed; built: each
+// FPGA's steps' marks, its build's reports', #11281); the
 // question asked now, { project }, or null
 let plan = { project: null, nodes: null }, asking = null;
 
@@ -35,7 +41,7 @@ let plan = { project: null, nodes: null }, asking = null;
 export function planChanged({ draw = false } = {}) { plan = { project: null, nodes: null }; asking = null; if (draw) app.renderProcesses(); }
 // (drawn again when it was drawn with its plan: the page draws the tree before it says the change, #7988)
 addEventListener('silinx:design-changed', () => planChanged({ draw: !!(plan.project || asking) }));
-addEventListener('silinx:project-opened', () => planChanged());
+addEventListener('silinx:project-opened', () => { prints.clear(); planChanged(); });
 
 // the plan's entries of the open project ({ id: entry }), asked for once (the tree drawn again then), or {} meanwhile
 function entries() {
@@ -44,10 +50,12 @@ function entries() {
   if (plan.project === name) return Object.fromEntries((plan.nodes || []).map(e => [e.id, e]));
   if (asking?.project !== name) {
     const mine = asking = { project: name };
-    api.buildPlan(name).then(p => p.nodes, () => null).then(nodes => {
+    api.buildPlan(name).then(p => p.nodes, () => null).then(async nodes => {
+      const fpgas = (nodes || []).filter(e => e.kind === 'fpga');
+      const built = Object.fromEntries(await Promise.all(fpgas.map(async e => [e.id, reportMarks(await api.reports(name, e.id).catch(() => null))])));
       if (asking !== mine) return;
       asking = null;
-      plan = { project: name, nodes };
+      plan = { project: name, nodes, built };
       if (S.project?.name === name) app.renderProcesses();
     });
   }
@@ -56,6 +64,38 @@ function entries() {
 
 /** The plan's entry of the open project's node `id` (asked for once: undefined meanwhile), a board row's Program's (#6646). */
 export const planEntry = id => entries()[id];
+
+// ---- an FPGA's rows' marks (#11281): this session's (procState.status, by rowId), then its last build's (its reports'), out of
+// date with its own sources, not another device's
+/** Whether the mark kept as `id` is a bench's device's row's. */
+export const isDeviceMark = id => /^impl-/.test(id);
+const markKeys = id => Object.keys(procState.status).filter(k => isDeviceMark(k) && k.endsWith(`-${id}`));   // (a device's id is a name, letters, digits and _: core/ident.js isName, which core/bench-doc.js nodeIdError holds it to; no '-', so no id is another's end)
+const ids = () => (shownSystem()?.system?.nodes ?? []).map(n => n.id);
+// what a device's sources were when its rows were last drawn: { of (the design's sources), text }
+const prints = new Map();
+function sourcesSeen(id) {
+  const of = designState.sources, was = prints.get(id);
+  if (was?.of === of) return;
+  const text = of.filter(s => s.role !== 'sim' && (relInNode(s.path, id) != null || inLibrary(s.path))).map(s => `${s.path}\n${s.text}`).sort().join('\0');
+  prints.set(id, { of, text });
+  if (was && was.text !== text) for (const k of markKeys(id)) if (procState.status[k] && procState.status[k] !== 'running') procState.status[k] = 'stale';
+}
+/** The state of the row `row` (a process's id: 'synth', 'par'…) of the FPGA `n`. */
+export function deviceStatus(n, row) {
+  sourcesSeen(n.id);
+  const now = procState.status[rowId(row, n.id)], flow = FLOW_PROCS.includes(row);
+  // (a build with no bitstream is not built, its plan's `changed` why it is out of date all the same, #9827)
+  const e = flow ? plan.nodes?.find(x => x.id === n.id) : null;
+  return deviceMark(now, flow ? plan.built?.[n.id]?.[row] : null, e?.changed ? 'out of date' : e?.state);
+}
+/** A run of the device `id`'s build begins: its steps' marks of before gone. */
+export function deviceRunning(id) { for (const s of FLOW_PROCS) delete procState.status[rowId(s, id)]; }
+/** A run of the devices `id` ('*': every one) ended, `ok` or not: the plan and the reports read again; a stopped one's marks, and
+ *  those a run of several left to the reports, gone. */
+export function deviceRan(id, ok, stopped = false) {
+  for (const n of id === '*' ? ids() : [id]) for (const s of FLOW_PROCS) { const k = rowId(s, n); if (id === '*' || stopped || procState.status[k] === 'running') delete procState.status[k]; }
+  planChanged({ draw: true });
+}
 
 // a plan's state as its node's mark (#5581: ✓ up to date, ! out of date)
 const MARK = { 'up to date': 'ok', given: 'ok', 'out of date': 'stale' };
@@ -87,16 +127,24 @@ export function unprogrammed(n, e) {
   return null;
 }
 
+// an FPGA's processes in Implement (#11281): its top module's row, a device alone's processes under it (its C source's first, as a
+// device alone's, #1531); with no top module, why there are none and Set Top Module…, as alone (web/js/processes.js noTopNote)
+function fpgaProcesses(n) {
+  const id = n.id;
+  if (!n.module && !psAlone(n)) return [{ id: rowId('no-top', id), noTop: id }];
+  const top = n.module || psTopName(psAloneName(n)), file = n.module && moduleAt(n.module, id)?.file;
+  const c = file && isC(file) ? cProcesses(file).map(p => ({ ...p, id: rowId(p.id, id) })) : [];
+  return [{ ...topDef(top, [...c, ...deviceProcesses(n, row => deviceStatus(n, row), { c: !!c.length })], 'impl'), id: rowId('top', id) }];
+}
+
 // a node's processes in Implement: its build's and its programming's
 function nodeProcesses(file, n, e) {
   const id = n.id;
-  const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';
-  // (a node Silinx does not program yet: its Program Device disabled, said why)
+  const by = programmerOf(n, e);
+  // (a node Silinx does not program yet: its Program disabled, said why)
   const refused = unprogrammed(n, e);
   const given = e ? (e.state === 'given' && !e.build ? e.image : null) : by === 'pickit' ? n.firmware || null : null;
-  const kids = [
-    // (its Design Summary and its steps' reports under them, #5632: web/js/bench-device-reports.js)
-    ...(n.kind === 'fpga' ? [...(n.module || psAlone(n) ? [nodeSummaryRow(id)] : []), nodeConstraintsProcs(n), ...(n.module || psAlone(n) ? FLOW.map(([step, label, steps]) => ({ id: `impl-${step}-${id}`, label, ico: 'process', run: impl(id, steps, label), children: nodeStepReports(id, step) })) : [])] : []),
+  const kids = n.kind === 'fpga' ? fpgaProcesses(n) : [
     // (a firmware given, made outside Silinx: nothing to build, its file said; else an Arduino's sketch compiled, a PIC24's C, #5482)
     // (a processor's Build and Program, its View Memory Report under Build, #6542)
     ...(given ? [{ id: `impl-given-${id}`, label: `Firmware: ${given.split('/').pop()}`, ico: 'process', disabled: true, title: `${id}: its firmware ${given}, made outside Silinx: nothing to build` }]

@@ -4,7 +4,7 @@ import { api, followJob } from './api.js';
 import { icons, icon } from './icons.js';
 import { h, confirmDlg, popupMenu, splitter, setMessageSink, setActionRunner, LEFT_SPLIT } from './ui.js';
 import { typeText } from '/core/type-text.js';
-import { hlsAt, isC, noteFailedC } from './c-source.js';
+import { hlsAt, isC, noteFailedC, partAt } from './c-source.js';
 import { compile, implRoots, topCandidates } from '/core/compile.js';
 import { compileForList } from '/core/uvm-outline.js';
 import { addToProject as addEntry, declares, drawnHdlOf, missingTops } from '/core/project-entries.js';
@@ -39,8 +39,9 @@ import { teachingOn } from '/core/teaching-tab.js';
 import { persistBrowserStorage } from './storage-persist.js';
 import { openProject, closeProject, projectRequested, reloadProject, updateTitle, renderStartPage } from './project.js';
 import { boardUcf, regenerateUcf, stepTracker } from './implement.js';
-import { freshHdl, openAsm, openFsm, openPetri, openSch, openTt, openTtSchematic, projectPart, schModules, staleHdl } from './drawings.js';
+import { freshHdl, openAsm, openFsm, openPetri, openSch, openTt, openTtSchematic, schModules, staleHdl } from './drawings.js';
 import { markStale, openMode, renderProcesses, saveAll, projectTool } from './processes.js';
+import { simList } from './bench-simulate-ui.js';
 import { ownBench as isOwnBench } from '/core/project-devices.js';
 import { inView, renderHierarchy, saveProjectJson, select, serialOp, setTop } from './design.js';
 import { printActive, printable, refreshSteps, settingsItems, setupMenus, setupToolbar, showPalette } from './menus.js';
@@ -118,6 +119,7 @@ export const S = {
   get active() { return docsState.active; }, set active(v) { docsState.active = v; },
   // the processes and their results: web/js/state-proc.js's slice (#4767), its fields here as getters and setters onto it
   get status() { return procState.status; }, set status(v) { procState.status = v; },
+  get sims() { return procState.sims; }, set sims(v) { procState.sims = v; },
   get diags() { return procState.diags; }, set diags(v) { procState.diags = v; },
   get busy() { return procState.busy; }, set busy(v) { procState.busy = v; },
   get diagsCleared() { return procState.diagsCleared; }, set diagsCleared(v) { procState.diagsCleared = v; },
@@ -242,7 +244,7 @@ export function compileProject() {
   if (!views.length) { try { const ics = circuitPartModules(designState.lib, srcs); setModuleParts(moduleParts(Object.fromEntries(Object.entries(modulesFromLibrary(designState.lib, { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) })).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])), circuits: designState.viewTexts }).defs); } catch { setModuleParts([]); } }
   // open schematics: their palette (Project modules) and module symbols follow the sources
   // (and their Device Primitives the project's part's, #791)
-  if (docsState.docs.some(d => d.schEditor)) for (const d of docsState.docs.filter(x => x.schEditor)) schModules(d.path).then(mods => { d.schEditor?.setModules(mods); d.schEditor?.setDevice?.(projectPart()); }).catch(() => {});
+  if (docsState.docs.some(d => d.schEditor)) for (const d of docsState.docs.filter(x => x.schEditor)) schModules(d.path).then(mods => { d.schEditor?.setModules(mods); d.schEditor?.setDevice?.(partAt(d.path)); }).catch(() => {});
   // (open circuits: their Parts panel's modules follow the sources, #6839)
   if (docsState.docs.some(d => d.circuitEditor)) import('./drawings.js').then(m => m.refreshModuleParts()).catch(() => {});
   // module info for editor completion / templates
@@ -592,7 +594,7 @@ async function boot() {
   if (!window.SILINX_NO_UPDATE_CHECK) wiz.checkUpdatesOnStart().catch(() => {});
 }
 
-export const app = { history, projectTool, showInSim, saveAll, openTt, openTtSchematic, openFsm, openPetri, openSch, stepTracker, projectBoard, regenerateUcf, boardUcf, openFile, openAsm, openProject, reloadProject, closeProject, renderStartPage, openDoc, activateDoc, log, setDiagnostics, compileProject, renderHierarchy, renderProcesses, saveProjectJson, setTop, openSummary, showLeftPage, showOpenedPage, setDirty, findDoc, closeDoc, reopenFiles, runSimulation, openPinPlanner, openImpact, followJob, logLine, openMode, setView, select, moduleInfo, instancesOf, following, S };
+export const app = { history, projectTool, showInSim, saveAll, openTt, openTtSchematic, openFsm, openPetri, openSch, stepTracker, projectBoard, regenerateUcf, boardUcf, openFile, openAsm, openProject, reloadProject, closeProject, renderStartPage, openDoc, activateDoc, log, setDiagnostics, compileProject, renderHierarchy, renderProcesses, saveProjectJson, setTop, openSummary, showLeftPage, showOpenedPage, setDirty, findDoc, closeDoc, reopenFiles, runSimulation, simList, openPinPlanner, openImpact, followJob, logLine, openMode, setView, select, moduleInfo, instancesOf, following, S };
 window.SilinxApp = app;
 // a promise nobody waits for that fails (a menu's action, the start-up's project): said in the
 // Console and the Errors tab, not lost (#408); the browser's console keeps its stack. Only Silinx's own:

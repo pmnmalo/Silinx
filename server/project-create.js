@@ -18,10 +18,11 @@ import { createRefusal } from '../core/project-start.js';
 import { newProject, takenName, unknownTemplate } from '../core/project-create.js';
 import { exampleName } from '../core/examples.js';
 import { sameEncoding, textOfBytes } from '../core/file-bytes.js';
-import { sayTakenBack, takenBack } from '../core/take-back.js';
+import { takenBack } from '../core/take-back.js';
 import * as trustStore from './trust-store.js';
 import { parseDescription } from '../core/project-json.js';
-import { workspaceDir, projectDir, safeJoin, HttpError, PROJECT_FILE, isProjectFile, EXAMPLES_DIR, TEST_DESIGNS_DIR,
+import { madeAside } from './new-project-dir.js';
+import { workspaceDir, projectDir, projectPlace, safeJoin, HttpError, PROJECT_FILE, isProjectFile, EXAMPLES_DIR, TEST_DESIGNS_DIR,
   exists, recordedTrust, writeProject, writeAtomic, lockProject } from './projects.js';
 
 // an example (examples/, else a test design, test-designs/, #1746) as core/project-create.js takes one: its description and
@@ -44,17 +45,6 @@ async function exampleNamed(template) {
   return { json: parseDescription(await fs.readFile(path.join(src, PROJECT_FILE), 'utf8')), files };
 }
 
-// the project's own folder, made here and by no one else: a folder of its name that another program made since its name
-// was looked for is not taken as its own, nor removed when the creation fails (#9761)
-async function ownFolder(dir, name) {
-  await fs.mkdir(path.dirname(dir), { recursive: true });
-  try { await fs.mkdir(dir); } catch (e) {
-    if (e.code === 'EEXIST') throw new HttpError(409, takenName(name, [], true));
-    sayTakenBack(e, []);
-    throw e;
-  }
-}
-
 // fromOutside: an import's project, trusted: false from its first write, so an import that fails halfway leaves no
 // trusted project (#2956, core/trust.js); the user's own (neither an import's nor the MCP's) recorded as trusted (#4735)
 // madeBy 'mcp': a project the MCP server makes, untrusted too, its messages saying so (#2981)
@@ -70,35 +60,31 @@ async function create({ name, template: given = 'empty', device, board, start = 
   // (a circuit starts empty or from a Circuit or simulation-only example, multi-device empty or from a System example: core/project-start.js, #4702)
   const refused = createRefusal(start, template);
   if (refused) throw new HttpError(400, refused);
-  const dir = projectDir(name);
+  const dir = projectPlace(name);
   const taken = takenName(name, await fs.readdir(workspaceDir()).catch(() => []), await exists(dir));
   if (taken) throw new HttpError(409, taken);
   const marks = { ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
   // (what it is made of, in memory: core/project-create.js, as the browser edition's; an import's files are its own)
   const made = await newProject({ name, example: template && template !== 'empty' ? await exampleNamed(template) : null, device, board, start, marks, asGiven: fromOutside });
   if (made.error) throw new HttpError(400, made.error);
-  // (one that is not made whole: its folder and its trust record taken back, as the browser edition's, #9761)
-  return takenBack(async undo => {
-    await ownFolder(dir, name);
-    undo(name, async () => {
-      const key = trustStore.folderKey(dir);
-      await fs.rm(dir, { recursive: true, force: true });
-      await trustStore.forget(key);
-    });
-    await recordMade(dir, { fromOutside, madeBy });
-    for (const d of made.dirs) await fs.mkdir(path.join(dir, d), { recursive: true });
+  // (made in a hidden folder, then moved into place: whole or not at all, a server stopped on the way too, #11405; one that
+  // fails taken back, its trust record with it, as the browser edition's, #9761)
+  return madeAside(name, () => takenBack(async undo => {
+    const at = projectDir(name);   // (the hidden folder)
+    undo(name, () => fs.rm(at, { recursive: true, force: true }));
+    for (const d of made.dirs) await fs.mkdir(path.join(at, d), { recursive: true });
     for (const [f, data] of Object.entries(made.files)) {
-      await fs.mkdir(path.dirname(safeJoin(dir, f)), { recursive: true });
-      await fs.writeFile(safeJoin(dir, f), data);
+      await fs.mkdir(path.dirname(safeJoin(at, f)), { recursive: true });
+      await fs.writeFile(safeJoin(at, f), data);
     }
-    if (made.pins) await boardConstraints(dir, made.json);
+    if (made.pins) await boardConstraints(at, made.json);
     // (its silinx.json last: until then its folder is no project, whoever lists them, and never a trusted one's of an
     // untrusted project, #3413)
     return writeProject(name, made.json);
-  });
+  }), { place: () => recordMade(dir, { fromOutside, madeBy }), unplace: () => trustStore.forget(trustStore.folderKey(dir)) });
 }
 
-// (#4735: a project the user makes, recorded as trusted before its silinx.json is written; an import's and the MCP
+// (#4735: a project the user makes, recorded as trusted just before it is in its place; an import's and the MCP
 // server's never)
 async function recordMade(dir, { fromOutside, madeBy }) {
   if (fromOutside || madeBy === 'mcp') return;

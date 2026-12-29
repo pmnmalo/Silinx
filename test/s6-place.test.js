@@ -118,7 +118,7 @@ test('fixedSitesS6\'s errors (Silinx\'s placer\'s): a LOC that is no pad, two po
   err(ucfOf([['a', 'Z99']]), /^place: a: LOC Z99 is not a bonded pad of xc6slx16csg324-3$/);
   err(ucfOf([['a', 'T10'], ['b', 'T10']]), /^place: two ports on pad T10 \(a, b\)$/);
   // (T10 and U16: bank 2, the bottom)
-  err(ucfOf([['a', 'T10', 'LVCMOS33'], ['y', 'U16', 'LVCMOS18']]), /^place: y: pad U16 is in bank 2, whose other I\/Os need VCCO 3.3 V, not 1.8 V \(I\/O standards\)$/);
+  err(ucfOf([['a', 'T10', 'LVCMOS33'], ['y', 'U16', 'LVCMOS18']]), /^place: y: pad U16 is in bank 2, whose other I\/Os \(a on T10, LVCMOS33\) need VCCO 3.3 V, not 1.8 V \(LVCMOS18\)$/);
   // (I/O standards of one VCCO in a bank: legal; the free I/Os keep to the banks of their VCCO)
   const d = s6Phys(nl, ucfOf([['a', 'T10', 'LVCMOS33'], ['b', 'T9', 'LVTTL']]));
   const { r } = await placed(d);

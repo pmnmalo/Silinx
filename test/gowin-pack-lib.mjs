@@ -13,16 +13,16 @@ import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.
 
 export const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32.json', import.meta.url), 'utf8')).primitives;
 export const sha = b => crypto.createHash('sha256').update(b).digest('hex');
-/** The GW1N-9C's chip database, as gowin_pack reads it. */
-export const database = async () => loadChipdb(await apyculaDatabase(i => installedPackageFile('@yowasp/nextpnr-himbaechel-gowin', gowinResourcePart(i)), 'GW1N-9C'));
+/** A chip's database (the GW1N-9C's), as gowin_pack reads it. */
+export const database = async (chip = 'GW1N-9C') => loadChipdb(await apyculaDatabase(i => installedPackageFile('@yowasp/nextpnr-himbaechel-gowin', gowinResourcePart(i)), chip));
 
 const gowin = nextpnrGowinNode();
-/** A design built to its .fs: { r, log, files }. */
-export async function build(name, d) {
+/** A design built to its .fs, on the Tang Nano 9K's part or another: { r, log, files }. */
+export async function build(name, d, part = { device: 'gw1nr-9c', pkg: 'qn88', speed: '-6' }) {
   const log = [], files = {};
   const io = { log: l => log.push(l), sources: () => [{ path: `${name}.v`, lang: 'verilog', text: d.text }], ucf: d.cst, ucfName: `${name}.cst`,
     yosys: yosysNode, nextpnr: { gowin }, write: (n, x) => { files[n] = x; return `build/${n}`; }, read: n => files[n] ?? null, save: () => {} };
-  const r = await runFlow({ top: name, family: 'gowin', device: 'gw1nr-9c', pkg: 'qn88', speed: '-6', steps: ['synth', 'translate', 'par', 'bitgen'] }, io);
+  const r = await runFlow({ top: name, family: 'gowin', ...part, steps: ['synth', 'translate', 'par', 'bitgen'] }, io);
   return { r, log, files };
 }
 

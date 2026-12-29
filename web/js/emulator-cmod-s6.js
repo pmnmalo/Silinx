@@ -6,7 +6,7 @@ import { svgText as text, ic } from './emulator-pcb.js';
 const W = 936, H = 252;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // the DIP pins, 100 mil apart, 600 mil between the rows: 1..24 along the top edge right to left, 25..48 along the
-// bottom edge left to right
+// bottom edge left to right: the board part's pins (core/circuit-boards.js cmodS6)
 const PIN_X = (i) => 54 + i * 36;
 const dip = Array.from({ length: 24 }, (_, i) => [18, 234].map((y) => `<circle cx="${PIN_X(i)}" cy="${y}" r="9" fill="#d8c67e"/><circle cx="${PIN_X(i)}" cy="${y}" r="4" fill="#5a4a1a"/>`).join('')).join('');
 

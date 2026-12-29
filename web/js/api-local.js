@@ -33,7 +33,7 @@ import { localSnapshots } from './snapshots-local.js';
 import { readStoreWhole } from './whole-local.js';
 import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
 import { localPsProgram } from './api-local-ps.js';
-import { localNodeImplement, localNodeReports } from './api-local-device.js';
+import { localNodeImplement, localNodeReports, localNodeView } from './api-local-device.js';
 import { ADEPT_FILTERS, ADEPT_VENDOR, bitHeader } from '../../core/adept.js';
 import { grantedBoard, notDrivenText, programUsb, scanUsb, usbSerial, usbTarget } from '../../core/usb-program.js';
 import { adeptLink, runCapture, captureRecord, captureLinkError } from '../../core/ila-link.js';
@@ -78,9 +78,11 @@ async function giveCopyLocal(name, p) {
 // (a new project from an example; not from a test design, not offered by New Project: #5108)
 // (a version before a document's first save in a newer format, #5906)
 // (a single device's project of before moved into its device's folder as it opens, #7013, always: one layout, #7925)
-const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })) });
+const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })),
+  devicesMovable: async (name, moves) => (await import('./api-local-moves.js')).movable(name, moves, [...jobs.values()]),
+  devicesMoved: async (name, moves) => (await import('./api-local-moves.js')).moveLocalBuilds(name, moves, { store, build: builds.get(name) }) });
 // (a project's description written over the revision the page read only, as the server edition's, #4726)
-const saves = revisionedSaves(async (name, body, etag) => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); own.rewrote(name, 'bench.circ.json', rewriteOf(saved)); return { saved, etag: ops.etagOf(saved) }; });
+const saves = revisionedSaves((name, body, etag) => own.send((async () => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); own.rewrote(name, 'bench.circ.json', rewriteOf(saved)); return { saved, etag: ops.etagOf(saved) }; })(), name, 'bench.circ.json'));
 const own = ownTexts();   // (what this page wrote last, #9328)
 // the projects' versions (#5740: web/js/versions-local.js, loaded when first used; a write's automatic version too)
 let versionsMod = null;
@@ -473,11 +475,12 @@ export const api = {
   },
   // a file of the build (build/…: not among the project's files): this session's, else (a
   // workspace folder) the one in the project's build/ folder
-  readFile: async (name, path) => {
+  // (ifAny: null when it is not there, as the server's, #11496)
+  readFile: async (name, path, { ifAny = false } = {}) => {
     if (path === 'build/capture.json' && sessionCaptures.has(name)) return sessionCaptures.get(name);
-    try { return await ops.readFile(name, path); } catch (e) {
-      if (!/^build\//.test(path || '')) throw e;
-      const t = await buildFileOf(name, path);
+    try { return await own.read(name, path, () => ops.readFile(name, path)); } catch (e) {
+      const t = /^build\//.test(path || '') ? await buildFileOf(name, path) : null;
+      if (t == null && ifAny && e.status === 404) return null;
       if (t == null) throw e;
       return typeof t === 'string' ? t : new TextDecoder().decode(t);
     }
@@ -495,7 +498,7 @@ export const api = {
   ownSent: own.sent,
   // (not there: a 404, as the server's route; the user's deletion says it; a command's own of a file it replaces or made, nothing to do: web/js/page-store.js, #9761)
   deleteFile: async (name, path, opts) => changedProject(name, await ops.deleteFile(name, path, { mustExist: true, ...opts })),
-  sources: name => ops.sources(name),
+  sources: name => own.readAll(name, () => ops.sources(name)),
   devices: async () => getDeviceDb(),
   toolchain: async () => ({
     platform: 'browser', configPath: '(browser edition)',
@@ -517,7 +520,7 @@ export const api = {
   openStatus: async name => browserOpenStatus((await projectJson(name)).device || {}),
   buildPlan: async name => (await buildAllHere()).buildPlan(name),   // (the bench's, #7988)
   buildSystem: async (name, node) => (await buildAllHere()).buildSystem(name, node),
-  implement: async (name, { steps, synthUpToDate = false, node = null } = {}) => {
+  implement: async (name, { steps, synthUpToDate = false, checked = false, node = null } = {}) => {
     // (an FPGA device of the bench, or every one ('*'), #7984: its own build, as the local server's)
     if (node) return nodeImplement(name, { steps, node });
     const p = await ops.load(name);   // (its top and constraints read as the project's, #7191)
@@ -564,7 +567,7 @@ export const api = {
       // (the part's resources: the synthesis's used of available and its check, #795)
       resources: findPart(json.device?.part) ? resourcesOf(findPart(json.device.part), json.device.package) : null,
       synthUpToDate: upToDate ? { report: before ? { synthesis: before.synthesis, files: { netlist: before.files?.netlist, synthesis: before.files?.synthesis } } : null } : null,
-      onLine: push, signal: ctl.signal,
+      onLine: push, signal: ctl.signal, checked,
       onWrite: (path, data) => {
         if (job.cancelled) return;
         b.files[path] = data;
@@ -599,7 +602,7 @@ export const api = {
   // (its PL as a PYNQ overlay, #9247: web/js/api-local-pynq.js, loaded with the first of them)
   pynqOverlay: async (name, node) => (await import('./api-local-pynq.js')).localPynqOverlay({ store, load: n => ops.load(n), addJob, jobId: () => `local-${++jobSeq}`, buildOf, buildFile: buildFileOf, bitEntry: bitEntryOf })(name, node),
   reports: async (name, node) => (node ? localNodeReports(builds.get(name), node, path => buildFileOf(name, path)) : (await savedBuild(name))?.report || { available: false }),   // (an FPGA device's, #5632, #7984)
-  fpgaView: async name => ((await savedBuild(name))?.view || { available: false, reason: 'no-ncd' }),
+  fpgaView: async (name, node) => (node ? localNodeView(builds.get(name), name, node, store.kind === 'folder' ? store : null) : (await savedBuild(name))?.view || { available: false, reason: 'no-ncd' }),
   buildFile: (name, path) => buildFileOf(name, path),
   // (Identify's serial numbers on this computer, #8232: the browser's own storage, by project and device; Identify itself
   // needs the local server in this edition)

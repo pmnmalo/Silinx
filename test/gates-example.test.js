@@ -102,9 +102,9 @@ test('gates: the board pins, sw(3:0) on the switches and led(1:0) on LD0 / LD1, 
   }
   // the Basys2: SW0 = P11 ... SW3 = B4, LD0 = M5, LD1 = M11
   const b = exampleUcf('gates-fpga', { board: 'basys2', variant: '250' }).text;
-  assert.match(b, /NET "sw<3>" +LOC = "B4" ;/);
-  assert.match(b, /NET "led<0>" +LOC = "M5" ;/);
-  assert.match(b, /NET "led<1>" +LOC = "M11" ;/);
+  assert.match(b, /NET "sw<3>" +LOC = "B4" \| IOSTANDARD = LVCMOS33 ;/);
+  assert.match(b, /NET "led<0>" +LOC = "M5" \| IOSTANDARD = LVCMOS33 ;/);
+  assert.match(b, /NET "led<1>" +LOC = "M11" \| IOSTANDARD = LVCMOS33 ;/);
 });
 
 test('gates: the test bench passes and checks all 16 inputs on both outputs', { timeout: 120000 }, async () => {

@@ -15,6 +15,7 @@ import { countInstance } from './instance-count.js';
 import { PAD_ATTRS, padAttrs } from './pad-attrs.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { actualProblem } from './vhdl/actual.js';
+export { settleDefparams } from './elab-defparam.js';
 import {
   ElabError, FrameBuilder, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, collectRW, constOf, ctxSize,
   defaultValue, diag, elabType, evalRange, exprText, findModule, fitAny, fitVal, isConstNode, isLvalueExpr, packageScope, rangeCheck,
@@ -24,6 +25,22 @@ import {
 // ---------------------------------------------------------------- instances
 // Whether the type t of a Verilog parameter gives its value a width: an expression is as wide as it, a carry kept (#11137, IEEE 1800-2017 10.8, 11.6.1)
 const sizes = t => !!t && ['logic', 'int', 'enum'].includes(t.kind) && !t.unconstrained && !t.signedOnly;
+// A Verilog instance's value for a parameter, the expression e in the scope E, as wide as the parameter's type
+const sizedValue = (E, e, loc) => ({ E, loc, at: t => { const n = strVec(E, bindExpr(E, e, null, loc)); ctxSize(n, t.w); return constOf(E, n, loc); } });
+
+/** What the instance gives (ov) the parameter `name` of the module mod, of the type t, wider than the expression: computed as wide as t.
+ *  Where the expression's own width gives another value, which ISE builds, a warning at the override (#11137), once a parameter and line,
+ *  in the design of ctx (a defparam by a path has the scope of the elaboration before, #11210). */
+function overSized(ov, t, name, mod, ctx) {
+  const { loc, at } = ov.sized, E = { ...ov.sized.E, ctx }, val = at(t), here = v => fitVal(turnVal(v, ov.t, t), t), a = here(val), b = here(ov.val);
+  if (!V.same(a, b)) {
+    const said = d => d.line === loc?.line && d.file === (loc?.file || E.file) && d.message.startsWith(`parameter '${name}' of '${mod.name}' is `);
+    if (!E.ctx.design.diags.some(said)) {
+      diag(E, `parameter '${name}' of '${mod.name}' is ${V.toDec(a, t.s)}, its value computed at the parameter's ${t.w} bits; ISE builds ${V.toDec(b, t.s)}, computed at the ${ov.t.w} bits of the expression`, loc, 'warning');
+    }
+  }
+  return { ...ov, val };
+}
 
 /** The default of a module's parameter p, of the type ptype (null: none declared), in the module's scope E. */
 function ownDefault(E, p, ptype) {
@@ -36,10 +53,37 @@ const sameValue = (a, { val: b }) => (a?.str ?? null) === (b?.str ?? null) && a?
 
 // The localparams, types and functions among decls, which a Verilog parameter written after them may use (#11166): declared for it
 // with nothing said; they are bound again with the module's other declarations, which tells their errors.
-function declareBefore(E, decls) {
+function declareBefore(E, decls, shapes) {
   const { diags } = E.ctx.design, n0 = diags.length;
-  for (const d of decls) if (['const', 'type', 'function'].includes(d.kind)) { try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError || e instanceof SimError)) throw e; } }
+  for (const d of decls) if (['const', 'type', 'function'].includes(d.kind)) { shapes.of = d; try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError || e instanceof SimError)) throw e; } }
   diags.length = n0;
+}
+
+// The types of the ports and signals of a Verilog module mod, for what is bound before they are, a parameter or a localparam: $bits(r),
+// $size(r)… of those declared before it (#11252), nothing of their values. of: what is being bound (a declaration, a parameter);
+// within(IE, arg): IE with the names of the expression arg that are such a port or signal
+function shapesOf(E, mod) {
+  const outer = E.sc.parent, known = new Map();
+  for (const x of [...mod.ports, ...mod.decls.filter(d => d.kind === 'signal')]) if (x.type && !known.has(x.name)) known.set(x.name, x);
+  const place = x => (x.loc?.line ?? 0) * 1e6 + (x.loc?.col ?? 0), shapes = { of: null };
+  // (the declarations in their order; a port by its place in the file)
+  const before = x => {
+    const of = shapes.of, i = mod.decls.indexOf(x), j = mod.decls.indexOf(of);
+    return i < 0 || (j < 0 && !mod.params.includes(of)) ? place(x) < place(of) : i < (j < 0 ? of.after ?? 0 : j);
+  };
+  shapes.within = (IE, arg) => {
+    let sc = null;
+    if (!shapes.of) return IE;   // (all are declared: a name still not known had an error of its own)
+    walk(arg, e => {
+      const x = e.op === 'ref' ? known.get(e.name) ?? known.get(e.name.split(/[.[]/)[0]) : null, has = x && IE.sc.lookup(x.name);   // (s.h: a member)
+      if (!x || sc?.get(x.name) || (has && has !== outer?.lookup(x.name)) || !before(x)) return;
+      const was = shapes.of;
+      shapes.of = x;
+      try { const t = elabType(E, x.type); (sc ??= new Scope(IE.sc)).def(x.name, { kind: 'sig', sig: { name: x.name, path: x.name, t, inst: E.inst }, t }); } finally { shapes.of = was; }
+    }, NOT_LOC);
+    return sc ? { ...IE, sc } : IE;
+  };
+  return shapes;
 }
 
 // The specparams that the value of a Verilog parameter or localparam names, each an error (#11232, IEEE 1800-2017 6.20.5: a
@@ -78,6 +122,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   };
   // (the unit of %t until $timeformat: the smallest precision of the design's modules, 1 ns for one with no `timescale, #11111)
   if (mod.lang === 'verilog') ctx.design.precision = Math.min(ctx.design.precision ?? Infinity, mod.timescale?.precision ?? 1000);
+  (ctx.scopes ??= new Map()).set(inst, E.sc);   // (its constants by hierarchical name, u1.H: hierLookup, #11317)
   E.modSc = E.sc;             // the module's scope (hierarchical names that start with the module's name)
   // Verilog: the typedefs the parameters' types may name (bound again with the other declarations,
   // once the parameters are known; one that needs a parameter fails here, silently)
@@ -87,19 +132,23 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
     diags.length = n0;
   }
   // parameters / generics
+  const shapes = shapesOf(E, mod);
+  if (mod.lang === 'verilog') E.shapes = shapes;
   let declared = 0;
   for (const p of mod.params) {
-    if (p.after > declared) { declareBefore(E, mod.decls.slice(declared, p.after)); declared = p.after; }
+    if (p.after > declared) { declareBefore(E, mod.decls.slice(declared, p.after), shapes); declared = p.after; }
+    shapes.of = p;
     // given: set by the instance (generic map / #(…)), or by its component's default (then the expression, byDefault), not the default
     let entry, given = false;
     E.at = p.loc?.line ? p.loc : undefined;   // (for diagnostics without a location, #16)
     try {
-      const ov = paramOverrides.get(p.name) ?? paramOverrides.get(p.name.toLowerCase());
+      let ov = paramOverrides.get(p.name) ?? paramOverrides.get(p.name.toLowerCase());
       // (an unconstrained array type: the actual gives the range, as light8080's OBJ_CODE : obj_code_t)
       const ptype = p.type ? elabType(E, p.type, true) : null;
       refuseSpecparam(E, p.default, p.loc);
       if (ov && !p.local) {
         given = true;
+        if (ov.sized && sizes(ptype) && sizes(ov.t) && ptype.w > ov.t.w) ov = overSized(ov, ptype, p.name, mod, ctx);
         entry = { kind: 'const', val: ov.val, t: ov.t };
         // a VHDL boolean generic set from Verilog: "TRUE" / "FALSE", as Xilinx writes boolean attributes
         if (ptype?.kind === 'bool' && /^(true|false)$/i.test(ov.val?.str ?? '')) entry = { kind: 'const', val: V.fromBool(/^true$/i.test(ov.val.str)), t: ptype };
@@ -135,7 +184,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   const ports = () => { for (const p of mod.ports) safe(E, p.loc, () => elabPort(E, p, portConns.get(p.name))); };
   if (mod.lang === 'vhdl') ports();
   for (const d of funcs) safe(E, d.loc, () => bindDecl(E, d));
-  for (const d of early) safe(E, d.loc, () => bindDecl(E, d));
+  for (const d of early) { shapes.of = d; safe(E, d.loc, () => bindDecl(E, d)); }
   if (mod.lang !== 'vhdl') ports();
   // Silinx's own netlist primitives (core/unisim.js) run as native processes (core/native.js)
   if (String(mod.file || '').startsWith('<silinx>/')) {
@@ -171,8 +220,8 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   E.deferred.done = true;
   for (const [GE, it] of deferred) elabItems(GE, [it]);
   if (!parentInst) resolveDisables(ctx);
-  // (a defparam of this module, or of its generate blocks, that named no instance: said, #11138)
-  if (!ctx.tooDeep && !inst.children.some(c => c.blackbox)) for (const dp of E.defparams.slice(passed)) if (!dp.used.yes) diag(E, unusedDefparam(dp), dp.it.loc, 'warning');
+  // (a defparam of this module, or of its generate blocks, that named no instance below it: of another part of the design, or none, elab-defparam.js)
+  if (!ctx.tooDeep) for (const dp of E.defparams.slice(passed)) if (!dp.used.yes) (ctx.design.openDefparams ??= []).push(dp);
   return inst;
 }
 
@@ -389,15 +438,25 @@ function catParts(L, R) {
   const out = L.parts.map((l, k) => catParts(l, R.parts[k]));
   return out.every(Boolean) ? out.flat() : null;
 }
-const partRoot = n => (n?.k === 'sig' ? n : ['bit', 'slice', 'dslice', 'pslice'].includes(n?.k) ? partRoot(n.base) : null);
-const sameRoot = (l, r) => { const a = partRoot(l), b = partRoot(r); return !!a && !!b && a.sig === b.sig && a.t.kind === 'logic'; };
+const isBits = n => ['bit', 'slice', 'dslice', 'pslice'].includes(n?.k);
+const partRoot = n => (n?.k === 'sig' ? n : isBits(n) || n?.k === 'elem' ? partRoot(n.base) : null);
+// the element of a record or an array that a part is of (its place a constant), its path from the signal; null for a signal's own bits
+const elementOf = n => (isBits(n) ? elementOf(n.base) : n.k !== 'elem' ? null : n);
+const pathTo = n => (n.k === 'sig' ? [] : n.k !== 'elem' || n.index.k !== 'c' ? [NaN] : [...pathTo(n.base), V.toNum(n.index.val) - n.base.t.lo]);
+const sameRoot = (l, r) => {
+  const a = partRoot(l), b = partRoot(r);
+  if (!a || !b || a.sig !== b.sig) return false;
+  const e = elementOf(l), f = elementOf(r);
+  return e || f ? !!e && !!f && !pathTo(e).includes(NaN) && String(pathTo(e)) === String(pathTo(f)) : a.t.kind === 'logic' || l.k === 'sig';
+};
 // the two glues between bits of the port (fl, its rvalue fr) and a part of a signal or a signal (al, ar): false, none made, for another actual
 function glueBothWays(E, p, sig, conn, fl, fr, al, ar) {
   if (!sameRoot(al, ar) || !sameRoot(fl, fr)) return false;
-  const pE = conn.E, outer = partRoot(al).sig;
-  const seen = (n, x) => (n.k === 'sig' ? x : { ...n, base: seen(n.base, x) });
-  const resx = s => ({ k: 'resx', sig: s, except: null, t: s.t });
-  const around = resx(outer), back = resx(sig);
+  const pE = conn.E, outer = partRoot(al).sig, el = elementOf(ar);
+  if (el && pE.lang !== 'vhdl') return false;   // (a Verilog array's element: the port drives it only)
+  const seen = (n, x) => (n.k === 'sig' || n === el ? x : { ...n, base: seen(n.base, x) });
+  const resx = (s, e) => ({ k: 'resx', sig: s, path: e ? pathTo(e) : null, except: null, t: e ? e.t : s.t });   // (an element's, #11176)
+  const around = resx(outer, el), back = resx(sig, null);
   const asg = (target, value) => ({ k: 'asg', target, value, nb: false, delay: null, loc: conn.loc });
   const pin = addProc(E, { name: `${p.name}<=`, kind: 'glue', mode: 'comb', body: asg(fl, seen(ar, around)), triggers: [{ sig: outer, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: E.inst, glueOf: p.name, part: { of: outer, way: 'in' } });
   const pout = addProc(pE, { name: `${p.name}=>`, kind: 'glue', mode: 'comb', body: asg(al, seen(fr, back)), triggers: [{ sig, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: pE.inst, glueOf: `${E.inst.name}.${p.name}`, part: { of: outer, way: 'out', port: fl } });
@@ -426,8 +485,8 @@ function addDefparams(E, items) {
       const n = bindExpr(E, it.value, null, it.loc);
       // (an index that is an expression, b[N] or c[g]: its value here, #11138)
       const names = it.segs ? it.segs.map(s => (s.index ? `${s.name}[${V.toDec(constOf(E, bindExpr(E, s.index, null, it.loc), it.loc), true)}]` : s.name)) : it.path.split('.');
-      const own = ownPath(E, items, names), far = !own && names[0] === E.inst.path.split('.')[0];
-      E.defparams.push({ own: (own || names).length === 1, far, path: own || [...E.prefix.split('.').slice(0, -1), ...names], val: constOf(E, n, it.loc), t: n.t, it, used: {} });
+      const own = ownPath(E, items, names);
+      E.defparams.push({ names, inst: E.inst, prefix: E.prefix, file: E.file, path: own || [...E.prefix.split('.').slice(0, -1), ...names], val: constOf(E, n, it.loc), t: n.t, sized: sizedValue(E, it.value, it.loc), it, used: {} });
     });
   }
 }
@@ -440,8 +499,6 @@ function ownPath(E, items, names) {
   if (names.length > at.length + 1 && at.every((s, i) => s === names[i])) return names.slice(at.length);
   return names[0] === E.inst.mod?.name ? names.slice(1) : null;
 }
-// (one that names no instance here: a path to another part of the design, or a parameter of the module it is in, is not applied)
-const unusedDefparam = ({ it, own, far }) => `defparam '${it.path}': ${own ? 'a parameter of its own module is not applied' : far ? 'a path from the top module to outside this module is not applied' : 'there is no such instance, ignored'}`;
 
 // (the clocking blocks first: the processes and initializers before them name them too, #8836)
 const declareClockings = (E, items) => { for (const it of items) if (it.kind === 'clocking') safe(E, it.loc, () => svClasses(ElabError, it.loc).declareClocking(E, it)); };
@@ -679,7 +736,7 @@ function elabChild(E, it) {
       try { if (pd?.type) expect = elabType(E, pd.type); } catch (e) { if (!(e instanceof ElabError)) throw e; }
     }
     const n = bindExpr(E, p.value, expect, it.loc);
-    ov.set(pname, { val: constOf(E, n, it.loc), t: n.t, text: n.strText });
+    ov.set(pname, { val: constOf(E, n, it.loc), t: n.t, text: n.strText, ...(E.lang === 'verilog' && { sized: sizedValue(E, p.value, p.loc ?? it.loc) }) });
   });
   componentDefaults(E, it, mod, ov);
   // an array of instances (u [3:0] (…), IEEE 1364-2005 12.1.2): one instance per index, u[3] … u[0];
@@ -725,15 +782,16 @@ function elabChild(E, it) {
 // its own parameters, and the ones further down (passed on). An instance in generate blocks is named by them: foo.mod_a, bar[0].mod_b
 function withDefparams(E, it, mod, iname, ov, ci) {
   const segs = iname.split('.'), own = (E.defparams || []).filter(dp => dp.path.length > segs.length && segs.every((s, i) => s === dp.path[i]));
-  if (!own.length) return ov;
-  const out = Object.assign(new Map(ov), { defparams: [] });
+  const given = E.ctx.defparams?.get(`${E.inst.path}.${iname}`);   // (by a path from elsewhere, or its own module's: #11210)
+  if (!own.length && !given) return ov;
+  const out = Object.assign(new Map([...ov, ...given || []]), { defparams: [] });
   for (const dp of own) {
     const rest = dp.path.slice(segs.length);
     if (rest.length > 1) { out.defparams.push({ ...dp, path: rest }); continue; }
     dp.used.yes = true;
     const decl = mod.params.find(x => x.name === rest[0] || (ci && x.name.toLowerCase() === rest[0].toLowerCase()));
     if (!decl) { diag(E, `defparam: module '${mod.name}' has no parameter '${rest[0]}'`, it.loc); continue; }
-    out.set(decl.name, { val: dp.val, t: dp.t });
+    out.set(decl.name, { val: dp.val, t: dp.t, sized: dp.sized });
   }
   return out;
 }

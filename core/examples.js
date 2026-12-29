@@ -3,6 +3,7 @@
 // to the larger designs; uart, serial communication with a terminal (#2537); lock, every kind of source in one design
 // (#5111); selftest, the board's own switches, LEDs, display and buttons checked (#7983). The FPGA boards' named with
 // the suffix -fpga, as the processor boards' with theirs (#6180). Isomorphic.
+import { MCU_BOARDS } from './boards-mcu.js';
 
 export const EXAMPLE_ORDER = ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga'];
 
@@ -53,10 +54,9 @@ export const PROCESSOR_EXAMPLES = {
   // 74HC595s, each LaunchPad's its own; scripts/msp430-examples.mjs)
   msp430: ['g2et', 'fr2433'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)),
 };
-/** The boards whose examples are their own (#6645), each its examples' suffix: an example of another board of their type
- *  is not theirs (its bench wired to its board's headers). */
-export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-devkit-v1': 'devkitv1', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'uno-r4-wifi': 'unor4wifi',
-  'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433', picdem2plus: 'picdem2plus', picdem4: 'picdem4' };
+/** The boards whose examples are their own (#6645), each its examples' suffix (its row's `examples`, core/boards-mcu.js): an
+ *  example of another board of their type is not theirs (its bench wired to its board's headers). */
+export const BOARD_SUFFIX = Object.fromEntries(MCU_BOARDS.filter(b => b.examples).map(b => [b.id, b.examples]));
 /** The board a processor board's example is of, by its suffix (BOARD_SUFFIX), or null (its type's first board's). */
 export const exampleBoardOf = name => Object.keys(BOARD_SUFFIX).find(b => String(name).endsWith(`-${BOARD_SUFFIX[b]}`)) ?? null;
 /** The processor boards' examples in their order: after the Circuit versions, before the System examples. */

@@ -330,6 +330,9 @@ export const CONSOLE_PT_PATTERNS = [
     (m, p, w) => `Processo "${t(p)}" parado: ${w === 'the constraints have errors' ? 'as restrições têm erros' : 'Verificar Sintaxe encontrou erros (veja o separador Erros)'}.`],
   [new RegExp(`^${MODELS} simulation model: (\\S+) \\(simulate it in the Simulation view\\)\\.$`),
     (m, n, p) => `Modelo de simulação ${model(n)}: ${p} (simule-o na vista Simulação).`],
+  // (a bench's device's views, web/js/device-views.js, #11281)
+  [/^View Technology Schematic: ([\s\S]+)$/, (m, e) => `Ver Esquemático Tecnológico: ${t(e)}`],
+  [/^(Generate [^:]+): (cannot read \S+: [\s\S]*)$/, (m, p, e) => `${t(p)}: ${t(e)}`],
   [/^cannot read (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível ler ${p}: ${t(e)}`],
   [/^no pin file: ([\s\S]*)$/, (m, e) => `nenhum ficheiro de pinos: ${t(e)}`],
   [/^Back-annotated (\d+) pin location\(s\) into (\S+)\.$/, 'Anotada(s) $1 localização(ões) de pinos em $2.'],

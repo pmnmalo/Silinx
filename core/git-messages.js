@@ -10,6 +10,22 @@ export const fileLines = files => files.map(f => `  ${f.path} (${stateWord(f.sta
 export const changesFirst = files => [...files.filter(f => f.state === 'conflict'), ...files.filter(f => f.state !== 'conflict')];
 /** How many of a status's files are in conflict (a pull's or a merge's left unresolved). */
 export const conflictCount = files => files.filter(f => f.state === 'conflict').length;
+const NAMED = 5;
+/** The files a refusal names: the first few, and how many more there are (#11357). */
+export const someFiles = paths => `${paths.slice(0, NAMED).join(', ')}${paths.length > NAMED ? ` and ${paths.length - NAMED} more` : ''}`;
+/** The files git would not overwrite, from its answer to a pull, a merge or a switch, or null: each of its lists (the
+ *  files changed, the new ones) in one line, git's own with the files it has on the lines after it (#11357). */
+export function overwrittenFiles(text) {
+  const lists = [];
+  let list = null;
+  for (const l of String(text).split(/\r?\n/)) {
+    const head = /^error: (.* (?:would be overwritten by|would lose untracked files) .*:)$/.exec(l);
+    if (head) lists.push(list = { head: head[1], paths: [] });
+    else if (list && /^\t/.test(l)) list.paths.push(l.slice(1));
+    else list = null;
+  }
+  return lists.length ? lists.map(x => `${x.head} ${someFiles(x.paths)}`.trim()).join('; ') : null;
+}
 export const shortCommit = c => String(c || '').slice(0, 7);
 /** A binary file of a commit, neither shown nor compared (#9240): both back ends' show. */
 export const notText = (path, commit) => `'${path}' in the commit ${shortCommit(commit)} is not a text file: it is neither shown nor compared`;

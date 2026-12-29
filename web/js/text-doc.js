@@ -5,7 +5,7 @@ import { api } from './api.js';
 import { icons } from './icons.js';
 import { h, popupMenu, longPressMenu } from './ui.js';
 import { instTemplate, snippetsFor } from './editor-templates.js';
-import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, functionMoves, isC, mcuOfFile } from './c-source.js';
+import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, functionMoves, isC, mcuOfFile, partAt, deviceFor } from './c-source.js';
 import { loadPrimitives } from '/core/unisim-lazy.js';
 import { phoneNotice } from './phone-readonly.js';
 import { isConstraintsFile } from '/core/file-kinds.js';
@@ -15,7 +15,7 @@ import { deviceFamily } from '/packages/silinx-fpga/src/parts.js';
 import { logError, renderDiagnostics } from './console.js';
 import { reloadProject, refreshBlackboxes } from './project.js';
 import { checkUcfFile, constraintsData, constraintsTargetOf, ucfDiagnostics } from './implement.js';
-import { openView, projectPart, refreshSyncBanner, syncBanner, viewTitle } from './drawings.js';
+import { openView, refreshSyncBanner, syncBanner, viewTitle } from './drawings.js';
 import { loadDesignChecks } from './diaghelp.js';
 import { checkFileSyntax, ownChecker, hdlDiagnostics, liveHdlDiagnostics, markStale } from './processes.js';
 import { renderHierarchy } from './design.js';
@@ -46,7 +46,7 @@ async function recheckFile(path) {
 // the Language Templates' Device Primitives (#792): an instantiation template of each primitive of the project's family,
 // its count on the part in its comment; none for a family without them
 function primTemplatesMenu(d, lang) {
-  const part = projectPart(), list = primitiveTemplates(part?.family || deviceFamily(S.project?.device), lang, part);
+  const part = partAt(d.path), list = primitiveTemplates(part?.family || deviceFamily(deviceFor(d.path)), lang, part);
   return { label: 'Device Primitives', disabled: !list.length, submenu: list.map(t => ({ label: t.name, action: () => d.editor.insertText(t.text) })) };
 }
 
@@ -127,7 +127,7 @@ export async function openFile(path, line, col) {
         const tools = [...bar.children].filter(e => e.tagName === 'BUTTON'), more = viewMenu(d.editor).el;
         editing.push(more.querySelector('[data-format]'));   // (Format Document: hidden on a read-only file, #6536)
         if (tools.length) tools.at(-1).after(more); else bar.prepend(more);
-        if (path === 'build/open/timing.txt' || path === `build/${S.project?.top}.twr` || path === `build/${S.project?.top}_timing.rpt`) d.paths = import('./timing-paths.js').then(m => m.mountTimingPaths(d, el, host));   // (its Paths panel, #3178: ISE's and Vivado's too)
+        if (/^build\/(nodes\/[^/]+\/build\/)?open\/timing\.txt$/.test(path) || path === `build/${S.project?.top}.twr` || path === `build/${S.project?.top}_timing.rpt`) d.paths = import('./timing-paths.js').then(m => m.mountTimingPaths(d, el, host));   // (its Paths panel, #3178: ISE's and Vivado's too)
         d.editor.setDiagnostics(procState.diags.filter(x => x.file === path));
         let ucfTimer = null;
         // (a System's FPGA node's file: its node's top, board and device, as Check Constraints checks it, #6476)

@@ -4,7 +4,7 @@
 // the elements of the drawings the lines are generated from: web/js/drawing-path.js's, core/path-drawing.js).
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import { toolError, readProject, projectPath, PROJECT } from './mcp-util.js';
+import { toolError, readProject, projectPath, PROJECT, STR } from './mcp-util.js';
 import * as P from './projects.js';
 import { betweenPaths, pathHighlight, pathsText } from '../packages/silinx-fpga/src/index.js';
 import { drawingPath, pathNames } from '../core/path-drawing.js';
@@ -13,7 +13,7 @@ import { vivadoTimingPaths } from '../core/vivado-paths.js';
 import { builtTop } from '../core/project-devices.js';
 import { join } from 'node:path';
 
-const PATHS_FILE = 'build/open/paths.json';
+const PATHS_FILE = 'open/paths.json';
 const DRAWING = /\.(fsm|asm|sch)\.json$/i;
 
 // the drawings (state diagrams, ASM charts, schematics) whose HDL files a path's lines are in: their elements on it
@@ -49,9 +49,10 @@ function lastToolchain(name, pj) {
 }
 // the last timing analysis's paths: the Silinx toolchain's (build/open/paths.json), ISE's and Vivado's (their reports,
 // back to the project's HDL: core/twr-paths.js, core/vivado-paths.js); null when there are none
-async function analysisOf(name, pj, tc) {
+// (`dir`: a bench's FPGA's own build folder, #11281)
+async function analysisOf(name, pj, tc, dir = 'build') {
   if (tc === 'silinx') {
-    const full = await projectPath(name, PATHS_FILE);
+    const full = await projectPath(name, `${dir}/${PATHS_FILE}`);
     return fs.existsSync(full) ? JSON.parse(await fsp.readFile(full, 'utf8')) : null;
   }
   const top = builtTop(pj) || 'top', full = await projectPath(name, tc === 'ise' ? `build/${top}.twr` : `build/${top}_timing.rpt`);
@@ -70,15 +71,19 @@ export const TIMING_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       count: { type: 'integer', description: 'How many paths (default 10, at most 20).' },
+      node: STR('An FPGA\'s label, on a bench of several: its own build\'s.'),
       path: { type: 'integer', description: 'A path\'s number (1 = the slowest): its stages and highlight.' },
       from: { type: 'string', description: 'The register the paths start from (its signal as the list names it, or its last part: level for u_speed.level): the worst path from it into each register it reaches (with to: into that one).' },
       to: { type: 'string', description: 'The register the paths end in: the worst path into it from each register reaching it (with from: from that one).' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, count = 10, path, from, to }) {
+    async run({ project: name, count = 10, path, from, to, node }) {
       const pj = await readProject(name);
-      const tc = lastToolchain(name, pj);
-      const r = await analysisOf(name, pj, tc);
+      let dir;
+      if (node !== undefined) try { ({ dir } = await (await import('./bench-implement.js')).nodeBuild(name, node)); } catch (e) { throw toolError(e.message); }
+      const tc = dir ? 'silinx' : lastToolchain(name, pj);
+      const r = await analysisOf(name, pj, tc, dir);
+      if (!r && dir) return { text: `No timing paths for device ${node} of '${name}': run_process timing with node ${node} first (the Silinx toolchain's timing analysis).`, data: { project: name, node, toolchain: tc, available: false } };
       if (!r) {
         return { text: `No timing paths for '${name}': run_process timing first (${({ ise: 'Xilinx ISE\'s trce', vivado: 'AMD Vivado\'s report_timing_summary' })[tc] || 'the Silinx toolchain\'s timing analysis'}).`, data: { project: name, toolchain: tc, available: false } };
       }
@@ -89,7 +94,7 @@ export const TIMING_TOOLS = [
       const all = a || b ? betweenPaths(r, a, b) : r.paths;
       // (a large design's analysis keeps each register's slowest paths alone, #10706)
       const cut = r.pairsLeft > 0 && (a || b) && !(a && b && all.length) ? 'A large design: only the slowest paths of each register are kept.' : null;
-      const head = { project: name, toolchain: tc, available: true, ...(r.points ? { registers: r.points } : {}), ...(r.pairsLeft ? { pairsLeft: r.pairsLeft } : {}), ...(a ? { from: a } : {}), ...(b ? { to: b } : {}) };
+      const head = { project: name, ...(dir ? { node } : {}), toolchain: tc, available: true, ...(r.points ? { registers: r.points } : {}), ...(r.pairsLeft ? { pairsLeft: r.pairsLeft } : {}), ...(a ? { from: a } : {}), ...(b ? { to: b } : {}) };
       if (path !== undefined && (!Number.isInteger(path) || path < 1 || path > all.length)) {
         throw toolError(all.length ? `path: from 1 to ${all.length}` : a || b ? `path: no path ${[a && `from ${a}`, b && `to ${b}`].filter(Boolean).join(' ')}` : `path: '${name}' has no path between two flip-flops to time`);
       }

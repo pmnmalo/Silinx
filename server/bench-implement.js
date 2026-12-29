@@ -20,6 +20,7 @@ import { fpgaBuildSources } from '../core/bench-plan.js';
 import { nodeConstraintsPath } from '../core/bench-constraints.js';
 import { constraintsTexts } from './bench-constraints.js';
 import { takeBuildRecord, writeBuildRecord } from './bench-plan.js';
+import { builtTop, psAloneName, psTopName } from '../core/project-devices.js';
 import { nodePlTop } from '../core/zynq-pl-build.js';
 import { readOwn } from './own-files.js';
 import { benchTexts } from './bench-texts.js';
@@ -49,18 +50,30 @@ async function systemOf(name) {
   return { pj, nodes: benchFpgaNodes(pj, m.model, { files, texts, constraints: await constraintsTexts(name, m.model, files) }) };
 }
 
+// the FPGA node `id` of the project's System, or refused
+async function nodeOf(name, id) {
+  const { pj, nodes } = await systemOf(name), node = nodes.find(n => n.id === id);
+  if (!node) throw new P.HttpError(400, `no FPGA '${id}' on the bench of '${name}' (${nodes.map(n => n.id).join(', ') || 'none'})`);
+  return { pj, node };
+}
+const buildDirOf = node => `${nodeDir(node.id)}/build`;
+/** The FPGA node `id`'s build (#11281): { project (as it is built: its module the top, its board's device), dir (its build folder, the
+ *  project's path) }; refused as nodeReports. */
+export async function nodeBuild(name, id) {
+  const { pj, node } = await nodeOf(name, id), project = nodeProject(pj, node, nodeConstraintsPath(node));
+  return { project: node.module ? project : { ...project, top: builtTop(project) || psTopName(psAloneName(node)) }, dir: buildDirOf(node) };
+}
+
 /**
  * The FPGA node `id`'s reports (#5632): its build folder's (build/nodes/<id>/build/reports.json, the Silinx toolchain's),
  * with { node, module (the top it was built from), dir (its build folder, the project's path) }; { available: false, node, module, dir } before its
  * first run. A node that is no FPGA node of the System refused.
  */
 export async function nodeReports(name, id) {
-  const { nodes } = await systemOf(name);
-  const node = nodes.find(n => n.id === id);
-  if (!node) throw new P.HttpError(400, `no FPGA '${id}' on the bench of '${name}' (${nodes.map(n => n.id).join(', ') || 'none'})`);
-  const at = { node: node.id, module: node.module, dir: `build/nodes/${node.id}/build` };
+  const { node } = await nodeOf(name, id);
+  const at = { node: node.id, module: node.module, dir: buildDirOf(node) };
   // (no link on its way from the project's folder, #6931)
-  const root = P.projectDir(name), file = `${nodeDir(node.id)}/build/reports.json`;
+  const root = P.projectDir(name), file = `${at.dir}/reports.json`;
   // (its reports named by the top it was built from, a Zynq's <module>_zynq, #10043; as the browser edition's localNodeReports)
   try { const r = JSON.parse(await readOwn(root, file, 'utf8')); return { ...r, ...at, module: r.top ?? node.module }; }
   catch { return { available: false, ...at }; }

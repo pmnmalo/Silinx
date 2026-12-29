@@ -9,65 +9,7 @@
 // report's. Isomorphic module, no DOM.
 import { mcuBoard, nodeMcuBoard } from './bench-doc.js';
 
-// the memories of each processor board's device (#6051: by its board, no architecture named): its flash (an AVR's bytes
-// under Arduino's bootloader, as arduino-cli counts them; the PIC24FJ1024GB610's program words to its last page,
-// packages/silinx-pic24/src/device.js FLASH_WORDS), its RAM (bytes; `stack`: the static data warned past three quarters
-// of it, arduino-cli's "Low memory available"); a Python board's RAM (its chip's: MicroPython's heap a part of it) and its
-// MicroPython firmware's file system (the Pico's 1408 KiB, the Pico W's 848 KiB, the Pico 2's 3 MiB of its 4 MiB flash,
-// #6644, the ESP32's 2 MiB partition)
-const AVR = (flash, ram = 2048) => ({ flash: { size: flash, unit: 'bytes' }, ram: { size: ram, unit: 'bytes' }, stack: true });
-const MEMORIES = {
-  'arduino-uno': AVR(32256), 'arduino-nano': AVR(30720), 'arduino-mega': AVR(253952, 8192), 'arduino-leonardo': AVR(28672, 2560), 'arduino-pro-mini': AVR(30720), 'arduino-pro-mini-3v3': AVR(30720), 'pro-micro': AVR(28672, 2560), 'pro-micro-3v3': AVR(28672, 2560),
-  // (the PIC16F877A's 8192 program words, 368 bytes of RAM, DS39582C's first page, #5506)
-  picdem2plus: { flash: { size: 8192, unit: 'program words' }, ram: { size: 368, unit: 'bytes' } },
-  // (the PIC16F628A's, DS40044G's first page, #10068)
-  picdem4: { flash: { size: 2048, unit: 'program words' }, ram: { size: 224, unit: 'bytes' } },
-  // (the dsPIC33EP512MU810's, DS70616G figure 4-1: 0x000000 to 0x0557FE, 52 Kbytes of RAM, #5506)
-  'explorer-1632-dspic33': { flash: { size: 175104, unit: 'program words' }, ram: { size: 53248, unit: 'bytes' } },
-  // (the PIC32MX360F512L's, DS61143H table 1: its 512 KB of program flash, its boot flash's 12 KB not counted, 32 KB of RAM, #5506)
-  'explorer-1632-pic32': { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 32 * 1024, unit: 'bytes' } },
-  'explorer-1632': { flash: { size: 352256, unit: 'program words' }, ram: { size: 32768, unit: 'bytes' } },
-  pico: { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 1408 * 1024 }, 'pico-w': { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 848 * 1024 },
-  pico2: { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 3 * 1024 * 1024 },
-  // (its MicroPython's, RPI_PICO2_W since v1.25.0: its 4 MiB flash less 1.5 MiB, #7038)
-  'pico2-w': { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 2560 * 1024 },
-  'esp32-devkitc': { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
-  'esp32-devkit-v1': { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },   // (the same module's, #10123)
-  // (the ESP32-C3's 400 KiB and the ESP32-S3's 512 KiB; MicroPython's file system its flash past 2 MiB, #6645: the C3's
-  // 4 MiB, the S3-DevKitC-1-N8's 8 MiB)
-  'esp32-c3-devkitm': { ram: { size: 400 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
-  'esp32-s3-devkitc': { ram: { size: 512 * 1024, unit: 'bytes' }, fs: 6 * 1024 * 1024 },
-  // (#10123: the ESP32-C3's, its 4 MiB of flash as the DevKitM-1's, by Seeed's wiki)
-  'xiao-esp32c3': { ram: { size: 400 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
-  // (its S3's own 512 KiB, its 8 MiB of PSRAM not counted; its 8 MiB of flash as the DevKitC-1's)
-  'xiao-esp32s3': { ram: { size: 512 * 1024, unit: 'bytes' }, fs: 6 * 1024 * 1024 },
-  // (the ESP32-C3 SuperMini's, its ESP32-C3FN4's 4 MiB, by Nologo's page)
-  'esp32c3-supermini': { ram: { size: 400 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
-  // (an Arduino Nano ESP32's: its MicroPython's partition table's file system, 9600 KiB of its 16 MiB; its 8 MiB of PSRAM not counted)
-  'nano-esp32': { ram: { size: 512 * 1024, unit: 'bytes' }, fs: 9600 * 1024 },
-  // (the ESP8266, #10123: its data RAM's 80 KiB, its MicroPython's linker script's; its 4 MiB of flash past 1 MiB, less the
-  // SDK's last 20 KiB)
-  'd1-mini': { ram: { size: 80 * 1024, unit: 'bytes' }, fs: 3 * 1024 * 1024 - 20 * 1024 },
-  'nodemcu-v1': { ram: { size: 80 * 1024, unit: 'bytes' }, fs: 3 * 1024 * 1024 - 20 * 1024 },
-  // (a micro:bit v2's nRF52833: 128 KiB; its MicroPython's file system its firmware's, 20 KiB: core/microbit-firmware.js
-  // MICROBIT_FS_BYTES, #6646's phase 4)
-  'microbit-v2': { ram: { size: 128 * 1024, unit: 'bytes' }, fs: 20 * 1024 },
-  // (a Nano 33 BLE's nRF52840, #10124: 256 KiB; its MicroPython's file system 64 KiB, its linker script's, v1.29.0's
-  // ports/nrf/boards/memory.ld)
-  'nano-33-ble': { ram: { size: 256 * 1024, unit: 'bytes' }, fs: 64 * 1024 },
-  // (the STM32 boards, #6647: their parts' flash and SRAM, the stack's 1 KB at the SRAM's top among its static data's)
-  'nucleo-f401re': { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 96 * 1024, unit: 'bytes' } },
-  'nucleo-f446re': { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 128 * 1024, unit: 'bytes' } },
-  blackpill: { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 128 * 1024, unit: 'bytes' } },
-  bluepill: { flash: { size: 64 * 1024, unit: 'bytes' }, ram: { size: 20 * 1024, unit: 'bytes' } },
-  // (the MSP430 LaunchPads, #6648: the G2553's 16 KB of flash and 512 B of RAM; the FR2433's 15.5 KB of FRAM (its
-  // program's, the vectors' included) and 4 KB of RAM; the stack at the RAM's top among the static data's)
-  // (the RA4M1's 256 KB but the bootloader's 16, #10124: core/ra4m1-compile.js RA4M1_START; its 32 KB of SRAM)
-  'uno-r4-minima': { flash: { size: 240 * 1024, unit: 'bytes' }, ram: { size: 32 * 1024, unit: 'bytes' } },
-  'uno-r4-wifi': { flash: { size: 240 * 1024, unit: 'bytes' }, ram: { size: 32 * 1024, unit: 'bytes' } },
-  'msp-exp430g2et': { flash: { size: 16 * 1024, unit: 'bytes' }, ram: { size: 512, unit: 'bytes' } },
-  'msp-exp430fr2433': { flash: { size: 15 * 1024 + 512, unit: 'bytes' }, ram: { size: 4 * 1024, unit: 'bytes' } },
-};
+// (the memories of each processor board's device are its row's, `memory`, core/boards-mcu.js: #6051, #11096)
 // (CircuitPython's CIRCUITPY drive on a Pico, 1 MiB; on a Pico 2 the same, at the same place, #7038: as its firmware formats it)
 const CIRCUITPY = 1024 * 1024;
 // (another chip in a board's socket, #10068: DS40044G's first page, DS30487D's, DS41190G's, DS40039F's, DS39598F's, DS41202F's)
@@ -77,7 +19,7 @@ const CHIP_MEMORIES = { PIC16F627A: PIC(1024, 224), PIC16F648A: PIC(4096, 256), 
 /** The memories of the node `node`'s device: { flash: { size, unit } | null, ram: { size, unit }, fs: { size, unit,
  *  firmware } | null }, or null (no processor board). */
 export function memorySizes(node) {
-  const b = nodeMcuBoard(node), m = CHIP_MEMORIES[b?.mcu] ?? MEMORIES[b?.id];
+  const b = nodeMcuBoard(node), m = CHIP_MEMORIES[b?.mcu] ?? b?.memory;
   if (!m) return null;
   if (!m.fs) return { flash: m.flash ?? null, ram: m.ram, fs: null };
   // (a Pico's C program, #9231: its flash its own, the board's 2 MB, no file system)
@@ -129,7 +71,7 @@ function memoryWarnings(node, rows, b) {
       : `WARNING: ${node.id}: its program takes ${r.used} ${r.unit} of ${r.name === 'Flash' ? 'flash' : 'RAM'}, more than the ${r.size} the ${b.mcu} has (${b.name})`);
   }
   const ram = rows.find(r => r.name === 'RAM');
-  if (MEMORIES[b.id].stack && ram.used != null && ram.used <= ram.size && ram.used > 0.75 * ram.size) {
+  if (b.memory.stack && ram.used != null && ram.used <= ram.size && ram.used > 0.75 * ram.size) {
     out.push(`WARNING: ${node.id}: its static data take ${pct(ram.used, ram.size)}% of the RAM (${ram.used} of ${ram.size} bytes): little is left for the stack and the local variables`);
   }
   return out;

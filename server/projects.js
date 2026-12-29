@@ -22,6 +22,7 @@ import { withBenchDevices } from '../core/bench-shape.js';
 import { projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
+import { making } from './project-making.js';
 import { langOfPath } from '../core/file-kinds.js';
 import { trashTime, expiredTrash } from '../core/trash.js';
 import { formatVersion } from '../core/doc-format.js';
@@ -83,6 +84,11 @@ const fsHttpError = async (e, dir, full) => { const f = await fsFailure(e, dir, 
 // (the name's rule keeps the folder in the workspace; the check after it says so where CodeQL's js/path-injection sees
 // it, as safeJoin's: a resolved path that starts with its root's, #3648)
 export function projectDir(name) {
+  const place = projectPlace(name);
+  return making(name)?.dir ?? place;   // (being made by this command: the hidden folder it is made in, #11405)
+}
+/** The project's place in the workspace, whether it is being made or not. */
+export function projectPlace(name) {
   const bad = projectNameError(name);
   if (bad) throw new HttpError(400, bad);
   const ws = path.resolve(workspaceDir()), dir = path.resolve(ws, name);
@@ -130,7 +136,10 @@ export async function listProjects() {
     let pj;
     try { pj = readDescription(text); }
     catch (e) { return listedDamaged(ent.name, damagedText(e), await lastChange(dir)); }
-    pj = await readWithBench(dir, pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
+    // (a single device's top on its bench part, #7191; a bench that cannot be read is its own project's trouble, never
+    // the list's, #11410)
+    try { pj = await readWithBench(dir, pj, await benchText(dir)); }
+    catch (e) { return listedDamaged(ent.name, `its ${BENCH_PATH} cannot be read: ${e.message}`, await lastChange(dir)); }
     return listedProject(ent.name, pj, await lastChange(dir));
   });
   return out.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
@@ -305,7 +314,8 @@ export async function writeAtomic(full, text, dir = null) {
 // each write, deletion, rename and description written (never for build/'s files)
 const changeHooks = new Set();
 export const onProjectChange = fn => { changeHooks.add(fn); return () => changeHooks.delete(fn); };
-const changed = name => { for (const fn of changeHooks) { try { fn(name); } catch { /* a hook's own */ } } };
+const changed = name => { const m = making(name); if (m) m.told = true; else tellChanged(name); };   // (one being made: told once it is there)
+export const tellChanged = name => { for (const fn of changeHooks) { try { fn(name); } catch { /* a hook's own */ } } };
 
 // the text of a project's bench (`dir` its folder), null when it has none (#7191: its single device's settings)
 const benchText = dir => fs.readFile(safeJoin(dir, BENCH_PATH), 'utf8').catch(() => null);
@@ -453,16 +463,21 @@ export async function deleteProject(name) {
   await emptyTrash();   // (what was deleted long ago, #4758)
 }
 
-/** The workspace's .trash emptied of what was deleted more than TRASH_DAYS days ago (core/trash.js, #4758); a Rename
- *  Project's hidden folder that a crash left (.rename-<name>-<time>, an hour old: the project whole) moved into it, to
- *  be moved back by hand. Its failures are not the caller's (a file another program holds: left for the next time). */
+/** The workspace's .trash emptied of what was deleted more than TRASH_DAYS days ago (core/trash.js, #4758); a hidden
+ *  folder that a stopped server left, an hour old, moved into it: a Rename Project's (.rename-<name>-<time>: the project
+ *  whole, to be moved back by hand), a new project's or an import's (.new-<name>-<time>) and a clone's
+ *  (.silinx-clone-<name>, its time the folder's), a part of one (#11405). Its failures are not the caller's (a file another program holds: left for the next time). */
 export async function emptyTrash(now = Date.now()) {
   const ws = workspaceDir(), trash = path.join(ws, '.trash');
   for (const ent of await fs.readdir(ws).catch(() => [])) {
-    const t = ent.startsWith('.rename-') ? trashTime(ent) : null;
+    const left = /^\.(?:rename-|new-|silinx-(?=clone-))(.+)$/.exec(ent)?.[1];
+    if (!left) continue;
+    const clone = left.startsWith('clone-') && !ent.startsWith('.new-') && !ent.startsWith('.rename-');
+    const t = (clone ? null : trashTime(left)) ?? await fs.stat(path.join(ws, ent)).then(s => Math.round(s.mtimeMs), () => null);
     if (t === null || now - t < 60 * 60 * 1000) continue;
     await fs.mkdir(trash, { recursive: true }).catch(() => {});
-    await renameOver(path.join(ws, ent), path.join(trash, ent.slice('.rename-'.length))).catch(() => {});
+    // (a clone's named by its time in the .trash, as every other: emptied as them; its own number, no time, ended with an x)
+    await renameOver(path.join(ws, ent), path.join(trash, clone ? `${left}x-${t}` : left)).catch(() => {});
   }
   for (const ent of await fs.readdir(trash).catch(() => [])) {
     if (expiredTrash(ent, now)) await fs.rm(path.join(trash, ent), { recursive: true, force: true }).catch(() => {});
@@ -478,6 +493,9 @@ export const RENAME_TESTING = { failAt: null, failUndo: false };
  *  silinx.json's name, a <name>.xise kept in it (Synchronize with ISE) and an untrusted project's mark in the workspace's
  *  repository (#2830). A failure on the way moves all of it back: the old project as it was. -> { name } */
 let renaming = 0;   // (this process's renames under way: a folder moved before its trust record, #6931)
+/** fn() run with a project's folder moving: its trust record, made or moved apart from it, is not taken for one of a folder
+ *  that is gone. */
+export async function whileMoving(fn) { renaming++; try { return await fn(); } finally { renaming--; } }
 export async function renameProject(from, to) {
   const dir = projectDir(from);
   if (!await exists(dir) || !await exists(await projectFile(dir))) throw new HttpError(404, `project '${from}' not found`);
@@ -654,6 +672,8 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
       },
       after: () => readProject(name),
       save: pj => writeProjectUnlocked(name, pj),
+      movable: async moves => (await import('./device-builds.js')).movable(name, moves),
+      devicesMoved: async moves => (await import('./device-builds.js')).moveDeviceBuilds(dir, moves),
     }, rel, data, text, { ifMatch });
   });
   if (!inBuild) changed(name);

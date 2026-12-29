@@ -47,7 +47,7 @@ test('#8665 simulate: a UVM test bench, the library added; run_test, its phases,
   await ok('write_file', { project: 'u', path: 'sim/tb.sv', text: TB });
   await ok('set_top', { project: 'u', sim_top: 'tb' });
   const r = await ok('simulate', { project: 'u', time_ns: 100 });
-  assert.deepEqual([r.data.failed, r.data.warnings], [false, []]);
+  assert.deepEqual([r.data.failed, r.data.warnings], [true, []]);   // (its uvm_error, #11306)
   const log = r.data.log.map(l => `${l.kind}: ${l.text}`);
   assert.ok(log.includes('print: UVM_INFO sim/tb.sv(9) @ 0: uvm_test_top [TEST] hello from run_phase'), log.join('\n'));
   assert.ok(log.includes('print: UVM_ERROR sim/tb.sv(11) @ 10: uvm_test_top [TEST] a check failed'), log.join('\n'));

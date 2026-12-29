@@ -288,7 +288,10 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   api.get('/projects/:p/file', wrap(async (req, res) => {
     // (bytes=1: its bytes, a firmware's .elf, #5198)
     if (req.query.bytes === '1') { const b = await P.readFileBytes(req.params.p, req.query.path); return res.type('application/octet-stream').send(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); }
-    const text = await P.readFile(req.params.p, req.query.path);   // read first: an error must go out as JSON, not text/plain
+    // (ifAny=1: a file that may not be there yet, the build's state: no text, a 204, never a refused request, #11496)
+    const text = await P.readFile(req.params.p, req.query.path)   // read first: an error must go out as JSON, not text/plain
+      .catch(e => { if (req.query.ifAny === '1' && e.status === 404) return null; throw e; });
+    if (text === null) return res.status(204).end();
     res.type('text/plain').send(text);
   }));
   // (bytes=1: its bytes as they are, #9291: a binary file or one of another encoding that an Undo puts back)

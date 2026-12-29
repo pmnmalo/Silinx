@@ -8,25 +8,25 @@
    "variant": "100",
    "part": "xc3s100e",
    "pkg": "cp132",
-   "junctionC": 27.1,
+   "junctionC": 27.2,
    "thetaJa": 62.1,
    "power": {
     "clocks": 0,
     "logic": 0,
     "signals": 0,
     "ios": 0,
-    "static": 33.66,
-    "total": 33.66
+    "static": 34.87,
+    "total": 34.87
    },
    "quiescentMa": {
-    "Vccint": 8.26,
+    "Vccint": 8.27,
     "Vccaux": 8,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 2,
      "rate": 0,
      "mw": 0
@@ -53,25 +53,25 @@
    "variant": "250",
    "part": "xc3s250e",
    "pkg": "cp132",
-   "junctionC": 27.5,
+   "junctionC": 27.6,
    "thetaJa": 48.5,
    "power": {
     "clocks": 0,
     "logic": 0,
     "signals": 0,
     "ios": 0,
-    "static": 52.46,
-    "total": 52.46
+    "static": 53.68,
+    "total": 53.68
    },
    "quiescentMa": {
-    "Vccint": 15.59,
+    "Vccint": 15.61,
     "Vccaux": 12,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 2,
      "rate": 0,
      "mw": 0
@@ -98,25 +98,25 @@
    "variant": "500",
    "part": "xc3s500e",
    "pkg": "fg320",
-   "junctionC": 27.1,
+   "junctionC": 27.2,
    "thetaJa": 26.1,
    "power": {
     "clocks": 0,
     "logic": 0,
     "signals": 0,
     "ios": 0,
-    "static": 80.98,
-    "total": 80.98
+    "static": 82.6,
+    "total": 82.6
    },
    "quiescentMa": {
-    "Vccint": 25.82,
+    "Vccint": 25.84,
     "Vccaux": 18,
-    "Vcco25": 2
+    "Vcco33": 2
    },
    "clocks": [],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 2,
      "rate": 0,
      "mw": 0
@@ -143,25 +143,25 @@
    "variant": "1200",
    "part": "xc3s1200e",
    "pkg": "fg320",
-   "junctionC": 28.6,
+   "junctionC": 28.7,
    "thetaJa": 23,
    "power": {
     "clocks": 0,
     "logic": 0,
     "signals": 0,
     "ios": 0,
-    "static": 158.43,
-    "total": 158.43
+    "static": 160.88,
+    "total": 160.88
    },
    "quiescentMa": {
-    "Vccint": 52.86,
+    "Vccint": 52.9,
     "Vccaux": 35,
-    "Vcco25": 3
+    "Vcco33": 3
    },
    "clocks": [],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 2,
      "rate": 0,
      "mw": 0
@@ -188,20 +188,20 @@
    "variant": "100",
    "part": "xc3s100e",
    "pkg": "cp132",
-   "junctionC": 27.5,
+   "junctionC": 27.7,
    "thetaJa": 62.1,
    "power": {
     "clocks": 1.21,
     "logic": 0.29,
     "signals": 0.23,
-    "ios": 4.64,
-    "static": 33.72,
-    "total": 40.09
+    "ios": 7.02,
+    "static": 34.96,
+    "total": 43.7
    },
    "quiescentMa": {
-    "Vccint": 8.31,
+    "Vccint": 8.34,
     "Vccaux": 8,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [
     {
@@ -213,10 +213,10 @@
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
      "rate": 54.84,
-     "mw": 4.56
+     "mw": 6.93
     }
    ],
    "inputs": {
@@ -240,20 +240,20 @@
    "variant": "250",
    "part": "xc3s250e",
    "pkg": "cp132",
-   "junctionC": 27.9,
+   "junctionC": 28,
    "thetaJa": 48.5,
    "power": {
     "clocks": 1.09,
     "logic": 0.31,
     "signals": 0.27,
-    "ios": 4.64,
-    "static": 52.55,
-    "total": 58.86
+    "ios": 7.02,
+    "static": 53.8,
+    "total": 62.49
    },
    "quiescentMa": {
-    "Vccint": 15.67,
+    "Vccint": 15.71,
     "Vccaux": 12,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [
     {
@@ -265,10 +265,10 @@
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
      "rate": 54.84,
-     "mw": 4.56
+     "mw": 6.93
     }
    ],
    "inputs": {
@@ -292,20 +292,20 @@
    "variant": "500",
    "part": "xc3s500e",
    "pkg": "fg320",
-   "junctionC": 27.3,
+   "junctionC": 27.4,
    "thetaJa": 26.1,
    "power": {
     "clocks": 1.27,
     "logic": 0.3,
     "signals": 0.3,
-    "ios": 4.64,
-    "static": 81.06,
-    "total": 87.58
+    "ios": 7.02,
+    "static": 82.71,
+    "total": 91.61
    },
    "quiescentMa": {
-    "Vccint": 25.89,
+    "Vccint": 25.93,
     "Vccaux": 18,
-    "Vcco25": 2
+    "Vcco33": 2
    },
    "clocks": [
     {
@@ -317,10 +317,10 @@
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
      "rate": 54.86,
-     "mw": 4.57
+     "mw": 6.93
     }
    ],
    "inputs": {
@@ -344,20 +344,20 @@
    "variant": "1200",
    "part": "xc3s1200e",
    "pkg": "fg320",
-   "junctionC": 28.8,
+   "junctionC": 28.9,
    "thetaJa": 23,
    "power": {
     "clocks": 1.27,
     "logic": 0.3,
     "signals": 0.26,
-    "ios": 4.64,
-    "static": 158.58,
-    "total": 165.05
+    "ios": 7.02,
+    "static": 161.09,
+    "total": 169.94
    },
    "quiescentMa": {
-    "Vccint": 52.98,
+    "Vccint": 53.07,
     "Vccaux": 35,
-    "Vcco25": 3
+    "Vcco33": 3
    },
    "clocks": [
     {
@@ -369,10 +369,10 @@
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
      "rate": 54.84,
-     "mw": 4.56
+     "mw": 6.93
     }
    ],
    "inputs": {
@@ -396,35 +396,35 @@
    "variant": "100",
    "part": "xc3s100e",
    "pkg": "cp132",
-   "junctionC": 27.6,
+   "junctionC": 27.9,
    "thetaJa": 62.1,
    "power": {
-    "clocks": 1.73,
-    "logic": 0.26,
-    "signals": 0.28,
-    "ios": 6.41,
-    "static": 33.74,
-    "total": 42.42
+    "clocks": 1.4,
+    "logic": 0.23,
+    "signals": 0.2,
+    "ios": 9.67,
+    "static": 34.98,
+    "total": 46.49
    },
    "quiescentMa": {
-    "Vccint": 8.33,
+    "Vccint": 8.36,
     "Vccaux": 8,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 1.13,
-     "slices": 72
+     "netMw": 0.8,
+     "slices": 55
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
-     "rate": 76.02,
-     "mw": 6.29
+     "rate": 75.76,
+     "mw": 9.56
     }
    ],
    "inputs": {
@@ -433,13 +433,13 @@
     "mw": 0.14
    },
    "signals": {
-    "n": 289,
-    "rate": 1056.07,
-    "rateFanout": 2676.22
+    "n": 190,
+    "rate": 774.8,
+    "rateFanout": 2028.76
    },
    "logic": {
-    "lutRate": 420.6,
-    "ffRate": 514.2
+    "lutRate": 540.2,
+    "ffRate": 411.7
    }
   },
   {
@@ -448,35 +448,35 @@
    "variant": "250",
    "part": "xc3s250e",
    "pkg": "cp132",
-   "junctionC": 28,
+   "junctionC": 28.2,
    "thetaJa": 48.5,
    "power": {
-    "clocks": 1.52,
-    "logic": 0.25,
-    "signals": 0.26,
-    "ios": 6.41,
-    "static": 52.58,
-    "total": 61.02
+    "clocks": 1.32,
+    "logic": 0.23,
+    "signals": 0.21,
+    "ios": 9.67,
+    "static": 53.84,
+    "total": 65.27
    },
    "quiescentMa": {
-    "Vccint": 15.69,
+    "Vccint": 15.74,
     "Vccaux": 12,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 0.92,
-     "slices": 72
+     "netMw": 0.72,
+     "slices": 55
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
-     "rate": 76.02,
-     "mw": 6.29
+     "rate": 75.76,
+     "mw": 9.56
     }
    ],
    "inputs": {
@@ -485,13 +485,13 @@
     "mw": 0.14
    },
    "signals": {
-    "n": 289,
-    "rate": 1056.13,
-    "rateFanout": 2674.66
+    "n": 190,
+    "rate": 772.7,
+    "rateFanout": 2023.49
    },
    "logic": {
-    "lutRate": 379.9,
-    "ffRate": 514.2
+    "lutRate": 530.3,
+    "ffRate": 411.7
    }
   },
   {
@@ -500,35 +500,35 @@
    "variant": "500",
    "part": "xc3s500e",
    "pkg": "fg320",
-   "junctionC": 27.3,
+   "junctionC": 27.5,
    "thetaJa": 26.1,
    "power": {
-    "clocks": 1.77,
-    "logic": 0.25,
-    "signals": 0.31,
-    "ios": 6.41,
-    "static": 81.09,
-    "total": 89.83
+    "clocks": 1.42,
+    "logic": 0.23,
+    "signals": 0.23,
+    "ios": 9.67,
+    "static": 82.75,
+    "total": 94.3
    },
    "quiescentMa": {
-    "Vccint": 25.91,
+    "Vccint": 25.96,
     "Vccaux": 18,
-    "Vcco25": 2
+    "Vcco33": 2
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 1.17,
-     "slices": 72
+     "netMw": 0.82,
+     "slices": 55
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
-     "rate": 76.02,
-     "mw": 6.29
+     "rate": 75.76,
+     "mw": 9.56
     }
    ],
    "inputs": {
@@ -537,13 +537,13 @@
     "mw": 0.14
    },
    "signals": {
-    "n": 289,
-    "rate": 1059.26,
-    "rateFanout": 2688.74
+    "n": 190,
+    "rate": 767.23,
+    "rateFanout": 2013.33
    },
    "logic": {
-    "lutRate": 394.2,
-    "ffRate": 514.2
+    "lutRate": 521.7,
+    "ffRate": 411.7
    }
   },
   {
@@ -552,35 +552,35 @@
    "variant": "1200",
    "part": "xc3s1200e",
    "pkg": "fg320",
-   "junctionC": 28.8,
+   "junctionC": 29,
    "thetaJa": 23,
    "power": {
-    "clocks": 1.64,
-    "logic": 0.25,
-    "signals": 0.3,
-    "ios": 6.41,
-    "static": 158.63,
-    "total": 167.23
+    "clocks": 1.49,
+    "logic": 0.23,
+    "signals": 0.24,
+    "ios": 9.67,
+    "static": 161.15,
+    "total": 172.78
    },
    "quiescentMa": {
-    "Vccint": 53.02,
+    "Vccint": 53.12,
     "Vccaux": 35,
-    "Vcco25": 3
+    "Vcco33": 3
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 1.04,
-     "slices": 72
+     "netMw": 0.89,
+     "slices": 55
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
-     "rate": 76.02,
-     "mw": 6.29
+     "rate": 75.76,
+     "mw": 9.56
     }
    ],
    "inputs": {
@@ -589,13 +589,13 @@
     "mw": 0.14
    },
    "signals": {
-    "n": 289,
-    "rate": 1056.5,
-    "rateFanout": 2672.6
+    "n": 190,
+    "rate": 764.32,
+    "rateFanout": 2026.01
    },
    "logic": {
-    "lutRate": 407.1,
-    "ffRate": 514.2
+    "lutRate": 550.4,
+    "ffRate": 411.7
    }
   },
   {
@@ -604,35 +604,35 @@
    "variant": "100",
    "part": "xc3s100e",
    "pkg": "cp132",
-   "junctionC": 27.3,
+   "junctionC": 27.8,
    "thetaJa": 62.1,
    "power": {
-    "clocks": 1.88,
-    "logic": 0.57,
-    "signals": 0.53,
-    "ios": 1.16,
-    "static": 33.7,
-    "total": 37.84
+    "clocks": 1.86,
+    "logic": 1.08,
+    "signals": 0.95,
+    "ios": 6.25,
+    "static": 34.97,
+    "total": 45.1
    },
    "quiescentMa": {
-    "Vccint": 8.29,
+    "Vccint": 8.35,
     "Vccaux": 8,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 1.28,
-     "slices": 138
+     "netMw": 1.26,
+     "slices": 154
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
-     "rate": 12.56,
-     "mw": 1.03
+     "rate": 48.61,
+     "mw": 6.15
     }
    ],
    "inputs": {
@@ -641,17 +641,225 @@
     "mw": 0.14
    },
    "signals": {
-    "n": 595,
-    "rate": 2232.88,
-    "rateFanout": 5351.66
+    "n": 607,
+    "rate": 3807.6,
+    "rateFanout": 9376.21
    },
    "logic": {
-    "lutRate": 1240.8,
-    "ffRate": 723.6
+    "lutRate": 2435.6,
+    "ffRate": 1505.9
    }
   },
   {
    "example": "pong-fpga",
+   "board": "basys2",
+   "variant": "250",
+   "part": "xc3s250e",
+   "pkg": "cp132",
+   "junctionC": 28.1,
+   "thetaJa": 48.5,
+   "power": {
+    "clocks": 1.88,
+    "logic": 1.08,
+    "signals": 1.02,
+    "ios": 6.25,
+    "static": 53.82,
+    "total": 64.06
+   },
+   "quiescentMa": {
+    "Vccint": 15.73,
+    "Vccaux": 12,
+    "Vcco33": 1.5
+   },
+   "clocks": [
+    {
+     "mhz": 50,
+     "bufferMw": 0.6,
+     "netMw": 1.28,
+     "slices": 154
+    }
+   ],
+   "outputs": [
+    {
+     "std": "LVCMOS33_12_SLOW",
+     "n": 20,
+     "rate": 48.61,
+     "mw": 6.15
+    }
+   ],
+   "inputs": {
+    "n": 7,
+    "rate": 131.75,
+    "mw": 0.14
+   },
+   "signals": {
+    "n": 607,
+    "rate": 3790.46,
+    "rateFanout": 9472.75
+   },
+   "logic": {
+    "lutRate": 2445.4,
+    "ffRate": 1505.9
+   }
+  },
+  {
+   "example": "pong-fpga",
+   "board": "nexys2",
+   "variant": "500",
+   "part": "xc3s500e",
+   "pkg": "fg320",
+   "junctionC": 27.4,
+   "thetaJa": 26.1,
+   "power": {
+    "clocks": 1.99,
+    "logic": 1.07,
+    "signals": 1.05,
+    "ios": 6.25,
+    "static": 82.73,
+    "total": 93.08
+   },
+   "quiescentMa": {
+    "Vccint": 25.94,
+    "Vccaux": 18,
+    "Vcco33": 2
+   },
+   "clocks": [
+    {
+     "mhz": 50,
+     "bufferMw": 0.6,
+     "netMw": 1.39,
+     "slices": 154
+    }
+   ],
+   "outputs": [
+    {
+     "std": "LVCMOS33_12_SLOW",
+     "n": 20,
+     "rate": 48.61,
+     "mw": 6.15
+    }
+   ],
+   "inputs": {
+    "n": 7,
+    "rate": 131.75,
+    "mw": 0.14
+   },
+   "signals": {
+    "n": 607,
+    "rate": 3766.29,
+    "rateFanout": 9377.06
+   },
+   "logic": {
+    "lutRate": 2410.4,
+    "ffRate": 1505.9
+   }
+  },
+  {
+   "example": "pong-fpga",
+   "board": "nexys2",
+   "variant": "1200",
+   "part": "xc3s1200e",
+   "pkg": "fg320",
+   "junctionC": 29,
+   "thetaJa": 23,
+   "power": {
+    "clocks": 2.52,
+    "logic": 1.08,
+    "signals": 1.15,
+    "ios": 6.25,
+    "static": 161.14,
+    "total": 172.14
+   },
+   "quiescentMa": {
+    "Vccint": 53.11,
+    "Vccaux": 35,
+    "Vcco33": 3
+   },
+   "clocks": [
+    {
+     "mhz": 50,
+     "bufferMw": 0.6,
+     "netMw": 1.92,
+     "slices": 154
+    }
+   ],
+   "outputs": [
+    {
+     "std": "LVCMOS33_12_SLOW",
+     "n": 20,
+     "rate": 48.61,
+     "mw": 6.15
+    }
+   ],
+   "inputs": {
+    "n": 7,
+    "rate": 131.75,
+    "mw": 0.14
+   },
+   "signals": {
+    "n": 607,
+    "rate": 3806.03,
+    "rateFanout": 9441.78
+   },
+   "logic": {
+    "lutRate": 2458.9,
+    "ffRate": 1505.9
+   }
+  },
+  {
+   "example": "stopwatch-fpga",
+   "board": "basys2",
+   "variant": "100",
+   "part": "xc3s100e",
+   "pkg": "cp132",
+   "junctionC": 27.4,
+   "thetaJa": 62.1,
+   "power": {
+    "clocks": 1.78,
+    "logic": 0.38,
+    "signals": 0.63,
+    "ios": 0.11,
+    "static": 34.91,
+    "total": 39.37
+   },
+   "quiescentMa": {
+    "Vccint": 8.3,
+    "Vccaux": 8,
+    "Vcco33": 1.5
+   },
+   "clocks": [
+    {
+     "mhz": 50,
+     "bufferMw": 0.6,
+     "netMw": 1.18,
+     "slices": 114
+    }
+   ],
+   "outputs": [
+    {
+     "std": "LVCMOS33_12_SLOW",
+     "n": 20,
+     "rate": 0,
+     "mw": 0
+    }
+   ],
+   "inputs": {
+    "n": 6,
+    "rate": 125.5,
+    "mw": 0.13
+   },
+   "signals": {
+    "n": 461,
+    "rate": 1932.21,
+    "rateFanout": 3447.21
+   },
+   "logic": {
+    "lutRate": 885.8,
+    "ffRate": 883.9
+   }
+  },
+  {
+   "example": "stopwatch-fpga",
    "board": "basys2",
    "variant": "250",
    "part": "xc3s250e",
@@ -659,103 +867,103 @@
    "junctionC": 27.8,
    "thetaJa": 48.5,
    "power": {
-    "clocks": 2.03,
-    "logic": 0.56,
-    "signals": 0.53,
-    "ios": 1.16,
-    "static": 52.52,
-    "total": 56.8
+    "clocks": 1.86,
+    "logic": 0.37,
+    "signals": 0.61,
+    "ios": 0.11,
+    "static": 53.74,
+    "total": 58.27
    },
    "quiescentMa": {
-    "Vccint": 15.64,
+    "Vccint": 15.66,
     "Vccaux": 12,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 1.43,
-     "slices": 138
+     "netMw": 1.26,
+     "slices": 114
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
-     "rate": 12.56,
-     "mw": 1.03
+     "rate": 0,
+     "mw": 0
     }
    ],
    "inputs": {
-    "n": 7,
-    "rate": 131.75,
-    "mw": 0.14
+    "n": 6,
+    "rate": 125.5,
+    "mw": 0.13
    },
    "signals": {
-    "n": 595,
-    "rate": 2244.67,
-    "rateFanout": 5393.14
+    "n": 461,
+    "rate": 1942.8,
+    "rateFanout": 3441.2
    },
    "logic": {
-    "lutRate": 1229.5,
-    "ffRate": 723.6
+    "lutRate": 871.4,
+    "ffRate": 883.9
    }
   },
   {
-   "example": "pong-fpga",
+   "example": "stopwatch-fpga",
    "board": "nexys2",
    "variant": "500",
    "part": "xc3s500e",
    "pkg": "fg320",
-   "junctionC": 27.2,
+   "junctionC": 27.3,
    "thetaJa": 26.1,
    "power": {
-    "clocks": 2.31,
-    "logic": 0.56,
-    "signals": 0.54,
-    "ios": 1.16,
-    "static": 81.04,
-    "total": 85.61
+    "clocks": 1.93,
+    "logic": 0.38,
+    "signals": 0.59,
+    "ios": 0.11,
+    "static": 82.66,
+    "total": 87.23
    },
    "quiescentMa": {
-    "Vccint": 25.87,
+    "Vccint": 25.88,
     "Vccaux": 18,
-    "Vcco25": 2
+    "Vcco33": 2
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 1.71,
-     "slices": 138
+     "netMw": 1.33,
+     "slices": 114
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
-     "rate": 12.56,
-     "mw": 1.03
+     "rate": 0,
+     "mw": 0
     }
    ],
    "inputs": {
-    "n": 7,
-    "rate": 131.75,
-    "mw": 0.14
+    "n": 6,
+    "rate": 125.5,
+    "mw": 0.13
    },
    "signals": {
-    "n": 595,
-    "rate": 2251.48,
-    "rateFanout": 5357.08
+    "n": 461,
+    "rate": 1940.47,
+    "rateFanout": 3467.49
    },
    "logic": {
-    "lutRate": 1229.6,
-    "ffRate": 723.6
+    "lutRate": 896.8,
+    "ffRate": 883.9
    }
   },
   {
-   "example": "pong-fpga",
+   "example": "stopwatch-fpga",
    "board": "nexys2",
    "variant": "1200",
    "part": "xc3s1200e",
@@ -763,81 +971,29 @@
    "junctionC": 28.8,
    "thetaJa": 23,
    "power": {
-    "clocks": 2.6,
-    "logic": 0.56,
-    "signals": 0.61,
-    "ios": 1.16,
-    "static": 158.54,
-    "total": 163.47
+    "clocks": 2.41,
+    "logic": 0.37,
+    "signals": 0.62,
+    "ios": 0.11,
+    "static": 161,
+    "total": 166.07
    },
    "quiescentMa": {
-    "Vccint": 52.95,
+    "Vccint": 53,
     "Vccaux": 35,
-    "Vcco25": 3
+    "Vcco33": 3
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 2,
-     "slices": 138
+     "netMw": 1.81,
+     "slices": 114
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
-     "n": 20,
-     "rate": 12.56,
-     "mw": 1.03
-    }
-   ],
-   "inputs": {
-    "n": 7,
-    "rate": 131.75,
-    "mw": 0.14
-   },
-   "signals": {
-    "n": 595,
-    "rate": 2237.41,
-    "rateFanout": 5373.17
-   },
-   "logic": {
-    "lutRate": 1213.1,
-    "ffRate": 723.6
-   }
-  },
-  {
-   "example": "stopwatch-fpga",
-   "board": "basys2",
-   "variant": "100",
-   "part": "xc3s100e",
-   "pkg": "cp132",
-   "junctionC": 27.3,
-   "thetaJa": 62.1,
-   "power": {
-    "clocks": 1.75,
-    "logic": 0.12,
-    "signals": 0.22,
-    "ios": 0.11,
-    "static": 33.69,
-    "total": 36.61
-   },
-   "quiescentMa": {
-    "Vccint": 8.28,
-    "Vccaux": 8,
-    "Vcco25": 1.5
-   },
-   "clocks": [
-    {
-     "mhz": 50,
-     "bufferMw": 0.6,
-     "netMw": 1.15,
-     "slices": 111
-    }
-   ],
-   "outputs": [
-    {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
      "rate": 0,
      "mw": 0
@@ -849,169 +1005,13 @@
     "mw": 0.13
    },
    "signals": {
-    "n": 453,
-    "rate": 851.46,
-    "rateFanout": 1522.17
+    "n": 461,
+    "rate": 1935.55,
+    "rateFanout": 3428.18
    },
    "logic": {
-    "lutRate": 167.9,
-    "ffRate": 271.4
-   }
-  },
-  {
-   "example": "stopwatch-fpga",
-   "board": "basys2",
-   "variant": "250",
-   "part": "xc3s250e",
-   "pkg": "cp132",
-   "junctionC": 27.7,
-   "thetaJa": 48.5,
-   "power": {
-    "clocks": 1.71,
-    "logic": 0.12,
-    "signals": 0.22,
-    "ios": 0.11,
-    "static": 52.5,
-    "total": 55.38
-   },
-   "quiescentMa": {
-    "Vccint": 15.63,
-    "Vccaux": 12,
-    "Vcco25": 1.5
-   },
-   "clocks": [
-    {
-     "mhz": 50,
-     "bufferMw": 0.6,
-     "netMw": 1.11,
-     "slices": 111
-    }
-   ],
-   "outputs": [
-    {
-     "std": "LVCMOS25_12_SLOW",
-     "n": 20,
-     "rate": 0,
-     "mw": 0
-    }
-   ],
-   "inputs": {
-    "n": 6,
-    "rate": 125.5,
-    "mw": 0.13
-   },
-   "signals": {
-    "n": 453,
-    "rate": 848.44,
-    "rateFanout": 1468.23
-   },
-   "logic": {
-    "lutRate": 167.7,
-    "ffRate": 271.4
-   }
-  },
-  {
-   "example": "stopwatch-fpga",
-   "board": "nexys2",
-   "variant": "500",
-   "part": "xc3s500e",
-   "pkg": "fg320",
-   "junctionC": 27.2,
-   "thetaJa": 26.1,
-   "power": {
-    "clocks": 2.12,
-    "logic": 0.12,
-    "signals": 0.26,
-    "ios": 0.11,
-    "static": 81.02,
-    "total": 84.35
-   },
-   "quiescentMa": {
-    "Vccint": 25.85,
-    "Vccaux": 18,
-    "Vcco25": 2
-   },
-   "clocks": [
-    {
-     "mhz": 50,
-     "bufferMw": 0.6,
-     "netMw": 1.52,
-     "slices": 111
-    }
-   ],
-   "outputs": [
-    {
-     "std": "LVCMOS25_12_SLOW",
-     "n": 20,
-     "rate": 0,
-     "mw": 0
-    }
-   ],
-   "inputs": {
-    "n": 6,
-    "rate": 125.5,
-    "mw": 0.13
-   },
-   "signals": {
-    "n": 453,
-    "rate": 851.52,
-    "rateFanout": 1507.95
-   },
-   "logic": {
-    "lutRate": 165.2,
-    "ffRate": 271.4
-   }
-  },
-  {
-   "example": "stopwatch-fpga",
-   "board": "nexys2",
-   "variant": "1200",
-   "part": "xc3s1200e",
-   "pkg": "fg320",
-   "junctionC": 28.7,
-   "thetaJa": 23,
-   "power": {
-    "clocks": 2.3,
-    "logic": 0.12,
-    "signals": 0.26,
-    "ios": 0.11,
-    "static": 158.51,
-    "total": 162.01
-   },
-   "quiescentMa": {
-    "Vccint": 52.92,
-    "Vccaux": 35,
-    "Vcco25": 3
-   },
-   "clocks": [
-    {
-     "mhz": 50,
-     "bufferMw": 0.6,
-     "netMw": 1.7,
-     "slices": 111
-    }
-   ],
-   "outputs": [
-    {
-     "std": "LVCMOS25_12_SLOW",
-     "n": 20,
-     "rate": 0,
-     "mw": 0
-    }
-   ],
-   "inputs": {
-    "n": 6,
-    "rate": 125.5,
-    "mw": 0.13
-   },
-   "signals": {
-    "n": 453,
-    "rate": 850.99,
-    "rateFanout": 1520.26
-   },
-   "logic": {
-    "lutRate": 164.7,
-    "ffRate": 271.4
+    "lutRate": 860,
+    "ffRate": 883.9
    }
   },
   {
@@ -1020,35 +1020,35 @@
    "variant": "100",
    "part": "xc3s100e",
    "pkg": "cp132",
-   "junctionC": 27.3,
+   "junctionC": 27.4,
    "thetaJa": 62.1,
    "power": {
     "clocks": 1.63,
     "logic": 0.28,
-    "signals": 0.27,
-    "ios": 0.98,
-    "static": 33.69,
-    "total": 36.85
+    "signals": 0.3,
+    "ios": 1.43,
+    "static": 34.91,
+    "total": 38.55
    },
    "quiescentMa": {
-    "Vccint": 8.28,
+    "Vccint": 8.3,
     "Vccaux": 8,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
      "netMw": 1.03,
-     "slices": 94
+     "slices": 86
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
      "rate": 10.4,
-     "mw": 0.86
+     "mw": 1.31
     }
    ],
    "inputs": {
@@ -1057,12 +1057,12 @@
     "mw": 0.14
    },
    "signals": {
-    "n": 383,
-    "rate": 859.87,
-    "rateFanout": 3214.63
+    "n": 359,
+    "rate": 860.33,
+    "rateFanout": 3215.13
    },
    "logic": {
-    "lutRate": 897.7,
+    "lutRate": 912.4,
     "ffRate": 315.8
    }
   },
@@ -1072,35 +1072,35 @@
    "variant": "250",
    "part": "xc3s250e",
    "pkg": "cp132",
-   "junctionC": 27.7,
+   "junctionC": 27.8,
    "thetaJa": 48.5,
    "power": {
     "clocks": 1.6,
     "logic": 0.28,
-    "signals": 0.3,
-    "ios": 0.98,
-    "static": 52.51,
-    "total": 55.68
+    "signals": 0.31,
+    "ios": 1.43,
+    "static": 53.73,
+    "total": 57.35
    },
    "quiescentMa": {
-    "Vccint": 15.63,
+    "Vccint": 15.65,
     "Vccaux": 12,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
      "netMw": 1,
-     "slices": 94
+     "slices": 86
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
      "rate": 10.4,
-     "mw": 0.86
+     "mw": 1.31
     }
    ],
    "inputs": {
@@ -1109,12 +1109,12 @@
     "mw": 0.14
    },
    "signals": {
-    "n": 383,
-    "rate": 858.25,
-    "rateFanout": 3211.27
+    "n": 359,
+    "rate": 859.99,
+    "rateFanout": 3214.75
    },
    "logic": {
-    "lutRate": 931.3,
+    "lutRate": 923.5,
     "ffRate": 315.8
    }
   },
@@ -1124,35 +1124,35 @@
    "variant": "500",
    "part": "xc3s500e",
    "pkg": "fg320",
-   "junctionC": 27.2,
+   "junctionC": 27.3,
    "thetaJa": 26.1,
    "power": {
-    "clocks": 1.67,
+    "clocks": 1.6,
     "logic": 0.28,
-    "signals": 0.28,
-    "ios": 0.98,
-    "static": 81.02,
-    "total": 84.23
+    "signals": 0.3,
+    "ios": 1.43,
+    "static": 82.65,
+    "total": 86.26
    },
    "quiescentMa": {
-    "Vccint": 25.85,
+    "Vccint": 25.87,
     "Vccaux": 18,
-    "Vcco25": 2
+    "Vcco33": 2
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 1.07,
-     "slices": 94
+     "netMw": 1,
+     "slices": 86
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
      "rate": 10.4,
-     "mw": 0.86
+     "mw": 1.31
     }
    ],
    "inputs": {
@@ -1161,12 +1161,12 @@
     "mw": 0.14
    },
    "signals": {
-    "n": 383,
-    "rate": 860.45,
-    "rateFanout": 3217.05
+    "n": 359,
+    "rate": 861.37,
+    "rateFanout": 3221.65
    },
    "logic": {
-    "lutRate": 895.3,
+    "lutRate": 925,
     "ffRate": 315.8
    }
   },
@@ -1176,35 +1176,35 @@
    "variant": "1200",
    "part": "xc3s1200e",
    "pkg": "fg320",
-   "junctionC": 28.7,
+   "junctionC": 28.8,
    "thetaJa": 23,
    "power": {
-    "clocks": 1.94,
+    "clocks": 1.97,
     "logic": 0.28,
-    "signals": 0.32,
-    "ios": 0.98,
-    "static": 158.51,
-    "total": 162.02
+    "signals": 0.42,
+    "ios": 1.43,
+    "static": 160.98,
+    "total": 165.09
    },
    "quiescentMa": {
-    "Vccint": 52.92,
+    "Vccint": 52.98,
     "Vccaux": 35,
-    "Vcco25": 3
+    "Vcco33": 3
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 1.34,
-     "slices": 94
+     "netMw": 1.37,
+     "slices": 86
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 20,
      "rate": 10.4,
-     "mw": 0.86
+     "mw": 1.31
     }
    ],
    "inputs": {
@@ -1213,12 +1213,12 @@
     "mw": 0.14
    },
    "signals": {
-    "n": 383,
-    "rate": 860.41,
-    "rateFanout": 3218.85
+    "n": 359,
+    "rate": 859.49,
+    "rateFanout": 3214.25
    },
    "logic": {
-    "lutRate": 891.9,
+    "lutRate": 908.1,
     "ffRate": 315.8
    }
   },
@@ -1228,35 +1228,35 @@
    "variant": "100",
    "part": "xc3s100e",
    "pkg": "cp132",
-   "junctionC": 27.2,
+   "junctionC": 27.3,
    "thetaJa": 62.1,
    "power": {
-    "clocks": 1.15,
-    "logic": 0.24,
-    "signals": 0.39,
-    "ios": 0.72,
-    "static": 33.68,
-    "total": 36.18
+    "clocks": 1.1,
+    "logic": 0.23,
+    "signals": 0.37,
+    "ios": 1.04,
+    "static": 34.9,
+    "total": 37.64
    },
    "quiescentMa": {
-    "Vccint": 8.28,
+    "Vccint": 8.29,
     "Vccaux": 8,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 0.55,
+     "netMw": 0.5,
      "slices": 30
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 10,
      "rate": 7.3,
-     "mw": 0.6
+     "mw": 0.93
     }
    ],
    "inputs": {
@@ -1266,11 +1266,11 @@
    },
    "signals": {
     "n": 188,
-    "rate": 712.1,
-    "rateFanout": 3312.74
+    "rate": 689.3,
+    "rateFanout": 3287.68
    },
    "logic": {
-    "lutRate": 667.9,
+    "lutRate": 646.7,
     "ffRate": 141.2
    }
   },
@@ -1283,32 +1283,32 @@
    "junctionC": 27.7,
    "thetaJa": 48.5,
    "power": {
-    "clocks": 1.18,
+    "clocks": 1.11,
     "logic": 0.24,
-    "signals": 0.5,
-    "ios": 0.72,
-    "static": 52.5,
-    "total": 55.14
+    "signals": 0.47,
+    "ios": 1.04,
+    "static": 53.72,
+    "total": 56.57
    },
    "quiescentMa": {
-    "Vccint": 15.62,
+    "Vccint": 15.64,
     "Vccaux": 12,
-    "Vcco25": 1.5
+    "Vcco33": 1.5
    },
    "clocks": [
     {
      "mhz": 50,
      "bufferMw": 0.6,
-     "netMw": 0.58,
+     "netMw": 0.51,
      "slices": 30
     }
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 10,
      "rate": 7.3,
-     "mw": 0.6
+     "mw": 0.93
     }
    ],
    "inputs": {
@@ -1318,11 +1318,11 @@
    },
    "signals": {
     "n": 188,
-    "rate": 712.26,
-    "rateFanout": 3301.9
+    "rate": 711.57,
+    "rateFanout": 3306.67
    },
    "logic": {
-    "lutRate": 671.3,
+    "lutRate": 664.5,
     "ffRate": 141.2
    }
   },
@@ -1338,14 +1338,14 @@
     "clocks": 1.24,
     "logic": 0.24,
     "signals": 0.4,
-    "ios": 0.72,
-    "static": 81.01,
-    "total": 83.62
+    "ios": 1.04,
+    "static": 82.64,
+    "total": 85.56
    },
    "quiescentMa": {
-    "Vccint": 25.85,
+    "Vccint": 25.87,
     "Vccaux": 18,
-    "Vcco25": 2
+    "Vcco33": 2
    },
    "clocks": [
     {
@@ -1357,10 +1357,10 @@
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 10,
      "rate": 7.3,
-     "mw": 0.6
+     "mw": 0.93
     }
    ],
    "inputs": {
@@ -1384,20 +1384,20 @@
    "variant": "1200",
    "part": "xc3s1200e",
    "pkg": "fg320",
-   "junctionC": 28.7,
+   "junctionC": 28.8,
    "thetaJa": 23,
    "power": {
     "clocks": 1.46,
     "logic": 0.24,
     "signals": 0.5,
-    "ios": 0.72,
-    "static": 158.5,
-    "total": 161.42
+    "ios": 1.04,
+    "static": 160.96,
+    "total": 164.2
    },
    "quiescentMa": {
-    "Vccint": 52.91,
+    "Vccint": 52.97,
     "Vccaux": 35,
-    "Vcco25": 3
+    "Vcco33": 3
    },
    "clocks": [
     {
@@ -1409,10 +1409,10 @@
    ],
    "outputs": [
     {
-     "std": "LVCMOS25_12_SLOW",
+     "std": "LVCMOS33_12_SLOW",
      "n": 10,
      "rate": 7.3,
-     "mw": 0.6
+     "mw": 0.93
     }
    ],
    "inputs": {

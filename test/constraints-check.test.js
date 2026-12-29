@@ -147,3 +147,19 @@ test('#6184 an LPF of a MachXO2 or MachXO3 device: its unknown I/O standard warn
   assert.equal(packagePinError('101', 'tg100'), '101 is not a pin of the tg100 package (1…100)');
   assert.equal(packagePinError('C8', 'tg144'), 'C8 is not a pin of the tg144 package (1…144)');
 });
+
+test('#11417 a long file: each finding at its line, in a time that grows with its length (an XDC of 5000 lines took 11 s; a PCF of 100 000 threw)', () => {
+  const boardAt = id => boardOf(id), n = 20_000;
+  const of = { pcf: ['icebreaker', i => `set_io s${i} 35`], lpf: ['ulx3s', i => `LOCATE COMP "s${i}" SITE "G2";`], cst: ['tangnano9k', i => `IO_LOC "s${i}" 52;`],
+    xdc: ['basys3', i => `set_property PACKAGE_PIN W5 [get_ports {s${i}}]`], qsf: ['de10-lite', i => `set_location_assignment PIN_P11 -to s${i}`] };
+  for (const [id, [board, line]] of Object.entries(of)) {
+    const text = Array.from({ length: n }, (_, i) => line(i)).join('\n'), t0 = performance.now();
+    const found = check(id, text, boardAt(board)), ms = performance.now() - t0;
+    const noPort = found.filter(d => / the top has no such port$/.test(d.message));
+    assert.equal(noPort.length, n, id);
+    assert.ok(noPort.every((d, i) => d.line === i + 1 && d.message.includes(` s${i}:`)), `${id}: each at its line`);
+    assert.ok(ms < 20_000, `${id}: ${Math.round(ms)} ms (minutes before)`);
+  }
+  // (100 000 lines: read whole, no list too long to pass as arguments)
+  assert.equal(check('pcf', Array.from({ length: 100_000 }, (_, i) => `set_io s${i} 35`).join('\n'), boardAt('icebreaker')).filter(d => d.severity === 'warning').length, 100_001);
+});

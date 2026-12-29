@@ -4,4 +4,5 @@
 export {
   OPEN_SYNTH, EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, MESSAGE_LINE, SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5,
   SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, SILINX_NEXUS, SILINX_MISTRAL, NO_FLOW, DESIGN_ONLY, VIVADO, TOOLS, toolOf, allTasks, barTasks, hasTask, simModelsOf, processSteps, buildProcesses,
+  OWED_ROWS, fpgaRows, rowId, reportMarks, worstMark, deviceMark,
 } from '../../core/tool-descriptors.js';

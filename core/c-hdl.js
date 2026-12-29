@@ -238,8 +238,8 @@ function fromChecked(source, checked, { onePort = [], whole = [], file = 'input.
     const { min } = hierarchyReport(df).latency;
     if (df.fnPipe) diagnostics.push({ file, line: lat.loc.line, col: lat.loc.col, message: '#pragma HLS LATENCY of a pipelined function: not made: its stages are its pipeline\'s', severity: 'warning' });
     else if (lat.min > min) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub, banks, nests, pairs, wait: lat.min - min }, { clock, family, mults, luts, roomy, uncertainty, observe }), seq: true };
-    const { max } = hierarchyReport(df).latency;
-    if (lat.max !== null && max !== null && max > lat.max) diagnostics.push({ file, line: lat.loc.line, col: lat.loc.col, message: `#pragma HLS LATENCY max=${lat.max}: ${max} cycles made at this clock`, severity: 'warning' });
+    const { latency: { max }, atLeast } = hierarchyReport(df);
+    if (lat.max !== null && max !== null && max > lat.max) diagnostics.push({ file, line: lat.loc.line, col: lat.loc.col, message: `#pragma HLS LATENCY max=${lat.max}: ${atLeast ? 'at least ' : ''}${max} cycles made at this clock${atLeast ? ', the waits on the FIFOs and buffers not counted' : ''}`, severity: 'warning' });
   }
   if (limit !== null && df.seq && blocksOf(df) > limit) diagnostics.push({ file, line: fn.loc.line, col: fn.loc.col, message: `#pragma HLS ALLOCATION limit=${limit} of mul: ${blocksOf(df)} multiplier blocks made (a pipeline's II is kept)`, severity: 'warning' });
   diagnostics.push(...df.diagnostics);
@@ -375,14 +375,17 @@ function hierarchyReport(m) {
   });
   const functions = (m.instances || []).flatMap((i) => {
     const r = i.gen.report;
-    return [{ name: i.callee, module: i.module, instance: i.name, calls: i.calls, sequential: r.sequential, latency: r.latency ?? { min: 0, max: 0 }, states: r.states ?? 0, registerBits: r.registerBits ?? 0, memories: r.memories?.length ?? 0, of: null },
+    return [{ name: i.callee, module: i.module, instance: i.name, calls: i.calls, sequential: r.sequential, latency: r.latency ?? { min: 0, max: 0 }, ...(r.atLeast ? { atLeast: true } : {}), states: r.states ?? 0, registerBits: r.registerBits ?? 0, memories: r.memories?.length ?? 0, of: null },
       ...(r.functions || []).map((x) => ({ ...x, of: x.of ?? i.callee }))];
   });
   const called = (k) => (m.loopStates?.[k] || []).some((s) => m.states.find((x) => x.id === s)?.call);
+  // (a DATAFLOW region called, its waits not counted: what calls it takes at least as many cycles too, #11215)
+  const low = (s) => !!instOf({ num: s })?.m.gen.report.atLeast;
   // (a loop with another in it: its states' paths, the inner loop's iterations counted, not its states once each, #10752)
   const sets = m.loops.map((_, k) => new Set(m.loopStates?.[k] || []));
   const outer = (k) => sets.some((x, j) => j !== k && x.size && x.size < sets[k].size && [...x].every((s) => sets[k].has(s)));
-  return { latency: { min: lat.min, max: lat.max }, functions, loops: m.loops.map((l, k) => (called(k) || outer(k) ? { ...l, cycles: lat.loops[k] } : l)) };
+  return { latency: { min: lat.min, max: lat.max }, ...(m.states.some((s) => low(s.id)) ? { atLeast: true } : {}), functions,
+    loops: m.loops.map((l, k) => (called(k) || outer(k) ? { ...l, cycles: lat.loops[k], ...((m.loopStates?.[k] || []).some(low) ? { atLeast: true } : {}) } : l)) };
 }
 
 // (the multiplications a combinational module holds, #1961)

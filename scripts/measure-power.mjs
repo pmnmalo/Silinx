@@ -15,7 +15,8 @@
 //   ... node scripts/measure-power.mjs --part xc3s1600e --out f.json a die no board here has (#10099): the examples on
 //                                                                    the Nexys2-1200's pins (its package), the runs in
 //                                                                    f.json alone, never in the JSON
-//   node scripts/measure-power.mjs --fit [--from f.json]             the coefficients from the JSON (no ISE), or from f.json
+//   node scripts/measure-power.mjs --fit [--from f.json]             the coefficients from the JSON and the 2.5 V runs of
+//                                                                    xpower-examples-25.json (no ISE), or from f.json
 //   node scripts/measure-power.mjs --compare                         the estimate of each example (the
 //                                                                    Silinx toolchain) against the JSON's XPower
 //
@@ -27,6 +28,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const FIXTURE = path.join(ROOT, 'scripts/data/xpower-examples.json');
+// the runs of before #10539, the examples' pins with no I/O standard (2.5 V): the fit's outputs of 2.5 V, never measured again
+export const FIXTURE_25 = path.join(ROOT, 'scripts/data/xpower-examples-25.json');
+/** The runs the coefficients are fitted to: the 2.5 V ones and the boards' own. */
+export const fittedRuns = () => [FIXTURE_25, FIXTURE].flatMap(f => JSON.parse(fs.readFileSync(f, 'utf8')).runs);
 
 // (the dies measured on another's pins: the Nexys2-1200's package)
 const OTHER_PARTS = ['xc3s1600e'];
@@ -121,20 +126,25 @@ function leastSquares(X, y) {
 export function tooFew(runs) {
   const clocks = runs.flatMap(r => r.clocks), missing = [];
   if (new Set(clocks.map(c => `${c.mhz} ${c.slices}`)).size < 2) missing.push('two different clocks');
-  if (!runs.some(r => r.outputs.some(o => /^LVCMOS25/.test(o.std) && o.rate > 0))) missing.push('an LVCMOS25 output that switches');
+  if (!runs.some(r => r.outputs.some(o => o.rate > 0))) missing.push('an output that switches');
   for (const part of new Set(runs.map(r => r.part))) if (new Set(runs.filter(r => r.part === part).map(r => r.junctionC)).size < 2) missing.push(`two junction temperatures of the ${part}`);
   return missing.length ? `${runs.length} run${runs.length === 1 ? '' : 's'}: too few to fit the coefficients (needed: ${missing.join(', ')})` : null;
 }
 
+// the voltage of an output's bank by its I/O standard in the report (LVCMOS33_12_SLOW, LVTTL_12_SLOW)
+const voltsOf = std => (/^LVTTL/.test(std) ? 3.3 : +/^LVCMOS(\d\d)/.exec(std)[1] / 10);
+
 /** The model's coefficients fitted to the runs of the JSON (packages/silinx-fpga/src/power.js COEFFICIENTS and DEVICES). */
 export function fit(runs) {
-  const ok = l => l.filter(Boolean);
   const bufs = runs.flatMap(r => r.clocks);
   const k = { bufgPerMhz: leastSquares(bufs.map(c => [c.mhz]), bufs.map(c => c.bufferMw))[0] };
   [k.lutPerRate, k.ffPerRate] = leastSquares(runs.map(r => [r.logic.lutRate, r.logic.ffRate]), runs.map(r => r.power.logic));
   [k.netPerRate, k.netFanoutPerRate] = leastSquares(runs.map(r => [r.signals.rate, r.signals.rateFanout]), runs.map(r => r.power.signals));
-  const out25 = ok(runs.flatMap(r => r.outputs.filter(o => /^LVCMOS25/.test(o.std))));
-  k.outputPerRate25 = leastSquares(out25.map(o => [o.rate]), out25.map(o => o.mw))[0];
+  // (a coefficient for each Vcco the runs have: XPower's is not ∝ Vcco², 1.52 times from 2.5 V to 3.3 V, #10539)
+  for (const v of [2.5, 3.3]) {
+    const outs = runs.flatMap(r => r.outputs).filter(o => voltsOf(o.std) === v);
+    if (outs.length) k[`outputPerRate${v * 10}`] = leastSquares(outs.map(o => [o.rate]), outs.map(o => o.mw))[0];
+  }
   k.inputPerRate = leastSquares(runs.map(r => [r.inputs.rate]), runs.map(r => r.inputs.mw))[0];
   // each device: its global clock net by the slices it reaches; Vccint's quiescent current against
   // the junction temperature, Vccaux's and Vcco's; the package's θJA
@@ -195,7 +205,7 @@ export function options(argv, examples, parts) {
   if (unknown.length) return { error: `not an example: ${unknown.join(', ')}` };
   if (part !== null && !parts.includes(part)) return { error: `--part: ${part || 'nothing'} is not one of ${parts.join(', ')}` };
   if ((part === null) !== (out === null) || out === '' || out?.startsWith('--')) return { error: '--part and --out file go together: a part of no board is never written in the JSON' };
-  if (out !== null && path.resolve(out) === FIXTURE) return { error: `--out: not ${path.relative(ROOT, FIXTURE)}, the boards' own` };
+  if (out !== null && [FIXTURE, FIXTURE_25].includes(path.resolve(out))) return { error: `--out: not ${path.relative(ROOT, path.resolve(out))}, the boards' own` };
   return { part, out, only, from };
 }
 
@@ -256,7 +266,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     }
   } else {
     if (!process.argv.includes('--fit')) await measure();
-    const { runs } = JSON.parse(fs.readFileSync(opt(process.argv, '--fit') !== null ? opt(process.argv, '--from') || FIXTURE : opt(process.argv, '--out') || FIXTURE, 'utf8'));
+    const file = opt(process.argv, opt(process.argv, '--fit') !== null ? '--from' : '--out'), runs = file ? JSON.parse(fs.readFileSync(file, 'utf8')).runs : fittedRuns();
     const few = tooFew(runs);
     if (few) console.log(few); else console.log(JSON.stringify(fit(runs), null, 1));
   }

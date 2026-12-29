@@ -6,6 +6,7 @@
 // MCP's tools (mcp-git.js) call these functions, through server/git.js, which exports them; the browser edition's are
 // core/git-rest-branch.js's. A switch or a merge needs the project's changes committed: nothing of them is ever lost.
 import * as G from './git.js';
+import { someFiles } from '../core/git-messages.js';
 import { checkBranchName as checkName, BRANCH_HINT } from '../core/git-branch-name.js';
 
 const at = repo => ({ cwd: repo.dir });
@@ -41,7 +42,7 @@ async function needClean(name, repo, again) {
   const out = await G.ok('status', ['status', '--porcelain', '-z', '--untracked-files=no'], { cwd: repo.top });
   const others = out.split('\0').filter(r => /^[ MADRCU?!]{2} /.test(r)).map(r => r.slice(3));
   if (others.length) {
-    throw new G.GitError(`the repository has ${others.length} change(s) not committed outside the project (${others.slice(0, 5).join(', ')}${others.length > 5 ? ', …' : ''})`,
+    throw new G.GitError(`the repository has ${others.length} change(s) not committed outside the project (${someFiles(others)})`,
       `${again} changes every project of the repository: commit the other projects' changes first.`, 409);
   }
 }

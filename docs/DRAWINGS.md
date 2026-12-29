@@ -34,7 +34,7 @@ A JSON object, version 7. Coordinates are on a grid of 10.
 - Reading is tolerant. A missing or repeated `id` gets a new one; a rotation, direction or language that is not one takes the
   default (0, `in`, `vhdl`). A wire with fewer than two different points, a symbol with no type, a net name with no text, a
   marker with no name and a graphic with no size are dropped.
-- A symbol of an unknown type is an empty box; the HDL skips it, with a warning.
+- A symbol of an unknown type, whatever its name (`constructor` too, #11419), is an empty box; the HDL skips it, with a warning.
 - A document of versions 1 to 6 is converted when it opens: its symbols take their present shape and its wires follow their
   pins, so the nets and the HDL stay the same. One of version 1 or 2 whose modules are not known waits for them.
 - Graphics and the wire style are the look only: the netlist, the checks and the HDL ignore them.
@@ -185,6 +185,8 @@ Those that change a schematic write nothing when nothing changes. A file that is
   bench. `set_instance_width` sets the Width and the Shared pins of a module's instance.
 - `symbol_info` gives the datasheet; `symbol_composition` the composition's levels, with the values for given inputs.
 - `write_file` gives an instance with an empty name its automatic name.
+- `set_schematic_symbols` sets the shapes the gates are drawn in, or says which are set. They are kept in the server's
+  configuration, not in the project.
 
 ## Symbols
 

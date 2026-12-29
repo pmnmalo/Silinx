@@ -31,8 +31,8 @@ test('pcmLibraries: the library packages, each one\'s newest stable version; the
   assert.deepEqual(pcmLibraries(LIST).map((l) => l.version), ['0.3', '1.1.0'], 'a stable version with no SHA-256 left out: the one before it');
   assert.throws(() => pcmLibraries({}), /^Error: not a KiCad PCM packages' list: no packages$/);
   assert.deepEqual(OFFICIAL_LIBRARIES.map((l) => [l.identifier, l.kind, l.licence, l.url]), [
-    ['org.kicad.libraries.symbols.74xx', 'file', 'CC-BY-SA-4.0', 'https://gitlab.com/kicad/libraries/kicad-symbols/-/raw/9.0.0/74xx.kicad_sym'],
-    ['org.kicad.libraries.symbols.4xxx', 'file', 'CC-BY-SA-4.0', 'https://gitlab.com/kicad/libraries/kicad-symbols/-/raw/9.0.0/4xxx.kicad_sym']]);
+    ['org.kicad.libraries.symbols.74xx', 'file', 'CC-BY-SA-4.0', 'https://gitlab.com/kicad/libraries/kicad-symbols/-/raw/9.0.9.1/74xx.kicad_sym'],
+    ['org.kicad.libraries.symbols.4xxx', 'file', 'CC-BY-SA-4.0', 'https://gitlab.com/kicad/libraries/kicad-symbols/-/raw/9.0.9.1/4xxx.kicad_sym']]);
 });
 
 test('searchLibraries: every word in a library\'s name, identifier, description or author', () => {

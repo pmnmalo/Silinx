@@ -131,6 +131,7 @@ button, input, select, textarea { font: inherit; }
 .tree .row.sel, .tree .row.msel { background: var(--accent); color: var(--accent-fg); }
 .tree .twisty { width: 12px; text-align: center; color: var(--grey-3); font-size: 9px; flex: none; }
 .tree .ico { width: 16px; height: 16px; flex: none; display: inline-flex; }
+.tree .ico svg { width: 16px; height: 16px; }
 /* the views of a module in the Design tree (#207): [HDL] [Schematic] …, the base's solid and bold,
    the synchronized ones dashed; the row's colours, so that they read on a selected row too */
 .tree .badges { display: inline-flex; gap: 3px; margin-left: 2px; flex: none; }

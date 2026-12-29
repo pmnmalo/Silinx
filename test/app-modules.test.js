@@ -29,7 +29,7 @@ const PARTS = {
     'closeProjectNow', 'reloadProject', 'reloadProjectNow', 'updateTitle', 'rememberRecent', 'recent', 'clearRecent',
     'renderStartPage', 'storageBox', 'storageMenuItems', 'storageLine', 'switchStorage',
     'openWorkspaceFolder', 'reopenWorkspaceFolder', 'useBrowserStorage', 'copyBrowserProjects'],
-  'implement.js': ['STEP_PROC', 'RANK', 'worst', 'applyReportWarnings', 'stepTracker', 'ucfDiagnostics', 'checkUcfFile',
+  'implement.js': ['STEP_PROC', 'worst', 'applyReportWarnings', 'stepTracker', 'ucfDiagnostics', 'checkUcfFile',
     'checkConstraints', 'regenerateUcf', 'runImpl', 'runImplInner', 'FLOW_UP_TO',
     'generateSimModel', 'postParTiming', 'textPowerReport', 'backAnnotatePins', 'readBuildFile', 'showTextDoc', 'stopProcesses'],
   'drawings.js': ['openAsm', 'staleHdl', 'freshHdl', 'syncDrawingHdl', 'drawingEditor', 'asmFromHdlFile',
@@ -43,7 +43,7 @@ const PARTS = {
     'drawnHdlClashes', 'clashItem', 'resolveHdlClash', 'syncBanner', 'refreshSyncBanner',
     'topUcfPorts', 'refreshOpenEditor',
     'convertToSchematic', 'drawingsAsBase', 'setViewAsTop', 'viewSel', 'topOfView', 'schContextMenu'],
-  'processes.js': ['STATUS_ICON', 'SUMMARY_PROC', 'openMode',
+  'processes.js': ['SUMMARY_PROC', 'openMode',
     'processDefs', 'selectionProcesses', 'renderProcesses', 'ISE_PROCS', 'runProcess',
     'setStatus', 'markStale', 'diagsFor', 'saveAll', 'checkSyntax', 'checkSyntaxInner',
     'hdlDiagnostics', 'checkFileSyntax', 'SIM_MODEL_NAMES', 'STATUS_FILE',
@@ -115,7 +115,7 @@ function queuesOf(code, { command = null, limit = 30000 } = {}) {
   const left = async (what) => { if (await q.readyToLeave()) return step(what); ran.push(`${what} refused`); return null; };
   let over; const ended = new Promise((r) => { over = r; });
   const given = {
-    S: { project: { name: 'open' } }, filesState: {}, viewOpening: () => {}, blockedByRun: () => false, closeAllDocs: async () => true, projectSaved: async () => {}, projectLeft: () => {},
+    S: { project: { name: 'open' } }, filesState: {}, viewOpening: () => {}, viewLeaving: () => {}, blockedByRun: () => false, closeAllDocs: async () => true, projectSaved: async () => {}, projectLeft: () => {},
     closeGate: () => { ran.push('gate closed'); return () => { ran.push('gate opened'); }; },
     history: { changing: () => command, ended: () => ended }, changing, commandsEnded: (h, o) => commandsEnded(h, { ...o, limit }),
     commandInfo: () => {}, commandError: (name) => { ran.push(`${name} not finished`); },

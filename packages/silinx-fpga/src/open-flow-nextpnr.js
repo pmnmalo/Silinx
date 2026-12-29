@@ -14,7 +14,7 @@ import { loadChipdb } from './nextpnr-io.js';
 import { usedOfPrimitives, overResources, overMessage } from './resource-check.js';
 import { checkRouting } from './fpga/route-check.js';
 import { dcmClockWarnings } from './fpga/clock-reach.js';
-import { deviceSites, bankOfPad, vccoOfStandard } from './fpga/device-sites.js';
+import { bankMixes, deviceSites, bankOfPad, vccoOfStandard } from './fpga/device-sites.js';
 import { analyzeTiming } from './fpga/timing.js';
 import { nextpnrToXdl, xdlSize } from './fpga/nextpnr-xdl.js';
 import { dcmPeriodFactor, dcmSettings } from './fpga/nextpnr-dcm.js';
@@ -305,20 +305,19 @@ export function hardInputs(mod) {
 /**
  * The I/Os LOC'd on pads of one bank whose I/O standards need different VCCO (ios: nextpnrNetlist's, { name, loc,
  * iostandard }; ISE's default LVCMOS25): ISE's DRC refuses them (PhysDesignRules:755), and nextpnr gives a bank's VCCO
- * only to the I/Os it places itself (#2813). Returns the messages, each I/O against the bank's first, as Silinx's placer said them.
+ * only to the I/Os it places itself (#2813). Returns the messages (bankMixes).
  */
 export function bankVccoConflicts(ios, device) {
-  const pads = deviceSites(device).pads, banks = new Map(), out = [];
-  for (const { name, loc, iostandard } of ios) {
+  const pads = deviceSites(device).pads;
+  return bankMixes(ios.flatMap(({ name, loc, iostandard }) => {
     const pad = pads.get(String(loc).toUpperCase());
-    const std = String(iostandard || 'LVCMOS25').toUpperCase(), v = vccoOfStandard(std), b = pad ? bankOfPad(pad) : -1;
-    if (v === null || b < 0) continue;
-    const first = banks.get(b);
-    if (!first) banks.set(b, { name, pad: pad.name, std, v });
-    else if (first.v !== v) out.push(`place: ${name}: pad ${pad.name} is in bank ${b}, whose other I/Os (${first.name} on ${first.pad}, ${first.std}) need VCCO ${first.v} V, not ${v} V (${std})`);
-  }
-  return out;
+    return pad ? [{ name, pad: pad.name, bank: bankOfPad(pad), std: iostandard }] : [];
+  }));
 }
+
+/** The step's error of a bank's I/Os at two VCCO: bankMixes' messages, not empty (the Spartan-6's too). */
+export const bankError = (mixes, StepError) => new StepError(`${mixes.length} I/O(s) in a bank of another VCCO (PhysDesignRules:755)`, mixes,
+  'Give the I/Os of each bank I/O standards of one VCCO, or LOC them on pads of another bank (the constraints, UCF).');
 
 /**
  * The outputs and inouts LOC'd on an input-only pad (#10335; ios, padFeats as iosWithoutBits's: a pad with an input's
@@ -490,7 +489,7 @@ export function mountNextpnrSteps(ctx) {
     if (inputOnly.length) throw new StepError(`${inputOnly.length} output(s) on input-only pins`, inputOnly.slice(0, 50), 'Give them other pins in the constraints (UCF); constraints made for another board or device do this.');
     // two LOC'd I/Os of one bank at different VCCO: refused, as ISE's DRC refuses them (#2813)
     const vcco = bankVccoConflicts(ios, io.device());
-    if (vcco.length) throw new StepError(`${vcco.length} I/O(s) in a bank of another VCCO (PhysDesignRules:755)`, vcco, 'Give the I/Os of each bank I/O standards of one VCCO, or LOC them on pads of another bank (the constraints, UCF).');
+    if (vcco.length) throw bankError(vcco, StepError);
     // (#9718) an I/O the bitstream cannot be made of: refused before the placement when this run makes it, else a warning
     // (a placed and routed design's timing and simulation need no bitstream)
     refuseWithoutBits(iosWithoutBits(ios, free, padFeats), { spec, log, StepError });

@@ -82,7 +82,8 @@ order), and a LUT's inputs are interchangeable, some reached sooner than others.
 takes the pin of its LUT, and the route on switches no other net has and the bit database knows, that make the period the
 shortest by Silinx's timing; the net that was on the pin takes the one left; the LUT's O6 and O5 equations are rewritten by the
 same permutation. A RAM's, a shift register's and a route-through's pins stay, and A6 under an O5. A change is kept only when no clock's
-period, path between clocks, path at a pad or hold time is worse than nextpnr's routing left it. The seed kept is the
+period, path between clocks, path at a pad or hold time is worse than nextpnr's routing left it. Each route is searched towards its
+pin, by the least that is left to it from each tile (`fpga/s6/route-bound.js`, #11467), which finds the route a search by delay alone does. The seed kept is the
 fastest after this step; the routing check, the timing, the bitstream and the models read its routed design. The figures, by Silinx's
 timing and by ISE's trce: [research/s6](../packages/silinx-fpga/research/s6/README.md).
 
@@ -174,16 +175,21 @@ The ECP5 is the second (#2302, `src/open-flow-ecp5.js`, `src/lpf.js`): YoWASP's 
 The Gowin is the third (#2303, `src/open-flow-gowin.js`, `src/cst.js`): `@yowasp/nextpnr-himbaechel-gowin`, `io.nextpnr.gowin` with
 nextpnr and gowin_pack (`pack(routedJson, family)`: Silinx's port, `src/fpga/gowin/`, on Apicula's database read from the package's
 resources: Silinx ships none of Apicula's data; the rPLL and the oscillator ported, `src/fpga/gowin/pll-osc.js`, the I/O logic,
-`iologic.js`, the HCLK's dividers, DHCEN, DCS and DQCE, `hclk.js`, the DSPs, `dsp.js`, the differential, MIPI and I3C I/O, `place.js`
+`iologic.js`, the HCLK's dividers, DHCEN, DCS and DQCE, `hclk.js`, the DSPs, `dsp.js` (where Apicula 0.32 is
+wrong, not as it: a reset mode left out is synchronous and a `BSEL_MODE` 1, #11456, each register has its own clock and reset, #11457,
+#11458, and a parameter may be of any width, #11464: `test/gowin-dsp-registers.test.js`), the differential, MIPI and I3C I/O, `place.js`
 (#4333); what the GW1N-9C has not, the other PLLs, DLLDLY, the ADC…, refused by name); a port with no pin is an error (nextpnr-himbaechel-gowin places none), so is what it does not place (`src/gowin-checks.js`, #4352: a
 CLKDIV2 not a CLKDIV's only driver, TLVDS_IOBUF; a differential tristate's enable, which it drops, a warning), a
 clock's period a comment of the CST given to nextpnr in an SDC (`src/gowin-clocks.js`) and, the fastest one's, as `--freq`: nextpnr
 keeps a port's clock on its pad's net, so the SDC names each buffer's output it passes through too (`IBUF`, `BUFG`, `DHCEN`, `DQCE`,
-#9929), and each clock is judged at its own period. nextpnr's own chip database is given to it corrected, in memory
+#9929), and each clock is judged at its own period. The I/O departs from Apicula 0.32 in two things: a pin's drive never depends on
+another cell (#11455), and a differential input has no fuse of an unused pin's (#11460, not on the GW5A). nextpnr's own chip database is given to it corrected, in memory
 (`--chipdb`; `src/fpga/gowin/chipdb-timing.js`, #6847): the generator of YoWASP's 0.11.825 gave the dual-port block RAMs' port B address
 checks to the SPX9, four times over (nextpnr's 538fd34, after that package); the dual-port ones have them back and the SPX9 has none.
 With another version of the package, or a database without exactly that fault, nextpnr runs on the package's own, and
 `test/gowin-chipdb-timing.test.js` fails, so that whoever updates the package sees it: the module goes when the package has 538fd34.
+The GW5A's PLLA (#11459): an output from the input clock (`CLKn_OUT_SEL`), or from it through its divider (`CLKn_IN_SEL`), is so in the
+`.fs` (Apicula 0.32 ignores both), in the SDC and in the simulation; output 4's cascade is in the `.fs` alone.
 A dual-port block RAM (DPB, DPX9B) with both ports' output registers on, in words under 16 bits, is given to nextpnr with port B's
 register made of flip-flops of the fabric (`src/gowin-dual-port.js`, #9864; the GW1N-9C and the GW2A-18C): nextpnr makes them itself there,
 port A's too, but gave both ports' the same names and stopped (corrected in its 6458893, after that package; the module goes with it).
@@ -762,7 +768,8 @@ Vendor tools (ISE, Vivado, Quartus) are another kind of back end: they run a who
 
   Left out: Project X-Ray's `fasm2bels` (the placement rebuilt as a Vivado design, its DRC) and the board test (#1830).
   **Apicula is Gowin's**: every
-  example's `.fs` is Apicula 0.32's byte for byte (`test/examples-gowin.test.js`).
+  example's `.fs` is Apicula 0.32's byte for byte (`test/examples-gowin.test.js`). A block RAM's initial values are written
+  whichever `INIT_RAM_xx` are given, where Apicula 0.32 writes none without `INIT_RAM_00` (#11453, `test/gowin-bsram-init.test.js`).
 - **The iCE40 and the ECP5 are proved by three checks** (#2301, `npm run check:lattice-flow`, `scripts/check-lattice-flow.mjs`), each
   example built on the family's board (the iCEBreaker, the ULX3S) as the application builds it:
   - the timing: nextpnr's static timing of the routed design meets the board's clock. IceStorm's `icetime` is not in YoWASP's

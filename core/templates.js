@@ -1,5 +1,9 @@
 // Source templates in the style of ISE's New Source Wizard.
+import { noDevice } from './project-devices.js';
 const today = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
+
+// (none: a project with no device, the bench's own, a Library module of FPGAs that differ, #11312)
+const targetOf = (pj) => (pj.device && !noDevice(pj) ? `${pj.device.part}${pj.device.speed}-${pj.device.package}` : '');
 
 function vhdlHeader(name, project, desc = '') {
   return `----------------------------------------------------------------------------------
@@ -10,7 +14,7 @@ function vhdlHeader(name, project, desc = '') {
 -- Design Name:    ${name}
 -- Module Name:    ${name}
 -- Project Name:   ${project.name}
--- Target Devices: ${project.device.part}${project.device.speed}-${project.device.package}
+-- Target Devices: ${targetOf(project)}
 -- Tool versions:  Silinx
 -- Description:    ${desc}
 --
@@ -34,7 +38,7 @@ function vlogHeader(name, project, desc = '') {
 // Design Name:    ${name}
 // Module Name:    ${name}
 // Project Name:   ${project.name}
-// Target Devices: ${project.device.part}${project.device.speed}-${project.device.package}
+// Target Devices: ${targetOf(project)}
 // Tool versions:  Silinx
 // Description:    ${desc}
 //

@@ -9,7 +9,7 @@ import { toolError, elaborateView, STR, PROJECT } from './mcp-util.js';
 import { ownWcfgPath, placeWcfg, readWcfg, wcfgList, wcfgPath, wcfgSignal, writeWcfg } from '../core/wcfg.js';
 import { findSignalIn } from '../core/ssim-forces.js';
 
-const RADIXES = ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'ascii'];
+const RADIXES = ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'c1dec', 'ascii'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 // the simulation's design (the test bench's by default), its Check Syntax's errors as a tool error
@@ -21,7 +21,20 @@ async function simDesign(name, top, node = null) {   // (`node`: whose top, of s
 }
 
 // a design's signal by the name simulate takes (uut/count) and back
-const simName = (design, sig) => String(sig.path).split('.').slice(1).join('/') || sig.name;
+// (uut/count: `/` after an instance; a generate's label is part of a name, g[0].t, g[0].u/k, #11367)
+const simNames = new WeakMap();
+function simName(design, sig) {
+  if (!simNames.has(design)) {
+    const names = new Map(), stack = design.top ? [[design.top, '']] : [];
+    while (stack.length) {
+      const [inst, prefix] = stack.pop();
+      for (const s of inst.signals || []) names.set(s, prefix + s.name);
+      for (const c of inst.children || []) stack.push([c, `${prefix}${c.name}/`]);
+    }
+    simNames.set(design, names);
+  }
+  return simNames.get(design).get(sig) ?? (String(sig.path).split('.').slice(1).join('/') || sig.name);
+}
 
 // the rows asked for: a signal's name (or { signal, radix, expanded }), { divider }, { group, rows, expanded }
 function rowsOf(design, list, where = 'rows', inGroup = false) {

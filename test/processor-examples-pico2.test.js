@@ -75,7 +75,7 @@ test('#6644 traffic-pico on the Pico 2: the cars\' green (LD5) and the pedestria
 
 test('#6644 stopwatch-pico on the Pico 2: BTN0 start / stop, BTN1 laps (LD0..LD7 their count), BTN3 recall, BTN2 clear', async () => {
   const p = await made('stopwatch-pico');
-  assert.deepEqual(await emulate(p, 1800, [...press('BTN0', 700), ...press('BTN1', 1200), ['BTN1', 1400]]), [['LD1'], ['Time    01.07   ', 'Laps 02  running']]);   // (the Pico's 01.08: its own timing)
+  assert.deepEqual(await emulate(p, 1800, [...press('BTN0', 700), ...press('BTN1', 1200), ['BTN1', 1400]]), [['LD1'], ['Time    01.08   ', 'Laps 02  running']]);   // (as the Pico's; its loop skips hundredths, 01.07 to 01.09 by its phase: 01.07 before the QMI's 0.05 ms at its start, #11271)
   assert.deepEqual(await emulate(p, 2000, [...press('BTN0', 700), ...press('BTN1', 1200), ...press('BTN0', 1400), ['BTN3', 1700]]), [['LD0'], ['Lap 01  00.50   ', 'Laps 01  stopped']]);
   assert.deepEqual(await emulate(p, 2000, [...press('BTN0', 700), ...press('BTN0', 1100), ['BTN2', 1600]]), [[], ['Time    00.00   ', 'Laps 00  stopped']]);
 });

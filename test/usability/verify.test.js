@@ -59,7 +59,7 @@ uiTest('usability: verification: a counter against a decade counter and a hexade
   // (the counter goes on to 10 where the decade counter starts again)
   await s.act('Verify Equivalence: decade', {}, async () => {
     await f.verifyEquivalence('cnt', 'decade');
-    await page.waitFor(() => window.Silinx.active?.id === 'isim:verify_cnt' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim on the counterexample', timeout: 60000 });
+    await page.waitFor(() => window.Silinx.active?.id === 'isim:verify_cnt' && window.Silinx.active.view?.state.runTarget > 0 && !window.Silinx.active.view.state.running, [], { what: 'SSim on the counterexample', timeout: 60000 });
   }, {
     want: { active: 'isim:verify_cnt', files: FILES },
     lines: [...against('decade'), 'ERROR:Verify - \'cnt\' differs from its reference \'decade\' at clock cycle 11: q = 1010, the reference\'s q = 0000.',
@@ -89,7 +89,7 @@ uiTest('usability: verification: isqrt-sim\'s random bench, its coverage and its
       `passed: tb_isqrt_uvm at 10670 ns; coverage: ${ALL}`, 'The verification plan:', '  done: coverage (isqrt, random): its test bench passes; it has no cover points',
       '  done: uvm (isqrt, random): its test bench passes; it has no cover points', 'Regression: 2 checks, 2 passed, 0 failed, 0 did not finish, 0 did not run; the plan: 2 of 2 items done.', 'Process "Run Regression" completed successfully'],
   });
-  const ran = () => page.waitFor(() => window.Silinx.active?.id === 'isim:tb_isqrt_cov' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim ran', timeout: 120000 });
+  const ran = () => page.waitFor(() => window.Silinx.active?.id === 'isim:tb_isqrt_cov' && window.Silinx.active.view?.state.runTarget > 0 && !window.Silinx.active.view.state.running, [], { what: 'SSim ran', timeout: 120000 });
   await s.act('Simulate', { bench: 'tb_isqrt_cov' }, async () => { await f.benchMenu('tb_isqrt_cov', 'Simulate'); await ran(); }, {
     want: { active: 'isim:tb_isqrt_cov' },
     lines: ['Top-level simulation module set to \'tb_isqrt_cov\'.', ...SIMULATED('tb_isqrt_cov', '49 signals, 40 processes', [V('sim/tb_isqrt_cov.sv'), V('sim/tb_isqrt_uvm.sv'), V('src/isqrt.c')]),

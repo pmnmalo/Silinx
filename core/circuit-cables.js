@@ -174,7 +174,7 @@ export function withCableLinks(sys, circuits, { isBoard }) {
 }
 
 // a board's node's id by default, its board's (the examples' own: uno, esp32, pico, pic; an FPGA board's fpga)
-const NODE_BASE = { 'arduino-uno': 'uno', 'uno-r4-minima': 'unor4', 'uno-r4-wifi': 'unor4wifi', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'arduino-pro-mini': 'mini', 'arduino-pro-mini-3v3': 'mini', 'pro-micro': 'micro', 'pro-micro-3v3': 'micro', 'esp32-devkitc': 'esp32', 'esp32-devkit-v1': 'devkitv1', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', pico: 'pico', 'pico-w': 'pico', pico2: 'pico2', 'pico2-w': 'pico2', 'explorer-1632': 'pic', 'explorer-1632-dspic33': 'dspic', 'explorer-1632-pic32': 'pic32', picdem2plus: 'pic16', picdem4: 'picdem4', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const placedId = (board) => { const b = mcuBoard(board); return b ? b.placedId ?? b.nodeId : 'fpga'; };
 
 /**
  * A board part placed on the bench `m` (its id `partId`; #6328's third step): its node of the System `sys`. A part
@@ -199,7 +199,7 @@ export function placeBoard(m, sys, partId, { defOf, addNode, freeId, bench = nul
   // atmega328p)
   const chip = d.kind === 'chip' ? String(p.type).replace(/^chip:/, '') : null;
   if (named && (chip ? named.chip === chip : named.board === d.board)) return null;
-  const mcu = !!mcuBoard(d.board), want = p.label && !named ? p.label : chip ? String(d.device).toLowerCase().replace(/[^a-z0-9_]/g, '_') : NODE_BASE[d.board] ?? (mcu ? 'mcu' : 'fpga');
+  const mcu = !!mcuBoard(d.board), want = p.label && !named ? p.label : chip ? String(d.device).toLowerCase().replace(/[^a-z0-9_]/g, '_') : placedId(d.board);
   // (beside the System's other nodes in its diagram)
   const x = Math.max(-300, ...sys.nodes.map((n) => n.x ?? 0)) + 300;
   const r = addNode(sys, { kind: mcu ? 'mcu' : 'fpga', ...(chip ? { chip } : {}), ...(!chip || mcu ? { board: d.board } : {}), id: freeId(sys, want), x, y: 0 });

@@ -119,7 +119,7 @@ test('traffic: the board pins, on every board (BTN0, SW0 / SW1, LD7..LD0, the di
   const b = read('constraints/top.ucf');
   assert.equal(b, exampleUcf('traffic-fpga', { board: 'basys2', variant: '250' }).text);
   // the Basys2: BTN0 = G12, SW0 = P11, SW1 = L3, LD7 = G1, LD0 = M5
-  for (const [p, loc] of [['btn<0>', 'G12'], ['sw<0>', 'P11'], ['sw<1>', 'L3'], ['led<7>', 'G1'], ['led<0>', 'M5']]) assert.match(b, new RegExp(`NET "${p}" +LOC = "${loc}" ;`));
+  for (const [p, loc] of [['btn<0>', 'G12'], ['sw<0>', 'P11'], ['sw<1>', 'L3'], ['led<7>', 'G1'], ['led<0>', 'M5']]) assert.match(b, new RegExp(`NET "${p}" +LOC = "${loc}" \\| IOSTANDARD = LVCMOS33 ;`));
 });
 
 test('traffic: the test bench passes; a wrong transition, lamp, phase length or request latch fails it', { timeout: 120000 }, async () => {

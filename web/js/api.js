@@ -91,7 +91,7 @@ async function req(method, url, body, { text = false, bytes = false, headers = {
     try { const j = await r.json(); if (j.error) msg = j.error; if (j.hint) more.hint = j.hint; if (j.files) more.files = j.files; if (j.drawings) more.drawings = j.drawings; if (j.texts) more.texts = j.texts; if (j.resolvable !== undefined) more.resolvable = j.resolvable; if (j.existing) more.existing = j.existing; if (j.project && j.etag) Object.assign(more, { project: j.project, etag: j.etag }); if (j.tag !== undefined) more.tag = j.tag; } catch { /* not json */ }
     throw Object.assign(new Error(msg), { status: r.status }, more);
   }
-  if (text) return r.text();
+  if (text) return r.status === 204 ? null : r.text();   // (no such file, asked with ifAny)
   if (bytes) return new Uint8Array(await r.arrayBuffer());
   const ct = r.headers.get('content-type') || '';
   const out = await (ct.includes('json') ? r.json() : r.text());
@@ -99,13 +99,14 @@ async function req(method, url, body, { text = false, bytes = false, headers = {
 }
 
 // (a project's description written over the revision the page read only, #4726: core/project-desc-merge.js)
-const saves = revisionedSaves(async (name, body, etag) => {
+// (on its way, the bench is read as it was or as it writes it: neither another program's, #11403)
+const saves = revisionedSaves((name, body, etag) => own.send((async () => {
   const r = await req('PUT', `/api/projects/${enc(name)}`, body, { tagged: true, headers: etag ? { 'If-Match': etag } : {} });
   // (its bench written again with it, this page's own: its tags before and now, #9474)
   const [was, now] = r.bench?.split(' ') ?? [];
   if (now) own.rewrote(name, 'bench.circ.json', { was, now });
   return { saved: r.body, etag: r.etag };
-});
+})(), name, 'bench.circ.json'));
 // (asIs: read in the middle of a command, never migrated as an opening is, #9369)
 async function readProject(name, { asIs = false } = {}) {
   const { body, etag } = await req('GET', `/api/projects/${enc(name)}${asIs ? '?asis=1' : ''}`, undefined, { tagged: true });
@@ -135,7 +136,8 @@ export const api = {
   trustProject: name => req('POST', `/api/projects/${enc(name)}/trust`),
   deleteProject: name => req('DELETE', `/api/projects/${enc(name)}`),
   renameProject: (name, to) => req('POST', `/api/projects/${enc(name)}/rename-project`, { to }),   // (Rename Project…, #4641)
-  readFile: (name, path) => req('GET', `/api/projects/${enc(name)}/file?path=${enc(path)}`, undefined, { text: true }),
+  // (ifAny: a file that may not be there, the build's state: null then, no refused request, #11496)
+  readFile: (name, path, { ifAny = false } = {}) => own.read(name, path, () => req('GET', `/api/projects/${enc(name)}/file?path=${enc(path)}${ifAny ? '&ifAny=1' : ''}`, undefined, { text: true })),
   // a file's bytes (a firmware's .elf, #5198): a Uint8Array
   readFileBytes: (name, path) => req('GET', `/api/projects/${enc(name)}/file?path=${enc(path)}&bytes=1`, undefined, { bytes: true }),
   // (ifMatch: the tag of the text read, core/text-tag.js, #5915: written over it only, else a 412 whose `tag` is the text now's)
@@ -146,7 +148,7 @@ export const api = {
   renameFile: (name, from, to) => req('POST', `/api/projects/${enc(name)}/rename`, { from, to }),
   // (trash: the user's Delete File / Delete Folder, into the workspace's .trash -> { trashed }, #3364)
   deleteFile: (name, path, { trash = false } = {}) => req('DELETE', `/api/projects/${enc(name)}/file?path=${enc(path)}${trash ? '&trash=1' : ''}`),
-  sources: name => req('GET', `/api/projects/${enc(name)}/sources`),
+  sources: name => own.readAll(name, () => req('GET', `/api/projects/${enc(name)}/sources`)),
   // KiCad's libraries, fetched by the server (#4285: a browser cannot, no CORS)
   kicadLibraries: (refresh = false) => req('GET', `/api/kicad/libraries${refresh ? '?refresh=1' : ''}`),
   kicadLibrary: id => req('GET', `/api/kicad/libraries/${enc(id)}`),
@@ -208,7 +210,7 @@ export const api = {
   // the logic analyzer's capture on the board (#3176): { job }, its result { capture, file }
   capture: (name, opts) => req('POST', `/api/projects/${enc(name)}/capture`, captureBody(opts)),
   reports: (name, node) => req('GET', `/api/projects/${enc(name)}/reports${node ? `?node=${encodeURIComponent(node)}` : ''}`),   // (a System's FPGA node's, #5632)
-  fpgaView: name => req('GET', `/api/projects/${enc(name)}/fpga-view`),
+  fpgaView: (name, node) => req('GET', `/api/projects/${enc(name)}/fpga-view${node ? `?node=${enc(node)}` : ''}`),   // (a bench's FPGA's, #11281)
   bitinfo: name => req('GET', `/api/projects/${enc(name)}/bitinfo`),
   // (the project in the address, as every project's route, #4754)
   program: ({ project, ...body }) => (project ? req('POST', `/api/projects/${enc(project)}/program`, body) : req('POST', '/api/program', body)),

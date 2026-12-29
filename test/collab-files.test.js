@@ -428,6 +428,122 @@ test('#5064 an editor\'s description at the same time as the owner\'s published 
   }
 });
 
+// an owner and an editor on a network: what each sends waits until `deliver()`; the owner's client the higher or the lower of
+// the two (the shared value keeps the higher's of two writes at the same time)
+function apart(ownerWins, { older = false } = {}) {
+  const owner = projectDoc(), editor = new Y.Doc();
+  owner.clientID = ownerWins ? 9 : 1; editor.clientID = 5;
+  const { d, store } = disk({ json: { ...PROJECT, files: [...PROJECT.files, { path: 'src/b.vhd', lang: 'vhdl', role: 'design' }] }, files: { ...FILES, 'src/b.vhd': 'entity b is end;\n' } });
+  const publish = () => { publishProject(owner, { project: { ...d.json }, files: d.files, owner: 'Ana' }); if (older) owner.getMap('meta').delete('answers'); };
+  publish();
+  Y.applyUpdate(editor, Y.encodeStateAsUpdate(owner), 'remote');
+  const toOwner = [], toEditor = [];
+  editor.on('update', (u, origin) => { if (origin !== 'remote') toOwner.push(u); });
+  owner.on('update', (u, origin) => { if (origin !== 'remote') toEditor.push(u); });
+  const seen = [];
+  watchDoc(owner, ev => seen.push(ev));
+  return {
+    owner, editor, d, publish,
+    heard: () => { for (const u of toEditor.splice(0)) Y.applyUpdate(editor, u, 'remote'); },
+    // (the editor's changes received, written; not published again yet)
+    take: async () => { for (const u of toOwner.splice(0)) Y.applyUpdate(owner, u, 'remote'); for (const ev of seen.splice(0)) await applyEdits(owner, ev, store); },
+    files: () => d.json.files.map(f => f.path),
+  };
+}
+
+test('#11495 a source an editor takes off and adds again while the owner publishes its older description: the add reaches the owner, whichever of the two the shared value keeps', async () => {
+  for (const ownerWins of [true, false]) {
+    const t = apart(ownerWins);
+    // (the owner's description published again, a field of it changed, as the editor takes the source off)
+    t.d.json.simTop = 'tb';
+    t.publish();
+    sourceChange(t.editor, { action: 'remove', path: 'src/b.vhd' });
+    t.heard();
+    assert.equal(JSON.parse(t.editor.getMap('project').get('json')).files.length, ownerWins ? 2 : 1, 'the shared value: the higher client\'s');
+    assert.deepEqual(docProject(t.editor).project.files.map(f => f.path), ['src/top.vhd'], 'the editor sees its own change');
+    await t.take();
+    assert.deepEqual(t.files(), ['src/top.vhd'], 'taken off');
+    // added again before the owner's publishing of that arrives
+    sourceChange(t.editor, { action: 'add', path: 'src/b.vhd' });
+    await t.take();
+    assert.deepEqual(t.files(), ['src/top.vhd', 'src/b.vhd'], `added again (${ownerWins ? 'the owner\'s' : 'the editor\'s'} value kept)`);
+    // the owner's publishing answers it: the shared description again, no proposal left, none made by saving what was read
+    t.publish(); t.heard();
+    assert.equal([...t.editor.getMap('project').keys()].some(k => k.startsWith('edit:')), false, 'answered');
+    assert.deepEqual(docProject(t.editor).project, docProject(t.owner).project);
+    setDescription(t.editor, docProject(t.editor).project);
+    assert.equal([...t.editor.getMap('project').keys()].some(k => k.startsWith('edit:')), false);
+  }
+});
+
+test('#11495 an editor\'s next change, before the owner\'s answer to the one before: made on the editor\'s own, which it does not undo', async () => {
+  for (const ownerWins of [true, false]) {
+    const t = apart(ownerWins);
+    t.d.json.simTop = 'tb';
+    t.publish();
+    sourceChange(t.editor, { action: 'remove', path: 'src/b.vhd' });
+    t.heard();
+    sourceChange(t.editor, { action: 'add', path: 'src/new.vhd', text: 'entity new is end;\n' });
+    await t.take();
+    assert.deepEqual(t.files(), ['src/top.vhd', 'src/new.vhd'], ownerWins ? 'the owner\'s value kept' : 'the editor\'s value kept');
+  }
+});
+
+test('#11495 a description the owner refuses is answered too: the editor sees the owner\'s again; one proposed after the disk was read stays its editor\'s until the next publishing; an owner that answers none (an older Silinx\'s): the shared value', async () => {
+  const t = apart(false);
+  setDescription(t.editor, { ...docProject(t.editor).project, top: 'other' });
+  assert.equal(docProject(t.editor).project.top, 'other');
+  for (const u of [Y.encodeStateAsUpdate(t.editor)]) Y.applyUpdate(t.owner, u, 'remote');   // (received, not written)
+  t.publish();
+  // (a second one on its way as the first is answered)
+  setDescription(t.editor, { ...docProject(t.editor).project, top: 'third' });
+  t.heard();
+  assert.equal(docProject(t.editor).project.top, 'third', 'not answered yet');
+  Y.applyUpdate(t.owner, Y.encodeStateAsUpdate(t.editor), 'remote');
+  t.publish(); t.heard();
+  assert.equal(docProject(t.editor).project.top, 'top', 'the owner\'s');
+  const old = apart(true, { older: true });
+  old.d.json.simTop = 'tb';
+  old.publish();
+  sourceChange(old.editor, { action: 'remove', path: 'src/b.vhd' });
+  old.heard();
+  assert.equal(docProject(old.editor).project.files.length, 2, 'the shared value, as before');
+});
+
+test('#11495 a description proposed while the owner reads its disk to publish: that read is not published, the proposal kept until it is written and the disk read after it is', async () => {
+  const t = apart(true), reads = [], left = [];
+  const proposals = () => [...t.owner.getMap('project').keys()].filter(k => k.startsWith('edit:')).length;
+  const store = { read: async () => ({ json: structuredClone(t.d.json), fileTree: Object.keys(t.d.files) }), untrust: async () => {}, saveJson: async j => { t.d.json = structuredClone(j); } };
+  const queue = editQueue(async ev => (await applyEdits(t.owner, ev, store)).project, async fresh => {
+    const json = structuredClone(t.d.json);   // (read; the publishing waits for the rest of the disk)
+    await new Promise(r => reads.push(r));
+    const ok = fresh();
+    if (ok) publishProject(t.owner, { project: json, files: t.d.files, owner: 'Ana' });
+    left.push([ok, proposals()]);
+  });
+  watchDoc(t.owner, ev => queue.push(ev));
+  const until = async fn => { for (let k = 0; !fn(); k++) { assert.ok(k < 500, 'in time'); await new Promise(r => setTimeout(r, 2)); } };
+  const send = () => Y.applyUpdate(t.owner, Y.encodeStateAsUpdate(t.editor), 'remote');
+  queue.again();
+  await until(() => reads.length === 1);
+  // (the same editor twice during it: its key's value another)
+  sourceChange(t.editor, { action: 'remove', path: 'src/b.vhd' }); send();
+  sourceChange(t.editor, { action: 'add', path: 'src/new.vhd', text: 'entity new is end;\n' });
+  setDescription(t.editor, { ...docProject(t.editor).project, simTop: 'tb' }); send();
+  reads.shift()();
+  await until(() => left.length === 1);
+  assert.deepEqual(left[0], [false, 1], 'not published, the proposal still there');
+  t.heard();
+  assert.equal(docProject(t.editor).project.simTop, 'tb', 'the editor\'s own still');
+  await until(() => reads.length === 1);
+  reads.shift()();
+  await until(() => left.length === 2);
+  assert.deepEqual(left[1], [true, 0], 'published after both were written, and answered');
+  t.heard();
+  assert.equal(docProject(t.editor).project.simTop, 'tb');
+  assert.ok(!t.files().includes('src/b.vhd'));
+});
+
 test('#6240 applyEdits: a new file another spelling of one on the disk is that file: refused where that one is not editable (a generated HDL file, one not shared), else a change of it; a case-only rename keeps it', async () => {
   const { owner, editor } = pair();
   const { d, calls, store } = disk({ files: { ...FILES, 'notes/big.txt': 'x'.repeat(10), 'src/counter.vhd': '-- generated\n' } });
@@ -488,4 +604,5 @@ test('#11389 ownSaves: a file is read while no save of the owner\'s is on its wa
   assert.equal(await read, 'two');
   assert.deepEqual(log, ['read one', 'read two']);
   await assert.rejects(saves.read('a', async () => { throw new Error('gone'); }), /gone/);
+  assert.deepEqual([saves.begun('a'), saves.begun('b')], [2, 0]);   // (#11391)
 });

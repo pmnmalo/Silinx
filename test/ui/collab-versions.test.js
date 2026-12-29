@@ -63,7 +63,9 @@ uiTest('#5742 an editor\'s Versions…: the owner\'s versions; Restore of a file
     await ep.waitConsole(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
     await until(async () => await readWs(env, 'Shared', P) === TOP, 'the restore on the disk');
     await ep.waitFor((t) => window.Silinx.active.editor.getValue() === t, [TOP], { what: 'the restore at Rui\'s' });
-    // Rui's Save Version…: kept by the owner, Rui its author
+    // Rui's Save Version…: kept by the owner, Rui its author (the owner's list slow to read, #11426: it has the version once
+    // the line is said)
+    await page.eval(() => { const was = window.fetch; window.fetch = async (u, o) => { const r = await was(u, o); if ((o?.method || 'GET') === 'GET' && /\/versions$/.test(new URL(String(u?.url ?? u), location.href).pathname)) await new Promise((x) => setTimeout(x, 1500)); return r; }; });
     await ep.menu('Project', 'Save Version…');
     await ep.waitDialog('Save Version');
     await ep.fill('.dlg-overlay input[type=text]', 'Rui\'s');
@@ -73,7 +75,6 @@ uiTest('#5742 an editor\'s Versions…: the owner\'s versions; Restore of a file
     assert.deepEqual(JSON.parse(await readWs(env, 'Shared', '.silinx/versions/index.json')).versions.map((v) => [v.id, v.editor ?? false]), [['1', false], ['2', false], ['3', false], ['4', true]]);
     await ep.menu('Project', 'Versions…');
     await ep.waitDialog('Versions of Shared');
-    await ep.waitFor(() => document.querySelectorAll('.dlg-overlay table.versions tbody tr').length === 4, [], { what: 'the owner\'s versions published again' });
     assert.deepEqual(await rows(ep), ['4 | Rui | saved by hand | Rui\'s | ', '3 | Rui | restored version 1 |  | ~1', '2 | Rui | before a restore |  | ~1', '1 |  | saved by hand | as given | +2']);
     await ep.dialogButton('Close');
     // in Portuguese, at Rui's: the dialog (the answers' lines are the collaboration's, in English, as its other lines)

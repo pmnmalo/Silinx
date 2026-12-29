@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WebSocketServer, WebSocket } from 'ws';
-import { measure, stages, summary, delayed, hopsOf, PACES, PATHS, CASES } from '../scripts/collab-latency-lib.mjs';
+import { measure, stages, summary, delayed, fixedWork, hopsOf, PACES, PATHS, CASES } from '../scripts/collab-latency-lib.mjs';
 import { SOON_MS, OWNER_VIEW_MS } from '../core/collab-pace.js';
 
 test('summary(): the median, the 95th percentile, the largest, in 0.1 ms', () => {
@@ -42,17 +42,40 @@ test('delayed(): a WebSocket whose messages go and come that much later, in thei
   } finally { wss.close(); }
 });
 
+// a large file's median (ms) at most: 60, about fifteen times what it takes, on a machine that does the fixed work in 5 ms or
+// less; on a slower one as much more as that work takes there, measured around each sample (#11451: 60.7 ms on a Windows runner
+// that took its whole part 1.7 times slower than others). The work is none of Silinx's: a slower product moves the median alone
+const fileBound = work => 60 * Math.max(1, work / 5);
+const fileInTime = r => r.median < fileBound(r.work);
+
 test('on each path, no delay: a keystroke, a drawing\'s edit and an editor\'s keystroke in a few ms; the cursor and the activity within the owner\'s pace', async () => {
   for (const path of PATHS) {
-    const r = await measure({ path, rtt: 0, cases: ['keystroke', 'drawing', 'editor', 'cursor', 'activity', 'file'], n: 10 });
+    const r = await measure({ path, rtt: 0, cases: ['keystroke', 'drawing', 'editor', 'cursor', 'activity', 'file'], n: 10, work: true });
     // (Windows' timers tick every 15.6 ms: a message's wait can take one tick, the manual CI's 15.5 ms, #4938)
     const tick = process.platform === 'win32' ? 16 : 0;
     for (const c of ['keystroke', 'drawing', 'editor']) assert.ok(r[c].median < 15 + tick, `${path} ${c}: ${JSON.stringify(r[c])}`);
-    assert.ok(r.file.median < 60, `${path} file: ${JSON.stringify(r.file)}`);
+    assert.ok(fileInTime(r.file), `${path} file: ${JSON.stringify(r.file)}, ${Math.round(fileBound(r.file.work))} ms at most`);
     // (a frame after the event, then at once: the views are 50 to 150 ms apart, more than OWNER_VIEW_MS; before #4647:
     // 140 ms and more)
     for (const c of ['cursor', 'activity']) assert.ok(r[c].median < SOON_MS + OWNER_VIEW_MS, `${path} ${c}: ${JSON.stringify(r[c])}`);
   }
+});
+
+test('a large file\'s bound follows the machine, not the product (#11451): a delay put in on purpose is still found', async () => {
+  // the Windows runner's 60.7 ms: in time where the fixed work is slower too, late where it is not
+  assert.ok(fileInTime({ median: 60.7, work: 8 }));
+  for (const work of [1, 5]) assert.ok(!fileInTime({ median: 60.7, work }), 'a fast machine\'s bound is the 60 ms of before');
+  assert.ok(!fileInTime({ median: 130, work: 10 }), 'twice slower: 120 ms');
+  // a file held for three times the bound of this machine, now (it may slow down meanwhile): late on each path; the fixed work
+  // does not take the delay in
+  const hold = 3 * fileBound(summary([await fixedWork(), await fixedWork(), await fixedWork()]).median);
+  for (const path of PATHS) {
+    const { file } = await measure({ path, rtt: 2 * hold, cases: ['file'], n: 10, work: true });
+    assert.ok(file.median >= hold && file.work < hold, `${path}: ${JSON.stringify(file)}`);
+    assert.ok(!fileInTime(file), `${path}: a file ${Math.round(hold)} ms late not found: ${JSON.stringify(file)}, ${Math.round(fileBound(file.work))} ms at most`);
+  }
+  // asked for alone: a measure without it says none
+  assert.ok(!('work' in (await measure({ path: 'p2p', rtt: 0, cases: ['keystroke'], n: 3 })).keystroke));
 });
 
 // the latency with `rtt` of round trip, against what the delay's holds took: `hops` each of rtt / 2 and their lateness

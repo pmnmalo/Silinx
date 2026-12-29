@@ -497,8 +497,12 @@ you trust it. An exercise is always graded with every device simulated, a real b
 
 ## On the real boards
 
-In the **Implement** task, **Build All** builds every device not up to date and **Program All** programs every device on
-its board (the FPGA devices first); an FPGA device's **Program Device** that device alone, and a processor device's **Build** and
+In the **Implementation** tab, each FPGA has the same processes as when it is alone in a project, under its top module's row:
+its Design Summary, its pins, Synthesize with its schematics, Check Syntax and C model, Implement Design with its timing, its power
+and its implemented design, Generate Programming File. Each works on that device, and the mark after its name is that device's.
+
+**Build All** builds every device not up to date and **Program All** programs every device on
+its board (the FPGA devices first); an FPGA device's **Configure Target Device** programs that device alone, and a processor device's **Build** and
 **Program** (its **View Memory Report** under Build: its flash and RAM, as an FPGA's utilisation) that one. The local server finds each board by its USB id; an Arduino's firmware is loaded by
 arduino-cli's upload. Each board is programmed in turn, what its programmer says in the console as it says it, then a
 summary, a line a board: programmed (its file, its programmer, its board), failed and why, or not programmed and why.

@@ -19,13 +19,13 @@ const kindOf = l => (/^(  survived|  …|WARNING)/.test(l) ? 'warn' : undefined)
 
 /** Mutation Check… of the test bench `bench`: its dialog (the module, at most how many mutants), then its run; the
  *  result (mutationCheck's), or null when it did not run. */
-export async function mutationDialog(bench) {
+export async function mutationDialog(bench, device = null) {
   if (!S.project) return null;
   const sims = new Set(designState.sources.filter(s => s.role === 'sim').map(s => s.path));
   const names = designState.modules.filter(m => !sims.has(m.file)).map(m => m.name).sort();
   if (!names.length) { uiLog('Mutation Check: the design has no module to mutate', 'err'); return null; }
   const { topSources } = await import('./top-sources.js');
-  const listed = topSources(verifySources(), bench), uut = benchUut(listed, bench, compileForList(listed));
+  const listed = topSources(verifySources(), bench, device), uut = benchUut(listed, bench, compileForList(listed));
   const mod = select(names, uut && names.includes(uut) ? uut : names[0]); mod.classList.add('mu-module');
   const max = h('input', { type: 'number', class: 'mu-max', min: 1, max: 500, value: 100, style: { width: '80px' } });
   const r = await dialog({
@@ -35,15 +35,15 @@ export async function mutationDialog(bench) {
     buttons: [{ label: 'Run', value: true, primary: true }, { label: 'Cancel', value: null }],
   });
   if (!r) return null;
-  return mutationProcess(bench, mod.value, Math.min(500, Math.max(1, Math.round(+max.value) || 100)));
+  return mutationProcess(bench, mod.value, Math.min(500, Math.max(1, Math.round(+max.value) || 100)), device);
 }
 
 // the Mutation Check process: `bench` run on the mutants of `module` (at most `max`), its report in the console
-async function mutationProcess(bench, module, max = 100) {
+async function mutationProcess(bench, module, max = 100, device = null) {
   if (!await saveAll()) return null;
   uiLog('Started : "Mutation Check".');
   // (Accellera's UVM library with them, when this one's hierarchy uses it, as Simulate's, #9327)
-  const srcs = await withUvmSources((await import('./top-sources.js')).topSources(verifySources(), bench), { log: l => log(l) }, bench);
+  const srcs = await withUvmSources((await import('./top-sources.js')).topSources(verifySources(), bench, device), { log: l => log(l) }, bench);
   const files = await dataFiles(srcs);
   // (the page breathes between two mutants)
   const result = await mutationCheck({ srcs, bench, module, max, files, onMutant: () => new Promise(res => setTimeout(res, 0)) });

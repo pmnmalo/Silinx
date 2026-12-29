@@ -99,14 +99,34 @@ test('wcfg: a signal the design has not: said, left out (as the wave window)', a
   assert.deepEqual([l.data.signals, l.data.missing], [['clk'], ['/tb_top/gone']]);
 });
 
+test('#11367 the waves saved with a signal of a generate and of an instance in one: simulate returns them by default, by the names it takes', async () => {
+  await ok('new_project', { name: 'g', start: 'circuit' });
+  await ok('write_file', { project: 'g', path: 'tb.vhd', text: `library ieee; use ieee.std_logic_1164.all;
+entity s is port (i : in std_logic); end; architecture x of s is signal k : std_logic; begin k <= i; end;
+library ieee; use ieee.std_logic_1164.all;
+entity tb is end; architecture a of tb is signal c : std_logic := '0'; begin c <= '1' after 5 ns;
+g: for i in 0 to 1 generate signal t : std_logic; begin t <= c; u: entity work.s port map (i => t); end generate; end;` });
+  const names = ['c', 'g[1].t', 'g[1].u/k'], at = { project: 'g', top: 'tb' };
+  await ok('save_wave_config', { ...at, rows: names });
+  const l = await ok('load_wave_config', at);
+  assert.deepEqual([l.data.signals, l.data.rows.map((r) => r.signal), l.data.warnings], [names, names, []]);
+  const s = await ok('simulate', { ...at, time_ns: 20 });
+  assert.deepEqual([Object.keys(s.data.signals), s.data.waves], [names, 'tb.wcfg']);
+});
+
 test('wcfg: the errors', async () => {
   await fails('save_wave_config', { project: 'b', file: '../x' }, '\'../x\' is not a valid file name (letters, digits, _ . - and folders; .wcfg).');
   await fails('save_wave_config', { project: 'b', file: 'n.wcfg', rows: ['nosuch'] }, 'rows[0]: signal \'nosuch\' not found');
-  await fails('save_wave_config', { project: 'b', file: 'n.wcfg', rows: [{ signal: 'clk', radix: 'c1dec' }] }, 'rows[0].radix: one of default, bin, hex, oct, udec, sdec, ascii');
+  await fails('save_wave_config', { project: 'b', file: 'n.wcfg', rows: [{ signal: 'clk', radix: 'real' }] }, 'rows[0].radix: one of default, bin, hex, oct, udec, sdec, c1dec, ascii');
   await fails('save_wave_config', { project: 'b', file: 'n.wcfg', rows: [{ group: 'a', rows: [{ group: 'b' }] }] }, 'rows[0].rows[0]: a group in a group (the wave window has one level)');
   await fails('save_wave_config', { project: 'b', file: 'n.wcfg', markers_ns: [-1] }, 'markers_ns: times in ns, from 0');
   await fails('load_wave_config', { project: 'b', file: 'nosuch' }, 'no wave configuration \'nosuch\' in the project (basys2/sim/tb_top.wcfg, basys2/sim/other.wcfg, basys2/src/prescaler.wcfg, waves/pre.wcfg)');
   fs.writeFileSync(path.join(P.projectDir('b'), 'basys2/sim/bad.wcfg'), '{}');
   await fails('load_wave_config', { project: 'b', file: 'basys2/sim/bad.wcfg' }, 'the wave configuration was not loaded: not a wave configuration (no <wave_config>)');
   assert.equal(fs.existsSync(path.join(P.projectDir('b'), 'n.wcfg')), false);
+});
+
+test('#11361 wcfg: a bus in one\'s complement saved and loaded back so', async () => {
+  await ok('save_wave_config', { project: 'b', file: 'ones', rows: [{ signal: 'led', radix: 'c1dec' }, 'clk'] });
+  assert.deepEqual((await ok('load_wave_config', { project: 'b', file: 'ones' })).data.rows.map((r) => [r.signal, r.radix]), [['led', 'c1dec'], ['clk', 'default']]);
 });

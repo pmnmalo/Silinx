@@ -39,6 +39,9 @@ test('trash: the time in an entry\'s name; older than TRASH_DAYS, emptied; a nam
   assert.equal(trashTime(`blinky-${now}-2`), now);
   assert.equal(trashTime(`my-proj-2-${now}`), now, 'a name with dashes and digits of its own');
   assert.equal(trashTime('blinky'), null);
+  // (#11431: a project's name that ends in a date and a time of its own)
+  for (const n of ['', '-2']) assert.equal(trashTime(`Lab-202612281530-${now}${n}`), now);
+  assert.equal(expiredTrash(`Lab-202612281530-${now}`, now), false);
   assert.equal(trashTime('blinky-12'), null, 'a short number is the name\'s, not a time');
   assert.equal(expiredTrash(`a-${now - 31 * DAY}`, now), true);
   assert.equal(expiredTrash(`a-${now - 29 * DAY}`, now), false);
@@ -127,4 +130,24 @@ test('#4758 the browser edition\'s folder: a deleted project without its build/,
   assert.equal(tree.some(k => k.startsWith(`${aaa}build`)), false, 'its build/ not kept');
   assert.equal(tree.some(k => k.startsWith(`.trash/${old}`)), false, 'emptied');
   assert.ok(tree.includes(`.trash/${recent}/a.txt`));
+});
+
+test('#11431 regression: a project named with a date and a time, and a file deleted from one, are in the .trash', async () => {
+  const P = await import('../server/projects.js'), trash = path.join(process.env.SILINX_WORKSPACE, '.trash'), name = 'Lab-202612281530';
+  await P.createProject({ name });
+  await P.writeFile(name, 'a.txt', 'x');
+  const { trashed } = await P.deleteFile(name, 'a.txt', { trash: true });
+  assert.equal(await fs.readFile(path.join(process.env.SILINX_WORKSPACE, trashed), 'utf8'), 'x');
+  await P.deleteProject(name);
+  const kept = (await fs.readdir(trash, { recursive: true })).map(f => f.split(path.sep)).filter(([n, f]) => n.startsWith(`${name}-`) && f === 'silinx.json');
+  assert.equal(kept.length, 1);
+});
+
+test('#11431 a rename of such a project under way is left alone by a deletion meanwhile; one a crash left, two hours old, is kept in the .trash', async () => {
+  const P = await import('../server/projects.js'), ws = process.env.SILINX_WORKSPACE, now = Date.now(), old = now - 2 * 60 * 60 * 1000;
+  for (const at of [now, old]) await fs.mkdir(path.join(ws, `.rename-Lab-202612281530-${at}`));
+  await P.emptyTrash(now);
+  const there = p => fs.stat(path.join(ws, p)).then(() => true, () => false);
+  assert.deepEqual([await there(`.rename-Lab-202612281530-${now}`), await there(`.rename-Lab-202612281530-${old}`), await there(`.trash/Lab-202612281530-${old}`)], [true, false, true]);
+  await fs.rmdir(path.join(ws, `.rename-Lab-202612281530-${now}`));
 });

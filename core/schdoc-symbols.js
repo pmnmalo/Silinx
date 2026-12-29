@@ -21,7 +21,7 @@ function gateSym(op, n, title) {
   };
 }
 
-export const SYMBOLS = {};
+export const SYMBOLS = { __proto__: null };   // (no prototype: looked up by a file's type, which may be 'constructor', #11419)
 // gates, each followed by its inverted-input variants (Xilinx ANDnBk...: inputs I0..I(k-1) inverted; XORnBk /
 // XNORnBk Silinx symbols, no such Xilinx ones, #337)
 for (const [op, ns, inv] of [['and', [2, 3, 4, 5], true], ['or', [2, 3, 4, 5], true], ['nand', [2, 3, 4], true], ['nor', [2, 3, 4], true], ['xor', [2, 3, 4], true], ['xnor', [2, 3, 4], true]])
@@ -82,7 +82,7 @@ SYMBOLS.mux4 = { category: 'Mux', title: 'M4_1', hidden: true, description: '4:1
 SYMBOLS.mux8 = { category: 'Mux', title: 'M8_1', hidden: true, description: '8:1 multiplexer (select S2 S1 S0)', params: [P_WIDTH, P_EN, P_SELBUS, P_MUX_BITS] };
 SYMBOLS.mux16 = { category: 'Mux', title: 'M16_1', hidden: true, description: '16:1 multiplexer (select S3 S2 S1 S0)', params: [P_WIDTH, P_EN, P_SELBUS, P_MUX_BITS] };
 // the multiplexers' number of data inputs
-export const MUX_INPUTS = { mux2: 2, mux4: 4, mux8: 8, mux16: 16 };
+export const MUX_INPUTS = { __proto__: null, mux2: 2, mux4: 4, mux8: 8, mux16: 16 };
 // the multiplexers' body width (#1136: the DEMUX's, 70 px; M16_1's 80, room for its 4 select bits), and where their
 // select bits are centred: the middle of the body they had before, 40 px wide for M2_1 / M4_1, 60 for M8_1, 80 for
 // M16_1 (k select bits)

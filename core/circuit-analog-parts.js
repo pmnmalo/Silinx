@@ -50,8 +50,9 @@ const VOLTMETER = { type: 'voltmeter', title: 'Voltmeter', kind: 'meter', prefix
 
 export const ANALOG_PARTS = [RESISTOR, CAPACITOR, POTENTIOMETER, LDR, THERMISTOR, DIODE, VOLTMETER];
 
-/** The resistive parts and the pins each joins (a potentiometer's ends to its wiper). */
-const RESISTIVE = { resistor: [[1, 2]], ldr: [[1, 2]], thermistor: [[1, 2]], potentiometer: [[1, 2], [2, 3]] };
+/** The resistive parts and the pins each joins (a potentiometer's ends to its wiper); no prototype, a file's type
+ *  being any text (constructor, #11419). */
+const RESISTIVE = { __proto__: null, resistor: [[1, 2]], ldr: [[1, 2]], thermistor: [[1, 2]], potentiometer: [[1, 2], [2, 3]] };
 /** A circuit's resistive links, as its logic reads them (the checks, the HDL): [{ part, a, b }], the nets each resistive
  *  part joins (`pinNet`: circuitNets'). */
 export const resistiveLinks = (m, pinNet) => m.parts.flatMap((p) => (RESISTIVE[p.type] ?? []).map(([x, y], end) => ({ part: p.id, end, a: pinNet.get(`${p.id}.${x}`), b: pinNet.get(`${p.id}.${y}`) })))

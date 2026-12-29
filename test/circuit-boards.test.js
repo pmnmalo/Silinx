@@ -139,11 +139,10 @@ test('#6610 the Spartan-3 boards: the S3A Starter\'s accessory headers, the Papi
   assert.match(partInfo('fpga-elbert-v2').about, /not pins of the part/);
 });
 
-test('#6612 the Mimas V2 and the Cmod S6: no pins (their headers\' and DIP pins not placed by their descriptions), their bodies their drawings\'', () => {
-  assert.deepEqual(['mimas-v2', 'cmod-s6'].map((id) => { const d = PARTS[`fpga-${id}`]; return [d.title, d.pins.length, d.bridges.length, d.size]; }),
-    [['Numato Mimas V2', 0, 0, { x0: 0, y0: 0, x1: 47.24, y1: 28.77 }], ['Digilent Cmod S6', 0, 0, { x0: 0, y0: 0, x1: 26, y1: 7 }]]);
+test('#6612 the Mimas V2: no pins (its headers\' not placed by its description), its body its drawing\'s', () => {
+  const d = PARTS['fpga-mimas-v2'];
+  assert.deepEqual([d.title, d.pins.length, d.bridges.length, d.size], ['Numato Mimas V2', 0, 0, { x0: 0, y0: 0, x1: 47.24, y1: 28.77 }]);
   assert.match(partInfo('fpga-mimas-v2').about, /^Its headers \(P6…P9\) drawn, not pins of the part/);
-  assert.match(partInfo('fpga-cmod-s6').about, /^Its DIP pins drawn, not pins of the part/);
 });
 
 test('#6617 the Lattice and Gowin boards alone: their headers\' pins from core/circuit-boards.js\'s tables, each its FPGA pin; their kits\' resources on them', () => {
@@ -196,7 +195,7 @@ test('#6617 the Lattice and Gowin boards alone: their headers\' pins from core/c
   // (the ULX3S's J1: GP n outer, GN n inner, the two supply rows between GP6 and GP7)
   assert.deepEqual(at('fpga-ulx3s', 'GP0', 'GN0', 'GP6', 'GP7', 'GN13'), [[0, 0, 'B11'], [1, 0, 'C11'], [0, 6, 'C6'], [0, 9, 'A6'], [1, 15, 'G5']]);
   // (the iCEBreaker's PMOD1A and PMOD1B along its top edge, pins 1–6 on the inner row, 7–12 on the outer one over it)
-  assert.deepEqual(at('fpga-icebreaker', 'P1A1', 'P1A4', 'P1A7', 'P1B1', 'P1B10'), [[0, 0, '4'], [3, 0, '45'], [0, -1, '3'], [10, 0, '43'], [13, -1, '28']]);
+  assert.deepEqual(at('fpga-icebreaker', 'P1A1', 'P1A4', 'P1A7', 'P1B1', 'P1B10'), [[0, 0, '4'], [3, 0, '45'], [0, -1, '3'], [9, 0, '43'], [12, -1, '28']]);
   // each of a board's pins once, at 3.3 V; its kit's header resources (the breadboard's LEDs, switches, buttons, display) on its pins
   const KIT = { tangnano9k: ['led', 'sw', 'btn', 'seg', 'dp', 'an'], tangnano20k: ['led', 'sw', 'seg', 'dp', 'an', 'led_n', 'rgb_led'], 'step-mxo2': ['led', 'sw', 'btn', 'seg', 'dp', 'an'], 'machxo3-sk': ['led', 'sw', 'btn', 'seg', 'dp', 'an', 'rx', 'tx'], 'crosslink-nx-evn': ['led', 'sw', 'btn', 'seg', 'dp', 'an', 'rx', 'tx'], 'certus-nx-versa': ['led', 'seg', 'dp', 'an'],
     ulx3s: ['seg', 'dp', 'an'], icebreaker: ['seg', 'dp', 'sw', 'an'], upduino: ['led', 'sw', 'btn', 'rgb_n', 'clk'], orangecrab: ['led', 'sw', 'btn', 'seg', 'dp', 'an'],

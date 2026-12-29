@@ -1,7 +1,8 @@
 // UI (#9915): a tab of the side panel clicked while a project is still opening (its tabs already shown, its documents not
 // reopened yet) stays in front once it is open, and the project's documents are reopened as they were; with no click, the
 // project opens in Design (#1171). Its tabs are in their places from the beginning of the opening, so that a click falls on
-// the tab aimed at (#10093). A design's link opens its project by the same rule (#10131). No warnings.
+// the tab aimed at (#10093). A design's link opens its project by the same rule (#10131). A tab clicked before that, while
+// the project before is left, loses none of its documents (#11270). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -53,6 +54,50 @@ uiTest('#9915 a tab clicked as a project opens: its documents reopened as they w
   await page.waitFor(() => window.Silinx.project?.name === 'DocsA' && !document.documentElement.hasAttribute('data-starting'), [], { what: 'the project reopened' });
   assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => d.id)), DOCS);
   assert.doesNotMatch(await page.consoleText(), /^\s*(ERROR|WARNING)/m);
+});
+
+// the server's answer for the project `name` held (its documents closed, the project before still the open one), a tab of
+// the side panel clicked then, the answer given, or an error (`fails`): the opening's end
+const clickedLeaving = (page, name, tab, { fails = false } = {}) => page.eval(async (n, t, bad) => {
+  const orig = window.fetch;
+  let asked, letGo;
+  const held = new Promise((r) => { asked = r; }), gate = new Promise((r) => { letGo = r; });
+  window.fetch = async (u, o) => {
+    if (!new RegExp(`/api/projects/${n}$`).test(String(u))) return orig(u, o);
+    asked(); await gate;
+    return bad ? new Response(JSON.stringify({ error: 'not read' }), { status: 500, headers: { 'Content-Type': 'application/json' } }) : orig(u, o);
+  };
+  const before = window.Silinx.project.name, opening = window.SilinxApp.openProject(n);
+  try {
+    await held;
+    const then = [window.Silinx.project.name === before, window.Silinx.docs.length];
+    document.querySelector(`#left-tabs .tab[data-page="${t}"]`).click();
+    letGo(); await opening;
+    return then;
+  } finally { window.fetch = orig; }
+}, name, tab, fails);
+
+uiTest('#11270 a tab clicked while a project is left: its documents are reopened the next time it opens', E, async (page) => {
+  await twoProjects(page, 'LeftA', 'LeftB');
+  await page.openProject('LeftA');
+  assert.deepEqual(await clickedLeaving(page, 'LeftB', 'files'), [true, 0]);
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'LeftB');
+  assert.deepEqual((await opened(page, 'LeftA', null)).docs, DOCS);
+  // (the same project opened again)
+  assert.deepEqual(await clickedLeaving(page, 'LeftA', 'impl'), [true, 0]);
+  assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => d.id)), DOCS);
+  assert.doesNotMatch(await page.consoleText(), /^\s*(ERROR|WARNING)/m);
+});
+
+uiTest('#11270 an opening that fails: the view of the project that stays open is kept again as it changes', E, async (page) => {
+  await twoProjects(page, 'FailA', 'FailB');
+  await page.openProject('FailA');
+  assert.deepEqual(await clickedLeaving(page, 'FailB', 'files', { fails: true }), [true, 0]);
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'FailA');
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^\s*(ERROR|WARNING)/.test(l)), ['ERROR: Open Project: not read']);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.openProject('FailB');
+  assert.deepEqual((await opened(page, 'FailA', null)).docs, [DOCS[0]]);
 });
 
 // the opening of `name` by `go`, held at its request for its sources (hold), until window.__letGo(); (#10093) the tabs'

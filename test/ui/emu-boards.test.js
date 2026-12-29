@@ -30,7 +30,7 @@ begin
 end rtl;
 `;
 
-// the iCEBreaker's (#2511): BTN_N lights LED1 and the red LED (active low) while pressed, Button 1 the green LED and LED2
+// the iCEBreaker's (#2511): BTN_N lights led0 (LED2) and the red LED (active low) while pressed, Button 1 the green LED and led1 (LED3)
 const ICE = `library ieee; use ieee.std_logic_1164.all;
 entity ice is
   port (clk, btn_n : in std_logic; btn : in std_logic_vector(2 downto 0);
@@ -110,7 +110,7 @@ uiTest('#2478 #8540 every board drawn on the bench by its drawing\'s module (the
 for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexys2', [826, 744], [8, 8, 4, 4]], ['s3e-starter', [860, 736], [8, 4, 5, 0]],
   ['nexys3', [900, 930], [8, 8, 5, 4]], ['atlys', [1100, 780], [8, 8, 6, 4]], ['basys3', [900, 600], [16, 16, 5, 4]], ['nexys-a7', [900, 820], [16, 16, 6, 8]],
   ['s3a-starter', [820, 890], [8, 4, 5, 0]], ['mimas-v2', [900, 548], [8, 8, 6, 3]], ['s3-starter', [900, 565], [8, 8, 4, 4]],
-  ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [1010, 493], [7, 0, 4, 0]],
+  ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [891, 452], [7, 0, 4, 0]],
   ['ulx3s', [940, 508], [8, 4, 7, 0]], ['ulx3s-vga', [940, 508], [8, 4, 7, 0]],
   ['tangnano9k', [1100, 380], [6, 0, 2, 0]], ['tangnano9k-vga', [1100, 380], [6, 0, 2, 0]], ['tangnano20k', [806, 340], [6, 0, 2, 0]], ['tangnano4k', [895, 341], [1, 0, 2, 0]], ['tangnano1k', [871, 318], [3, 0, 2, 0]],
   ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 634], [8, 8, 6, 3]], ['gatemate-evb', [1120, 700], [8, 0, 1, 0]], ['certus-nx-versa', [1200, 788], [8, 4, 4, 1]], ['edge-spartan6', [928, 710], [8, 16, 5, 4]],
@@ -538,8 +538,9 @@ uiTest('#3745 the iCEBreaker + PmodVGA drawn: the iCEBreaker\'s drawing, its FPG
   await emulatorOn(page, 'icebreaker-vga', 'Emu-icevga-real');
   // (the old view's PmodVGA over PMOD1A and PMOD1B, its kit's: none on the bench, its monitor in the FPGA's box)
   const g = await geometry(page);
-  assert.deepEqual([g.W, g.H], [1010, 493]);
-  assert.ok(g.power.y < 150 && g.btn_n.y > 300 && g.led0.x > 712 && g.btn0.x > 712, JSON.stringify(g));
+  assert.deepEqual([g.W, g.H], [891, 452]);
+  // (its snap-off part, from x 634, #10724)
+  assert.ok(g.power.y < 150 && g.btn_n.y > 300 && g.led0.x > 634 && g.btn0.x > 634, JSON.stringify(g));
   const xs = await artTexts(page);
   for (const t of ['PMOD1A', 'PMOD1B', 'iCEBreaker']) assert.ok(t in xs, t);
   // (its FPGA's box there, no monitor: the design wires no VGA pin; a monitor's picture: circuit-try-fpga-io.test.js's vga-fpga)
@@ -737,10 +738,10 @@ uiTest('#6755 the DE10-Lite, the DE0-CV and the DE0-Nano drawn as the real board
 
 uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, the snap-off part on PMOD2', E, async (page) => {
   await emulatorOn(page, 'icebreaker', 'Emu-icebreaker-real', { files: { 'src/ice.vhd': ICE }, top: 'ice' });
-  // (the main board 712 x MH, the snap-off part on its right; the old view's Pmods' display and switches over it, #2517,
+  // (the main board MW x MH, #10724, the snap-off part on its right; the old view's Pmods' display and switches over it, #2517,
   // its breadboard kit's: none on the bench, TOP 0)
-  const g = await geometry(page), MW = 712, MH = 493, TOP = 0;
-  assert.deepEqual([g.W, g.H], [1010, MH + TOP]);
+  const g = await geometry(page), MW = 610, MH = 452, TOP = 0;
+  assert.deepEqual([g.W, g.H], [891, MH + TOP]);
   assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-btn"]', '[data-part="power"]', '[data-input="bd-sw"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), at.sel), [7, 4, 1, 0]);   // (LED1..LED5, G, R; BTN_N, Button 1..3)
   // no power switch on the board (the USB powers it): the emulator's by the USB, upright, its LED the PWR LED under it
   // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
@@ -748,8 +749,9 @@ uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, 
   assert.ok(g.power.x < MW * 0.06 && g.power.y > TOP && g.power.y < TOP + MH * 0.3, JSON.stringify(g.power));
   // the user button BTN_N on the left edge, under the USB
   assert.ok(g.btn_n.x < MW * 0.1 && g.btn_n.y > TOP + MH * 0.65, JSON.stringify(g.btn_n));
-  // the snap-off part, right of the main board: LED1 in the middle of LED2..LED5 in a cross, Button 1..3 in a column right of them
-  const led = [0, 1, 2, 3, 4].map((k) => g[`led${k}`]);
+  // the snap-off part, right of the main board: LED1 (led4: pin 26) in the middle of LED2..LED5 (led0, led1, led3,
+  // led2) in a cross, #10723, Button 1..3 in a column right of them
+  const led = [4, 0, 1, 3, 2].map((k) => g[`led${k}`]);
   assert.ok(led.every((l) => l.x > MW) && led[1].x < led[0].x && led[2].x > led[0].x && led[3].y < led[0].y && led[4].y > led[0].y);
   for (const k of [1, 2]) assert.ok(Math.abs(led[k].y - led[0].y) < 1, `LED${k + 1} beside LED1`);
   for (const k of [3, 4]) assert.ok(Math.abs(led[k].x - led[0].x) < 1, `LED${k + 1} over or under LED1`);
@@ -760,7 +762,7 @@ uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, 
   assert.ok(xs.PMOD2[0] > MW * 0.8 && xs.PMOD2[0] < MW && xs.USB[0] < MW * 0.15);
   for (const t of ['iCEBreaker', 'PWR', 'UBUTTON', 'RGBLED', 'CDONE', 'CRESET', 'FLASH', '12MHz']) assert.ok(t in xs, t);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
-  assert.deepEqual(await silkOf(page), ['LED1 (27)', 'Button 3', 'Button 2', 'Button 1']);
+  assert.deepEqual(await silkOf(page), ['Button 3', 'Button 2', 'Button 1']);
   // each control is what is at its centre
   assert.deepEqual(await unaimedControls(page, at.sel), []);
 });
@@ -769,17 +771,17 @@ uiTest('#2511 the iCEBreaker emulated: its PCF\'s pins, BTN_N active low, the re
   await emulatorOn(page, 'icebreaker', 'Emu-icebreaker-run', { files: { 'src/ice.vhd': ICE }, top: 'ice' });
   const leds = () => benchLeds(page, at.node);
   const settled = (want) => untilBenchLeds(page, at.node, (l) => JSON.stringify(l) === JSON.stringify(want), { what: `LEDs ${want}` });
-  // at rest: BTN_N released (high), so LED1 and the red LED dark; Button 1 released, so the green LED dark
+  // at rest: BTN_N released (high), so led0 and the red LED dark; Button 1 released, so the green LED dark
   await settled([0, 0, 0, 0, 0, 0, 0]);
-  // BTN_N held: LED1 and the red LED (LEDR_N = BTN_N, low) lit
+  // BTN_N held: led0 and the red LED (LEDR_N = BTN_N, low) lit
   await clickOnBoard(page, at.sel, 'btn_n', { hold: true });
   await settled([1, 0, 0, 0, 0, 1, 0]);
-  // Button 1 too: LED2 and the green LED
+  // Button 1 too: led1 and the green LED
   await clickOnBoard(page, at.sel, 'btn0', { hold: true });
   await settled([1, 1, 0, 0, 0, 1, 1]);
-  // the LEDs drawn: LED1 and R red, the others green
+  // the LEDs drawn: R red, LED2 (led0), LED3 (led1) and G green (LED1, the red one, dark)
   const colours = await page.eval((s) => Object.fromEntries(['led0', 'led1', 'ledr_n', 'ledg_n'].map((n) => [n, document.querySelector(`${s} [data-part="${n}"]`).getAttribute('class').match(/circ-bd-(red|green)\b/)?.[1] ?? null])), at.sel);
-  assert.deepEqual(colours, { led0: 'red', led1: 'green', ledr_n: 'red', ledg_n: 'green' });
+  assert.deepEqual(colours, { led0: 'green', led1: 'green', ledr_n: 'red', ledg_n: 'green' });
   // nothing of the board is left 'not emulated' (the red and green LEDs are): its note in the console (#8496)
   assert.ok(!(await page.consoleText()).split('\n').some((l) => /not emulated/.test(l)));
   assert.deepEqual(await leds(), [1, 1, 0, 0, 0, 1, 1]);

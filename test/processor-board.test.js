@@ -17,6 +17,7 @@ import { projectDeviceInfo } from '../core/project-device-info.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
+import { PROCESSOR_BOARDS_TEXT } from './processor-board-ids.js';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fresh = name => newProjectJson(name);
 
@@ -102,7 +103,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   // (its nodes, as the Design pane and project_info read them)
   assert.deepEqual(projectDeviceInfo(r.project, { files: [BENCH_PATH, 'pico/main.py'], texts: { [BENCH_PATH]: r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']], ['bench', 'circuit', [BENCH_PATH]]]);
   // (refused: no such board, an FPGA board, another board's runtime)
-  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, explorer-1632, explorer-1632-dspic33, explorer-1632-pic32, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-devkit-v1, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, uno-r4-wifi, msp-exp430g2et, msp-exp430fr2433)' });
+  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: ' + PROCESSOR_BOARDS_TEXT + ')' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
   assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
   // (the Explorer 16/32's starter, #7896: its main.c blinking its LED D3 by __delay_ms, built by Silinx's XC16)

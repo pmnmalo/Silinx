@@ -25,7 +25,7 @@ test('constraintsWords: ports, the board\'s pins and their resources, I/O standa
     { label: 'led_n', type: 'port', detail: 'out [1:0]' },
     { label: '35', type: 'pin', detail: 'clk · 12 MHz oscillator (CLK)' },
   ]);
-  assert.deepEqual(w.find((x) => x.label === '27'), { label: '27', type: 'pin', detail: 'led[0] · Pmod LEDs LED1..LED5 (the snap-off part)' });
+  assert.deepEqual(w.find((x) => x.label === '27'), { label: '27', type: 'pin', detail: 'led[0] · Pmod LEDs LED2, LED3, LED5, LED4, LED1 (the snap-off part)' });
   assert.deepEqual(w.find((x) => x.label === 'SB_LVCMOS'), { label: 'SB_LVCMOS', type: 'constant', detail: '' });
   assert.deepEqual(w.filter((x) => x.type === 'keyword').map((x) => x.label), ['set_io', 'set_frequency', '-nowarn', '-pullup']);
   assert.equal(new Set(w.map((x) => x.label)).size, w.length);

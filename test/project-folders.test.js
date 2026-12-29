@@ -64,6 +64,44 @@ test('a silinx.json that is no description: listed damaged with why, opened with
   assert.equal((await P.listProjects()).some(p => p.name === 'Damaged'), false);
 });
 
+test('#11410 a silinx.json whose files or excluded is no list: damaged, listed with why, its text kept (an internal error before)', async () => {
+  await P.createProject({ name: 'Lists' });
+  const sound = JSON.parse(await fs.readFile(descOf('Lists'), 'utf8'));
+  for (const [field, values] of [['files', [5, 'a.vhd', {}, true, [null], ['a.vhd'], [{}]]], ['excluded', [5, 'a.vhd', {}, true, [null]]]]) {
+    for (const v of values) {
+      const text = JSON.stringify({ ...sound, [field]: v }), said = `its silinx.json cannot be read: its '${field}' is not a list of ${field === 'files' ? 'files' : 'paths'}`;
+      await fs.writeFile(descOf('Lists'), text);
+      assert.equal((await P.listProjects()).find(p => p.name === 'Lists').damaged, said, text);
+      const refused = e => e.status === 422 && e.message.includes(said);
+      await assert.rejects(P.readProject('Lists'), refused);
+      await assert.rejects(P.readSources('Lists'), refused);
+      await assert.rejects(P.writeFile('Lists', 'a.vhd', 'x'), refused);
+      assert.equal(await fs.readFile(descOf('Lists'), 'utf8'), text, 'never written over');
+      assert.equal(await has(path.join(P.projectDir('Lists'), 'a.vhd')), false);
+    }
+  }
+  // (none, or null: an empty list, as always)
+  await fs.writeFile(descOf('Lists'), JSON.stringify({ ...sound, files: null, excluded: null }));
+  assert.deepEqual((await P.readProject('Lists')).files, []);
+  await P.deleteProject('Lists');
+});
+
+test('#11410 a bench with a part that is none: its project opens and is written, the others are listed (none was, before)', async () => {
+  await P.createProject({ name: 'Sound' });
+  await P.createProject({ name: 'NullPart', template: 'uart-fpga-pico' });
+  const file = path.join(P.projectDir('NullPart'), 'bench.circ.json'), bench = JSON.parse(await fs.readFile(file, 'utf8'));
+  assert.ok(bench.parts.length > 1);
+  for (const v of [null, 5, 'x', []]) for (let i = 0; i < bench.parts.length; i++) {
+    await fs.writeFile(file, JSON.stringify({ ...bench, parts: bench.parts.map((p, k) => (k === i ? v : p)) }));
+    const list = await P.listProjects(), at = `${JSON.stringify(v)} at ${i}`;
+    assert.deepEqual(['NullPart', 'Sound'].map(n => list.find(p => p.name === n)?.damaged ?? null), [null, null], at);
+    assert.equal((await P.readProject('NullPart')).name, 'NullPart', at);
+    await P.writeFile('NullPart', 'notes.txt', at);
+  }
+  await P.deleteProject('NullPart');
+  await P.deleteProject('Sound');
+});
+
 test('#4755 after Delete Project: a write, a rename, a deletion of its files refused (404), its folder not made again', async () => {
   await P.createProject({ name: 'Gone' });
   await P.writeFile('Gone', 'src/a.vhd', 'entity a is end;\n');

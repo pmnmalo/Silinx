@@ -113,7 +113,7 @@ uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (t
       buttons: [...lab.querySelectorAll('.lab-bar .asm-btn:not(.tb-more-btn)')].filter(shown).map((b) => `${b.textContent}${b.disabled ? ' (off)' : ''}`),
       num: lab.querySelector('.lab-num').textContent, title: lab.querySelector('.lab-title').textContent,
       hint: lab.querySelector('.lab-hint')?.textContent ?? null,
-      steps: [...lab.querySelectorAll('.lab-step')].map((s) => `${s.querySelector('.lab-tick').textContent} ${s.textContent.slice(s.querySelector('.lab-tick').textContent.length)}${s.classList.contains('current') ? ' <' : ''}`),
+      steps: [...lab.querySelectorAll('.lab-step')].map((s) => `${s.querySelector('.lab-tick').textContent} ${s.querySelector('.lab-name').textContent}${s.querySelector('.lab-name + .lab-mark')?.textContent ?? ''}${s.classList.contains('current') ? ' <' : ''}`),
       status: [...lab.querySelectorAll('.doc-status .ds-f')].map((f) => f.textContent).join(' · '), cap: side.querySelector('.asm-cap').textContent,
       shown: shown(side), width: side.offsetWidth, over: getComputedStyle(side).position === 'absolute', folded: lab.classList.contains('props-folded'), page: lab.querySelector('.lab-page').offsetWidth,
     };
@@ -134,7 +134,7 @@ uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (t
     assert.ok(out.includes(`Lab "First steps", step ${k} of 5: ${title}`) && /Step done\./.test(out) && !/WARNING/.test(out), out);
   }
   L = await look();
-  assert.deepEqual(L.steps, ['✓ The project', '✓ Check Syntax', '✓ Simulate', '4 Add an output <', '5 A pin of the board']);
+  assert.deepEqual(L.steps, ['1 The project✓', '2 Check Syntax✓', '3 Simulate✓', '4 Add an output <', '5 A pin of the board']);
   assert.deepEqual([L.num, L.title, L.status], ['Step 4 of 5', 'Add an output', 'Step 4 of 5 · 3 done']);
   // "Add an output", not done: why (as warnings, in the console's Warnings tab too), and its hint in the page
   let out = await checkStep(4);
@@ -154,7 +154,7 @@ uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (t
   out = await checkStep(4);
   assert.ok(/Step done\./.test(out) && !/WARNING/.test(out), out);
   L = await look();
-  assert.deepEqual([L.steps[3], L.num, L.hint], ['✓ Add an output', 'Step 5 of 5', null]);
+  assert.deepEqual([L.steps[3], L.num, L.hint], ['4 Add an output✓', 'Step 5 of 5', null]);
   // the pin: LD1's (wrong), then LD2's (right): every step done
   const ucf = await readWs(env, 'gates', 'basys2/constraints/gates.ucf');
   await writeWs(env, 'gates', 'basys2/constraints/gates.ucf', `${ucf}NET "even" LOC = "M11" ;\n`);
@@ -163,7 +163,7 @@ uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (t
   await writeWs(env, 'gates', 'basys2/constraints/gates.ucf', `${ucf}NET "even" LOC = "P7" ;\n`);
   assert.match(await checkStep(5), /Step done\.\nEvery step of the lab "First steps" is done\./);
   L = await look();
-  assert.deepEqual([L.steps.every((s) => s.startsWith('✓')), L.status, L.buttons], [true, 'Step 5 of 5 · 5 done', ['Check Step', '◀ Previous', 'Next ▶ (off)']]);
+  assert.deepEqual([L.steps.every((s) => /✓/.test(s)), L.status, L.buttons], [true, 'Step 5 of 5 · 5 done', ['Check Step', '◀ Previous', 'Next ▶ (off)']]);
   // the progress: the project's; the lab closed and opened again where it was left, its list saying so
   const progress = JSON.parse(await readWs(env, 'gates', 'labs/progress.json'));
   assert.deepEqual([Object.keys(progress[LAB].done), progress[LAB].tries, progress[LAB].step], [['project', 'syntax', 'simulate', 'even', 'pin'], { even: 2, pin: 1 }, 5]);
@@ -172,7 +172,7 @@ uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (t
   await page.eval((id) => window.SilinxApp.closeDoc(window.SilinxApp.findDoc(`lab:${id}`), { force: true }), LAB);
   assert.deepEqual((await open())[0], `${SHIPPED[0]}5 of 5 steps done`);
   L = await look();
-  assert.deepEqual([L.num, L.steps.filter((s) => s.startsWith('✓')).length], ['Step 2 of 5', 5]);
+  assert.deepEqual([L.num, L.steps.filter((s) => /✓/.test(s)).length], ['Step 2 of 5', 5]);
 
   // the Steps panel folded to a strip: the page wider; remembered; a click on the strip expands it
   const wide = L.page, width = L.width;
@@ -199,7 +199,7 @@ uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (t
   await page.waitFor(() => document.documentElement.lang === 'pt');
   L = await look();
   assert.deepEqual({ tab: L.tab, buttons: L.buttons, num: L.num, title: L.title, cap: L.cap, status: L.status, step: L.steps[0] },
-    { tab: 'Laboratório: Primeiros passos', buttons: ['Verificar Passo', '◀ Anterior', 'Seguinte ▶', '☰ Passos'], num: 'Passo 2 de 5', title: 'Verificar a sintaxe ✓ Feito', cap: 'Passos', status: 'Passo 2 de 5 · 5 feitos', step: '✓ O projeto' });
+    { tab: 'Laboratório: Primeiros passos', buttons: ['Verificar Passo', '◀ Anterior', 'Seguinte ▶', '☰ Passos'], num: 'Passo 2 de 5', title: 'Verificar a sintaxe ✓ Feito', cap: 'Passos', status: 'Passo 2 de 5 · 5 feitos', step: '1 O projeto✓' });
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
   await page.waitFor(() => document.documentElement.lang === 'en');
   await page.click(`${D} .lab-bar .asm-btn`, { text: '☰ Steps' });
@@ -211,7 +211,7 @@ uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (t
   await page.click(`${D} .lab-bar .tb-more-menu .asm-btn`, { text: 'Restart the Lab' });
   await page.waitFor((d) => document.querySelector(`${d} .lab-num`).textContent === 'Step 1 of 5', [D], { what: 'restarted' });
   L = await look();
-  assert.deepEqual([L.steps.filter((s) => s.startsWith('✓')).length, L.status], [0, 'Step 1 of 5 · 0 done']);
+  assert.deepEqual([L.steps.filter((s) => /✓/.test(s)).length, L.status], [0, 'Step 1 of 5 · 0 done']);
   assert.deepEqual(JSON.parse(await readWs(env, 'gates', 'labs/progress.json')), { [LAB]: { step: 1, done: {}, tries: {} } });
   await page.waitConsole(/Lab "First steps" restarted: no step done\./);
   assert.doesNotMatch(await page.consoleText(), /ERROR/);

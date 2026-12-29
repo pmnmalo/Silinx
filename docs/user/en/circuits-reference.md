@@ -494,7 +494,7 @@ already is replaced only when confirmed, and each symbol is said in the console.
 request) has its own project's parts (`server/parts-scope.js`, #4294).
 
 **KiCad's libraries** (#4285): **Browse KiCad Libraries…** (the Parts panel's KiCad catalogue section, on the local server) lists KiCad's own symbol
-libraries (74xx and 4xxx of KiCad 9.0.0: 242 and 47 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
+libraries (74xx and 4xxx of KiCad 9.0.9.1: 242 and 47 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
 KiCad Plugin and Content Manager's official index, each one's version, licence and size before it is fetched. A library
 picked is fetched, and what its symbol libraries hold is said (their parts as ICs of the library, drawn only, the symbols
 that are no part). Those ticked are imported into `parts/` with the footprints their symbols name, their source, author
@@ -507,7 +507,7 @@ CORS header), so the local server does (`server/kicad-libraries.js`):
   after a day, and the one kept is used offline.
 
 **The KiCad catalogue** (#4305): the Parts panel's last group, *KiCad catalogue*, folded at first and opened by a
-search, lists KiCad parts by their part number, not by their library. It covers KiCad 9.0.0's 74xx and 4xxx (298 on their DIPs: their 289
+search, lists KiCad parts by their part number, not by their library. It covers KiCad 9.0.9.1's 74xx and 4xxx (298 on their DIPs: their 289
 parts that behave as Silinx's ICs, and those drawn only, #4397), KiCad's own basic parts (#4385: an LED, a resistor,
 capacitors, a diode, a potentiometer, the 2N3904, 2N3906, BC547 and BC557, the 7805, a DIP switch, a 7-segment display,
 each with a through-hole footprint Silinx picks for it, written as its `Silinx.Footprint` when it is imported) and
@@ -933,6 +933,9 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
   folder, a library of `part_libraries`, a catalogue's `part`: its one symbol) copied into the project's `parts/`, the Silinx
   properties given written in its symbols (a symbol's model, family and footprint; its source, author and licence),
   each symbol said;
+- `new_part` and `edit_part`: a part package made, changed (the whole package given again, its id the same) or removed, in
+  the project's `parts/` or the user's library, with the checks of New Part… and Edit Part…. An id already there is refused by
+  `new_part`;
 - `edit_circuit`: operations on a circuit: add a part (on a breadboard's hole, `bb1.f10`, or at a grid point), move,
   rotate (a breadboard with its parts; `by: -1` anticlockwise; `keep: false`, the editor's Keep connections off), mirror
   (`mirror { id, vertical, keep }`, #8554: horizontally, or top and bottom; a board, a shield, a breadboard refused), copy (the editor's Copy and
@@ -976,14 +979,15 @@ breadboard's); the part's other pins follow from its description. `on` is a swit
 starts there). `pinout: 2` is a Basys 3's, a Nexys A7's (#9710), a Zybo Z7's, an Arty Z7's, A7's or S7's, a Nexys 3's,
 an Atlys's (#10440), a Nexys2's (#10497), a CrossLink-NX Evaluation Board's (#10762) or a Tang Primer 20K's (#10727)
 whose Pmods' pins are where the board has them, and a Papilio One's whose wings' are (#10720), a MachXO3LF Starter Kit's
-whose J8's are (#10763), and an UPduino v3's whose J3's GND is (its pin 7, #10722): Silinx writes it, and
+whose J8's are (#10763), and an UPduino v3's whose J3's GND is (its pin 7, #10722), and an iCEBreaker's (with its PmodVGA too) whose PMOD1B's
+pins and own I/O are (#10723, #10724): Silinx writes it, and
 moves the wires' ends of a circuit without it, saved before, onto their pins as it reads it (the UPduino's, in a
 breadboard: the wires in the other holes of its GND's column too, to the column beside it, when no other part has a pin in either
 and no wire ends in the new one; else they stay, and its GND there is to be wired again); a circuit written by hand
 with the pins' places of now has it. A board's own I/O whose place moved when its drawing was corrected (the Nexys2's,
-the Basys2's UCLK, #10498; the Elbert V2's, #10721; the Mimas V2's, #10538; the CrossLink-NX Evaluation Board's, #10762) needs no mark: a saved wire that ends where the I/O was moves onto it as the circuit is
-read; the Papilio One's, the MachXO3LF Starter Kit's and the Tang Primer 20K's (its DIP switch), moved with their headers' pins, move by their
-mark. `generatedFile` is a Library circuit's HDL file only (a circuit of the bench has none, #8219). The reader
+the Basys2's UCLK, #10498; the Elbert V2's, #10721; the Mimas V2's, #10538; the Cmod S6's, #10748; the CrossLink-NX Evaluation Board's, #10762) needs no mark: a saved wire that ends where the I/O was moves onto it as the circuit is
+read; the Papilio One's, the MachXO3LF Starter Kit's and the Tang Primer 20K's (its DIP switch) and the
+iCEBreaker's, moved with their headers' pins, move by their mark. `generatedFile` is a Library circuit's HDL file only (a circuit of the bench has none, #8219). The reader
 (`core/circuit.js`) keeps the fields it knows and drops the others; besides those above, the circuit's `standard` (its VHDL
 standard), `wireStyle` (when not Direct), `description`, `spiHz`, `system`, `module` (a bench with no device: its top
 module, #7925) and `cables` (a bench's communication cables, #6328), and a part's own settings: a module's chip's

@@ -191,7 +191,8 @@ test('#7191 the local server: a project of before read as before; its first save
   const now = await P.readProject('Old');
   for (const k of ['top', 'constraints', 'simTop', 'board', 'device', 'files']) assert.deepEqual(now[k], was[k], k);
   await P.updateProject('Old', (p) => ({ ...p, excluded: [] }));
-  assert.equal((await call('project_info', { project: 'Old' })).text, info0.text);
+  // (its test bench simulated above: its row says how it ended, #11307)
+  assert.equal((await call('project_info', { project: 'Old' })).text, info0.text.replace('tb_traffic : top (test bench)', '$& [done]'));
   assert.equal((await call('simulate', { project: 'Old' })).text, sim0.text);
   assert.equal((await P.listProjects()).find((p) => p.name === 'Old').top, was.top);
   // (set_top: on its part; a description written with no top, a pull's: its part's left)

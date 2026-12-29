@@ -301,6 +301,10 @@ export const SYSTEM_PT_PATTERNS = [
   [/^PS UART (\S+)$/, 'UART do PS $1'],
   [/^(\S+) Device Status$/, 'Estado do dispositivo $1'], [/^Design Summary \((\S+)\)$/, 'Resumo do Projeto ($1)'],   // (a node's Design Summary, #5632)
   [/^View Memory Report: no report yet for (\S+): run its Build first$/, 'Ver Relatório de Memória: ainda não há relatório de $1: corra primeiro o seu Construir'],   // (#6542)
+  [/^(\S+): iMPACT's page is a lone FPGA's: Configure Target Device programs this one$/, '$1: a página do iMPACT é de uma FPGA sozinha: Configurar Dispositivo programa esta'],   // (#11281)
+  [/^Set Top Module \((\S+)\)$/, 'Definir Módulo de Topo ($1)'],
+  [/^(\S+): it has no module that can be the top yet$/, '$1: ainda não tem nenhum módulo que possa ser o topo'],
+  [/^(.+): no report yet: run Implement Design first$/, '$1: ainda não há relatório: corra primeiro Implementar Projeto'],
   [/^(.+): no report yet for (\S+): run its Implement Design first$/, '$1: ainda não há relatório de $2: corra primeiro o seu Implementar Projeto'],   // (a Zynq's PS UART's properties, #4687)
   // (a Zynq's PS program in the browser edition, #4687: compiled there since #5904, loaded and started by the local server)
   [/^(.+): a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/,

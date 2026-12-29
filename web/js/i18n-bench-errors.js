@@ -139,6 +139,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
     '$1: $2 não tem programa do PS: Simular e Experimentar deixam a ligação de fora (o Real Board do seu terminal chega a ela)'],
   [/^(\S+): (.+) and (.+) are both inputs: nothing drives the wire$/, '$1: $2 e $3 são ambos entradas: nada conduz o fio'],
   [/^circuit ([A-Za-z]\w*) is not run: its boards? (.+) (?:are|is) not run$/, (m, id, l) => `o circuito ${id} não corre: ${l.includes(', ') ? `as suas placas ${l} não correm` : `a sua placa ${l} não corre`}`],
+  [/^circuit ([A-Za-z]\w*): ([A-Za-z]\w*) is not run, what is wired to it is left open$/, 'circuito $1: $2 não corre, o que está ligado a ele fica em aberto'],
   [/^link (\S+): ([A-Za-z]\w*) is not run, its end (\S+) (is the terminal (\S+) here \((\d+) baud, (\S+)\)|is held at 0: its inputs? (.+)|is left open)$/,
     (m, l, far, end, w, id, baud, frame, pins) => `ligação ${l}: ${far} não corre, o seu extremo ${end} ${id ? `é aqui o terminal ${id} (${baud} baud, ${frame})` : pins ? `fica a 0: ${pins.includes(', ') ? 'as suas entradas' : 'a sua entrada'} ${pins}` : 'fica em aberto'}`],
   [/^([A-Za-z]\w*): (\S+) (\S+) \(pin (\S+)\) is ([A-Za-z]\w*)'s PS's EMIO line (\d+), but it has no PS program: not simulated$/,

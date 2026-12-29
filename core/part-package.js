@@ -157,15 +157,15 @@ export async function partPackagesOf(files = {}) {
 /**
  * A package's file (its text) imported into the project `name` through `P` (fileTree, writeFile: the server's projects
  * or the browser's store): checked, written back as parts/<id>.silinx-part.json. A package of that id there already is
- * replaced only with `replace` (the interface confirms it first). { path, part, replaced, lines, warnings }; throws
+ * replaced only with `replace` (the interface confirms it first), else refused, `how` saying what does it (#11364). { path, part, replaced, lines, warnings }; throws
  * (PartError, its message the reason) when it is refused.
  */
-export async function importPartText(P, name, text, { replace = false } = {}) {
+export async function importPartText(P, name, text, { replace = false, how = 'replace: true replaces it' } = {}) {
   const part = checkPartText(text);
   const why = partProblem(part);
   if (why) throw new PartError(why);
   const path = partPackagePath(part.id), had = (await P.fileTree(name)).includes(path);
-  if (had && !replace) throw new PartError(`${path}: the project has a part ${part.id} already (replace: true replaces it)`);
+  if (had && !replace) throw new PartError(`${path}: the project has a part ${part.id} already (${how})`);
   const out = partFile(part).text;
   gateFile(path, out);   // (the import gate's rules on its name and size, #2830)
   await P.writeFile(name, path, out);

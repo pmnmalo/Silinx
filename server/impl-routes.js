@@ -20,6 +20,7 @@ import { programJob, scanJob, promJob, readBitInfo, checkBitPart, expectedDevice
 import { importXise, importIseSchematics, iseModuleSymbols } from './xise.js';
 import { within, nativeRealOf } from './paths.js';
 import { readOwn, writeOwn } from './own-files.js';
+import { madeAside } from './new-project-dir.js';
 import { fpgaViewModel } from './fpga-view.js';
 import { ownerSecrets } from './owner-secrets.js';
 import * as Projects from './projects.js';
@@ -177,7 +178,7 @@ export async function startScan(b = {}) {
 
 /**
  * Start an implementation of a project: POST /projects/:p/implement, and the MCP server's run_process
- * (server/mcp.js). body: { steps, toolchain ('silinx' | 'vivado' | 'quartus'; 'ise' refused, #6940), synthUpToDate, generateOnly }. A 7-series device's
+ * (server/mcp.js). body: { steps, toolchain ('silinx' | 'vivado' | 'quartus'; 'ise' refused, #6940), synthUpToDate, checked, generateOnly }. A 7-series device's
  * flow is AMD Vivado's (#1649, server/vivado.js). Returns the job.
  */
 export async function startImplementation(name, body = {}) {
@@ -241,7 +242,7 @@ export async function startImplementation(name, body = {}) {
   // (the synthesis up to date, #280: the run starts at Translate from its netlist)
   const synthUpToDate = !!body.synthUpToDate && !lone;   // (a lone Zynq's top is written at each build)
   try { steps = openSteps(body.steps, { synthUpToDate, family: openFamilyOf(deviceFamily(project.device)) }); } catch (e) { throw bad(e.message); }
-  const job = createJob('implement', j => recorded(true, async () => runOpenImplementation(j, { project: lone ? await lone.prepare(j, name, project, steps) : project, projectDir, steps, synthUpToDate })), { meta: { project: name, steps, toolchain: 'silinx' } });
+  const job = createJob('implement', j => recorded(true, async () => runOpenImplementation(j, { project: lone ? await lone.prepare(j, name, project, steps) : project, projectDir, steps, synthUpToDate, checked: !!body.checked })), { meta: { project: name, steps, toolchain: 'silinx' } });
   implJobs.set(key, job.id);
   return job;
 }
@@ -362,9 +363,11 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
   // written by the 'fpgaview' step; the model is cached in build/fpga-view.json. The Silinx toolchain's
   // routed design (build/open/routed.xdl) with the device description when it is newer than ISE's.
   api.get('/projects/:p/fpga-view', wrap(async req => {
-    const project = await P.readProject(req.params.p);
+    // (`node`: a bench's FPGA's, its own build's, #11281)
+    const own = req.query?.node ? await (await import('./bench-implement.js')).nodeBuild(req.params.p, String(req.query.node)) : null;
+    const project = own?.project ?? await P.readProject(req.params.p);
     if (!topOf(project)) return { available: false, reason: 'no-top' };
-    const root = P.projectDir(req.params.p), dir = path.join(root, 'build');
+    const root = P.projectDir(req.params.p), rel = own?.dir ?? 'build', dir = path.join(root, rel);
     if (!within(root, dir)) return { available: false, reason: 'no-ncd' };   // (a link out of the project: its cache is written there)
     // (its cache read and written with no link on its way, a link at its place replaced: server/own-files.js, #6931)
     const f = name => path.join(dir, name);
@@ -375,10 +378,10 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
       const st = openStatus(project.device || {});
       if (!st.graph) return { available: false, reason: 'error', error: st.reason };
       const graphMtime = await mtime(st.graph), key = `open:${MODEL_VERSION}:${openXdl}:${st.graph}:${graphMtime}`;
-      try { const c = JSON.parse(await readOwn(root, 'build/open/fpga-view.json', 'utf8')); if (c.key === key) return c.model; } catch { /* not cached */ }
+      try { const c = JSON.parse(await readOwn(root, `${rel}/open/fpga-view.json`, 'utf8')); if (c.key === key) return c.model; } catch { /* not cached */ }
       // (built in a worker thread, the device's graph parsed there: the server answers meanwhile, #4774)
       const model = await fpgaViewModel({ source: 'open', xdl: f('open/routed.xdl'), graph: st.graph, graphMtime }, `${dir}:${key}`);
-      await writeOwn(root, 'build/open/fpga-view.json', JSON.stringify({ key, model }));
+      await writeOwn(root, `${rel}/open/fpga-view.json`, JSON.stringify({ key, model }));
       return model;
     }
     if (!ncd) return { available: false, reason: 'no-ncd' };
@@ -436,7 +439,9 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
 }
 
 /** Map an .xise file path into the project: keep safe relative paths, else <dir>/<basename>. */
-export async function importXiseProject(P, name, xiseText, provided) {
+// (made whole or not at all, as every new project, #11405)
+export const importXiseProject = (P, name, xiseText, provided) => madeAside(name, () => importXiseInto(P, name, xiseText, provided));
+async function importXiseInto(P, name, xiseText, provided) {
   let parsed;
   try { parsed = importXise(xiseText); } catch (e) { throw Object.assign(new Error(e.message), { status: 400 }); }
   const lookup = p => provided[p] ?? provided[path.posix.basename(p)];

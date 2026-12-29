@@ -177,7 +177,7 @@ function mountLab(el, doc, lab) {
       h('p', { class: 'lab-text' }, ...richText(localize(step.text, L))),
       ...(!done && tries && step.hint ? [h('div', { class: 'lab-hint' }, h('b', {}, `${t('Hint')}: `), ...richText(localize(step.hint, L)))] : []));
     list.replaceChildren(...lab.steps.map((s, i) => h('li', { class: `lab-step${i + 1 === k ? ' current' : ''}${p.done[s.id] ? ' done' : ''}`, 'data-step': s.id, 'data-no-i18n': '',
-      title: p.done[s.id] ? t('Done') : t('Not done yet'), onclick: () => go(i + 1) }, h('span', { class: 'lab-tick', 'aria-hidden': 'true' }, p.done[s.id] ? '✓' : String(i + 1)), localize(s.title, L))));
+      title: p.done[s.id] ? t('Done') : t('Not done yet'), onclick: () => go(i + 1) }, h('span', { class: 'lab-tick', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 'lab-name' }, localize(s.title, L)), p.done[s.id] ? h('span', { class: 'lab-mark', 'aria-hidden': 'true' }, '✓') : null)));
     prevBtn.disabled = k <= 1; nextBtn.disabled = k >= lab.steps.length; checkBtn.disabled = busy;
     const n = lab.steps.filter(s => p.done[s.id]).length;
     line.set([`Step ${k} of ${lab.steps.length}`, `${n} done`]);   // (translated as every status line)

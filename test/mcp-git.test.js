@@ -124,6 +124,10 @@ test('git_init and the failures: their message and hint; a URL that is not GitHu
   fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes: ['local/*'] } }));
   await fails('git', { action: 'push', project: 'lab1' }, 'git push: rejected by GitHub (fetch first)\nHint: GitHub has commits that this project does not: Pull first, then Push again.');
   fs.rmSync(cfg, { force: true });
+  // (changed again and not committed: the file named, #11357)
+  await ok('write_file', { project: 'lab1', path: 'basys2/src/extra.v', text: '// not committed\n' });
+  await fails('git', { action: 'pull', project: 'lab1' }, 'git pull: Your local changes to the following files would be overwritten by merge: basys2/src/extra.v\nHint: Commit your changes first, then Pull.');
+  await ok('write_file', { project: 'lab1', path: 'basys2/src/extra.v', text: 'module extra (); endmodule\n' });
   await fails('git', { action: 'pull', project: 'lab1' }, 'git pull: a conflict in basys2/src/extra.v: nothing was pulled, the project\'s files are as they were\n  basys2/src/extra.v: h1 (line 1): mine "module extra (); endmodule", theirs "module extra(); endmodule"\nHint: The same lines of a file changed here and on GitHub: choose mine, theirs or both for each conflict, or write its lines, then Pull again.');
   assert.equal(fs.readFileSync(path.join(ws, 'lab1', 'basys2/src', 'extra.v'), 'utf8'), 'module extra (); endmodule\n');
   await fails('git', { action: 'status', project: 'nope' }, 'no project \'nope\' in the workspace');

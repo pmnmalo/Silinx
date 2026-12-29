@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newSystem, writeSystem, readBenchModel } from '../core/bench-doc.js';
 import { checkSystem } from '../core/bench-check.js';
+import { PROCESSOR_BOARDS_TEXT } from './processor-board-ids.js';
 import { addNode, changeNode, removeNode, addInterface, changeInterface, removeInterface, addLink, changeLink, removeLink,
   editSystem, describeSystem, freeId, EDIT_ACTIONS, UART_DEFAULTS, NODE_KIND_NAMES } from '../core/bench-edit.js';
 
@@ -77,7 +78,7 @@ test('#4700 a node\'s fields: by its kind, its pins merged and removed, a varian
   s = ok(changeNode(s, 'mcu', { firmware: 'mcu/echo.hex', board: 'arduino-nano' })).system;
   assert.deepEqual([s.nodes[1].firmware, s.nodes[1].board], ['mcu/echo.hex', 'arduino-nano']);
   assert.equal(ok(changeNode(s, 'mcu', { firmware: '' })).system.nodes[1].firmware, null);
-  assert.deepEqual(changeNode(s, 'mcu', { board: 'esp32' }), { error: "no microcontroller board 'esp32': arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, explorer-1632, explorer-1632-dspic33, explorer-1632-pic32, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-devkit-v1, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, uno-r4-wifi, msp-exp430g2et, msp-exp430fr2433" });
+  assert.deepEqual(changeNode(s, 'mcu', { board: 'esp32' }), { error: "no microcontroller board 'esp32': " + PROCESSOR_BOARDS_TEXT });
   assert.deepEqual(changeNode(s, 'mcu', { module: 'uart' }), { error: "mcu (Microcontroller) has no field 'module' (id, board, firmware, runtime, mcu, modules, usb, x, y, lang)" });
   assert.deepEqual(changeNode(s, 'term', { board: 'basys2' }), { error: "term (Serial terminal) has no field 'board' (id, x, y)" });
   assert.deepEqual(changeNode(s, 'fpga', { firmware: 'a.hex' }), { error: "fpga (FPGA) has no field 'firmware' (id, module, board, variant, pins, constraints, ps, psEngine, psClocks, psMem, psMap, psFn, psEmio, vhdlStandard, verilogStandard, modules, usb, x, y, lang)" });
@@ -96,7 +97,7 @@ test('#8034 an FPGA\'s Verilog standard: sv its SystemVerilog, 2001 or none Veri
 test('#4700 nodes added: every kind, an unknown kind or board refused', () => {
   const s = newSystem('x');
   assert.deepEqual(addNode(s, { kind: 'pico' }), { error: "no device kind 'pico': fpga, mcu, terminal, circuit, design, broker" });
-  assert.deepEqual(addNode(s, { kind: 'mcu', board: 'esp32' }), { error: "no microcontroller board 'esp32': arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, explorer-1632, explorer-1632-dspic33, explorer-1632-pic32, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-devkit-v1, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, uno-r4-wifi, msp-exp430g2et, msp-exp430fr2433" });
+  assert.deepEqual(addNode(s, { kind: 'mcu', board: 'esp32' }), { error: "no microcontroller board 'esp32': " + PROCESSOR_BOARDS_TEXT });
   const f = ok(addNode(s, { kind: 'fpga' }));
   assert.deepEqual(f.system.nodes[0], { id: 'fpga', kind: 'fpga', module: null, board: 'basys2', lang: 'vhdl', interfaces: [], x: 0, y: 0 });
   assert.deepEqual(Object.keys(NODE_KIND_NAMES), ['fpga', 'mcu', 'terminal', 'circuit', 'broker']);

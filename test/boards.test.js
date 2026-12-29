@@ -47,7 +47,7 @@ test('#732 the Atlys: the seven-segment display and VGA on its VHDCI connector, 
 });
 
 // (#10522) the Atlys's SW7 is fed from 1.8 V, on the DDR2's bank with the buttons (Digilent's schematic, rev. C.2, sheets 2 and 9)
-test('#10522 the Atlys: SW7 at 1.8 V as the buttons of its bank, each bank\'s pins at one voltage; the examples\' UCFs with no I/O standard on it', async () => {
+test('#10522 the Atlys: SW7 at 1.8 V as the buttons of its bank, each bank\'s pins at one voltage; the examples\' UCFs with its standard on it (#10539)', async () => {
   const atlys = BOARDS.find(b => b.id === 'atlys'), std = (r, p) => r.pinIostandards?.[p] ?? r.iostandard;
   const ios = atlys.resources.flatMap(r => r.pins.map((loc, i) => ({ name: `${r.name}<${i}>`, loc, iostandard: std(r, loc) })));
   assert.deepEqual(ios.filter(x => x.iostandard !== 'LVCMOS33').map(x => [x.name, x.loc, x.iostandard]),
@@ -57,7 +57,7 @@ test('#10522 the Atlys: SW7 at 1.8 V as the buttons of its bank, each bank\'s pi
   assert.deepEqual(bankVccoConflicts(ios, loadDeviceCache('xc6slx45csg324-3')), []);
   // (their builds with their exact warnings: test/examples-atlys.test.js)
   const { exampleUcf } = await import('./examples-lib.mjs');
-  for (const name of ['isqrt-fpga', 'micro80-fpga', 'selftest-fpga']) assert.match(exampleUcf(name, { board: 'atlys' }).text, /^NET "sw<7>" +LOC = "E4" ;$/m, name);
+  for (const name of ['isqrt-fpga', 'micro80-fpga', 'selftest-fpga']) assert.match(exampleUcf(name, { board: 'atlys' }).text, /^NET "sw<7>" +LOC = "E4" \| IOSTANDARD = LVCMOS18 ;$/m, name);
 });
 
 // (#10537) the Spartan-3A Starter Kit's PS/2 pins: Xilinx's guide asks for LVCMOS33 with PULLUP, always (UG334 v1.1, chapter 8)
@@ -94,7 +94,7 @@ test('#3709 the Mimas V2: seg a..g, dp and an (3 digits) on Numato\'s pins, acti
   const locs = Object.fromEntries([...text.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map(m => [m[1], m[2]]));
   assert.deepEqual(['seg<0>', 'seg<1>', 'seg<2>', 'seg<3>', 'seg<4>', 'seg<5>', 'seg<6>', 'dp', 'an<0>', 'an<1>', 'an<2>'].map(n => locs[n]),
     ['A3', 'B4', 'A4', 'C4', 'C5', 'D6', 'C6', 'A5', 'B2', 'A2', 'B3']);
-  assert.match(text, /^NET "an<3>"\s+LOC = "U7" ;  # no pin on the board: on the header pin io_p6<0>$/m);
+  assert.match(text, /^NET "an<3>"\s+LOC = "U7" \| IOSTANDARD = LVCMOS33 ;  # no pin on the board: on the header pin io_p6<0>$/m);
   assert.deepEqual(['clk', 'sw<0>', 'sw<1>', 'btn<0>', 'btn<3>'].map(n => locs[n]), ['V10', 'C17', 'C18', 'M18', 'L17']);
   assert.match(text, /TIMESPEC "TS_clk" = PERIOD "clk" 10 ns HIGH 50% ;/);
 });
@@ -122,7 +122,7 @@ test('#3741 the Elbert V2: seg a..g, dp and an (3 digits) on Numato\'s pins, act
   const locs = Object.fromEntries([...text.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map(m => [m[1], m[2]]));
   assert.deepEqual(['seg<0>', 'seg<1>', 'seg<2>', 'seg<3>', 'seg<4>', 'seg<5>', 'seg<6>', 'dp', 'an<0>', 'an<1>', 'an<2>'].map(n => locs[n]),
     ['P117', 'P116', 'P115', 'P113', 'P112', 'P111', 'P110', 'P114', 'P124', 'P121', 'P120']);
-  assert.match(text, /^NET "an<3>"\s+LOC = "P31" ;  # no pin on the board: on the header pin io_p1<0>$/m);
+  assert.match(text, /^NET "an<3>"\s+LOC = "P31" \| IOSTANDARD = LVCMOS33 ;  # no pin on the board: on the header pin io_p1<0>$/m);
   assert.deepEqual(['clk', 'sw<0>', 'sw<1>', 'btn<0>', 'btn<3>'].map(n => locs[n]), ['P129', 'P70', 'P69', 'P80', 'P77']);
   assert.match(text, /TIMESPEC "TS_clk" = PERIOD "clk" 83\.333 ns HIGH 50% ;/);
 });

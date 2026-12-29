@@ -34,12 +34,12 @@ const sha = (t) => createHash('sha256').update(t).digest('hex');
 // as they are. The 4060's and the 74HC4060's pins 9 and 10 are inputs in KiCad; they are the oscillator's outputs (φO̅,
 // φO) in Texas Instruments SCHS049C (CD4060B), SCHS207G (CD74HC4060) and STMicroelectronics DS0296 (M74HC4060).
 const PIN_TYPES_OF = { '4xxx.kicad_sym': { 4060: '9 output, 10 output' }, '74xx.kicad_sym': { '74HC4060': '9 output, 10 output' } };
-// KiCad's own basic parts at 9.0.0 (#4385): a symbol of its libraries and the footprint Silinx picks for it (through-hole,
+// KiCad's own basic parts at 9.0.9.1 (#4385): a symbol of its libraries and the footprint Silinx picks for it (through-hole,
 // on a breadboard's 0.1 inch grid, a lead bending 0.1 mm: core/kicad-mod.js), written as its Silinx.Footprint when it is
 // imported (null: its own). Their drawings are not kept: KiCad's libraries are CC-BY-SA-4.0, and a collection of their
 // parts, even changed, is ShareAlike (https://www.kicad.org/libraries/license/); only their pads' places, facts.
 const KICAD = 'https://gitlab.com/kicad/libraries';
-const KICAD_TAG = '9.0.0';
+const KICAD_TAG = '9.0.9.1';
 // Arduino's boards that plug into a breadboard (#4394): the KiCad PCM's KiCad Library for Arduino Modules at a tag
 // (CC-BY-SA-4.0, as KiCad's: none of its drawings kept, only its pads' places); its raw files served with CORS
 const ARDUINO = { repo: 'Alarm-Siren/arduino-kicad-library', tag: 'v4.2.0', licence: 'CC-BY-SA-4.0', author: 'Nicholas Parks Young' };

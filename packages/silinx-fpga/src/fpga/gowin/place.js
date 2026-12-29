@@ -159,7 +159,6 @@ function placeIob(ctx, t, parms, attrs, num, row, col, name, cell) {
   else if (bin(parms.INPUT_USED)) mode = 'IBUF';
   else if (bin(parms.OUTPUT_USED)) mode = 'OBUF';
   else throw new Error('gowin_pack: IOB has no in or output');
-  ctx.lastMode = mode;
   let bank;
   try { bank = locBank(db, row - 1, col - 1); } catch (e) {
     if (e.pinless) throw new Error(`gowin_pack: IO${edge}${idx}${num} is not allowed for a given package`);
@@ -228,8 +227,7 @@ function iobAttrs(ctx, iob, inBank) {
     Object.assign(io, { PULLMODE: 'NONE', OPENDRAIN: 'OFF', OD: 'ENABLE', DIFFRESISTOR: 'NA', SINGLERESISTOR: 'NA', DRIVE: '16' });
   }
   if (ctx.device === 'GW1N-1' && row + 1 === 5 && base === 'OBUF') io.TO = 'UNKNOWN';
-  // (place's last mode: an LVDS one sets every buffer's drive but 0 unknown)
-  if (ctx.device !== 'GW1N-4' && ctx.device !== 'GW1NS-4' && ctx.lastMode.slice(1).startsWith('LVDS') && io.DRIVE !== '0') io.DRIVE = 'UNKNOWN';
+  // (each buffer's drive its own, #11455: Apicula 0.32's gowin_pack drops them all when the last cell it placed is an LVDS buffer)
   let b = {};
   if (io.IO_TYPE === 'MIPI') {
     io.IO_TYPE = 'LVDS25';
@@ -309,7 +307,14 @@ function ioBanks(ctx) {
     const ttyp = db.tileAt(brow, bcol).get('ttyp');
     setBits(ctx.tilemap.get(`${brow},${bcol}`), [...bankFuses(db, ttyp, bankAttrs, 'BANK', bank), ...bankIoFuses(db, ttyp, bankAttrs)]);
   }
-  // the pins of the configuration (db.io_cfg): their bank's standard; a bank no I/O uses at 1.8 V
+  // the pins of the configuration (db.io_cfg) the design does not use: their bank's standard; a bank no I/O uses at 1.8 V
+  // (the used ones, a differential pair's B too, have their own fuses alone, #11460: Apicula 0.32's gowin_pack adds an unused pin's;
+  // the GW5A's as Apicula's still, where it is every used pin that has them)
+  const used = new Set();
+  if (!GW5A.has(ctx.device)) for (const ios of ctx.ioBels.values()) for (const { pos: [row, col, idx], flags } of ios.values()) {
+    used.add(`${row},${col},${idx}`);
+    if (/^[TE]LVDS_/.test(flags.mode)) used.add(`${row},${col},B`);
+  }
   for (const [bel, cfg] of db.io_cfg) {
     const bank = db.pin_bank.get(bel);
     if (bank === undefined) {
@@ -336,7 +341,7 @@ function ioBanks(ctx) {
     const side = bel[2], num = Number(bel.slice(3, -1)), iobIdx = bel.at(-1);
     const [row, col] = { T: [0, num - 1], B: [db.rows - 1, num - 1], L: [num - 1, 0], R: [num - 1, db.cols - 1] }[side];
     const t = db.tileAt(row, col);
-    if (!t.get('bels').has(`IOB${iobIdx}`)) continue;
+    if (!t.get('bels').has(`IOB${iobIdx}`) || used.has(`${row},${col},${iobIdx}`)) continue;
     const ioAttrs = new Set();
     for (const [k, v] of Object.entries(attrs)) addAttrVal(db, 'IOB', ioAttrs, ATTRIDS.iob.ids[k], need(ATTRIDS.iob.vals, v, k));
     // (the GW5A's IOR3: its B pin's cell has none of its own)
@@ -414,8 +419,7 @@ export function place(ctx, bels) {
     if (typ === 'BANDGAP') continue;   // (the GW1NZ-1's, which nextpnr adds: no fuses of its own in gowin_pack, #6984)
     if (UNSUPPORTED.test(typ)) throw new Error(`gowin_pack: the primitive ${typ} (${b.name}) is not supported yet`);
     if (typ.startsWith('DFF')) {
-      ctx.lastMode = typ.replace(/^E+|E+$/g, '');   // (place's `mode`, which the banks' loop reads after, #2303)
-      placeDff(ctx, Number(num), ctx.lastMode, row, col, attrs.LATCH === '00000000000000000000000000000001');
+      placeDff(ctx, Number(num), typ.replace(/^E+|E+$/g, ''), row, col, attrs.LATCH === '00000000000000000000000000000001');
     }
     else if (typ.startsWith('LUT')) placeLut(ctx, t, tile, parms, Number(num), row, col);
     else if (typ.slice(0, 3) === 'IOB') placeIob(ctx, t, parms, attrs, num, row, col, b.name, cell);

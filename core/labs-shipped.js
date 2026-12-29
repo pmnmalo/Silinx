@@ -59,10 +59,10 @@ const GATES_FIRST_STEPS = {
       id: 'pin',
       title: { en: 'A pin of the board', pt: 'Um pino da placa' },
       text: {
-        en: 'On the Basys2, `even` lights the LED LD2, pin P7. Open I/O Pin Planning (Tools menu) and give `even` the pin P7, or add the line `NET "even" LOC = "P7" ;` to constraints/gates.ucf. Then Check Syntax again: still no warnings.',
-        pt: 'Na Basys2, `even` acende o LED LD2, pino P7. Abra o I/O Pin Planning (menu Tools) e dê a `even` o pino P7, ou acrescente a linha `NET "even" LOC = "P7" ;` a constraints/gates.ucf. Depois verifique de novo a sintaxe: continua sem avisos.',
+        en: 'On the Basys2, `even` lights the LED LD2, pin P7. Open I/O Pin Planning (Tools menu) and give `even` the pin P7, or add the line `NET "even" LOC = "P7" | IOSTANDARD = LVCMOS33 ;`, with the I/O standard of the other pins, to constraints/gates.ucf. Then Check Syntax again: still no warnings.',
+        pt: 'Na Basys2, `even` acende o LED LD2, pino P7. Abra o I/O Pin Planning (menu Tools) e dê a `even` o pino P7, ou acrescente a linha `NET "even" LOC = "P7" | IOSTANDARD = LVCMOS33 ;`, com a norma de I/O dos outros pinos, a constraints/gates.ucf. Depois verifique de novo a sintaxe: continua sem avisos.',
       },
-      hint: { en: 'The constraints file must have a line NET "even" LOC = "P7" ; (LD2 of the Basys2).', pt: 'O ficheiro de restrições tem de ter uma linha NET "even" LOC = "P7" ; (o LD2 da Basys2).' },
+      hint: { en: 'The constraints file must have a line NET "even" LOC = "P7" | IOSTANDARD = LVCMOS33 ; (LD2 of the Basys2).', pt: 'O ficheiro de restrições tem de ter uma linha NET "even" LOC = "P7" | IOSTANDARD = LVCMOS33 ; (o LD2 da Basys2).' },
       checks: [{ check: 'file', path: 'constraints/gates.ucf', contains: ['/NET\\s+"?even"?\\s+LOC\\s*=\\s*"?P7"?/i'] }, { check: 'syntax', warnings: [] }],
     },
   ],

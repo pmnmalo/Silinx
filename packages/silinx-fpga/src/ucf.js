@@ -10,6 +10,11 @@
 // Clock object:
 //   { net: 'clk', period: 20 (ns, number or '20 ns'/'50 MHz' string), duty: 50, name: 'TS_clk' }
 
+import { withStandards } from './pin-standards.js';
+import { ucfPattern } from './ucf-pattern.js';
+
+export { ucfPattern };
+
 /**
  * The name XST gives a top-level port in its netlist, which is the one the UCF must use. A plain
  * identifier keeps its name. A name that is not one (a Verilog escaped identifier such as
@@ -348,29 +353,6 @@ export function ucfPlacesPins(text) {
   return Object.values(parseUcf(text).assignments).some(a => a.loc);
 }
 
-/** A UCF name with wildcards (* any characters, ? one character) as a matcher of the whole name, with a RegExp's
- *  test (flags: 'i' ignores case). Two pointers, no backtracking of a RegExp: a name comes from someone else's
- *  project, and a*a*a*…b would take a RegExp exponential time. */
-export function ucfPattern(name, flags = '') {
-  const fold = s => (flags.includes('i') ? s.toLowerCase() : s);
-  const pat = fold(String(name));
-  const LINE_END = /[\n\r\u2028\u2029]/;
-  return {
-    test(value) {
-      const s = fold(String(value));
-      if (LINE_END.test(s)) return false;   // (a wildcard is on one line)
-      let i = 0, p = 0, star = -1, from = 0;
-      while (i < s.length) {
-        if (p < pat.length && pat[p] === '*') { star = p++; from = i; }
-        else if (p < pat.length && (pat[p] === '?' || pat[p] === s[i])) { p++; i++; }
-        else if (star >= 0) { p = star + 1; i = ++from; }
-        else return false;
-      }
-      while (p < pat.length && pat[p] === '*') p++;
-      return p === pat.length;
-    },
-  };
-}
 const hasWildcard = name => /[*?]/.test(name);
 // a one-bit bus port (std_logic_vector(0 downto 0)) is x in the netlist, its UCF name x<0> (or x(0), x[0]),
 // as XST names it and ngdbuild finds it (#2199); not a scalar's (#2229). Its x: what /^(.+?)\s*[<([]\s*0\s*[>)\]]$/ takes,
@@ -480,7 +462,14 @@ function sharedPins(res, byName, ports, named, levels) {
   return taken;
 }
 
-export function boardAutoAssign(ports, board, { byDirection = false, generics = [], kept = {} } = {}) {
+// Each pin's I/O standard is its board's in a UCF, by the file it goes in, `kept` (pin-standards.js, #10539).
+export function boardAutoAssign(ports, board, opts = {}) {
+  const r = assignPins(ports, board, opts);
+  withStandards(board, r.assignments, opts.kept);
+  return r;
+}
+
+function assignPins(ports, board, { byDirection = false, generics = [], kept = {} }) {
   const assignments = {}, clocks = [], matched = [], unmatched = [], directed = [];
   const res = board?.resources || [];
   const byName = new Map(res.map(r => [r.name.toLowerCase(), r]));
@@ -508,7 +497,7 @@ export function boardAutoAssign(ports, board, { byDirection = false, generics = 
     }
     if (!r) { unmatched.push(p.name); continue; }
     const attrs = pin => {
-      const a = { loc: pin }, of = r.of?.get(pin) ?? r;   // I/O standard: the default (none written) unless the user picks one
+      const a = { loc: pin }, of = r.of?.get(pin) ?? r;
       if (of.pull) a.pull = of.pull;
       if (of.drive) a.drive = of.drive;
       if (of.slew) a.slew = of.slew;

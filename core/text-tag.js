@@ -69,13 +69,30 @@ export async function saveOver({ read, write, own = () => null, sent, had, text,
  *  wrote again by itself for this page's save of the project ({ was, now }: rewriteOf's), the bench; `of` with the text an
  *  editor `had`: that rewrite's when it was made over that text, or over this page's own write, alone, so that another
  *  program's change under it is still found. send: a write on its way, its note made once it is answered; sent(): those
- *  asked so far answered (#10226), or one file's alone (#11393). */
+ *  asked so far answered (#10226), or one file's alone (#11393). read(name, path, get): `get()`'s text, a file's: another
+ *  than the last written there, with no write of it on its way, is another program's, and that last one the page's no longer:
+ *  put back by the other program, it is a change as any (#11403). readAll(name, get): the same of a project's files read at
+ *  once ([{ path, text, missing }]). */
 export function ownTexts() {
   const tags = new Map(), over = new Map(), sending = new Map(), key = (name, path) => `${String(name).toLowerCase()}\u0000${path}`;
+  // (a text read, as they were when the read began: none a write ended during tells anything)
+  const saw = (k, was, o, text) => {
+    if ((was || o) && tags.get(k) === was && over.get(k) === o && ![...sending.values()].includes(k) && ![was, o?.now].includes(textTag(text))) { tags.delete(k); over.delete(k); }
+  };
   return {
     note: (name, path, r) => { if (r?.tag) { tags.set(key(name, path), r.tag); over.delete(key(name, path)); } return r; },
     send: (write, name, path) => { const end = () => sending.delete(write); sending.set(write, key(name, path)); write.then(end, end); return write; },
     sent: async (name = null, path = null) => { await Promise.allSettled([...sending].filter(([, k]) => name === null || k === key(name, path)).map(([w]) => w)); },
+    read: async (name, path, get) => {
+      const k = key(name, path), was = tags.get(k), o = over.get(k), text = await get();
+      saw(k, was, o, text);
+      return text;
+    },
+    readAll: async (name, get) => {
+      const was = new Map(tags), o = new Map(over), files = await get();
+      for (const f of files) if (!f.missing) { const k = key(name, f.path); saw(k, was.get(k), o.get(k), f.text); }
+      return files;
+    },
     rewrote: (name, path, w) => {
       if (!w) return;
       const k = key(name, path), o = over.get(k);

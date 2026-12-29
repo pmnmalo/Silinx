@@ -87,7 +87,7 @@ test('#3709 ISE\'s build of the clock example on the Mimas V2: not refused, its 
     const { dir, project } = exampleProject('clock-fpga', { board: 'mimas-v2' }, tmp);
     const g = await ise.generateBuild(project, dir);
     assert.deepEqual(g.warnings, ['an<3>: the mimas-v2 has no pin for it; it is on the header pin io_p6<0> (the board\'s constraints)']);
-    assert.match(fs.readFileSync(path.join(g.buildDir, 'digital_clock.ucf'), 'utf8'), /^NET "an<3>"\s+LOC = "U7" ;/m);
+    assert.match(fs.readFileSync(path.join(g.buildDir, 'digital_clock.ucf'), 'utf8'), /^NET "an<3>"\s+LOC = "U7" \| IOSTANDARD = LVCMOS33 ;/m);
     // (the board's constraints of the old table: an<0..3> and dp with no pin, refused)
     fs.writeFileSync(path.join(dir, project.constraints), fs.readFileSync(path.join(dir, project.constraints), 'utf8').replace(/^NET "(an<\d>|dp)".*$/gm, ''));
     await assert.rejects(ise.generateBuild(project, dir), /5 top-level port bit\(s\) have no pin location \(LOC\) for the mimas-v2 board: an<0>, an<1>, an<2>, an<3>, dp/);

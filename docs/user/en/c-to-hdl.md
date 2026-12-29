@@ -293,7 +293,8 @@ with `ap_ctrl_none`, only the data ports. Any other function (a loop whose count
 `static` or global variable, more than 65,536 iterations or 100,000 operations to unroll, #10100) is a **sequential** module: a finite state machine with a datapath. Its code is cut
 into basic blocks (what runs with no jump, its ifs and switches with no loop in them included), one state each,
 run in one clock cycle; its variables are registers (a `static` or a global keeps its value between calls, its
-initial value set at the reset); its loops, `break`, `continue` and `return` choose the next state. The arguments
+initial value set at the reset: a design that uses the module resets it at power-up, as isqrt-fpga and lock-fpga
+do, #11269); its loops, `break`, `continue` and `return` choose the next state. The arguments
 are read when `ap_start` is 1 in the idle state; the call's last state has `ap_done` and `ap_ready` at 1 for one
 cycle, `ap_return` valid; a pointer output's `_ap_vld` is 1 for one cycle after each write, its value then valid.
 With `ap_ctrl_none` (#1900) a sequential function with a stream argument has only `ap_clk` and `ap_rst`: it runs by
@@ -404,7 +405,8 @@ as Vitis HLS's `Loop_…_proc`), and a process may give a value back through an 
 `out` and `out_ap_vld`) (#1706). A region's process that is itself a region (a function template's instances, Vitis HLS's unique task regions) has its
 processes and channels in its caller's region; a region the top calls among other statements is a module of its own,
 called each time (its tasks' state kept). The report gives each process's latency, and the region's latency and interval
-(their streams' waits are the co-simulation's). Not yet: a process's result (`return`) or an output to another process, an argument
+as the least they take, *at least N cycles, the waits on the FIFOs and buffers not counted*, and so the latency of a function that
+calls the region and of a loop around that call: C/RTL Co-simulation measures the real one. Not yet: a process's result (`return`) or an output to another process, an argument
 of the top shared by two processes, a channel with two writers or readers.
 
 **`hls::stream_of_blocks`** (`hls_streamofblocks.h`, #1891): `hls::stream_of_blocks<B> s;` with `typedef T B[N];`,
@@ -603,7 +605,8 @@ or holds a `continue` or a `break` overlap, a new one every II cycles, and its c
 stages of an iteration (the report's `depth`). Each memory's port takes one access a cycle (a read's value the cycle
 after), the operations are chained while they fit the clock, its inner loops of constant count are unrolled, those
 with accesses too (but one that accesses a memory and has a `break` or a `continue` of its own: the loop around it is
-then not pipelined, with a warning, #9382), and an element read twice is one read. The II is the one the ports and the dependences allow: two iterations' accesses
+then not pipelined, with a warning, #9382), and an element read twice is one read. An `if … else` that writes an array in both branches writes it once an iteration, the branch run's (#2247): it costs no cycle over
+a loop with no branch. Two writes of an array on one way through the `if`, or a branch that changes an index or reads what the `if` writes, take a state an access. The II is the one the ports and the dependences allow: two iterations' accesses
 of a memory, one a write, keep the C's order whenever they may reach the same element; through one index that moves by a constant at
 every iteration (`b[i] += …`, `b[2 * i + n] += …`) they do not, nor before its cycle ends through a counter set back at a
 constant (`if (c == 639) c = 0; else c++;`) (#9794). The operations are then
@@ -653,7 +656,7 @@ register a cycle later), its condition and step in its last state, consecutive s
 of the same memory or stream; its first state's work is done in its last for the next iteration when they share no
 port: `s += a[i]` takes a cycle an iteration, `a[i] = a[i] + 1` two (one port). A state that waits for a stream
 writes nothing while it waits. Where the II of 1 is not met, a warning gives the II made and why: a memory's accesses
-a state each, or a loop that cannot be made so (a branch or a `break` around an access, a `do`-while, an inner loop
+a state each, or a loop that cannot be made so (some branches or a `break` around an access, a `do`-while, an inner loop
 that cannot be unrolled), then made as before. The generation's report (`cToHdl(…).report`) gives a sequential module's states, register bits, memories
 and, for each loop, what its pragmas made: its II (states an iteration) and its cycles.
 Only one state runs in a cycle, so the multiplications of different states share their units (#2125), as Vitis HLS

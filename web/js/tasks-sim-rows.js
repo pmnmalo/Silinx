@@ -2,9 +2,8 @@
 // #9129: under the project's row; #8840 before, #8650's design hierarchy before that): each test bench's row named with the
 // module it tests, as an instance's row its module (`tb_clock : clock`, #9131; its name alone when it tests none), its
 // instances under it as SSim's Instances show them, its unit under test's (`uut : clock`) among them
-// (core/sim-hierarchy.js simBenches, the MCP's project_info's); a single device's and a Circuit project's
-// (web/js/tasks-sim-panel.js), a bench of several devices' FPGA device's (web/js/bench-simulate-ui.js), and SSim's
-// Instances' (web/js/viewers.js benchUuts). No DOM: unit tested (test/tasks-sim-rows.test.js).
+// (core/sim-hierarchy.js simBenches, the MCP's project_info's); every project's, by whose they are
+// (web/js/bench-simulate-ui.js). No DOM: unit tested (test/tasks-sim-rows.test.js).
 import { simBenches } from '../../core/sim-hierarchy.js';   // (relative: tasks.js loads in Node too, #4843)
 import { instanceOrder } from '../../core/hier-order.js';
 import { designState } from './state-design.js';
@@ -33,10 +32,4 @@ export function benchRows(app, benches, bench) {
     const uut = b.uut?.module ?? null;
     return bench({ name: b.name, uut, label: benchLabel(b.name, uut), children: b.children.map(row) });
   });
-}
-
-/** The module each test bench of `benches` tests (#9131: SSim's Instances' rows, web/js/viewers.js): a Map of name to
- *  module, null when it tests none. */
-export function benchUuts(app, benches) {
-  return new Map(simListOf(app, benches).map(b => [b.name, b.uut?.module ?? null]));
 }

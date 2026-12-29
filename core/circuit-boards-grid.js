@@ -113,9 +113,9 @@ export const BOARD_ART = {
   's3e-starter': { w: 860, h: 736, pitch: 10.5, pin1: [0, 0], lcd: true },   // (its top left corner, as before its headers had pins, #8997)
   's3-starter': { w: 900, h: 565, pitch: 10, pin1: [0, 0] },
   'elbert-v2': { w: 900, h: 634, pitch: 18.74, pin1: [0, 0] },   // (122 x 86 mm, #10721)
-  // (#6612: the Mimas V2's headers 0.1 inch a 19.5 pixels, the Cmod S6's DIP pins a 36; no pins either)
+  // (#6612: the Mimas V2's headers 0.1 inch a 19.5 pixels, the Cmod S6's DIP pins a 36; the Mimas V2 with no pins)
   'mimas-v2': { w: 900, h: 548, pitch: 19.05, pin1: [0, 0] },
-  'cmod-s6': { w: 936, h: 252, pitch: 36, pin1: [0, 0] },
+  'cmod-s6': { w: 936, h: 252, pitch: 36, pin1: [18, 18] },   // (a pitch left of its pin 24: its left end, as before its DIP had pins, #10748)
   // (#6636: the Cmod A7, 2.8 x 0.7 inch, 360 pixels to the inch, its micro USB on the left; its pin 1 the DIP's 1, the right
   // of its top row, its rows 0.6 inch apart)
   'cmod-a7': { w: 1016, h: 252, pitch: 36, pin1: [888, 18] },
@@ -140,7 +140,7 @@ export const BOARD_ART = {
   // (#9212: the Certus-NX Versa, its card about 168 x 99 mm a 7 pixels; its pin 1 J8's 1, the left of its top edge's Pmods)
   'certus-nx-versa': { w: 1200, h: 788, pitch: 17.78, pin1: [246, 91] },
   ulx3s: { w: 940, h: 508, pitch: 25.4, pin1: [13, 62.8] },
-  icebreaker: { w: 1010, h: 493, pitch: 31, pin1: [98, 50] },
+  icebreaker: { w: 891, h: 452, pitch: 31, pin1: [89, 55] },   // (73 x 37 mm with its snap-off part, by its maker's PCB, #10724)
   // (#6748: the GateMate Evaluation Board, 160 x 100 mm a 7 pixels; its pin 1 J17A's 1, the inner row of its top edge's
   // first Pmod, its Pmods 0.1 inch a 17.78 pixels)
   'gatemate-evb': { w: 1120, h: 700, pitch: 17.78, pin1: [641.2, 89.6] },

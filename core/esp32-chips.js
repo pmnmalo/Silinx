@@ -4,7 +4,8 @@
 // pin"), those of them that are input only (`input`, #9746: "pin can only be input"), the ADC's pins (`adc`), the hardware SPI buses and their default SCK, MOSI and MISO (`spi`: { id: [sck, mosi,
 // miso] }), the I²C buses and their default SCL and SDA (`i2c`: { id: [scl, sda] }), the UARTs and their default TX and
 // RX (`uart`: { id: [tx, rx] }; UART(0) the REPL's), machine.freq() (`freq`, Hz). The board's own pins (those on its
-// headers) are its MCU_BOARDS' (core/bench-doc.js), its chip's id its `chip`. Isomorphic module, no imports.
+// headers) are its MCU_BOARDS' (core/bench-doc.js), its chip's id its `chip`. Isomorphic module.
+import { MCU_BOARDS } from './boards-mcu.js';
 
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
@@ -43,29 +44,8 @@ export const ESP32_CHIPS = {
 /** A chip by its id (an ESP32 board's `chip`; none: the ESP32's). */
 export const esp32Chip = (id) => ESP32_CHIPS[id ?? 'esp32'] ?? null;
 
-/** What MicroPython's own build for a board changes of its chip's (#10123, ports/esp32/boards/<board>, v1.29.0): its buses'
- *  default pins (mpconfigboard.h) and its pins' names (`names`: { name: GPIO }, pins.csv: Pin('D0'), Pin.board.D0). */
-export const ESP32_BOARDS = {
-  // (SEEED_XIAO_ESP32C3)
-  'xiao-esp32c3': { spi: { 1: [8, 10, 9] }, i2c: { 0: [7, 6] },
-    names: { D0: 2, D1: 3, D2: 4, D3: 5, D4: 6, D5: 7, D6: 21, D7: 20, D8: 8, D9: 9, D10: 10, A0: 2, A1: 3, A2: 4, BOOT: 9 } },
-  // (SEEED_XIAO_ESP32S3: at 240 MHz, sdkconfig.240mhz; its octal PSRAM's GPIO33 to GPIO37 no pins of it, machine_pin.h; D11
-  // to D19 the S3 Plus's, the names there for it too)
-  'xiao-esp32s3': { gpio: [...range(0, 21), ...range(38, 48)], spi: { 1: [7, 9, 8], 2: [36, 35, 37] }, i2c: { 0: [6, 5], 1: [9, 8] }, freq: 240e6,
-    names: { D0: 1, D1: 2, D2: 3, D3: 4, D4: 5, D5: 6, D6: 43, D7: 44, D8: 7, D9: 8, D10: 9, D11: 38, D12: 39, D13: 40, D14: 41, D15: 42, D16: 10, D17: 13, D18: 12, D19: 11,
-      A0: 1, A1: 2, A2: 3, A3: 4, LED: 21, BOOT: 0 } },
-  // (ARDUINO_NANO_ESP32: at 240 MHz, its octal PSRAM's GPIO33 to GPIO37 no pins of it)
-  'nano-esp32': { gpio: [...range(0, 21), ...range(38, 48)], spi: { 1: [48, 38, 47], 2: [18, 10, 17] }, i2c: { 0: [12, 11], 1: [8, 9] }, freq: 240e6,
-    names: { D0: 44, D1: 43, D2: 5, D3: 6, D4: 7, D5: 8, D6: 9, D7: 10, D8: 17, D9: 18, D10: 21, D11: 38, D12: 47, D13: 48, D17: 1, D18: 2, D19: 3, D20: 4, D21: 11, D22: 12, D23: 13, D24: 14,
-      LEDR: 46, LEDG: 0, LEDB: 45, LED_RED: 46, LED_GREEN: 0, LED_BLUE: 45, A0: 1, A1: 2, A2: 3, A3: 4, A4: 11, A5: 12, A6: 13, A7: 14, LED_BUILTIN: 48,
-      TX: 43, RX: 44, RTS: 45, CTS: 6, DTR: 1, DSR: 7, SS: 21, MOSI: 38, MISO: 47, SCK: 48, SDA: 11, SCL: 12 } },
-  // (its A0's divider before the chip's 1.0 V: 3.2 V, by WEMOS)
-  'd1-mini': { adcFull: 3.2 },
-  'nodemcu-v1': { adcFull: 3.2 },
-  // (ports/nrf/boards/ARDUINO_NANO_33_BLE_SENSE/pins.csv)
-  'nano-33-ble': { names: { D2: 43, D3: 44, D4: 47, D5: 45, D6: 46, D7: 23, D8: 21, D9: 27, D10: 34, D11: 33, D12: 40, D13: 13, A0: 4, A1: 5, A2: 30, A3: 29, A4: 31, A5: 2, A6: 28, A7: 3,
-    TX: 35, RX: 42, I2C_SCL: 2, I2C_SDA: 31, LED_BUILTIN: 13, LEDR: 24, LEDG: 16, LEDB: 6, LED_RED: 24, LED_GREEN: 16, LED_BLUE: 6, LED_YELLOW: 13, LED_PWR: 41 } },
-};
+/** What MicroPython's own build for a board changes of its chip's, by board: its row's `micropython` (core/boards-mcu.js). */
+export const ESP32_BOARDS = Object.fromEntries(MCU_BOARDS.filter((b) => b.micropython).map((b) => [b.id, b.micropython]));
 /** The chip of the board `b` (a row of core/boards-mcu.js) as its MicroPython has it: its chip's, its board's own defaults over them. */
 export const boardChip = (b) => { const c = esp32Chip(b?.chip); return c && { ...c, ...ESP32_BOARDS[b?.id] }; };
 

@@ -21,7 +21,7 @@ const FRONT_END = new Set([
   'bound-walk.js', 'compile.js',   // (bound-walk.js: #2577)
   'instance-count.js',   // (#10643)
   'pad-attrs.js',   // (a pad's settings given in the source: #10901)
-  'elab-call.js', 'elab-expr.js', 'elab-instance.js', 'elab-stmt.js', 'elaborate.js',
+  'elab-call.js', 'elab-defparam.js', 'elab-expr.js', 'elab-instance.js', 'elab-stmt.js', 'elaborate.js',
   'elab-sign.js', 'elab-length.js',   // (the sign of VHDL's vectors, out of elab-expr.js: #9952)
   'elab-division.js',   // (numeric_std's division by an integer that does not fit the vector, out of elab-expr.js: #11206)
   'elab-disable.js',   // (the blocks and tasks a disable reaches: #11134)
@@ -47,6 +47,7 @@ const FRONT_END = new Set([
   'sim-direct.js',   // (the simulator's plain connections, run without the interpreter: #9262)
   'sim-drivers.js',   // (the simulator's VHDL drivers, one value a delta: #11131)
   'interp-weak.js',   // (VHDL's weak values compared: #11184)
+  'sim-elements.js',   // (the drivers of a record's and an array's elements: #11176)
   'sim-vhdl-drivers.js',   // (its first drivers, and its ports connected to parts of signals: #11148, #11145)
   'sv-dpi-builtin.js',   // (the DPI functions the simulator gives itself, UVM's command line and regular expressions: #9140)
   'synth-leave.js', 'synth-latch.js', 'synth-module.js', 'synth-operators.js', 'synth-stmts.js', 'synth-tables.js',
@@ -142,7 +143,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 117);
+  assert.equal(FRONT_END.size, 119);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710): an old path in core/, where one is left (#11032), re-exports its module
   for (const f of FRONT_END) { const old = `core/${f.slice(HDL.length)}`; assert.equal(moved(old), fs.existsSync(path.join(ROOT, old)) ? f : old); }

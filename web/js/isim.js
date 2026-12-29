@@ -249,7 +249,7 @@ export function mountISim(container, opts = {}) {
     <div class="isim-toolbar"></div>
     <div class="isim-main">
       <div class="isim-left">
-        <div class="ise-panel isim-inst-panel"><div class="caption">Instances and Processes</div><div class="body"><ul class="tree isim-tree"></ul></div></div>
+        <div class="ise-panel isim-inst-panel"><div class="caption">Instances and Processes</div><div class="body"><div class="isim-tree"></div></div></div>
         <div class="isim-split-h isim-split-left"></div>
         <div class="ise-panel isim-obj-panel"><div class="caption">Objects<span class="spacer"></span><span class="isim-obj-scope"></span></div>
           <div class="body"><table class="isim-objs"><thead><tr><th class="c-chk"></th><th>Object Name</th><th>Value</th><th>Data Type</th></tr></thead><tbody></tbody></table></div></div>
@@ -388,7 +388,7 @@ export function mountISim(container, opts = {}) {
 
   // ---------------------------------------------------------------- instance tree (isim-tree.js)
   // (made here, in mount order; the Objects panel, made below, is drawn again when an instance is selected or added)
-  const { renderTree, addInstance, openBench } = mountTree({ st, design, treeEl, benches: opts.benches, benchTop: opts.benchTop, benchLabels: opts.benchLabels, onBench: opts.onBench, badges: opts.badges, benchMenu: opts.benchMenu, treeMenu: opts.treeMenu, goToSource: opts.goToSource, current: opts.title, onOpenSource, openSource, showMenu, renderObjects: () => renderObjects(),
+  const { renderTree, addInstance, openBench } = mountTree({ st, design, treeEl, benchMenu: opts.benchMenu, treeMenu: opts.treeMenu, goToSource: opts.goToSource, simTree: opts.simTree, onOpenSource, openSource, showMenu, renderObjects: () => renderObjects(),
     instSignals, newRow, rebuildFlat, updateVScroll, invalidate });
 
   // ---------------------------------------------------------------- objects list (isim-objects.js)
@@ -469,7 +469,7 @@ export function mountISim(container, opts = {}) {
     setLeftW: (v) => { leftW = v; }, setConsoleH: (v) => { consoleH = v; }, setRafId: (v) => { rafId = v; },
     setNeedScroll: (v) => { needScroll = v; }, debugReset: () => debugUi?.reset()
   }));
-  api.openBench = openBench;   // (Simulate's tree: the bench brought to the front shown expanded, #1267)
+  Object.assign(api, { openBench, drawTree: renderTree });   // (Simulate's tree: the bench brought to the front shown expanded, #1267; the tree alone drawn again, #11282)
   api.printView = () => wavePrintView({ draw: drawArgs, colors, NW, WW });   // (#1511)
 
   // ---------------------------------------------------------------- init

@@ -61,7 +61,7 @@ test('the refusals: Auto-assign with no board, a net not of the top, a pin twice
     /^Error: IO_TYPE=LVCMOS33 of clk: the pin 10 \(led_n<0>\) is in a bank at 1\.8 V on the Sipeed Tang Nano 9K \(LVCMOS18\), not 3\.3 V\.$/);
 });
 
-test('the board\'s I/O standards for the pins with none, as its own file writes them: an XDC\'s and a QSF\'s; a UCF none', () => {
+test('the board\'s I/O standards for the pins with none, as its own file writes them: an XDC\'s, a QSF\'s and a new UCF\'s (#10539); none in a UCF whose pins have none', () => {
   for (const [id, other, re] of [['basys3', 'lvcmos25', /\nset_property -dict \{ PACKAGE_PIN W5 IOSTANDARD LVCMOS33 \} \[get_ports \{clk\}\]\n/], ['de1-soc', '3.3-v lvcmos', /\nset_location_assignment PIN_AF14 -to clk\nset_instance_assignment -name IO_STANDARD "3\.3-V LVTTL" -to clk\n/]]) {
     const b = boardOf(id);
     const r = planPins({ device: b.device, board: b, top: 'top', ports: PORTS, auto: true });
@@ -69,7 +69,8 @@ test('the board\'s I/O standards for the pins with none, as its own file writes 
     // (an I/O standard given wins)
     assert.doesNotMatch(planPins({ device: b.device, board: b, top: 'top', ports: PORTS, text: r.text, attributes: { clk: { iostandard: other } } }).text, re, id);
   }
-  assert.doesNotMatch(plan({ auto: true }).text, /IOSTANDARD/);
+  assert.equal(plan({ auto: true }).text.match(/ LOC = "\w+" \| IOSTANDARD = LVCMOS33 ;/g).length, 5);
+  assert.doesNotMatch(plan({ auto: true, text: UCF }).text, /IOSTANDARD/);
 });
 
 test('a port named __proto__ is a net as any other (#3553)', () => {

@@ -353,7 +353,7 @@ const EXAMPLE_PACK = {
   'isqrt-fpga': { slices: 29, X: 16, L: 13, M: 0, luts: 73, ffs: 86, warnings: 0 },
   'uart-fpga': { slices: 50, X: 31, L: 19, M: 0, luts: 139, ffs: 138, warnings: 0 },
   'micro80-fpga': { slices: 62, X: 42, L: 18, M: 2, luts: 170, ffs: 185, warnings: 0 },   // (#3710: 63, 43, 172 before its CLK_HZ; #9952: 63, 43, 174 before its DAA's comparison)
-  'lock-fpga': { slices: 54, X: 27, L: 27, M: 0, luts: 121, ffs: 157, warnings: 0 },   // (#5654: typed.cpp's 12-bit register; #5841: 57 slices, 175 FFs before; #8042: the synchroniser a schematic, 124 LUTs with its 74175; #8618: the state diagram's transitions exclusive, 55 slices, 28 SLICEX, 123 LUTs before)
+  'lock-fpga': { slices: 53, X: 27, L: 26, M: 0, luts: 118, ffs: 159, warnings: 0 },   // (#5654: typed.cpp's 12-bit register; #5841: 57 slices, 175 FFs before; #8042: the synchroniser a schematic, 124 LUTs with its 74175; #8618: the state diagram's transitions exclusive, 55 slices, 28 SLICEX, 123 LUTs before)
   'selftest-fpga': { slices: 39, X: 27, L: 12, M: 0, luts: 99, ffs: 61, warnings: 0 },   // (#7985: its step counter's two gates in one slice)
 };
 // with LUT combining (combine: 'area'): the slices, never more than without, and the same warnings (isqrt: 29 when

@@ -77,6 +77,8 @@ export async function runBuildAll(file, node = '*') {
     return false;
   } finally {
     procState.busy = false; runState.currentJob = null;
+    // (the devices' marks of before: their builds' reports' now, #11281)
+    (await import('./bench-implement-tree.js')).deviceRan(node, ok);
     // (a firmware made: a file of the project, the System's firmware set when it had none)
     await refreshSystem(file);
   }

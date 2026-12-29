@@ -20,7 +20,11 @@ with it. In the Design pane, the top
 module's row has an **[I/O Pins]** tag: click it to open I/O Pin Planning for that device and module (its Table, Board
 and Text views; the Board view is the board as the bench draws it, the ports dragged from its Ports panel onto its LEDs,
 switches, buttons and digits). The first time a module is the top, its pins start from the board's, matched by its ports' names
-(clk, led, sw, btn…); saving writes the file. The Files view lists the constraints files. I/O Pin Planning always opens
+(clk, led, sw, btn…); saving writes the file. Each pin gets the board's I/O standard. A UCF whose pins have none stays so,
+and a pin added to it gets none either: a bank of the FPGA cannot mix 2.5 V, the tools' default, and 3.3 V. *Clear All*, then
+*Auto-assign from Board*, gives such a file the board's. A pin the board does not describe gets
+no standard: beside 3.3 V pins, write its own (`NET "x" IOSTANDARD = LVCMOS33;`), or Implement Design refuses the bank and
+says so. The Files view lists the constraints files. I/O Pin Planning always opens
 on the Design page, also from the Implementation tab's processes and when Try it asks for the pins.
 
 ## VHDL and Verilog
@@ -148,8 +152,8 @@ The task bar at the top has **Design**, **Simulate**, **Implement** and **Collab
 button shows it on its **Design**, **Simulation**, **Implementation** or **Collaboration** tab.
 With no project open the four are off and the empty document area shows **Start**: open or create a project.
 The side panel has the tabs **Start**, **Design**, **Simulation**, **Implementation**, **Files** and **Collaboration**. The
-**Simulation** tab lists the test benches (a click simulates one) and, while a simulation is open, its instances and
-objects; the waveforms open in the document area beside the sources. The **Implementation** tab holds
+**Simulation** tab lists the test benches under whose they are, each device's, the bench's own, the Library's (a click
+simulates one, a double-click on a bench of several devices), and, while a simulation is open, its instances and objects; the waveforms open in the document area beside the sources. The **Implementation** tab holds
 the project's implementation processes (Synthesize, Implement Design, Generate Programming File, their reports, the
 pins, the timing, Configure Target Device…), each with its state, and nothing else: the dot on the **Implement** button
 of the task bar says how the last run went; the constraints file and the memory images are in the Files view, and Try it is in the device's menu and

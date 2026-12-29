@@ -386,12 +386,17 @@ function hierLookup(E, name) {
   for (; k < parts.length - 1 && cur && findChild(cur, parts[k]); k++) cur = findChild(cur, parts[k]);
   if (!cur) return null;
   const rest = parts.slice(k);
-  if (rest.length > 1) return blockVar(cur, rest.join('.'), name);
+  // a localparam of the instance or of one of its generate blocks (u.H, u.g[1].H, #11317)
+  const constant = () => {
+    const sc = E.ctx.scopes?.get(cur), entry = sc && (rest.length > 1 ? hierResolve({ ...E, sc, modSc: null }, rest.join('.'))?.entry : sc.get(rest[0]));
+    return entry?.kind === 'const' ? refNode(E, entry, name) : null;
+  };
+  if (rest.length > 1) return blockVar(cur, rest.join('.'), name) ?? constant();
   const sig = cur.signals.find(s => s.name === rest[0]) || cur.ports.find(p => p.name === rest[0])?.sig;
   if (sig) return { k: 'sig', sig, t: sig.t, name };
   // a parameter of the instance (u.P): its value
   const prm = cur.params?.find(p => p.name === rest[0]);
-  return prm && prm.value ? { k: 'c', val: prm.value, t: prm.t, name } : null;
+  return prm && prm.value ? { k: 'c', val: prm.value, t: prm.t, name } : constant();
 }
 
 // a SystemVerilog string's value, not a literal (a literal is a vector of its characters, strVec)

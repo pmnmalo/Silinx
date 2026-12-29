@@ -182,6 +182,9 @@ function castOf(a, t) {
   return fold({ k: 'conv', a, ext: a.t.s, cast: true, t });
 }
 
+// what asks for the type of its first argument alone
+const SHAPE_OF = new Set(['$bits', '$left', '$right', '$low', '$high', '$size', '$increment', '$dimensions', '$unpacked_dimensions']);
+
 export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
   if (name === 'process::self') return svClasses(ElabError, loc).processSelf(e.args, loc);   // (#8665)
@@ -194,6 +197,7 @@ export function bindVlogCall(E, e, expect, loc) {
   if (sm?.assign) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${name.slice(name.lastIndexOf('.') + 1)}() changes it: a statement, not a value`, loc);
   if (sm) return sm.node;
   if (name[0] === '$') {
+    if (E.shapes && SHAPE_OF.has(name) && e.args[0]) E = E.shapes.within(E, e.args[0]);   // (#11252)
     const A = i => bindTo(E, e.args[i], null, loc);   // (each self-determined)
     // the type of an argument that may be a type's name ($bits(my_t))
     const T = i => { const a = e.args[i]; if (a?.op === 'type') return elabType(E, a.type); const te = a?.op === 'ref' ? E.sc.lookup(a.name) : null; return te?.kind === 'type' ? te.t : A(i).t; };
@@ -238,7 +242,12 @@ export function bindVlogCall(E, e, expect, loc) {
         }
         return fold(sum);
       }
-      case '$bits': { const t = T(0); return cI(t.kind === 'array' && !t.fields ? t.len * t.elem.w : t.w); }
+      case '$bits': {   // (a string literal's: 8 for each character, 5.9; a string's, 8 for each it holds then, 20.6.2; each dimension of an array counted, #11209)
+        const t = T(0), bits = u => (u.kind === 'array' && !u.fields ? u.len * bits(u.elem) : u.w);
+        if (t.kind !== 'str') return cI(bits(t));
+        const a = A(0), v = strVec(E, a);
+        return v.t.kind === 'str' ? fold({ k: 'bin', o: '*', a: { k: 'svs', op: 'len', args: [a], t: INT }, b: cI(8), t: INT }) : cI(v.t.w);
+      }
       case '$sscanf': return svClasses(ElabError, loc).bindScan(E, e.args, loc);
       // (the run's plusargs, Simulate's Simulation Properties, #9118)
       case '$test$plusargs': case '$value$plusargs': return svClasses(ElabError, loc).bindPlusargs(E, name, e.args, loc);

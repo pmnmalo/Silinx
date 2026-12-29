@@ -180,7 +180,7 @@ test('push rejected (GitHub has commits this project has not), pull merges them;
   // a change not committed that the pull would overwrite
   sh(mine, 'reset', '--quiet', '--hard', 'HEAD~1');
   write(path.join(mine, 'constraints', 'notes.txt'), 'not committed\n');
-  await assert.rejects(G.gitPull('team'), e => { assert.equal(e.hint, 'Commit your changes first, then Pull.'); assert.match(e.message, /^git pull: Your local changes to the following files would be overwritten by merge:/); return true; });
+  await assert.rejects(G.gitPull('team'), e => { assert.equal(e.hint, 'Commit your changes first, then Pull.'); assert.equal(e.message, 'git pull: Your local changes to the following files would be overwritten by merge: constraints/notes.txt'); return true; });
 });
 
 test('init: a repository of a new project (the .gitignore, main, its GitHub remote), committed and pushed; already one', async () => {

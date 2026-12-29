@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
 import { projectDoc, publishProject, watchDoc, docFile, editFile, diskText, noteDisk } from '../core/collab-doc.js';
-import { applyEdits, renameFile } from '../core/collab-files.js';
-import { withDisk, overDisk, drawingFromDisk, overRead } from '../core/collab-disk.js';
+import { applyEdits, renameFile, ownSaves } from '../core/collab-files.js';
+import { withDisk, overDisk, drawingFromDisk, overRead, wroteLast } from '../core/collab-disk.js';
 import { drawingModel, putDrawing, drawingText, syncDrawing } from '../core/collab-model.js';
 import { textTag } from '../core/text-tag.js';
 
@@ -222,4 +222,57 @@ test('#11389 drawingFromDisk: the file read before the owner\'s save of the draw
   let disk = bases.get(FSM), reads = 0;
   const r = await drawingFromDisk(doc, FSM, { text: async () => { const raw = disk; if (++reads === 1) { disk = text(mine); syncDrawing(doc, FSM, disk, bases); } return raw; } }, bases, { warn: assert.fail });
   assert.deepEqual([r, reads, drawingModel(doc, FSM).model.states[0].name], [{ ifMatch: textTag(disk) }, 2, 'OWN']);
+});
+
+// an editor's change written on the owner's disk, its answer late: `meanwhile(o)` between the write and it, o.save(text, { fails })
+// the owner's save as web/js/collab-share.js hooks it (its text written and noted, then the document's, which `fails` refuses)
+function late(before = T) {
+  const doc = projectDoc(), disk = { [F]: before }, saves = ownSaves(), warns = [];
+  publishProject(doc, { project: { id: 'p', name: 'p', files: [] }, files: disk, owner: 'Ana' });
+  const save = (text, { fails = false } = {}) => saves.save(F, async () => {
+    disk[F] = text; noteDisk(doc, F, text);
+    const now = docFile(doc, F);
+    if (now !== text && fails) throw new Error('the disk is full');
+    disk[F] = now; noteDisk(doc, F, now);
+  });
+  let reads = 0;
+  const change = (text, meanwhile = async () => {}) => {
+    editFile(doc, F, text);
+    return overDisk(doc, F, {
+      saves: saves.begun, text: p => saves.read(p, async () => { reads++; return disk[p]; }), untrust: async () => {},
+      write: async (p, t, { ifMatch }) => { assert.equal(ifMatch, textTag(disk[p])); disk[p] = t; await meanwhile(); },
+    }, { warn: t => warns.push(t) });
+  };
+  return { doc, disk, save, change, warns, get reads() { return reads; } };
+}
+
+test('#11391 an editor\'s change answered after a save of the owner\'s written over it, whose second write fails: the note is the save\'s, and the next change writes the line back', async () => {
+  for (const own of [`-- the owner's\n${T}`, T]) {   // (T: the save's text the one the change was written over)
+    const s = late();
+    await s.change(LINE(T), () => assert.rejects(s.save(own, { fails: true }), /full/));
+    assert.deepEqual([s.disk[F], diskText(s.doc, F), docFile(s.doc, F)], [own, own, LINE(T)]);
+    await s.change(`-- next\n${LINE(T)}`);
+    assert.equal(s.disk[F], `-- next\n${LINE(T)}`, 'the editor\'s line on the disk again');
+    assert.deepEqual([docFile(s.doc, F), diskText(s.doc, F), s.warns], [s.disk[F], s.disk[F], []]);
+  }
+});
+
+test('#11391 a line that the owner\'s save added while an editor\'s change was answered, then deleted: it does not come back at the next change', async () => {
+  const s = late(), OWN = `-- the owner's\n${LINE(T)}`;
+  await s.change(LINE(T), async () => { editFile(s.doc, F, OWN); await s.save(OWN); });
+  assert.deepEqual([s.disk[F], diskText(s.doc, F)], [OWN, OWN]);
+  editFile(s.doc, F, LINE(T));
+  const next = LINE(T).replace(':= 5', ':= 7');
+  await s.change(next);
+  assert.deepEqual([s.disk[F], docFile(s.doc, F), s.warns], [next, next, []]);
+});
+
+test('#11391 a save begun meanwhile that wrote nothing: the change is noted; with no save the file is read once; wroteLast: a file that cannot be read is not taken for written', async () => {
+  const s = late(), saves = ownSaves(), doc = s.doc;
+  await s.change(LINE(T));
+  assert.deepEqual([s.reads, diskText(doc, F)], [1, LINE(T)]);
+  const store = { saves: saves.begun, text: async () => LINE(T) };
+  await saves.save(F, async () => { throw new Error('refused'); }).catch(() => {});
+  assert.deepEqual([await wroteLast(F, LINE(T), 0, store), await wroteLast(F, T, 0, store), await wroteLast(F, T, 1, store), await wroteLast(F, T, 0, {})], [true, false, true, true]);
+  assert.equal(await wroteLast(F, T, 0, { ...store, text: async () => { throw new Error('gone'); } }), false);
 });

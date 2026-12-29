@@ -255,3 +255,11 @@ test('the flow is named Silinx HLS: its messages, help, interface and docs (#161
   // (math.h of a value that is not a constant: said by the synthesis, test/c-const-init.test.js, #1779)
   assert.match(hintFor({ message: 'sin: floating point is not supported in Silinx HLS yet (math.h in hardware: sqrt, fabs, floor, ceil, trunc, round, fmin, fmax and copysign, the others only of constants, a table computed at synthesis, #1761)' }).pt.explain, /O Silinx HLS faz float e double em hardware/);
 });
+
+test('#11418 a prototype in a block only declares: nothing said, the file\'s function called; one not defined, told where it is called', () => {
+  assert.deepEqual(msgs('int g(int x) { return x + 1; }\nint t(int a) {\n  int g(int x), b = 2;\n  void h(void);\n  return g(a) + b;\n}\n'), []);
+  assert.deepEqual(msgs('int g(int x) { return x + 1; }\nint t(int a) {\n  int i, s = 0;\n  for (int g(int), k = 0; k < 3; k++) s += g(k);\n  return s + a;\n}\n'), []);
+  const undefinedOnes = msgs('int t(int a) {\n  int g(int x);\n  return g(a);\n}\n');
+  assert.deepEqual(undefinedOnes, ["3:10 error: the function 'g' is not declared"]);
+  assert.deepEqual(msgs('int t(int a) {\n  int b();\n  return a + b;\n}\n'), ["3:14 error: 'b' is not declared"]);
+});

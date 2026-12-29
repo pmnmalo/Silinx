@@ -27,7 +27,7 @@ test('the catalogue\'s data: its parts\' libraries, ids, behaviours, packages, f
     assert.ok(lib, e.id);
     assert.equal(e.id, `${e.library}/${e.symbol}`);
     assert.match(lib.sha256, /^[0-9a-f]{64}$/);
-    assert.match(lib.url, /^https:\/\/(?:gitlab\.com\/kicad\/libraries\/kicad-symbols\/-\/raw\/9\.0\.0|raw\.githubusercontent\.com\/sparkfun\/SparkFun-KiCad-Libraries\/v10\.0\.0|raw\.githubusercontent\.com\/Alarm-Siren\/arduino-kicad-library\/v4\.2\.0)\//);
+    assert.match(lib.url, /^https:\/\/(?:gitlab\.com\/kicad\/libraries\/kicad-symbols\/-\/raw\/9\.0\.9\.1|raw\.githubusercontent\.com\/sparkfun\/SparkFun-KiCad-Libraries\/v10\.0\.0|raw\.githubusercontent\.com\/Alarm-Siren\/arduino-kicad-library\/v4\.2\.0)\//);
     // (an IC on its DIP; an LED, a switch, a button of the library's on its footprint, #4349)
     if (PARTS[e.as]?.kind === 'ic') assert.match(e.package, /^DIP-\d+$/);
     else if (e.as) { assert.ok(DISCRETE[e.as], e.id); assert.ok(e.footprint, e.id); } else assert.equal(e.as, null);
@@ -47,14 +47,14 @@ test('the catalogue\'s data: its parts\' libraries, ids, behaviours, packages, f
   const logic = CATALOGUE.filter((e) => e.library === 'kicad-74xx' || e.library === 'kicad-4xxx');
   assert.deepEqual([logic.length, logic.filter((e) => e.as).length, logic.every((e) => /^DIP-\d+$/.test(e.package))], [298, 289, true]);
   assert.deepEqual(CATALOGUE.find((e) => e.id === 'kicad-74xx/74LS245'), { id: 'kicad-74xx/74LS245', library: 'kicad-74xx', symbol: '74LS245', value: '74LS245', as: '74245', package: 'DIP-20', pins: 20 });   // (the 74245 since #4397's group B)
-  // KiCad's own basic parts (#4385): their footprints picked (set) or their own, KiCad's footprints' files at 9.0.0, no
+  // KiCad's own basic parts (#4385): their footprints picked (set) or their own, KiCad's footprints' files at 9.0.9.1, no
   // drawing of them kept (CC-BY-SA), only their pads
   const basics = CATALOGUE.filter((e) => /^kicad-(?!74xx|4xxx)/.test(e.library));
   assert.deepEqual(basics.map((e) => e.id).sort(), ['kicad-device/C', 'kicad-device/C_Polarized', 'kicad-device/D', 'kicad-device/LED', 'kicad-device/R', 'kicad-device/R_Potentiometer',
     'kicad-display-character/LTS-6960HR', 'kicad-regulator-linear/L7805', 'kicad-regulator-linear/LM7805_TO220', 'kicad-switch/SW_DIP_x04', 'kicad-transistor-bjt/2N3904',
     'kicad-transistor-bjt/2N3906', 'kicad-transistor-bjt/BC547', 'kicad-transistor-bjt/BC557']);
   for (const e of basics) {
-    assert.match(e.footprint.url, /^https:\/\/gitlab\.com\/kicad\/libraries\/kicad-footprints\/-\/raw\/9\.0\.0\/[\w-]+\.pretty\/[^/]+\.kicad_mod$/, e.id);
+    assert.match(e.footprint.url, /^https:\/\/gitlab\.com\/kicad\/libraries\/kicad-footprints\/-\/raw\/9\.0\.9\.1\/[\w-]+\.pretty\/[^/]+\.kicad_mod$/, e.id);
     assert.deepEqual(CATALOGUE_LOOKS[e.footprint.name].shapes, [], `${e.id}: no drawing of KiCad's kept`);
   }
   assert.deepEqual(basics.filter((e) => !e.footprint.set).map((e) => e.id).sort(), ['kicad-display-character/LTS-6960HR', 'kicad-regulator-linear/LM7805_TO220']);
@@ -74,15 +74,15 @@ test('the catalogue\'s data: its parts\' libraries, ids, behaviours, packages, f
   assert.equal(catalogueTitle(CATALOGUE.find((e) => e.id === 'sparkfun-led/LED_Red_5mm_PTH_NoSilk')), 'Red, as the LED of the library');
   assert.deepEqual(CORS_HOSTS, ['raw.githubusercontent.com', 'gitlab.com']);
   assert.equal(isCatalogueFile('https://gitlab.com/other'), false);
-  assert.equal(catalogueSha256(CATALOGUE_LIBRARIES['kicad-74xx'].url), 'd229bea4164b7197952f31aa6deff19d9eaa0cf0a319190424cfad3ba1b6a727', 'the one core/kicad-pcm.js pins');
+  assert.equal(catalogueSha256(CATALOGUE_LIBRARIES['kicad-74xx'].url), 'a1668cb5563b23f345da12f757282257e91036ed604f99e9bc72e02090a74b4a', 'the one core/kicad-pcm.js pins');
   assert.equal(catalogueSha256('https://gitlab.com/other'), null);
 });
 
 test('browserUrl: every catalogue file has one; GitHub\'s raw files as they are, gitlab.com\'s through its API; others none (#4312)', () => {
   const files = [...Object.values(CATALOGUE_LIBRARIES).map((l) => l.url), ...CATALOGUE.filter((e) => e.footprint).map((e) => e.footprint.url)];
   for (const u of files) assert.ok(CORS_HOSTS.includes(new URL(browserUrl(u)).hostname), u);
-  // (the same bytes as the raw file, SHA-256 d229bea4…, checked by hand: GitLab's API sends Access-Control-Allow-Origin: *)
-  assert.equal(browserUrl(CATALOGUE_LIBRARIES['kicad-74xx'].url), 'https://gitlab.com/api/v4/projects/kicad%2Flibraries%2Fkicad-symbols/repository/files/74xx.kicad_sym/raw?ref=9.0.0');
+  // (the same bytes as the raw file, SHA-256 a1668cb5…, checked by hand: GitLab's API sends Access-Control-Allow-Origin: *)
+  assert.equal(browserUrl(CATALOGUE_LIBRARIES['kicad-74xx'].url), 'https://gitlab.com/api/v4/projects/kicad%2Flibraries%2Fkicad-symbols/repository/files/74xx.kicad_sym/raw?ref=9.0.9.1');
   assert.equal(browserUrl('https://gitlab.com/a/b/-/raw/v1/dir/x%20y.kicad_mod'), 'https://gitlab.com/api/v4/projects/a%2Fb/repository/files/dir%2Fx%20y.kicad_mod/raw?ref=v1');
   const sf = CATALOGUE_LIBRARIES['sparkfun-board'].url;
   assert.equal(browserUrl(sf), sf);

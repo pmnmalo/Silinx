@@ -89,7 +89,9 @@ uiTest('#5642 Implement: I/O Pin Planning alone in the tree; its Table, Board an
   await page.fill(`${D} .pp-table tr:nth-child(3) td:nth-child(4) input`, 'G12');
   await page.click(`${D} .pp-view[data-view=text]`);
   await page.waitFor(() => /NET "led"\s+LOC = "G12"/.test(window.Silinx.active.pinText().getValue()), [], { what: 'the table\'s text' });
-  assert.match(await text(page), /NET "sw"\s+LOC = "P11"/);
+  // (#10539: a file whose pins have no I/O standard: none given to the pin changed)
+  assert.match(await text(page), /NET "led"\s+LOC = "G12" ;\n/);
+  assert.match(await text(page), /NET "sw"\s+LOC = "P11" ;\n/);
   // Board: its view, the text's and the table's hidden
   await page.click(`${D} .pp-view[data-view=board]`);
   await page.waitFor((d) => document.querySelector(`${d} .pp-board svg`), [D], { what: 'the board drawn' });

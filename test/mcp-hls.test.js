@@ -126,6 +126,19 @@ test('#2182 c_synthesis_report and c_cosimulation: a pipelined loop\'s iteration
   await ok('delete_file', { project: 'gcd', path: 'xc3s250e/src/slow.c' });
 });
 
+// #11215: a DATAFLOW region's latency said as the least it takes, in the text and in the data; the co-simulation's is longer
+test('#11215 c_synthesis_report: a DATAFLOW region\'s latency at least its figure; c_cosimulation measures more', async () => {
+  const src = '#define N 4\nvoid a(int x[N], int y[N]) { for (int i = 0; i < N; i++) y[i] = x[i] + 1; }\nvoid b(int y[N], int z[N]) { for (int i = 0; i < N; i++) z[i] = y[i] * 2; }\nvoid r(int x[N], int z[N]) {\n#pragma HLS DATAFLOW\n  int y[N];\n  a(x, y);\n  b(y, z);\n}\n';
+  await ok('write_file', { project: 'gcd', path: 'xc3s250e/src/r.c', text: `${src}int main() { int x[N] = { 1, 2, 3, 4 }, z[N] = { 0 }; r(x, z); return z[3] == 10 ? 0 : 1; }\n` });
+  const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'xc3s250e/src/r.c' }), { latency, interval, atLeast } = r.data.report;
+  assert.equal(atLeast, true);
+  assert.ok(r.text.includes(`\nProcesses (the region's latency: at least ${latency.max} cycles; its interval: at least ${interval.max} cycles, the waits on the FIFOs and buffers not counted):\n`), r.text);
+  assert.deepEqual(r.data.warnings, []);
+  const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'xc3s250e/src/r.c' });
+  assert.ok(c.data.pass && c.data.latency.min > latency.max, JSON.stringify(c.data.latency));
+  await ok('delete_file', { project: 'gcd', path: 'xc3s250e/src/r.c' });
+});
+
 // #2244: a global a sub-module shares with its caller, a port of it: its function listed, its ports in the HDL, no warning
 test('#2244 c_synthesis_report, c_generated and c_cosimulation: a global shared with a sub-module its port, PASS in VHDL and in Verilog', async () => {
   const inc = 'int g;\nvoid inc(int d) {\n#pragma HLS INLINE off\n  for (int i = 0; i < 2; i++) g += d;\n}\nint top(int d) {\n  inc(d);\n  return g;\n}\n';

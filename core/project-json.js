@@ -43,6 +43,9 @@ export function parseDescription(text, { migrate = true } = {}) {
 export function readDescription(text, o) {
   const pj = parseDescription(text, o);
   if (!isObject(pj)) throw new SyntaxError('not an object');
+  // (its lists of files that are none, #11410: damaged too, never read as empty, which the next save would write)
+  if (pj.files != null && !(Array.isArray(pj.files) && pj.files.every(f => isObject(f) && typeof f.path === 'string'))) throw new SyntaxError("its 'files' is not a list of files");
+  if (pj.excluded != null && !texts(pj.excluded)) throw new SyntaxError("its 'excluded' is not a list of paths");
   return pj;
 }
 /** A project whose silinx.json is no description (#4755; e: readDescription's error): why, as the lists show it. */

@@ -6,18 +6,22 @@ import { openOnlyDevice, quartusDevice } from '/packages/silinx-fpga/src/parts.j
 import { commandError, commandInfo, commandWarning } from './console.js';
 import { FLOW_UP_TO, runImpl } from './implement.js';
 import { projectTool } from './processes.js';
-import { S, activateDoc, closeDoc, findDoc, instancesOf, moduleInfo, openDoc } from './app.js';
+import { S, activateDoc, closeDoc, findDoc, instancesOf, openDoc } from './app.js';
+import { moduleAt } from './place-modules.js';
 import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { procState } from './state-proc.js';
 
+/** The document of an FPGA view: the project's, or a bench's device's. */
+export const fpgaViewId = device => (device == null ? 'fpgaview' : `fpgaview:${device}`);
 // ---- View Implemented Design (FPGA): web/js/fpgaview.js over the XDL of the routed design
 // The hierarchy paths of the design as XST names them ('Inst_data/u1', from the top's instance
 // labels) -> entity / module name, for the legend of the view.
-function hierarchyEntities(top) {
+// (`device`: a bench's device's, its own modules, #11281)
+function hierarchyEntities(top, device = null) {
   const out = new Map();
   const walk = (modName, prefix, depth, arch) => {
-    const info = moduleInfo(modName);
+    const info = moduleAt(modName, device);
     if (!info || depth > 30) return;
     for (const k of instancesOf(info.mod, arch)) {
       const p = prefix ? `${prefix}/${k.name}` : k.name;
@@ -28,47 +32,51 @@ function hierarchyEntities(top) {
   if (top) walk(top, '', 0);
   return out;
 }
-export async function openFpgaView(mod = S.project?.top) {
+/** View Implemented Design (FPGA) of the project's top, or of a bench's device's (`device` its id, `mod` its module, #11281: a
+ *  document of its own, its own build's design; `run(steps)` its build, `par` its Place & Route's mark). */
+export async function openFpgaView(mod = S.project?.top, { device = null, run = steps => runImpl(mod, steps), par = procState.status.par } = {}) {
   if (!S.project || !mod) return;
   const title = 'View Implemented Design (FPGA)';
-  let m = await api.fpgaView(S.project.name).catch(e => ({ available: false, reason: 'error', error: e.message }));
+  let m = await api.fpgaView(S.project.name, device).catch(e => ({ available: false, reason: 'error', error: e.message }));
   if (!m.available) {
     if (m.reason === 'error') { commandError(title, m.error); return; }
     if (m.reason === 'no-top') { commandInfo(title, 'Set the top module of the project first.'); return; }
     // placed and routed and up to date: only the XDL export; otherwise the flow up to Place & Route first
-    const routed = m.reason !== 'no-ncd' && ['ok', 'warn'].includes(procState.status.par);
+    const routed = m.reason !== 'no-ncd' && ['ok', 'warn'].includes(par);
     if (!routed && !await confirmDlg(title, 'The FPGA view shows the design after Place & Route. Run Implement Design (Synthesize, Translate, Map, Place & Route) now?')) return;
-    if (!await runImpl(mod, routed ? ['fpgaview'] : [...FLOW_UP_TO.par, 'fpgaview'])) return;
-    m = await api.fpgaView(S.project.name).catch(e => ({ available: false, error: e.message }));
+    if (!await run(routed ? ['fpgaview'] : [...FLOW_UP_TO.par, 'fpgaview'])) return;
+    par = null;
+    m = await api.fpgaView(S.project.name, device).catch(e => ({ available: false, error: e.message }));
     if (!m.available) { commandError(title, `The implemented design could not be read${m.error ? `: ${m.error}` : ''}.`); return; }
   }
   const { mountFpgaView } = await import('./fpgaview.js');
-  const old = findDoc('fpgaview');
+  const id = fpgaViewId(device), old = findDoc(id);
   if (old) await closeDoc(old);
-  const top = S.project.top;
-  openDoc({ id: 'fpgaview', title: `FPGA (${top})`, icon: 'chip', printFit: 'page', tooltip: `${title}: ${m.device.part}`,
+  const top = device == null ? S.project.top : mod;
+  const of = device == null ? top : `${device}: ${top}`;
+  openDoc({ id, title: `FPGA (${of})`, icon: 'chip', printFit: 'page', tooltip: `${title}: ${m.device.part}`,
     create: el => {
-      const view = mountFpgaView(el, { model: m, top, entities: hierarchyEntities(top), stale: procState.status.par === 'stale',
-        onSelectModule: path => selectHierarchyPath(path) });
-      return { view, destroy: () => view.destroy() };
+      const view = mountFpgaView(el, { model: m, top, entities: hierarchyEntities(top, device), stale: par === 'stale',
+        onSelectModule: path => selectHierarchyPath(path, top, device) });
+      return { view, device, top, destroy: () => view.destroy() };
     } });
   syncFpgaView(panes.sel);
 }
 // stage 4: the Design hierarchy and the FPGA view select each other's modules
+// (each open view its own: a bench's device's rows are `<device>:<module>` where two have a module of one name)
 export function syncFpgaView(sel) {
-  const v = findDoc('fpgaview')?.view;
-  if (!v || panes.fpgaSyncing) return;
-  const top = S.project?.top;
-  if (sel?.type !== 'module' || !sel.path) return;
+  if (panes.fpgaSyncing || sel?.type !== 'module' || !sel.path) return;
   const [root, ...rest] = sel.path.split('/');
-  if (root !== top) return;
-  v.highlightModule(rest.length ? rest.join('/') : null);
+  for (const { id, view, device, top } of docsState.docs) {
+    if (!view || !/^fpgaview(:|$)/.test(id) || !rootsOf(device == null ? S.project?.top : top, device).includes(root)) continue;
+    view.highlightModule(rest.length ? rest.join('/') : null);
+  }
 }
-function selectHierarchyPath(path) {
-  const top = S.project?.top;
+const rootsOf = (top, device) => (device == null ? [top] : [`${device}:${top}`, top]);
+function selectHierarchyPath(path, top, device) {
   if (!top) return;
-  const want = `m:${top}${path ? `/${path}` : ''}`.toLowerCase();
-  const row = [...document.querySelectorAll('#hier .row[data-key^="m:"]')].find(r => r.dataset.key.toLowerCase() === want);
+  const rows = [...document.querySelectorAll('#hier .row[data-key^="m:"]')];
+  const row = rootsOf(top, device).map(root => `m:${root}${path ? `/${path}` : ''}`.toLowerCase()).map(want => rows.find(r => r.dataset.key.toLowerCase() === want)).find(Boolean);
   if (!row) return;
   // show it: expand its ancestors
   for (let ul = row.parentElement.parentElement; ul && ul.id !== 'hier'; ul = ul.parentElement) if (ul.tagName === 'UL' && ul.hidden) { ul.hidden = false; const tw = ul.previousElementSibling?.querySelector('.twisty'); if (tw) tw.textContent = '▾'; }

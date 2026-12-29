@@ -15,6 +15,7 @@ import { addNode, changeNode, addLink } from '../core/bench-edit.js';
 import { drawingCode } from '../core/drawing-code.js';
 import { Ports, EXPLORER_1632 } from '../packages/silinx-pic24/src/index.js';
 import { buttonLedHex, echoHex, hexOf } from './pic24-node-lib.mjs';
+import { PROCESSOR_BOARDS_TEXT } from './processor-board-ids.js';
 
 const MS = 1e9;
 const fw = (data, name = 'pic/fw.hex') => ({ name, data });
@@ -128,7 +129,7 @@ test('#5484 the check: a PIC24\'s firmware a .hex, its UART the board\'s, a 5 V 
   const msgs = s => checkSystem(normalizeSystem(s), { files: ['pic/echo.hex', 'pic/echo.elf'] }).map(d => [d.severity, d.message]);
   const pic = (over) => ({ ...sys, nodes: [{ ...sys.nodes[0], ...over }, sys.nodes[1]] });
   assert.deepEqual(msgs(pic({ firmware: 'pic/echo.elf' })), [['error', 'pic: its firmware pic/echo.elf is not a .hex (XC16\'s Intel HEX)']]);
-  assert.deepEqual(msgs(pic({ board: 'pic24' })), [['error', 'pic: no microcontroller board \'pic24\' (the boards: arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, explorer-1632, explorer-1632-dspic33, explorer-1632-pic32, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-devkit-v1, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, uno-r4-wifi, msp-exp430g2et, msp-exp430fr2433)']]);
+  assert.deepEqual(msgs(pic({ board: 'pic24' })), [['error', 'pic: no microcontroller board \'pic24\' (the boards: ' + PROCESSOR_BOARDS_TEXT + ')']]);
   assert.deepEqual(msgs({ ...pic({ interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }] }), links: [{ id: 'usb', kind: 'uart', a: 'pic.Serial', b: 'term.serial' }] }),
     [['error', 'pic: the Explorer 16/32 has no UART Serial (its UART: UART)']]);
   assert.deepEqual(msgs(pic({ interfaces: [...sys.nodes[0].interfaces, { name: 'SPI', kind: 'spi' }] })), [['error', 'pic: the Explorer 16/32 has no SPI bus SPI (its SPI: mikroBUS_A, mikroBUS_B)']]);
@@ -150,7 +151,7 @@ test('#5484 the edits: an Explorer 16/32 added with its UART; an Uno changed int
   assert.deepEqual([c.error, c.system.nodes[1].board, c.system.nodes[1].interfaces.map(f => f.name), c.system.links.map(l => [l.a, l.b])], [undefined, 'explorer-1632', ['UART'], [['uno.UART', 'term.serial']]]);
   const back = changeNode(c.system, 'uno', { board: 'arduino-nano' });
   assert.deepEqual([back.system.nodes[1].interfaces.map(f => f.name), back.system.links.map(l => l.a)], [['Serial'], ['uno.Serial']]);
-  assert.deepEqual(addNode(r.system, { kind: 'mcu', board: 'pic24' }), { error: 'no microcontroller board \'pic24\': arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, explorer-1632, explorer-1632-dspic33, explorer-1632-pic32, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-devkit-v1, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, uno-r4-wifi, msp-exp430g2et, msp-exp430fr2433' });
+  assert.deepEqual(addNode(r.system, { kind: 'mcu', board: 'pic24' }), { error: 'no microcontroller board \'pic24\': ' + PROCESSOR_BOARDS_TEXT });
 });
 
 test('#5484 #5552 a drawing in a PIC24 node: its C made on the PIC24\'s registers (its LED RA0 an output: TRISA, ANSA, LATA); C++ refused', () => {

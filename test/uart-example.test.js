@@ -79,7 +79,7 @@ test('rx and tx on every board\'s serial port, by name, whatever the board calls
   // a board with no serial port: the ports left unmatched
   assert.deepEqual(boardAutoAssign([{ name: 'rx', dir: 'in', width: 1, msb: null, lsb: null }], { resources: b.filter((r) => r.group !== 'UART') }).unmatched, ['rx']);
   // the shipped constraints have them
-  assert.match(exampleUcf('uart-fpga', { board: 'basys2', variant: '250' }).text, /NET "rx"\s+LOC = "J3" ;\nNET "tx"\s+LOC = "A3" ;/);
+  assert.match(exampleUcf('uart-fpga', { board: 'basys2', variant: '250' }).text, /NET "rx"\s+LOC = "J3" \| IOSTANDARD = LVCMOS33 ;\nNET "tx"\s+LOC = "A3" \| IOSTANDARD = LVCMOS33 ;/);
 });
 
 const ucfPort = (p) => { const t = p.sig.t, bus = t.w > 1 || (t.kind === 'logic' && !t.scalar); return { name: p.name, dir: p.dir, width: t.w, msb: bus ? t.left : null, lsb: bus ? t.right : null }; };

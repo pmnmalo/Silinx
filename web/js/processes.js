@@ -1,11 +1,11 @@
 // The Processes panel (#405: out of app.js): the processes of the selected source and what runs them, Check Syntax
 // and the elaboration's diagnostics, and the processes' status kept in the project's build folder.
-import { rowBadges, rowMeta, rowTags } from './tree-badges.js';
+import { treeRow } from './tree-badges.js';
 import { treeMove } from './tree-keys.js';
 import { openFocused } from './doc-focus.js';
 import { openFlowDevice, openOnlyDevice, quartusDevice, vivadoDevice } from '/packages/silinx-fpga/src/parts.js';
 import { api } from './api.js';
-import { icons, icon } from './icons.js';
+import { icon } from './icons.js';
 import { h, dialog, popupMenu, longPressMenu } from './ui.js';
 import { compile, elaborate } from '/core/compile.js';
 import { reservedModuleDiags } from '/core/reserved.js';
@@ -22,13 +22,13 @@ import { loadPrimitives } from '/core/unisim-lazy.js';
 import { logError, logInfo, showProblems, setDiagnostics, startRun, uiLog } from './console.js';
 import { diagLocation } from '/core/message.js';
 import { backAnnotatePins, checkUcfFile, postParTiming, runImpl, stopProcesses,
-  textPowerReport, worst } from './implement.js';
+  textPowerReport } from './implement.js';
 import { isAsm, isFsm, isPn, isTt, openAsm, openFsm, openPetri, openSch, openTt } from './drawings.js';
 import { inView, setTop, testBench } from './design.js';
 import { openWizardModule, wizardProcessOf } from './wizard-modules.js';
 import { openSchematic, openTechSchematic, runSimulation } from './viewers.js';
 import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, mcuOfFile, hlsAt, isC } from './c-source.js';
-import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
+import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, fpgaRows, reportMarks, rowId, simModelsOf, toolOf } from './tool-descriptors.js';
 import { builtTop, flowTop, noDevice, psTopped } from '/core/project-devices.js';
 import { noFlowReason, withBadgeStandards } from './design-only.js';
 import { failedModule, withDrawingErrors } from '/core/drawing-diags.js';
@@ -39,9 +39,12 @@ import { runState } from './state-run.js';
 import { systemProcesses } from './bench-processes.js';
 import { psProcesses } from './zynq-ps-ui.js';
 import { systemSimulateProcesses } from './bench-simulate-ui.js';
-import { systemImplementProcesses } from './bench-implement-tree.js';
+import { isDeviceMark, systemImplementProcesses } from './bench-implement-tree.js';
+import { isFpga } from '/core/bench-constraints.js';
+import { openToolReport } from './bench-device-reports.js';
 import { systemTop, shownSystem } from './design-bench.js';
-import { moduleKey, placeOf, twinPlace } from './place-modules.js';
+import { everyModule, moduleKey, placeOf, placeRoots, twinPlace } from './place-modules.js';
+import { inLibrary, relInNode } from '/core/bench-layout.js';
 import { quietTwins, topSources } from './top-sources.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
@@ -59,10 +62,6 @@ const viewCModel = async (mod, device) => (await import('./c-model.js')).openCMo
 export { EXTRA_STEPS, IMPL_IDS } from './tool-descriptors.js';
 
 const $ = id => document.getElementById(id);
-
-// (each state's name, for a screen reader, #9398)
-const STATUS_NAME = { ok: 'Done', warn: 'Done, with warnings', err: 'Failed', running: 'Running', stale: 'Out of date' };
-const STATUS_ICON = { ok: 'ok', warn: 'warn', err: 'err', running: 'running', stale: 'stale' };
 
 // The Design Summary can always be (re)opened from the Processes panel: whatever is selected, in both views
 const SUMMARY_PROC = { id: 'summary', label: 'Design Summary/Reports', ico: 'summary', run: () => openSummary() };
@@ -90,13 +89,9 @@ function procsShown() {
   const top = flowTop(S.project);
   return { sel: top ? { type: 'module', module: top, file: designState.modules.find(m => m.name === top)?.file } : {}, view: 'impl' };
 }
-// a lone Zynq's with no module of its own (#9657): its flow's processes, those of a module's source, ports or models left out
-const MODULE_PROCS = new Set(['pins', 'rtl', 'check', 'cmodel', 'pin2ucf', 'capture', 'capture-settings', 'capture-view', 'postsynth', 'posttrans', 'postmap', 'postpar']);
-const withoutModule = (defs) => defs.filter((p) => !MODULE_PROCS.has(p.id)).map((p) => (p.children ? { ...p, children: withoutModule(p.children) } : p));
 function processDefs(sel, view) {
   if (!S.project) return [];
-  const all = selectionProcesses(sel, view), alone = !S.project.top && sel.type === 'module' && sel.module === flowTop(S.project);
-  const defs = alone ? withoutModule(all) : all;
+  const defs = selectionProcesses(sel, view);
   // (a design and simulation project: no Design Summary, its reports the flow's, #3780)
   if (noDevice(S.project)) return defs.filter(p => p.id !== 'summary');
   return defs.some(p => p.id === 'summary') ? defs : [SUMMARY_PROC, ...defs.filter(p => p.id !== 'none')];
@@ -166,7 +161,10 @@ function selectionProcesses(sel, view) {
                      : { id: 'sch-open', label: 'View/Edit Schematic', ico: 'schematic', run: () => openSch(sel.sch) },
     ] : []),
     ...(sel.wizard ? [{ id: 'wiz-open', label: wizardProcessOf(sel.file), ico: 'template', run: () => openWizardModule(sel.file) }] : []),
-    ...buildProcesses(projectTool(), {
+    // (the same function as a bench's device's, #11281: web/js/bench-device-reports.js; a lone Zynq's with no module of its own, #9657)
+    ...fpgaRows(projectTool(), {
+      module: !!S.project.top || mod !== flowTop(S.project),
+      report: (label, r) => openToolReport(null, label, r),
       parts: { summary: SUMMARY_PROC, constraints: constraintsProcs(mod) },
       runFlow: steps => runImpl(top, steps),
       actions: {
@@ -214,28 +212,32 @@ function drawProcesses() {
   for (const el of document.querySelectorAll('.task-sim-system')) { if (simSys) renderProcessTree(el, simSys); else el.replaceChildren(); }
 }
 
-function noTopNote() {
+// (`device`: under a bench's device's row, #11281, its own top asked for)
+function noTopNote(device = null) {
   // (a project with no device on its bench has no flow, whatever its top: the reason, as the menus' items say it, and no
   // Set Top Module…, #9162)
   const reason = noFlowReason();
   if (reason) return h('div', { class: 'task-no-top' }, h('p', {}, reason));
   return h('div', { class: 'task-no-top' },
     h('p', {}, 'No top module is set: the design is implemented from its top module, so set one to see its processes.'),
-    h('button', { class: 'btn', type: 'button', onclick: () => chooseTop() }, 'Set Top Module…'));
+    h('button', { class: 'btn', type: 'button', onclick: () => chooseTop(device) }, 'Set Top Module…'));
 }
-/** Set Top Module…: the top chosen among the design's modules, the hierarchy's roots first (#1224). */
-async function chooseTop() {
-  const roots = viewRoots(false).sort(naturalCompare);   // (in their names' order, not the files'; natural: x_2 before x_10, #3819)
-  const names = [...new Set([...roots, ...designState.modules.filter(m => m.kind !== 'package' && m.role !== 'sim').map(m => m.name).sort(naturalCompare)])];
-  if (!names.length) return logInfo('The project has no module that can be the top yet');
+/** Set Top Module…: the top chosen among the design's modules, the hierarchy's roots first (#1224); of the bench's device `device`
+ *  (#11281), among its own and the Library's. */
+async function chooseTop(device = null) {
+  const can = m => m.kind !== 'package' && m.role !== 'sim';
+  const all = device == null ? designState.modules : everyModule().filter(m => relInNode(m.file, device) != null || inLibrary(m.file));
+  const roots = (device == null ? viewRoots(false) : placeRoots(device, can)).sort(naturalCompare);   // (in their names' order, not the files'; natural: x_2 before x_10, #3819)
+  const names = [...new Set([...roots, ...all.filter(can).map(m => m.name).sort(naturalCompare)])];
+  if (!names.length) return logInfo(device == null ? 'The project has no module that can be the top yet' : `${device}: it has no module that can be the top yet`);
   const sel = h('select', { style: { width: '100%' } }, ...names.map(n => h('option', { value: n, 'data-no-i18n': true }, n)));
   const r = await dialog({
-    title: 'Set Top Module', width: 420,
+    title: device == null ? 'Set Top Module' : `Set Top Module (${device})`, width: 420,
     body: h('div', {}, h('label', {}, 'The module the design is implemented from:'), sel),
     buttons: [{ label: 'OK', primary: true, value: true }, { label: 'Cancel', value: null }],
   });
   if (!r) return;
-  await setTop(sel.value, false);
+  await setTop(sel.value, false, device);
 }
 
 /** The tree of the processes `defs` drawn in `host`: each with its state, run by a double-click, its menu. */
@@ -256,12 +258,16 @@ function markProcess(tree, row) {
   }
   tree.setAttribute('aria-activedescendant', row.parentElement.id);
 }
-function renderProcessTree(host, defs) {
+// (`selected`: the id of the row selected when the one last clicked is not in this tree; a def's `select`: what its row
+// selected shows, `deco(row)`: the row drawn, SSim's instances', #11282, web/js/sim-device-tree.js; `click`: run by one click,
+// a single device's test benches, #1378; `li`, `data`: its item's class and attributes)
+export function renderProcessTree(host, defs, { selected: fallback = null } = {}) {
   const had = host.contains(document.activeElement);
   host.replaceChildren();
   const tree = h('ul', { class: 'tree', role: 'tree', tabindex: '0', 'aria-label': 'Processes', onkeydown: e => processKeys(e, host) });
   const add = (ul, p) => {
-    const li = h('li', { role: 'treeitem', id: `proc-item-${++procIds}`, 'aria-selected': 'false', ...(p.disabled ? { 'aria-disabled': 'true' } : {}), 'data-proc': p.id || null });   // (the Tasks interface leaves other tasks' groups out of Implement: #923)
+    if (p.noTop) { ul.append(h('li', { role: 'none', 'data-proc': p.id }, noTopNote(p.noTop))); return; }   // (a bench's device with no top module, #11281)
+    const li = h('li', { role: 'treeitem', id: `proc-item-${++procIds}`, 'aria-selected': 'false', ...(p.disabled ? { 'aria-disabled': 'true' } : {}), class: p.li || null, 'data-proc': p.id || null, ...(p.data || {}) });   // (the Tasks interface leaves other tasks' groups out of Implement: #923)
     const st = p.status !== undefined ? p.status : procState.status[p.id];   // (a System node's: its build plan's state, #5581)
     // collapsed groups are remembered: the panel is redrawn on every status change
     const key = p.id || p.label;
@@ -269,12 +275,12 @@ function renderProcessTree(host, defs) {
     const group = !!p.children?.length;
     const tw = h('span', { class: 'twisty', 'aria-hidden': 'true' }, group ? (collapsed ? '▸' : '▾') : '');
     const isSel = panes.selProc?.id === p.id && panes.selProc?.label === p.label;
-    // (a hierarchy's row, the project's bench, a device, a top module, #7660: as the Design pane's, no status before its
-    // icon, its state, if it has one, after its name; its badges and meta as the Design pane's, web/js/tree-badges.js)
+    // (a hierarchy's row, the project's bench, a device, a top module, #7660: as the Design pane's, its badges and meta too,
+    // web/js/tree-badges.js; every row's state, if it has one, after its name: each level one step whatever the row's kind, #11282)
     const hier = !!(p.raw || p.hier);
-    const status = h('span', { class: 'status', 'data-status': st || null, ...(st ? { role: 'img', 'aria-label': STATUS_NAME[st] } : {}), html: st ? icons[STATUS_ICON[st]] : '' });
-    const row = h('div', { class: `row${p.disabled ? ' disabled' : ''}${hier ? ' proc-hier' : ''}`, ...(p.title ? { title: p.title } : {}) }, tw, hier ? null : status, icon(p.ico || 'process'),
-      h('span', { class: 'lbl', ...(p.raw ? { 'data-no-i18n': '' } : {}) }, p.label), rowBadges(p.badges, { pick: () => row.click() }), rowMeta(p.meta), hier && st ? status : null, rowTags(p.tags));   // (raw: a name, not translated)
+    const pick = () => { markProcess(tree, row); panes.selProc = p; p.select?.(); };
+    const row = treeRow({ twisty: tw, ico: p.ico || 'process', label: p.label, raw: p.raw, state: st, stateTip: p.statusTip, badges: p.badges, meta: p.meta, tags: p.tags, pick,   // (raw: a name, not translated)
+      cls: `${p.disabled ? 'disabled ' : ''}${hier ? 'proc-hier ' : ''}${p.cls ?? ''}`.trim(), attrs: p.title ? { title: p.title } : {} });
     const sub = h('ul', { role: 'group' });
     if (collapsed) sub.hidden = true;
     if (group) li.setAttribute('aria-expanded', String(!collapsed));
@@ -292,14 +298,16 @@ function renderProcessTree(host, defs) {
     // the icon of a group also expands / collapses it (single click; double-click on the name runs it)
     const ico = row.querySelector('.ico');
     if (group && ico) { ico.style.cursor = 'pointer'; ico.addEventListener('click', e => { e.stopPropagation(); toggle(); }); ico.addEventListener('dblclick', e => e.stopPropagation()); }
-    row.addEventListener('click', () => { markProcess(tree, row); panes.selProc = p; });
+    row.addEventListener('click', () => { pick(); if (p.click) row.runIt(); });
     row.proc = p;
+    row.pick = pick;   // (selected, not run: the keyboard's arrows, its menu)
     row.runIt = () => { if (p.disabled && p.title) logInfo(p.title); else if (p.run && !p.disabled) return runProcess(p); };
-    row.addEventListener('dblclick', () => row.runIt());
-    if (isSel) selected = row;
+    row.addEventListener('dblclick', () => { if (!p.click) row.runIt(); });
+    if (isSel) selected = row; else if (fallback != null && p.id === fallback) other = row;
+    p.deco?.(row);
     // (the hierarchy's rows, #5789: names, no process's menu; the project's and the device's their own, #5878: p.menu)
-    if (p.menu) { row.addEventListener('contextmenu', e => { e.preventDefault(); row.click(); p.menu(e); }); longPressMenu(row); } else if (!p.raw) row.addEventListener('contextmenu', e => {
-      e.preventDefault(); row.click();
+    if (p.menu) { row.addEventListener('contextmenu', e => { e.preventDefault(); pick(); p.menu(e); }); longPressMenu(row); } else if (!p.raw) row.addEventListener('contextmenu', e => {
+      e.preventDefault(); pick();
       popupMenu([
         { label: 'Run', action: () => runProcess(p), disabled: !p.run || p.disabled || (procState.busy && ISE_PROCS.includes(p.id)) },
         { label: 'Rerun', action: () => runProcess(p), disabled: !p.run || p.disabled || (procState.busy && ISE_PROCS.includes(p.id)) },
@@ -312,9 +320,9 @@ function renderProcessTree(host, defs) {
     ul.append(li);
     for (const c of p.children || []) add(sub, c);
   };
-  let selected = null;
+  let selected = null, other = null;
   for (const p of defs) add(tree, p);
-  if (selected) markProcess(tree, selected);
+  if (selected || other) markProcess(tree, selected || other);
   host.append(tree);
   if (had) tree.focus({ preventScroll: true });
 }
@@ -330,9 +338,12 @@ async function runProcessNow(p) {
   catch (e) { uiLog(`ERROR: ${e.message}`, 'err'); console.error(e); }
 }
 
+/** The id of the mark of the process `id` run on the device `device`: its row's on a bench of several (#11281), else its own. */
+export const markId = (id, device) => (device != null && shownSystem()?.system?.nodes.some(n => n.id === device && isFpga(n)) && systemTop() ? rowId(id, device) : id);
 export function setStatus(id, st) { procState.status[id] = st; renderProcesses(); }
 export function markStale() {
-  for (const k of Object.keys(procState.status)) if (procState.status[k] && procState.status[k] !== 'running') procState.status[k] = 'stale';
+  // (a bench's device's own, each by its own sources, #11281: web/js/bench-implement-tree.js)
+  for (const k of Object.keys(procState.status)) if (procState.status[k] && procState.status[k] !== 'running' && !isDeviceMark(k)) procState.status[k] = 'stale';
   renderProcesses();
   dispatchEvent(new Event('silinx:design-changed'));   // (the Board Emulator refreshed, #1401)
 }
@@ -373,7 +384,7 @@ export async function withUvmSources(srcs, R, top = null) {
   return withUvm(srcs, () => { R?.log(`Using ${UVM_TARBALL.what}`); return uvmLibrary(); }, { top });
 }
 export async function checkSyntax(mod, sim = false, { hierarchy = false, device = null } = {}) {
-  const id = sim ? 'sim-check' : 'check';
+  const id = sim ? 'sim-check' : markId('check', device);
   try { return await checkSyntaxInner(mod, sim, id, hierarchy, device); }
   catch (e) { setStatus(id, 'err'); uiLog(`ERROR: ${e.message}`, 'err'); return false; }
 }
@@ -570,7 +581,7 @@ export async function restoreImplStatus({ fromReports = false } = {}) {
   if (!top) return;
   let saved = null;
   if (fromReports) for (const id of IMPL_IDS) delete procState.status[id];
-  else try { saved = JSON.parse(await api.readFile(S.project.name, STATUS_FILE)); } catch { /* none */ }
+  else try { saved = JSON.parse(await api.readFile(S.project.name, STATUS_FILE, { ifAny: true })); } catch { /* none */ }
   await loadUcfText();
   let status = {};
   runState.synthDone = saved?.top === top && saved.synth?.fingerprint ? saved.synth : null;
@@ -581,12 +592,7 @@ export async function restoreImplStatus({ fromReports = false } = {}) {
     try { rep = await api.reports(S.project.name); } catch { /* none */ }
     const sum = rep?.summary;
     if (!sum || rep.top !== builtTop(S.project)) { if (fromReports) renderProcesses(); return; }
-    const w = (n) => (n ? 'warn' : 'ok');
-    const mapWarn = (rep.map?.utilization || []).find(u => /warnings/i.test(u.name))?.used;
-    if (sum.synthesized) status.synth = w(rep.synthesis?.warnings);
-    if (sum.mapped) { status.translate = 'ok'; status.map = w(mapWarn); }
-    if (sum.routed) { status.par = sum.timingMet === false ? 'warn' : 'ok'; status.impl = worst(status.translate, status.map, status.par); }
-    if (sum.bitstream) status.bitgen = 'ok';
+    status = reportMarks(rep);
   }
   const fresh = !saved || saved.fingerprint === sourcesFingerprint();
   for (const id of IMPL_IDS) if (status[id]) procState.status[id] = fresh || status[id] === 'err' ? status[id] : 'stale';

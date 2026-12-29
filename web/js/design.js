@@ -2,8 +2,7 @@
 // selection and keys, Set as Top Module, removing a source, and saving the project's settings (silinx.json) one save at a
 // time. Its context menus (the project's, its modules' and files'): web/js/design-menus.js, loaded once the pane is drawn (#7198, #7274).
 import { api } from './api.js';
-import { icon } from './icons.js';
-import { rowBadges, rowMeta } from './tree-badges.js';
+import { treeRow } from './tree-badges.js';
 import { h, longPressMenu } from './ui.js';
 import * as wiz from './wizards.js';
 import { drawnModule } from '/core/view-hdl.js';
@@ -23,7 +22,6 @@ import { compositionOf, compositionRows } from './design-comp.js';
 import { syncState } from './state-sync.js';
 import { cState } from './state-c.js';
 import { panes } from './state-panes.js';
-import { throughGate } from './project-gate.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { openFocused } from './doc-focus.js';
@@ -450,25 +448,14 @@ export function treeItem({ label, meta, ico, title = null, open = false, onSelec
   // what the user collapsed / expanded is remembered across redraws
   if (key && panes.treeOpen.has(key)) open = panes.treeOpen.get(key);
   const tw = h('span', { class: 'twisty', 'aria-hidden': 'true' }, open ? '▾' : '▸');
-  // (its badges and its meta: drawn as the tasks' trees draw theirs, #7660: web/js/tree-badges.js)
-  const views = rowBadges(badges, { pick: () => selectRow(row, key, onSelect),
-    context: (e, b) => { if (inSelection(row)) return selectionMenu(e, row); selectRow(row, key, onSelect); b.context(e); } });
-  // (a device's row: its [Add Source], #5873, #6417: Add Source for that device)
-  const acts = tags.map(t => {
-    // (an informative tag, nothing to run, the Library's: a note, outlined, no button, #7516)
-    if (!t.run) return h('span', { class: 'row-tag row-note', title: t.title, 'data-tag': t.id }, t.text);
-    const el = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: t.title, 'data-tag': t.id }, t.text);
-    el.addEventListener('click', e => { e.stopPropagation(); selectRow(row, key, onSelect); throughGate(t.title, t.run); });
-    el.addEventListener('dblclick', e => e.stopPropagation());
-    return el;
-  });
-  // (the badges next to the name, the file in brackets last: in a narrow pane it gives way first)
+  // (drawn as the Simulation and Implementation tabs' rows, #7660, #11282: web/js/tree-badges.js; its tags a device's
+  // [Add Source], #5873, #6417, or a note, the Library's, #7516; the file in brackets gives way first in a narrow pane)
   // (a module's row: its module's name, which a link's top= selects, #2871)
   // (title: the row's tip, a file's kind, #6126)
-  const row = h('div', { class: `row ${cls}`, 'data-key': key, ...(module ? { 'data-module': module } : {}), ...(title ? { title } : {}) }, tw, icon(ico), h('span', { class: 'lbl' }, label),
-    views, rowMeta(meta),
-    acts.length ? h('span', { class: 'row-tags' }, acts) : null,
-    mark ? h('span', { class: `git-mark git-${mark.state}`, title: mark.title }, mark.text) : null);
+  const row = treeRow({ twisty: tw, ico, label, badges, meta, tags, cls, pick: () => selectRow(row, key, onSelect),
+    context: (e, b) => { if (inSelection(row)) return selectionMenu(e, row); selectRow(row, key, onSelect); b.context(e); },
+    end: mark ? h('span', { class: `git-mark git-${mark.state}`, title: mark.title }, mark.text) : null,
+    attrs: { 'data-key': key, ...(module ? { 'data-module': module } : {}), ...(title ? { title } : {}) } });
   const ul = h('ul', { role: 'group' });
   if (!open) ul.hidden = true;
   li.append(row, ul);

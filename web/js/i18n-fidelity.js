@@ -491,6 +491,7 @@ const WARNINGS = {
   '{} written while LOCKED: the write is ignored': '{1} escrito com LOCKED a 1: a escrita é ignorada',
   'POWMAN written without its password (0x5AFE in the top half) at 0x{}: the write is ignored': 'POWMAN escrito sem a sua palavra-passe (0x5AFE na metade de cima) em 0x{1}: a escrita é ignorada',
   "SIO's FIFO to core 1 written: core 1 is not emulated, the word is lost": 'o FIFO do SIO para o núcleo 1 escrito: o núcleo 1 não é emulado, a palavra perde-se',
+  "XIP_QMI: the flash's command 0x{} in direct mode is not emulated: it answers 0xFF, the flash is as it was": 'XIP_QMI: o comando 0x{1} da flash em modo direto não é emulado: responde 0xFF, a flash fica como estava',
   "SIO's doorbell to core 1 rung: core 1 is not emulated": 'a campainha (doorbell) do SIO para o núcleo 1 tocada: o núcleo 1 não é emulado',
   "SIO's {} not modelled yet: it reads 0 and ignores writes": 'SIO: {1} por modelar: lê-se 0 e as escritas são ignoradas',
   '{}: a character written with no baud rate (IBRD is 0): it is not sent': '{1}: um carácter escrito sem baud (IBRD a 0): não é enviado',

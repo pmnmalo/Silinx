@@ -7,9 +7,10 @@
 export const TRASH_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
 
-/** The time (ms) in the name of an entry of the .trash, <project>-<time> or <project>-<time>-<n>; null for another. */
+/** The time (ms) in the name of an entry of the .trash, <project>-<time> or <project>-<time>-<n>; null for another. The last
+ *  long number is the time, <n> a short one: the project's own name may end in one (Lab-202612281530, #11431). */
 export function trashTime(name) {
-  const m = /-(\d{12,})(?:-\d+)?$/.exec(String(name));
+  const m = /-(\d{12,})(?:-\d{1,11})?$/.exec(String(name));
   return m ? Number(m[1]) : null;
 }
 

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile } from '../core/compile.js';
 import { instancesOf } from '../core/hier-order.js';
-import { benchLabel, benchRows, benchUuts, instLabel } from '../web/js/tasks-sim-rows.js';
+import { benchLabel, benchRows, instLabel } from '../web/js/tasks-sim-rows.js';
 import { designState } from '../web/js/state-design.js';
 
 const V = {
@@ -61,9 +61,6 @@ test('#8875 a circuit\'s parts no rows; a test bench of a part tests no module o
 test('#9131 a test bench\'s row\'s name, the module it tests after it; an instance\'s name', () => {
   assert.equal(benchLabel('tb01', 'main'), 'tb01 : main');
   assert.equal(benchLabel('tb01', null), 'tb01');
-  // (the module each one tests, SSim's Instances' rows: none, null)
-  assert.deepEqual([...benchUuts(appOf(), BENCHES)], [['tb_empty', null], ['tb_inv', 'inv'], ['tb_mid', 'mid'], ['tb_top', 'top']]);
-  assert.deepEqual([...benchUuts(appOf(), [])], []);
   assert.equal(instLabel('uut', 'clock'), 'uut : clock');
   assert.equal(instLabel('Clock', 'clock'), 'clock');
 });

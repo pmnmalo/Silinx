@@ -204,7 +204,7 @@ const EXAMPLES = {
 // the console translates the message (appText, #6274), its own pattern's
 const PASSED_ON = (tpl) => /^(?:(?:ERROR|WARNING|INFO): )?\$\{[^{}]*\}(?:: \$\{[^{}]*\})*$/.test(tpl);
 const SAME = new Set(['kmap:${n}',   // (truthtable.js note()'s key, not its text: its text is the second argument)
-  "WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${b} baud', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
+  "WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${b} baud', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${of})', '${filename}.png: ${p.width} × ${p.height} px',
   // (Print's summary and the Design Summary's bitstream: a file and its size; the rest of Print's line is translated with it)
   "${n} page${n > 1 ? 's' : ''} (${L.cols} across × ${L.rows} down), ${paper.value} ${L.land ? 'landscape' : 'portrait'}; ",
   'build/${built}${bitstreamExtOf(pj.device)} (${Math.round(rep.bit.size / 1024)} KB)', 'build/${built}.bit (${Math.round(rep.bit.size / 1024)} KB)',
@@ -303,6 +303,7 @@ const ERROR_EXAMPLES = {
   // (its run's and its check's warnings, #6428)
   '${head} is the terminal ${id} here (${baud} baud, ${frame})': 'link serial: uno is not run, its end fpga.uart is the terminal term here (9600 baud, 8N1)',
   "${head} is held at 0: its input${f.pins.length > 1 ? 's' : ''} ${f.pins.join(', ')}": 'link serial: uno is not run, its end fpga.uart is held at 0: its inputs rx, cts',
+  'circuit ${n.id}: ${boardNodeId(p)} is not run, what is wired to it is left open': 'circuit bench: uno is not run, what is wired to it is left open',
   '${head} is left open': 'link serial: uno is not run, its end fpga.uart is left open',
   "${n.id}.${f.name}: ${f.baud} baud is no standard rate (${BAUDS.join(', ')})": 'uno.Serial: 9601 baud is no standard rate (300, 1200, 9600)',
   // (a Zynq's PS's EMIO line, #9245)

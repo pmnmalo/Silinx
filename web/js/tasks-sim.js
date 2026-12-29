@@ -102,16 +102,17 @@ export function promptChoices(on) {
 }
 const ready = () => !prompt.on || (prompt.module && document.getElementById('task-model')?.value !== '?');
 
-/** Simulate: the test bench, with the model chosen; a choice made while another is being prepared replaces it (#1018). */
+/** Simulate: the test bench, with the model chosen; a choice made while another is being prepared replaces it (#1018);
+ *  `device`: its place, when another has one of its name (#11308). */
 let simSeq = 0;
-export async function simulate(app) {
+export async function simulate(app, { device = null } = {}) {
   const mod = simTarget(app.S.project, app.S.modules);
   if (!mod) return;
   const v = document.getElementById('task-model')?.value;
   const model = v && v !== '?' ? v : undefined;   // (its prompt: Behavioral)
   const seq = ++simSeq;
   const { runSimulation } = await import('./viewers.js');   // (not at load: viewers.js loads the app)
-  return runSimulation(mod, model, { stale: () => seq !== simSeq });
+  return runSimulation(mod, model, { stale: () => seq !== simSeq, device });
 }
 
 /** The modules Simulate can run: the test benches, then the design's modules (its top first, then the bench, #9135):
@@ -150,13 +151,14 @@ export function refreshBench(app) {
   if (m) modelOptions(m, app.projectTool?.(), m.value, [modelPrompt()]);
 }
 /** The Test Bench Wizard for the design module chosen to simulate (the bench too, #9135), else the top module; the test
- *  bench it makes becomes the one Simulate runs. */
-export async function newBench(app) {
+ *  bench it makes becomes the one Simulate runs. `own` { module, file, location }: the wizard's instead (the bench's own test
+ *  bench, on several devices, #11282). */
+export async function newBench(app, own = null) {
   const before = new Set(simChoices(app.S.project, app.S.modules).benches);
   const { testBenchWizard } = await import('./tbwizard.js');   // (not at load: it loads the app)
   const chosen = simTarget(app.S.project, app.S.modules);
   const design = chosen && app.S.modules.some(m => m.name === chosen && m.role !== 'sim') ? chosen : app.S.project.top;
-  await testBenchWizard({ module: design });   // (its file opened beside the others, #8545: in Simulate before, #1392)
+  await testBenchWizard(own ?? { module: design });   // (its file opened beside the others, #8545: in Simulate before, #1392)
   const made = simChoices(app.S.project, app.S.modules).benches.find(n => !before.has(n));
   if (made) await app.setTop(made, true);
   refreshBench(app);

@@ -39,6 +39,13 @@ real folders (#9057):
 and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "F1", "type": "fpga-nexys2", "label":
 "nexys2", "variant": "500", "module": "top", "constraints": "nexys2/constraints/top.ucf", "lang": "vhdl" }`.
 
+* **A device's settings on a bench of several** (#11297): each device's settings are written on its own part, found by
+  its name and its board, or by its name and its chip when it is a device's own chip with no board (`core/bench-doc.js`
+  `benchFromSystem`): a bare FPGA has its top module, its language and its constraints as a board has, and stands in the way of no
+  other device's top module, firmware nor build. Beside other devices its own design is run (Try it) but not
+  implemented, which its build's refusal and Check Bench say (`core/bench-fpga-project.js` `chipNotRun`); alone on its
+  bench it is built as any FPGA.
+
 * **Format 6** (#7925, the maintainer's decision: the project is what its bench holds; format 7 since #8302 adds only its
   constraints files' names, below): silinx.json has no `top`,
   `profile`, `board` nor `device` (nor `kind`, a description of version 1's): they are read from its bench when it is
@@ -123,7 +130,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   a test bench, a file written by its path alone, as the MCP's `write_file` writes it) its FPGA's, as before (#8769; `core/bench-devices.js` benchPlaceOf). A drawing made on the bench while that folder is empty (Add Source on the bench, the MCP's `new_source` `node: bench`: a schematic, a state diagram, an ASM chart, a truth table, a Petri net, a register map) gives the FPGA its folder first, with its empty constraints file (its own, `xc3s250e/constraints/top.ucf`, its family's format: `.pcf`, `.lpf`, `.cst`, `.xdc`…), nothing moved, the console saying it: from then on the root's `src/` is the bench's, the drawing with no HDL file, neither when it is made nor when the project opens again (#8219; #8939, the maintainer's decision: `core/bench-devices.js` loneFolderFile, `core/bench-hdl.js` giveLoneFolder); a device's new module goes into its folder (`xc3s250e/src/`) as any. A move that fails (the disk's refusal) is undone, every file put back as it was, the project left as
   it was with its version kept, and the console says why in an ERROR line; it moves the next time it opens. Its board changed (Design Properties, the MCP's `set_design_properties`), its folder
   follows it (#7410: `basys2/` renamed `nexys2/`, its list, constraints, drawings' links and bench's part with it, one
-  Undo, the console saying it: `core/device-folder.js` folderForTarget; a folder only named, nothing in it yet, a board placed on a circuit's, its bench part's label and paths only, nothing moved, #8032); a folder the user renamed keeps its name. The device renamed (its Properties…' name, #7522; the MCP's `edit_circuit` `set` `label`) renames its folder with it (#7529, as any device of a bench, #6683; a processor board's alone too, #9254: `pico/main.py`, `blinker/main.py`): its files, constraints, drawings' links, bench part's paths and its Try it's model (#9826, with its board's change too) follow, a reserved or taken name refused. A circuit (no device), a multi-device project and a processor board's
+  Undo, the console saying it: `core/device-folder.js` folderForTarget; a folder only named, nothing in it yet, a board placed on a circuit's, its bench part's label and paths only, nothing moved, #8032); a folder the user renamed keeps its name. The device renamed (its Properties…' name, #7522; the MCP's `edit_circuit` `set` `label`) renames its folder with it (#7529, as any device of a bench, #6683; a processor board's alone too, #9254: `pico/main.py`, `blinker/main.py`): its files, constraints, drawings' links, bench part's paths and its Try it's model (#9826, with its board's change too) follow, a reserved or taken name refused. On a bench of several devices its build, kept under its name in `build/nodes/`,
+  follows it too, still up to date (#11296, `core/bench-device-moves.js`): whatever writes the bench, the interface, the MCP, an Undo
+  or a version restored, two devices exchanging their names too; a device removed takes its build away, and one placed starts with none.
+  A device is told by its part of the bench, never by its name: a device never has the build of another that had its name before. A removed device brought back, by an Undo or
+  otherwise, is not built. A device is neither renamed nor removed while a process of the project runs, as the project is not; nor when its
+  build cannot be moved (a file of it held open) or is behind a link (`build` or `build/nodes`, refused as a build refuses it, below): the
+  bench is then as it was, every build in its place, and the message says what to do. A circuit (no device), a multi-device project and a processor board's
   (its folder already) keep their layout. One layout (#7925, the maintainer's decision, replacing #7013's two): a single
   device's files are always in its device's folder, in the local server, the browser edition, the MCP and the tests
   alike (no `SILINX_DEVICE_FOLDERS`, no test page on the root's). The examples are kept at their root in the repository (a
@@ -361,7 +374,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     I/O Pin Planning and Design Summary are, with several devices on the bench, the selected row's device's (its own row, or a module's
     under it); I/O Pin Planning and Design Summary with no device selected, or one that is not an FPGA, are refused with the reason
     (#11302). What still goes by the name alone (#11308): the stimuli drawn on a
-    module (one set for every place's of the name), Run Regression and the Simulation tab's list with its commands (the last device's test bench of
+    module (one set for every place's of the name), Run Regression (the last device's test bench of
     the name), a chip added by its module's name, and the FPGA View's names. The MCP's `rename_module`,
     `move_module`, `move_to_library`, `copy_module`, `convert_module`, `read_symbol`, `edit_symbol`, `save_wave_config`, `load_wave_config`, `verify`, `mutation` and `module_spec`, given a
     name several places have, ask whose (`node`), naming them. Two devices whose files declare one name
@@ -375,15 +388,15 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     symbols are its own device's modules. An FPGA alone on its bench follows the same rule (#10562): its folder's module is
     built, run, checked and planned, never the bench's of its name; a module only the bench has is read as before. An exercise's bench is graded the same way. It is legal, and nothing is said of it:
     no "redefined" warning, no marked row. The MCP's `set_top`, `simulate` and `check_syntax` of a name two devices have ask
-    which (`node`). A test bench made by the Test Bench Wizard is of
+    which (`node`). A test bench made by the Test Bench Wizard or by New Source is of
     the module of the device whose folder it goes to, its expected values that module's; of a name two devices have and going to
     neither's folder, it is refused, naming them (#11287).
   - **The device a tool works for** (#11286, #11292, `core/bench-devices.js` `pathProject`): a project of several devices has no
-    device of its own, and none is assumed. The Clocking, Block Memory and XADC wizards and Silinx HLS (its clock, its
-    delays, its limits) take the device whose
+    device of its own, and none is assumed. The Clocking, Block Memory and XADC wizards, New Source (its files' header),
+    Silinx HLS (its clock, its delays, its limits), a schematic's palette and the editor's Device Primitives (#11312) take the device whose
     folder the file goes to, or is in. A Library module's is that of the FPGAs that list it (all of them when none does) while they are one
     board and one device; else the wizards and HLS's report, HDL and co-simulation refuse, naming the FPGAs. The bench's own C is
-    scheduled for no device (20 ns, no limits). The MCP's wizards given no `location` take the bench's one FPGA, and ask of several.
+    scheduled for no device (20 ns, no limits). A file of the bench, or of such a Library module, or of a project with no device, has no device in its header, and no device primitives are offered in it. The MCP's wizards given no `location` take the bench's one FPGA, and ask of several.
     One device alone: the project's own.
   - **Add Source** asks neither place nor language (#7592, #7615, the maintainer's): one panel, *New or Imported Source*
     (its title and its step, the same on its New Source and Import Files tabs, #8036), the source type list with the
@@ -549,6 +562,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the test's (`test/fixtures/numeric-std-division.txt`); its odd ends are kept: a vector divided by an integer that does
   not fit it is 0 (in 4 bits, -8 / 8 too), and -16 / -1 is -8. An integer that is no constant is as wide as its subtype,
   or as the vector `to_integer` reads: a `natural` with no range makes a divider of 31 bits. Divided by 0, x.
+  A signed slice whose length is known only at run time (`g(h downto 0) mod 5`, #11214) is computed with the length it has then: whether the integer fits it, and
+  the resize of the result, are that length's (`test/fixtures/numeric-std-slice-division.txt`).
 * **Verilog's `%t`** (#11111) writes a time as the standard says (IEEE 1800-2017, 20.4.3): until `$timeformat`, in the smallest precision of the design's `` `timescale ``s (with `1ns/1ps`, 25 ns
   is `25000`; in a design with none, in ns), with no unit, in 20 characters (`%0t`: with no blanks); after `$timeformat(units, decimals, suffix, width)`, as it says: `$timeformat(-9, 0, " ns", 0)`
   for ns. `%0d` of `$time` is in the module's own unit.
@@ -563,7 +578,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A Verilog value in a condition and widened** (#11141, #11136): a `real` is true unless it is 0.0, an infinity and 0.3 too; a signed value whose top bit is `z` is extended with `z` (IEEE 1800-2017, 11.8.4).
 * **What follows a Verilog `#0`** (#11135) runs once every active event of its time is done, a `fork`'s branches too, and before the nonblocking assignments (IEEE 1800-2017, 4.4.2).
 * **A Verilog gate or `assign` with two or three delays** (#11153), `#(rise, fall, turn-off)`, takes the one of its change: to 1, to 0, to `z`; the smallest to `x`, and to `z` with two (IEEE 1800-2017, 28.16). A vector takes the fall when it is all 0, the turn-off when it is all `z`, else the rise (10.3.3).
+* **The type of a signal in a Verilog parameter** (#11252): `$bits`, `$size`, `$left`, `$right`, `$low`, `$high`, `$increment` and `$dimensions` of a port or a signal declared before it, of a part of one, a member, an element or an expression
+  of them, are constants in the value of a parameter or a localparam, and in a `typedef`. The signal's value there is an error ("'r' is not declared"), as is one declared after it.
 * **A Verilog `disable`** (#11134) of a named block, a `fork` or a task ends every run of it, whichever process it is in and whatever it waits for, with the threads forked in it; its process goes on after it (IEEE 1800-2017, 9.6.2). A name that is not found is a warning, and does nothing.
+* **A width in a Verilog format** (#11208; IEEE 1800-2017, 21.2.1), in every task that takes one: `%-10s` and `%-4d` put the value at the left of its width, blanks after it; `%10s` has its blanks before it, of a string,
+  a literal and a vector alike; `%06d` and `%08.2f` fill with zeros, after the sign (`-00007`). `%-4h`, `%-4b` and `%-4o` keep the value's leading zeros, as `%h` does; `%-04h` does not.
+* **SystemVerilog's `$bits`** (#11209; IEEE 1800-2017, 5.9, 20.6.2) of a string literal is 8 for each character (8 for `""`), that of a string 8 for each character it holds then, that of an array all its dimensions'.
 * **SystemVerilog's `%p`** (#11118), and a queue, an array or a structure printed with no format, write an assignment pattern (IEEE 1800-2017, 21.2.1): `'{5, 8}`, a structure's with its members' names
   (`'{x:3, s:"ab"}`), an array's elements from its left index, numbers in decimal, strings quoted, an enumeration's values inside it by their names.
 * **Unknown bits in `numeric_std`'s `unsigned` or `signed`** (`'U'`, `'X'`, `'Z'`, `'W'`, `'-'`; #11109) are in the simulation as `numeric_std` says (IEEE 1076-2008, 16.8): with one in
@@ -574,7 +594,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   unknown bit as a 0. The package is the one the design unit uses.
 * **A VHDL process that assigns a signal is a driver of it from the start** (IEEE 1076-2008, 14.7.2; #11148), reached or not, with the signal's initial value (`'U'`, shown as `'X'`, with none), on the bits the assignment may reach: those it names when
   its place is a constant (a `generate`'s index is one), every bit when it is not (a signal's, a variable's or a loop's index). So does a process that gives the signal to a procedure's `out` or `inout` signal parameter, whatever the procedure
-  does. A second driver that never assigns so leaves the signal unknown, no longer hidden by the other's value. Records and arrays keep one value, without a resolution of several drivers (#11176).
+  does. A second driver that never assigns so leaves the signal unknown, no longer hidden by the other's value.
+* **A record's and an array's elements are resolved one by one** (#11176), at any depth, each `std_logic` or vector among the processes and ports that drive it: a bus may be kept in a record, and an `inout` port may be connected to a field or an
+  element, a whole one too. From the start a process drives what the part of the target's name that is constant holds: `m(k)` is all of `m`, `r.v(k)` all of `r.v`. An element of another type (an integer) has no resolution: the last value given.
 * **A VHDL port connected to a part of a signal is that part** (#11145): what processes and ports give one signal in one delta is one change, with no event when the resolved value is the same, and an input port has its value before any process runs (#11175).
 * **`shl` and `shr`** of `std_logic_arith`, `std_logic_unsigned` and `std_logic_signed` (#11149) are in the simulation, the synthesis and the Verilog translation: the count is unsigned in all three, `shl` brings in 0, `shr` brings in 0
   or, for a `signed` and in `std_logic_signed`, the leftmost bit. The value's bits are moved as they are, an unknown one too; an unknown bit in the count makes the result all `'X'`. With none of the three packages they are not declared.
@@ -598,10 +620,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   only in the orders of an unsigned with a positive integer whose cut value has its top bit set (`u < 16` is true here and in the hardware, false in GHDL). `numeric_std` compares by value.
   A vector whose length is known only at run time (a slice with bounds that are signals) is compared by value.
 * **A non-ANSI port's type** (#11139) is the one declared for its name, before its direction (`byte x; output x;`) or after it (IEEE 1800-2017, 23.2.2).
+* **A Verilog localparam by its hierarchical name** (#11317; IEEE 1800-2017, 23.6), `u1.H`, `u1.g[1].H`, is read as a parameter (`u1.W`) and a signal (`u1.q`) of the instance are.
 * **A Verilog `defparam`** names an instance by its hierarchical name (IEEE 1800-2017, 23.10.1), one of an array of instances (`defparam b[1].P = 5;`, a constant expression as its index) and one in the generate block it is
   written in too (#11138). One that names no instance is a warning, and is ignored.
-  Its path may start at the top module or at its own module's name (`defparam top.u.P = 5;`), inside the module it is written in (#11210); to another part of the design, or a parameter of its own module, it is not applied, a warning.
+  It may name an instance anywhere in the design, by its path from the top module (`defparam top.v.P = 5;`) or upwards (IEEE 1800-2017, 23.8), and a parameter of its own module (`defparam A = 3;`), which wins over the instance's
+  `#(…)`; the `defparam` of a module nearer the top wins over both (#11210, `packages/silinx-hdl/src/elab-defparam.js`: the design is elaborated again with these values, until none changes). In a generate block it reaches
+  that block's instances only: another one is a warning. A value that depends on itself is an error.
 * **A Verilog net's value in its declaration** (`wire y = a & b;`) is a continuous assignment (IEEE 1800-2017, 10.3.1), a non-ANSI output's too (`output y; wire y = a & b;`, #11161).
+  A delay in the declaration (`wire #5 w = a;`, #11154) is that assignment's, for each net of the declaration (10.3.3), one, two or three as an `assign`'s; a delay with no value (`wire #5 w;`) is an error that says where to give it.
 * **A Verilog string literal** (#11143) has the escapes of IEEE 1800-2017's table 5-1 (`\n`, `\t`, `\v`, `\f`, `\a`, `\\`, `\"`, `\101` octal, `\x42` hexadecimal; a line that ends in `\` goes on in the next). Under a conversion other
   than `%s` or `%p` it is a vector of 8 bits a character (5.9): `$display("%0d", "A")` writes 65. Under a format that is not read (`%-10s`) it keeps its text.
 * **A character of a SystemVerilog string** is written with `s[i] = c`, `s[0]` its first one (#11140; IEEE 1800-2017, 6.16), as `s.putc(i, c)`: out of range, or with a 0, `s` stays as it was. With `<=`, with a
@@ -746,6 +772,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     project with such code, which Silinx simulated before, is refused until it is corrected.
   - The MCP's `run_process` runs the top's Check Syntax before `synthesize`, `implement`, `bitstream` and the others of an
     FPGA's flow, as the interface does, and gives its errors as the process's.
+* **The synthesis's log says the design's warnings** (#11158): those of its elaboration (an input left unconnected, an
+  implicit net, an index out of range…), each once, with its file and line, `WARNING:Silinx - "src/top.v" line 5: …`, before
+  Yosys's own, and its report counts them: a device's of the bench, the MCP's `run_process`, the grader's and the
+  `silinx-fpga` package's `runFlow` given a front end that has them. Synthesize and Implement of the project's top in the
+  interface have just said them in their Check Syntax: the log does not say them again. Vivado and Quartus read the sources themselves:
+  the MCP's `run_process` puts the same warnings before their log (#11137).
 * **A Verilog source translated to VHDL** (#9690) computes what the Verilog does: every expression at the width and the
   sign IEEE 1364-2005 gives it (5.4, 5.5), its context's, or its own where Verilog reads it on its own (a shift's amount,
   an index, a concatenation's parts, `$signed`'s argument, a condition). VHDL's operands are resized only where the value
@@ -994,20 +1026,25 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   and the MCP's `run_process` follow what the bench holds (`devicesApart`), never the profile; with no device chosen on a
   bench of devices each in its folder, Build builds every device (the maintainer's decision: `run_process` synthesize,
   implement or bitstream with no `node` runs every FPGA, as `node` `*`, where it was refused).
-* **The Simulation tab lists the test benches** (#8840, #8875, #9129, #9131, the maintainer's decisions, 2026-12-17,
-  2026-12-18 and 2026-12-19; `core/sim-hierarchy.js` `simBenches`, `web/js/tasks-sim-rows.js`, `web/js/tasks-sim-panel.js`,
-  `web/js/isim-tree.js`): a single device's and a Circuit project's Simulation tab is the project's row (its top row, as
-  the Design pane's and the Implementation tab's, named after the project, its `[Add]` the New Test Bench wizard, New
-  Source's test bench, the MCP's `new_source` `test_bench_wizard`) with its test benches under it, one under the other,
-  as SSim lists them (no device's row), each row naming the module it tests after its name as an instance's row names its
-  module (`tb_clock : clock`; its name alone when it tests none; no `(module)` after it, #9130), its unit under test
-  (`uut : <module tested>`) always under it; the same with a simulation open, SSim's Instances in the tab. A bench of
-  several devices' lists each FPGA device's test benches under that device's row, one level, the same way. No longer the
-  design's hierarchy with each test bench under the module it tests (#8650). The unit under test is the one SSim's
+* **The Simulation tab lists the test benches under whose they are** (#8875, #9129, #9131, #11282, the maintainer's
+  decisions, the last on 2026-12-27; `web/js/bench-simulate-ui.js` `simulateProcesses`, `core/sim-hierarchy.js`): its tree is
+  the Design pane's and the Implementation tab's, their rows alike: the project's row (named after the project, with
+  `[Add]`, the New Test Bench wizard, New Source's test bench, the MCP's `new_source` `test_bench_wizard`; on a bench of
+  several devices the bench's own test bench, in the root's `sim/`, whatever is selected, its module by default one of the
+  bench's own, else of the Library's, the MCP's `test_bench_wizard` with `location: sim`; a device's is its row's menu's), each device's row under it, a single device's too, and the test benches by whose they are, in the
+  Design pane's order: a device's (its folder's `sim/`) under its row; the bench's own (the root's `sim/`) directly under the
+  project's row, at the devices' step; the Library's (`lib/sim/`) under a Library row, there when it has some. With no
+  device on the bench its test benches are directly under the project's. In a project of before, whose device has no
+  folder, the root's `sim/` is the device's. Several places with a test bench of one name each list their own, and its row,
+  its menu and its run are its place's (#11308). Each row names the module it tests after its name, as an instance's row
+  names its module (`tb_clock : clock`; its name alone when it tests none), its unit under test (`uut : <module tested>`)
+  always under it, with its other instances. With a simulation open the tree stays (`web/js/sim-device-tree.js`): the
+  simulated test bench's row opens into its instances and processes in its place. The unit under test is the one SSim's
   hierarchy finds (`uutOf`: the instance named `uut` / `dut`, else the highest design module the test bench instantiates).
-  The MCP's `project_info` says it as `simulationTree: { top, benches: [{ name, uut, children, device? }] }` (`top`: the
-  project's name; `device`: a bench of several devices' test bench's) and its text lines (the project's line, then
-  `tb_clock : clock (test bench)` under it, under each device's line `fpga:`), a Circuit project's too.
+  The MCP's `project_info` says it as `simulationTree: { top, benches: [{ name, uut, children, device?, place?, state? }] }` (`top`: the
+  project's name; `device`: a device's test bench's; `place`: `bench`, the bench's own beside a device, or `lib`, the
+  Library's) and its text lines (the project's line, then `tb_clock : clock (test bench)` under it, a device's under its line
+  `fpga:`, the Library's under `Library (lib/):`), a Circuit project's too.
   **The bench is a design module of the simulation** (#9135, the maintainer's decision, 2026-12-20; `core/circuit.js`
   `simBench`, `core/sim-hierarchy.js` `simChoices`): a bench that holds a circuit (an input, an output or an IC: a Circuit
   project's, a single device's beside its board; a bench of several devices' too, a module as its drawings are) is listed in the
@@ -1036,6 +1073,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   no Undo of them. The MCP's `simulate` returns, by default, the signals of the top's own wave configuration (`waves`: its
   file), else the top's; `save_wave_config` replaces the top's own without `overwrite`. Stimuli drawn on a test bench are
   still not kept (#1380).
+* **A radix ISim lacks** (#11361): ISim has no one's complement radix. A bus shown so in SSim is saved in the `.wcfg` with no
+  `Radix`, for which ISim shows its default, and with an XML comment in its element, `<!-- Silinx radix: c1dec -->`, which an
+  XML reader passes over and which SSim and the MCP's `load_wave_config` read back, in that exact form only. A `Radix` in the
+  file is used over it. A file without it, ISim's or an earlier Silinx's, reads as before.
 * **Program asks which device** (#7925, the maintainer's decisions): on a bench of devices each in its folder, Program with
   no device chosen (the toolbar's and the menu's Configure Target Device, the MCP's `program_board` with no `device`)
   programs the device alone on the bench; with several it asks which (a dialog: each device, or every one, Program All;
@@ -1254,8 +1295,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   chooses its pins: a clock on a board's oscillator pin, else on the package's first global clock's P pin (a
   Spartan-3's first GCLK P pin, a Virtex's first GC P pin, a 7-series' first MRCC P pin, a Gowin's first GCLKT pin, an ECP5's or a MachXO's first PCLKT pin, an iCE40's first GBIN pad), the other
   inputs on input-only pins first, the outputs on I/O pins, each in the pins' natural order and only pins the chip is
-  drawn with; they are written to its constraints file, in the device's format with the example's I/O standards and
-  clocks kept, its header saying so, its parts wired to them, and the console says so, to change them in I/O Pin
+  drawn with; they are written to its constraints file, in the device's format with the example's I/O standards (but one the
+  chip's family does not have, a Virtex-6's LVCMOS33, #10539) and clocks kept, its header saying so, its parts wired to them, and the console says so, to change them in I/O Pin
   Planning (a port given none, a clock with no clock pin known or the pins Silinx knows all taken, stays unwired, and the
   console says which pins it knows, how many and whence, all taken, #8120); on a package it knows not,
   its parts are placed, the LEDs' cathodes on GND, none wired to the chip, and the console's warning says why and what to
@@ -1353,10 +1394,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
      or a `.qpf` / `.qsf`.
   The import itself takes the same (`server/project-zip.js` importProjectEntries, `web/js/project-store.js`
   projectFromZip: `core/project-software.js` projectFile), and an ISE import takes a `silinx.json`'s settings whatever
-  chose it (the MCP's `format: 'xilinx'` on shape A too). ISE's own outputs are never imported, whichever the format: an
+  chose it (the MCP's `format: 'xilinx'` on shape A too). An ISE schematic with an element that has lost its name (a
+  port, a signal, a wire…) is left out and said to be damaged, by what has none (#11423); the others are read. ISE's own outputs are never imported, whichever the format: an
   ISE import leaves out `core/project-software.js` ISE_OUTPUT (the browser edition's, its binary files); a Silinx project's import only ISE's own (`.ngc`, `.ncd`,
   `_xmsgs/`, `xst/`, `_ngo/`, reports…: `core/project-software.js` ISE_ONLY_OUTPUT), not ISE_OUTPUT's other files a
-  Silinx project may hold (an iCE40's `.pcf`, a `.xml`, a `.html`, a `.bin`, a `.log`); both silently. Every other file
+  Silinx project may hold (an iCE40's `.pcf`, a `.xml`, a `.html`, a `.bin`, a `.log`); both silently. A zip one of whose
+  files is not the one it was made with (its CRC-32: a bad download, a failing disk) is refused whole, the file named, and
+  nothing is made of it (#11404). Every other file
   keeps its bytes, a picture or a source in another encoding than UTF-8 too; in the browser's own storage, which keeps
   text only, a binary file is left out and the console says so ("docs/logo.png: not imported: the browser's storage keeps
   text files only", #9322). The description keeps `capture` and the fields this Silinx does not know (#9331); its paths
@@ -1495,14 +1539,44 @@ refused, its message naming the link to remove (`server/build-folder.js`).
 
 A change of which a step fails (a full disk, a file another program holds) is taken back (#9761, `core/take-back.js`): the
 project is as it was before it, or as it is after it, never in between, and no file is lost. A new project not made whole
-leaves no folder; a file whose entry could not be saved has its bytes of before again, or is not there when it was new; a
+leaves no folder, nor does an import; a file whose entry could not be saved has its bytes of before again, or is not there when it was new; a
 bench is as it was when `silinx.json` could not be written; what was renamed or deleted is back at its place. The error says
 that nothing was changed, or names what could not be taken back. In the folder the user picks a move is a copy and a removal:
 the original is removed only when its copy was written and read back the same; one half removed is made whole again from its
-copy; when that fails too, the copy is kept and the error says where. A file deleted for good is held in the `.trash` until
+copy; when that fails too, the copy is kept and the error says where. What is in the
+`.trash`, `<project>-<time>`, is kept 30 days by that last number, whatever numbers the project's own name ends in (#11431). A file deleted for good is held in the `.trash` until
 `silinx.json` is written; one that cannot be removed from there goes with the trash's old ones. In the folder the user picks,
 where holding it is a copy, a file that cannot be copied (a full disk) is deleted all the same, its bytes held in memory
 until then; a folder, or a file deleted to the `.trash`, is refused and stays.
+
+**A server stopped while it makes a project** (#11405; the local server ended by a crash or by hand, `server/new-project-dir.js`):
+New Project, the imports (a zip's, a folder's, an ISE project's) and Open from GitHub Repository write the project in a hidden
+folder of the workspace, `.new-<name>-<time>` (a clone's `.silinx-clone-…`), moved into its place by one rename once it is
+whole. After a stop the project is there whole or not at all, its name free; the hidden folder left goes to the workspace's
+`.trash` when it is an hour old, at the server's next start or the next deletion. The user's own project is recorded as
+trusted just before the move, so it is never there without its trust; the record of one whose move did not come goes when the
+projects are next listed.
+
+## Autosave
+
+A document with changes is saved on its own (`web/js/documents.js`): there is no Save command, and *Ctrl+S* only saves the
+document in front at once.
+
+- **When:** 0.8 seconds after its last edit, each edit starting the wait again. Its tab is marked until it is saved.
+- **One save at a time per document:** a save asked for while one is on its way waits for it, and an edit made meanwhile is
+  saved next, so the file ends with the last text.
+- **A save that fails** (a full disk, a server that does not answer) keeps the changes in the editor and is tried again every
+  3 seconds, or at the next edit's save. It is said once, not at every try, `ERROR: cannot save <file>: <why>. Your changes are
+  kept and saved as soon as it is possible again.`, and so is its end, `<file> saved.`
+- **A save that is refused** because another program or another tab changed the file is not tried again by itself: the
+  question *File Changed on Disk* is asked ([SPECIFICATION.md](SPECIFICATION.md#file-changed-on-disk)).
+- **What uses the project's files saves every open document first** (a process, a commit, a pull, an export, a rename): when one cannot be
+  saved it stops, naming it, `ERROR: <file> could not be saved: stopped, so as not to use the older file on disk`.
+- **Closing a tab** saves its document first. One that cannot be saved is asked about, *Close it and lose the unsaved
+  changes?*, and No keeps it open. Leaving a project does the same for each of its documents.
+- **Closing or reloading the page** while a document has changes not saved yet shows the browser's own question; Silinx
+  does not save as the page goes.
+- **Never into another project:** a document writes in the project it was opened in only. A project followed live saves nothing.
 
 ## Files changed outside Silinx
 
@@ -1558,6 +1632,9 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - after such a command, an open document with no changes of its own shows the branch's file, with no question, and one of a
   file the branch does not have, or the pull deletes, is closed. In the browser edition, a file the command changes or
   deletes that is edited and saved while GitHub's files come is a conflict: nothing is pulled, and the edit stays (#9524).
+- Pull from GitHub, Switch Branch… and Merge Branch… refused because they would write over files not committed name those
+  files (#11357): the first five and how many more there are, in the console and in the MCP's answer. The hint says to
+  commit them, then to give the same command again; for new files, moving or deleting them serves too. Nothing is changed.
 - Git through GitHub's API in the browser edition (`core/git-rest.js`) carries a workspace folder's files byte for byte
   (#10085): a file that is no UTF-8 text (a picture, a source in Latin-1) is compared, committed, cloned and pulled as
   its bytes. A Latin-1 source changed on both sides is merged by its lines and written in Latin-1; a picture changed on
@@ -1579,11 +1656,14 @@ second is refused (412, #9796). Two New Projects of one name at once: the second
 An operation refused is refused to its caller alone: its error leaves the Web Lock's callback as an answer, and is thrown
 once the lock is let go (Firefox says a callback that fails as an uncaught error, #9897).
 
-A project whose `silinx.json` is no description (no JSON, a merge's marks in it, or JSON that is no object) is damaged, in
-both editions: listed as such, its name taken, never opened, written nor renamed; it opens again once corrected in a text
-editor, and it can be deleted (#4755, #9800). In the browser's storage its entry is what is damaged; it is not copied into
-a workspace folder. A folder of the workspace with no `silinx.json` is no project: not listed, and never deleted as one
-(#9801). A new project whose files cannot all be written in a workspace folder of the browser edition leaves no folder.
+A project whose `silinx.json` is no description (no JSON, a merge's marks in it, JSON that is no object, or, in a
+folder, one whose `files` or `excluded` is no list, #11410) is damaged, in both editions: listed as such, its name
+taken, never opened, written nor renamed; it opens again once corrected in a text editor, and it can be deleted (#4755,
+#9800). In the browser's storage its entry is what is damaged; it is not copied into a workspace folder. A part of the
+bench that is none (`null`) is passed over: the project opens. One project that cannot be read never keeps the others
+from being listed (#11410). A folder of the workspace with no `silinx.json` is no project: not listed, and never deleted
+as one (#9801). A new project whose files cannot all be written in a workspace folder of the browser edition leaves no
+folder.
 
 While a project opens, the page's commands wait until its files are read (#9934, `web/js/project-gate.js`): the menus',
 the toolbar's, the palette's, the panes' menus, keys, tags and drops, and the processes run from their rows. In a
@@ -1624,6 +1704,31 @@ renamed) stays known, unless someone else had changed the file before; what git,
 or a live share brings in is not known until it is read. The tools that change a part of a file read it as they change it:
 they have no such check.
 
+## A project's texts found, formatted, renamed and opened elsewhere
+
+What these commands of the interface do and refuse, and what their MCP tool does differently:
+
+- **Find in Project** searches the project's HDL, C, C++, assembly and Python sources, its constraints, its memory and text
+  files, and its drawings' texts (names, labels, expressions, notes). Replace changes the text files only: an HDL file
+  generated from a drawing is found, not replaced, since its drawing is what is corrected. In the interface it is undone by
+  Edit ▸ Undo. The MCP's `find_in_project` lists 500 results at most, stops a search that takes over 5 s, and with `replace`
+  replaces them all, with no Undo.
+- **Format Document** sets the indentation and the spaces right, never the code: C, C++ and a sketch by their braces, an
+  assembly's labels at the margin, Python's tabs made spaces, JSON written again. Any other source has the spaces at its lines'
+  ends removed and its leading tabs made spaces (a Makefile's stay). In the editor it is one edit, one Undo. The MCP's `format_file` writes the
+  file, when it changed; it refuses a drawing, the project's own file and a build's output.
+- **Rename Symbol…** (F2) renames a signal, port, constant, type or label of an HDL source wherever it is the same object, never in
+  a comment or as another object of that name. A port or generic is renamed in its module's instances in the other files, a
+  package's declaration in the files that use it. A name taken or reserved is refused, and nothing is written. A drawing that
+  instances the module is not changed, said. The MCP's `rename_symbol` keeps a version of the project first, and changes the one
+  file with `this_file`. It refuses a module (`rename_module`'s) and a drawing's generated HDL (`rename_signal`'s).
+- **Rename Project…** takes a name as New Project does, no other project's in any letter case. The whole folder moves, `.git`
+  with it, and `silinx.json`'s name and `<name>.xise` follow; a rename that fails midway is undone. It is refused while a process
+  of the project runs or the project is shared live. The MCP's `rename_project` is the same.
+- **Open in VS Code** opens a file at its line, or the project's folder, in the editor that `config.json`'s `editor` names (VS Code
+  when it names none; `off`: no editor), on the server's own computer only, and for a project the user trusts. When the editor is
+  not found, the page opens the file by the editor's link; the MCP's `open_in_editor`, with no page, refuses.
+
 ## A project edited live
 
 In a project shared live (Share Project…'s Live), the owner's files are the project; the editors' changes are merged into
@@ -1645,10 +1750,16 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   in the version kept, and merged into the one loaded from the disk; where both changed the same lines, the disk's is
   loaded and the console says so.
   An editor's change that is refused is undone all the same, with what the owner had not saved in that file.
+- **An editor's change of the project's description** (a source added, removed or renamed, the top, a setting: #4418, #5064,
+  #11495): the editor's side has its own change at once, and its next one is made on it, until the owner's side answers by
+  publishing the project from its disk, with the change or, refused, without it. What the owner published at the same time,
+  older than the change, neither hides it nor is taken for the answer: a source taken off and added again at once is in the project.
 - **An editor's change and another program's of the same file** (#9516, `core/collab-disk.js`): the owner's side reads the
   file before it writes an editor's change of a text, while no save of it by the owner is on its way, and again when one
   began or ended during the read (#11389): an older text, or a save's own not yet merged with the shared one, is no other
-  program's change. What another program (a Git pull) wrote there that the shared
+  program's change. When a save of the owner's began since that read, the file is read once more after the change is written, whichever
+  is answered first: the text it has is the one the next change is compared with (#11391), a drawing's too, whose shared one is
+  then written over the save's. What another program (a Git pull) wrote there that the shared
   text does not have yet is merged with it by its lines, on the disk and for everyone. Where both changed the same lines, the disk's
   text stays and the editors' is kept whole in `<name>.late.<ext>`, as below, and it is said; an editor's rename of such a file is
   refused, and said. While the owner is asked which version to keep, or has text not saved in the same lines, nothing is written: the answer decides. The owner is not asked when the merge left nothing to choose. After the owner's answer to which version to keep, the disk and the documents have the same text.
@@ -1656,6 +1767,9 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   other changed, or two new parts of one id, the disk's drawing stays and the editors' is kept whole in `<name>.late.<ext>`, said.
 - **An edit of a text** replaces each part that differs on its own (`core/text-spans.js`): what another participant is
   typing between two of them stays.
+- **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
+  restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*
+  opened then has it (#11426).
 - **One value changed by two at the same moment** (#9379, `core/collab-both.js`): a drawing's lists (a bench's cables;
   a state diagram's, an ASM chart's and a Petri net's inputs, outputs and registers) keep what each one added, changed and
   deleted; two new parts, wires or cables of a circuit that took one id are both kept, one of them under the next free id,
@@ -1682,6 +1796,14 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
 - **A file's encoding** (#9375): a source in Latin-1 is shared with its accents, and an editor's change is written in the
   encoding the file has, as every write of a file is; a character Latin-1 does not have makes it UTF-8, its accents kept,
   said in the console or `share_project`'s status.
+
+### A Cloudflare relay of one's own
+
+A project may be shared through a relay the user deploys on Cloudflare ([how](user/en/live-relay.md)). It is checked before it is
+kept: it answers as a Silinx relay, and its key opens it. The interface also checks that it lets the page's site in, and keeps it
+in the browser. The MCP's `live_relay` keeps its own in `config.json`, and sets only a Cloudflare Worker's address that the user's
+`relay.relays` names there. It makes a key (`new_key`), checks the relay again and forgets it; the key is in no other answer.
+Deploying the relay is the user's.
 
 ## A run followed
 
@@ -1748,6 +1870,92 @@ its own, in the class's page (`web/js/collab-class-page.js`) or by the MCP's `fo
 - **A row's last activity:** a change of the project's files, drawings or settings, another document or line in front of
   the student, their open documents, selection or runs. What a join brings is none, since when it changed is not known;
   neither is a simulation or Try it, which run on with nobody there.
+
+## Git and GitHub
+
+A project can live in a GitHub repository. Its commands are in the File menu, under *Git* in the menu of the project's row in
+the Design pane, and in the Collaboration tab; the MCP's `git` does the same by the same functions. All but the first two below
+are disabled until the project is in a repository. Three back ends, the same commands and messages:
+
+- **the local server**, through the system's git (`server/git.js`), which signs in with its own credentials (GitHub's command
+  line, Git Credential Manager, an SSH key): Silinx never asks for, keeps or logs a password or a token;
+- **the local server with `SILINX_GIT=github`**, through GitHub's API with the token of `GH_TOKEN` (or `GITHUB_TOKEN`), for a computer with no git;
+- **the browser edition**, through GitHub's API with the user's sign-in.
+
+`SILINX_GIT=off` turns git off: no command in the interface, every route and tool refused.
+
+The repository is the project's folder, or the workspace's when that is a clone holding several projects, never one above it. Its
+address is on github.com only, by https or ssh. The system's git runs with no prompt, no hook, no submodule
+and no filter of git-lfs; a repository whose own configuration has a setting that a plain clone would not have is refused, and the
+setting named. Only the project's own files are committed: never the tools' outputs (`build/`, `*.bit`…) nor `.silinx/`,
+whatever `.gitignore` says. A hidden file of the repository (`.github`, `.vscode`) stays in it, out of the project's folder.
+
+What each command changes, asks and refuses:
+
+- **Open from GitHub Repository…** clones a repository as a new project, untrusted, and opens it. The user's repositories are
+  listed, the last pushed first, and any address can be typed. The root must hold `silinx.json`, and the files pass the
+  import gate; else nothing is made. A project of that name already there is asked about: *Open* (*Open and Pull* for a clone
+  of the same repository), *Replace*, *Keep Both* under another name, or *Cancel*. Replace names what would be lost
+  (changes not committed, commits not pushed, a project in no repository) and asks again. The old project is removed
+  only once the clone is made and checked: it goes to the workspace's `.trash`, but from the browser's own storage it is deleted.
+- **Store Project in a GitHub Repository…** makes a repository, on the branch `main`, and writes a `.gitignore` when there is none. The
+  GitHub address is optional, and can be given later; one already there is not replaced. Through GitHub's API it is required and
+  the repository must be empty: the first commit is the project's.
+- **Commit…** lists the changes and asks for a message (required, 10,000 characters at most); every change is committed. With
+  nothing changed there is nothing to commit. Through GitHub's API it is **Commit and Push…**: one step, and a commit
+  that GitHub rejects, its branch having moved, changes nothing here: Pull first.
+- **Push to GitHub** sends the branch's commits, never forced. Rejected when GitHub has commits that the project does not: Pull
+  first. The browser edition has none.
+- **Pull from GitHub** merges GitHub's commits, never a rebase. A file changed on both sides is merged by itself where the changes are apart: a drawing by
+  its objects, its HDL made again, any other text by its lines. For the same object or lines the user chooses (*Mine* or *Theirs*; for
+  lines also *Both*, or the text written) and the pull is made again with the choices. A drawing that the choices leave invalid is refused.
+  A file deleted on one side and changed on the other, or one that is not text, cannot be chosen. Until every conflict is
+  resolved nothing is pulled: the files stay as they were, with no conflict marks. With the system's git, changes not committed
+  stay when the pull does not touch their files, else it is refused, those files named (*Files changed outside Silinx*): Commit first.
+  Through GitHub's API they are merged as any change.
+- **New Branch…** makes a branch from the last commit; the project goes on it, its changes kept. Through GitHub's API the branch is
+  made on GitHub at once; with the system's git, Push sends it.
+- **Switch Branch…** makes the project's files the branch's. **Merge Branch…** merges another branch into the project's, its
+  conflicts as Pull's. Both are refused with changes not committed, in the project (how many is said) or in another of the same
+  repository (the files are named). Through GitHub's API a merge is pushed at once.
+- **Changes…** lists the files changed since the last commit, and **History…** the commits, the newest first. A file opens as it was
+  in a commit, read only. *Compare* shows a file against the last commit, a commit against its first parent, or two ticked commits, the older on the
+  left: a drawing by its objects, any other text by its lines; a binary file is neither shown nor compared.
+- **Submit as Pull Request…** hands the branch in to the repository the project's was forked from, or with no fork to its default branch.
+  Everything must be committed and pushed first, and the dialog says who can read it. A branch has one pull request open: a push
+  updates it, and none is made twice. When the sign-in cannot make it, the console gives GitHub's own page, filled in.
+  Silinx never merges, closes or edits one.
+- **GitHub Checks** says what GitHub's workflows said of the last commit pushed. A fine-grained token cannot read the checks: their jobs'
+  results are given instead, without the tests' verdicts, and it is said.
+
+An untrusted project stays untrusted, whatever a pull, a switch or a merge brings, and what they bring passes the import gate: a refused
+file undoes the command. What they do to the open documents is in *Files changed outside Silinx*.
+
+**The sign-in of the browser edition** (*Sign in with GitHub…*): a public repository opens without it. GitHub's code to enter on its page where the site
+has a sign-in relay, else a fine-grained token pasted, checked with GitHub before it is kept. The code asks for the public
+repositories and the gists, the private ones only when ticked. It is sent to GitHub only, and kept in this browser, or in this tab
+until it closes when *Remember me* is unticked; a `Silinx.html` opened from the disk always keeps it in its tab only. *Sign out of
+GitHub* asks first, forgets it here, and says where to revoke it on GitHub.
+
+**The MCP's `git`** differs in this: `init` sets only a remote that the user's settings name (`mcp.remotes`), and a project that the MCP cloned is pushed
+only to one of them. A project of the clone's name is an error unless `if_exists` says what to do, and one with changes nowhere else is replaced only
+with `discard_changes`. Conflicts are named with their ids and chosen with `resolve`. It never signs in or out.
+
+## Check for Updates
+
+*Help ▸ Check for Updates…* says whether a newer Silinx is out; it installs nothing. The MCP has no such tool.
+
+- **On the published site** (the release's and `dev/`) the page is compared with the one the site now serves, its
+  `version.json`: GitHub is not asked. When they differ, *Reload* gets the new one.
+- **In the application and a downloaded `Silinx.html`** GitHub's latest release of Silinx is asked for; the repository's other
+  releases (its packages'), drafts and prereleases do not count. A newer one is shown with what changed since the version
+  running, its page and its downloads, linked only when their addresses are GitHub's.
+- **What is sent:** the requests alone, for the latest release (`api.github.com`) and, when it is newer, its changelog
+  (`raw.githubusercontent.com`). Nothing of the user or their projects.
+- **At start-up** it is checked too, unless *Help ▸ Check for Updates at Start-up* is off (on by default, remembered by the
+  browser). The dialog opens only for a newer version, else one line in the console says it is up to date. GitHub's answer
+  is kept for an hour, and a failure for 10 minutes; a failure at start-up shows nothing.
+- **By hand** GitHub is asked each time, and *Refresh* asks again. A failure is said in the dialog, with the address of the releases.
 
 ## HTTP API (server/)
 

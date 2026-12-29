@@ -22,6 +22,10 @@ import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } 
 import { hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';
 import { deviceSub } from '/core/import-source.js';
 import { takenMessage } from '/core/module-names.js';
+import { compile } from '/core/compile.js';
+import { designSources } from './design-sources.js';
+import { deviceAt, topSources, twinProblem } from './top-sources.js';
+import { projectAt } from './c-source.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
 const SOURCE_TYPES = [
@@ -258,7 +262,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const p2tb = {
     title: 'Associate Source',
     render: () => { renderUut(); return h('div', {}, h('div', { class: 'hint' }, 'Select the source (Unit Under Test) to associate with the new test bench.'), uutList); },
-    validate: () => (uuts().some(m => m.name === uutName) ? null : 'Select a module.'),
+    validate: () => (uuts().some(m => m.name === uutName) ? twinProblem(designSources(), uutName, `${where()}/x`) : 'Select a module.'),
   };
   // (one page, #7615: no Summary; its steps list on the left, #7794; a module's ports and a test bench's unit under test after it, a wizard's
   // own pages from its Wizard >)
@@ -279,13 +283,15 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const n = nameOf();
   const path = `${where()}/${n}${extOf(st)}`;
   const pj = S.project;
+  // (of a device's folder, that device's module of the name, #11287)
+  const uutOf = f => { const at = deviceAt(f), m = designState.modules.find(x => x.name === uutName), mod = at && compile(topSources(designSources(), uutName, at)).modules.get(uutName); return mod ? { name: mod.name, lang: mod.lang, mod } : m; };
   // its text: core/new-source-text.js, the MCP's new_source's (#4751)
   const kind = KIND_OF[st.id];
   const { sourceText } = await import('/core/new-source-text.js');
   const text = await sourceText(kind, {
-    file: n, lang: L(), pj, device: kindNow(),
+    file: n, lang: L(), pj: projectAt(path).project, device: kindNow(),
     ...(kind === 'module' ? { entity: entName.value.trim(), arch: archName.value.trim(), ports } : {}),
-    ...(kind === 'test_bench' ? { uut: uutInfo(designState.modules.find(x => x.name === uutName)) } : {}),
+    ...(kind === 'test_bench' ? { uut: uutInfo(uutOf(path)) } : {}),
   });
   await closeBeforeReplace(path);
   // (a drawing of the bench, its lone FPGA's folder still empty: that folder made first, so the drawing is the bench's and

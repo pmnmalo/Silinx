@@ -218,7 +218,9 @@ export function captureFrontEnd(frontEnd, settings, { family = 'spartan3e' } = {
     } catch { return frontEnd(srcs, top, opts); }
     const c = captureSources(design, settings, { family });
     if (c.errors.length) return { errors: c.errors.map(e => `capture: ${e}`), input: () => null, capture: c };
-    return { ...frontEnd([...srcs, ...c.sources], c.top, opts), capture: c };
+    // (its own sources' warnings are none of the design's)
+    const fe = frontEnd([...srcs, ...c.sources], c.top, opts), own = c.sources.map(s => `"${s.path}" line `);
+    return { ...fe, ...(fe.warnings && { warnings: fe.warnings.filter(w => !own.some(o => w.startsWith(o))) }), capture: c };
   };
 }
 

@@ -251,7 +251,7 @@ endmodule`, 'm', 'NET "clk" LOC = "B8" | IOSTANDARD = LVCMOS33 ;\nNET "q<0>" LOC
   assert.deepEqual(fixed.warnings, []);
 });
 
-test('bankVccoConflicts: each LOC\'d I/O against its bank\'s first; the default LVCMOS25, an unknown standard or pad no constraint (#2813)', async () => {
+test('bankVccoConflicts: each LOC\'d I/O against its bank\'s first with a standard; the default LVCMOS25, an unknown standard or pad no constraint (#2813)', async () => {
   const { bankVccoConflicts } = await import('../packages/silinx-fpga/src/open-flow-nextpnr.js');
   const { loadDeviceCache } = await import('../packages/silinx-fpga/src/fpga/device-node.js');
   const device = loadDeviceCache('xc3s250ecp132-4');
@@ -259,7 +259,10 @@ test('bankVccoConflicts: each LOC\'d I/O against its bank\'s first; the default 
   // B8, A10: bank 0; C14: bank 1
   assert.deepEqual(bankVccoConflicts([{ name: 'a', loc: 'B8', iostandard: 'LVCMOS33' }, { name: 'b', loc: 'a10', iostandard: 'lvttl' }, { name: 'c', loc: 'C14' }], device), []);
   assert.deepEqual(bankVccoConflicts([{ name: 'a', loc: 'B8' }, { name: 'b', loc: 'A10', iostandard: 'LVCMOS33' }, { name: 'c', loc: 'A10', iostandard: 'FOO' }, { name: 'd', loc: 'Z99', iostandard: 'LVCMOS18' }], device),
-    ['place: b: pad A10 is in bank 0, whose other I/Os (a on B8, LVCMOS25) need VCCO 2.5 V, not 3.3 V (LVCMOS33)']);
+    ['place: a: pad B8 is in bank 0, whose other I/Os (b on A10, LVCMOS33) need VCCO 3.3 V; it has no I/O standard, so it is taken as LVCMOS25 (2.5 V): write NET "a" IOSTANDARD = LVCMOS33; in the constraints']);
+  // (#10539: one whose standard is another's, not one a plain pin takes: the LVCMOS of its voltage)
+  assert.deepEqual(bankVccoConflicts([{ name: 'a', loc: 'B8', iostandard: 'sstl18_i' }, { name: 'q<0>', loc: 'A10' }], device),
+    ['place: q<0>: pad A10 is in bank 0, whose other I/Os (a on B8, SSTL18_I) need VCCO 1.8 V; it has no I/O standard, so it is taken as LVCMOS25 (2.5 V): write NET "q<0>" IOSTANDARD = LVCMOS18; in the constraints']);
   assert.equal(bankVccoConflicts([{ name: 'a', loc: 'B8', iostandard: 'LVCMOS33' }, { name: 'b', loc: 'A10' }, { name: 'c', loc: 'A10', iostandard: 'LVCMOS18' }], device).length, 2);
 });
 

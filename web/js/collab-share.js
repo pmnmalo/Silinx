@@ -411,6 +411,9 @@ const sayLine = text => collabLog(text, /^WARNING/.test(text) ? 'warn' : 'info')
 // it, #5739)
 const quietly = fn => history.unrecorded(fn);
 
+// (a file's text on the disk, read while no save of the owner's writes it, #11389; how many of them have begun, #11391)
+const diskOf = s => ({ text: p => s.saves.read(p, () => api.readFile(s.project, p)), saves: s.saves.begun });
+
 // what the editors change (the document's remote transactions, core/collab-files.js applyEdits): a text file's, written
 // to the disk (its open editor, bound, shows it already); a file created, deleted or renamed and the project's
 // description (#4418: New Source…, Remove from Project, Delete File…, Rename…, Set as Top Module…), written too, the
@@ -437,7 +440,7 @@ async function onEdits(s, ev) {
     untrust: () => untrustEdited(s),
     // (an editor's rename, as the owner's own Rename, #9377)
     rename: (from, to) => quietly(() => s.orig.renameFile(s.project, from, to)),
-    text: path => s.saves.read(path, () => api.readFile(s.project, path)),   // (#11389)
+    ...diskOf(s),
     // (#9516: the owner asked which version to keep, or with text not saved in the same lines, to be asked: that answer's)
     held: (path, clash) => docsState.docs.some(d => d.path === path && (d._asking || (clash && d.dirty))),
     drawing: path => writeMerged(s, path, { edited: true }),
@@ -505,22 +508,24 @@ async function onDrawingEdits(s, paths) {
 // false: the gate refused it (said)
 async function writeMerged(s, path, opts) {
   if (!drawingModel(s.doc, path) || share !== s) return true;
-  const { drawingFromDisk, overRead } = await import('/core/collab-disk.js');
+  const { drawingFromDisk, overRead, wroteLast } = await import('/core/collab-disk.js');
   // (what another program changed in it meanwhile first, #9532; a read of the disk meanwhile not published, #9489)
-  const done = s.queue.own();
+  const done = s.queue.own(), disk = diskOf(s);
+  let n = 0;
   try {
-    const r = await overRead(() => drawingFromDisk(s.doc, path, { text: p => s.saves.read(p, () => api.readFile(s.project, p)) }, s.bases, { warn: text => collabLog(`WARNING: ${text}.`, 'warn'), has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) }), ifMatch => writeDrawing(s, path, { ...opts, ifMatch }));
+    const r = await overRead(() => { n = disk.saves(path); return drawingFromDisk(s.doc, path, disk, s.bases, { warn: text => collabLog(`WARNING: ${text}.`, 'warn'), has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) }); },
+      ifMatch => writeDrawing(s, path, { ...opts, ifMatch, last: text => wroteLast(path, text, n, disk) }));
     if (r.apart) { s.late.written(path); s.queue.push({ changes: [{ path: r.apart, kind: 'created' }], project: false }); }
     if (r.gone) s.queue.again();   // (core/collab-late.js puts the change where the file is, #9376)
     return r !== false;
   } finally { done(); }
 }
-async function writeDrawing(s, path, { edited = false, ifMatch = null } = {}) {
+async function writeDrawing(s, path, { edited = false, ifMatch = null, last = async () => true } = {}) {
   const r = drawingModel(s.doc, path);
   if (!r || share !== s) return true;
   if (r.dropped.length) pruneDrawing(s.doc, path);
   const text = drawingText(path, withView(path, r.model, s.bases.get(path)));   // (the owner's own wires' style kept, #4239)
-  if (sameDrawing(text, s.bases.get(path))) return true;
+  if (sameDrawing(text, s.bases.get(path))) { if (edited) s.late.written(path); return true; }   // (the disk has it, by a save of the owner's: #11391)
   let gated;
   try {
     const why = edited ? whyNotWritten(s.doc, path, text, { files: (await api.project(s.project)).fileTree ?? [], was: s.bases.get(path) }) : null;
@@ -532,6 +537,8 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null } = {}) {
   const done = s.queue.own();
   try {
     await quietly(() => s.orig.writeFile(s.project, path, gated, { ifMatch }));
+    // (#11391: a save of the owner's written over it, answered first: its text the disk's, the structure's written again)
+    if (!await last(gated)) { drawingWrite(s, () => onDrawingEdits(s, [path])); return true; }
     s.bases.set(path, gated);
     s.late.written(path);
     putFile(s.doc, path, gated);

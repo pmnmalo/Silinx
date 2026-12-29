@@ -107,14 +107,16 @@ export function processMessageList({ errors, warnings, head, ok, process, paths 
 }
 
 // the design checks' errors of the top's Check Syntax (its hierarchy's only, #4421) before a build, as a process's result;
-// null with none, or with one of the compiler's, which the build says itself, with its warnings
+// `stopped` null with none, or with one of the compiler's, which the build says itself; and the elaboration's warnings, as the
+// synthesis's log has them (#11158), for a build of Vivado's or Quartus's, which reads the sources itself and says its own (#11137)
 async function checkedFirst(name, pj, proc) {
   const { diags } = await elaborateView(name, { top: pj.top, lint: false, hierarchy: true });
   const bad = diags.filter(d => d.severity === 'error');
-  if (!bad.length || bad.some(d => d.source !== 'lint')) return null;
+  const said = [...new Set(diags.filter(d => d.severity === 'warning' && d.source !== 'lint' && d.line > 0).map(d => `WARNING:Silinx - "${d.file}" line ${d.line}: ${d.message}`))];
+  if (!bad.length || bad.some(d => d.source !== 'lint')) return { stopped: null, said };
   const lines = [...bad.map(diagLine), `Process "${proc}" stopped: Check Syntax found errors.`];
   const paths = messagePaths((await P.readSources(name).catch(() => [])).map(s => s.path), pj.constraints);
-  return { top: pj.top, lines, ...processMessages(lines, paths), paths, ok: false };
+  return { stopped: { top: pj.top, lines, ...processMessages(lines, paths), paths, ok: false }, said };
 }
 
 /** A process of the project's top run to its end (or stopped after timeoutS): its log redacted, its errors and
@@ -138,23 +140,26 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   if (node === undefined && !builtTop(pj) && devicesApart(pj) && ['synthesize', 'implement', 'bitstream'].includes(proc)) node = '*';
   if (node === undefined && (!builtTop(pj) || (!pj.top && Object.values(MODEL_PROCESS).includes(proc)))) throw toolError(`the project '${name}' has no top module`);   // (a lone Zynq's with no module of its own built, #9657)
   // (a node's simulation models too, its emulation's, #5612)
-  if (node !== undefined && ![...['synthesize', 'implement', 'bitstream'], ...Object.values(MODEL_PROCESS)].includes(proc)) throw toolError(`node: a device of the bench runs synthesize, implement, bitstream or a simulation model (not ${proc})`);
+  if (node !== undefined && ![...['synthesize', 'implement', 'bitstream', 'timing', 'power'], ...Object.values(MODEL_PROCESS)].includes(proc)) throw toolError(`node: a device of the bench runs synthesize, implement, bitstream, timing, power or a simulation model (not ${proc})`);
   // (a model the flow does not make: refused, as simulate refuses it, #3707)
   const model = Object.keys(MODEL_PROCESS).find(m => MODEL_PROCESS[m] === proc);
   const silinx = silinxFlowOf(pj, toolchain);
   if (node === undefined && model && !hasSimModels(pj.device, model, { silinx })) throw toolError(noSimModelMessage(pj.device, model, { silinx }));
   // (the top's Check Syntax first, as the interface's Implement does, #9697: with errors, nothing is built; a PS alone has no module to check, #9657)
+  let said = [];
   if (node === undefined && pj.top) {
-    const stopped = await checkedFirst(name, pj, proc);
+    const { stopped, said: warned } = await checkedFirst(name, pj, proc);
+    said = warned;
     if (stopped) return { ...stopped, silinx, toolchain: silinx ? 'silinx' : quartusDevice(pj.device) ? 'quartus' : vivadoDevice(pj.device) ? 'vivado' : 'silinx' };
   }
   const { startImplementation } = await import('./impl-routes.js');
   let job;
   try { job = await startImplementation(name, { steps, ...(toolchain ? { toolchain } : {}), ...(node !== undefined ? { node } : {}) }); } catch (e) { throw toolError(e.message); }
-  const lines = await waitFor(job, proc, { timeoutS, signal, progress });
+  const run = await waitFor(job, proc, { timeoutS, signal, progress });
+  const tc = ['vivado', 'quartus'].includes(job.meta?.toolchain) ? job.meta.toolchain : 'silinx';
+  const lines = tc === 'silinx' ? run : [...said, ...run];
   const paths = messagePaths((await P.readSources(name).catch(() => [])).map(s => s.path), pj.constraints);   // (its constraints file too, #6057)
   const { errors, warnings, locations } = processMessages(lines, paths);
-  const tc = ['vivado', 'quartus'].includes(job.meta?.toolchain) ? job.meta.toolchain : 'silinx';
   return { top: node === undefined ? flowTop(pj) : node === '*' ? 'System' : `device ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: tc === 'silinx', toolchain: tc };
 }
 

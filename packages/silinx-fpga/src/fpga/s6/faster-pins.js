@@ -4,8 +4,10 @@
 // LUT and the route, on the switches no other net has, that make the path the fastest by Silinx's timing analysis; a net on the pin
 // taken goes to the one left. The LUT's equations are rewritten for its pins. (Silinx's own router did it as it routed, #1152.)
 //
-//   fasterPinsS6(design, device, { allow }) -> { design, moved, pins, before, after, delays }
+//   fasterPinsS6(design, device, { allow, blind }) -> { design, moved, pins, before, after, delays, visited }
 //     design: a routed design (routedDesignS6's, parseXdl's); allow(tile, pip): the PIPs that may be used (bitgen.js knownPipS6)
+//     blind: the routes searched by the delay alone, not towards their pin (#11467): the same result, five to ten times as long (the tests')
+//     visited: the nodes the searches went on from
 //     moved: the connections routed again, pins: those of them on another pin; before, after: Map clock -> its period (ns)
 //     delays: () -> Map 'instance.pin' -> the delay of each routed connection of that design as the search counts it (ns): the
 //       timing analysis's (null when nothing moved)
@@ -15,9 +17,10 @@ import { PIP_ROUTETHRU } from '../device.js';
 import { netTree } from '../timing.js';
 import { CLASSES6, PIN_KINDS, nodeType, nodeWire, pinKind, speedModelS6, timedS6, analyzeTimingS6, wireClass6 } from './timing.js';
 import { routingResources } from './route-nets.js';
+import { routeBound } from './route-bound.js';
 import { columnDelay } from './wire-columns.js';
 
-const LUT_PIN = /^([A-D])([1-6])$/, EPS = 1e-9;
+const LUT_PIN = /^([A-D])([1-6])$/, EPS = 1e-9, NEAR = 1e-9;
 // at most this many changes tried (each a route or two and an analysis): the examples measured take 85 to 317 (#10332)
 const MAX_TRIES = 1000;
 
@@ -59,7 +62,7 @@ function swappablePins(inst, letter) {
  * cost(node): a node's delay; over(node, from): what it adds, driven in the tile `from` (-1: a source, which nothing drives), by the
  * X of the switch it is left by (columnX(tile)): the hard columns it passes over (#10540); null: nothing.
  */
-function mountRoutes(design, device, { allow, cost, over, columnX }) {
+function mountRoutes(design, device, { allow, cost, over, columnX, bound }) {
   const { general } = routingResources(device), insts = new Map(design.insts.map(i => [i.name, i]));
   const node = (inst, pin) => { const i = insts.get(inst); return i?.placed ? device.sitePinNode(i.site, pin) : -1; };
   const owner = new Int32Array(device.nodeCount).fill(-1), nets = [], byName = new Map();
@@ -96,35 +99,62 @@ function mountRoutes(design, device, { allow, cost, over, columnX }) {
   const usable = device.templates.map(tp => new Uint8Array(tp.from.length));
   const mayUse = (k, i) => { const u = usable[device.tileTemplate[k]]; return (u[i] ||= allow(k, i) ? 1 : 2) === 1; };
   // a search's delays to the nodes and how it came: of this search alone where seen has its number
-  const at = new Float64Array(device.nodeCount), seen = new Int32Array(device.nodeCount), fromNode = new Int32Array(device.nodeCount), fromTile = new Int32Array(device.nodeCount), fromPip = new Int32Array(device.nodeCount);
-  let search = 0;
-  /** A net's fastest route to a pin's node by free switches, `limit` ns after its source at most, put on: the same list, or null. */
-  function putOn(t, sink, limit) {
-    if (owner[sink] >= 0) return null;
-    const q = queue();
+  const at = new Float64Array(device.nodeCount), seen = new Int32Array(device.nodeCount), fromNode = new Int32Array(device.nodeCount), fromTile = new Int32Array(device.nodeCount), fromPip = new Int32Array(device.nodeCount), went = new Int32Array(device.nodeCount);
+  let search = 0, visited = 0;
+  /**
+   * The search of a net's fastest route to a pin's node, from all its nodes: whether there is one of `limit` ns at most (in at, fromNode,
+   * fromTile and fromPip). pin: what is left to it from each tile at least (route-bound.js's toPin): the nodes too far to be in time are left out and those
+   * towards the pin come first (#11467), with the same route found; null: all by their delay. With pin, null when two ways take
+   * exactly as long, where the one kept depends on the order: searched again without.
+   */
+  function reachPin(t, sink, limit, pin) {
+    const q = queue(), tied = new Set();
+    let same = false;
     search++;
     const reach = (x, d, p, k, i) => { at[x] = d; seen[x] = search; fromNode[x] = p; fromTile[x] = k; fromPip[x] = i; };
     const reached = x => {
       if (seen[x] !== search) { const p = t.parent.get(x), k = drivenIn(t, x); reach(x, p < 0 ? 0 : reached(p) + passing(p, drivenIn(t, p), k) + Math.max(0, cost(x)), -1, k, 0); }
       return at[x];
     };
-    for (const x of t.parent.keys()) q.push(reached(x), x);
+    // (what a node's delay comes to at the pin, at least; NEAR: the last digit's difference between two orders of a sum)
+    // (a source, which no switch drives: from its own delay)
+    const total = (x, d) => (!pin || x === sink || t.parent.get(x) === -1 ? d : d + bound.left(x, pin)), most = limit + (pin ? NEAR : 0);
+    for (const x of t.parent.keys()) { const d = reached(x), f = total(x, d); if (!pin || f <= most) q.push(f, x); }
     let found = false;
     while (q.length) {
-      const [d, x] = q.pop();
-      if (d > limit) break;
-      if (d > at[x]) continue;
-      if (x === sink) { found = true; break; }
+      const [f, x] = q.pop();
+      if (f > (found ? at[sink] + NEAR : most)) break;
+      if (x === sink) { found = true; if (pin) continue; break; }
+      const d = at[x];
+      if (f > total(x, d)) continue;
       const left = over(x, fromTile[x]);
+      went[x] = search;
+      visited++;
       device.forEachPip(x, (y, k, i, flags) => {
         if (flags & PIP_ROUTETHRU || owner[y] >= 0 || (y !== sink && !general[y])) return;
         const away = left ? columnX(k) : -1, e = d + (away < 0 ? 0 : left[away]) + Math.max(0, cost(y));
-        if (e > limit || (seen[y] === search && e >= at[y]) || !mayUse(k, i)) return;
+        if (e > limit || (seen[y] === search && e > at[y])) return;
+        if (seen[y] === search && e === at[y]) {
+          if (!pin || fromNode[y] === x || !mayUse(k, i)) return;
+          tied.add(y);
+          if (over(y, k) !== over(y, fromTile[y])) same = true;
+          return;
+        }
+        if (!mayUse(k, i)) return;
+        // (gone on from by a way longer in the last digit only, and driven elsewhere)
+        if (pin && went[y] === search && over(y, k) !== over(y, fromTile[y])) same = true;
         reach(y, e, x, k, i);
-        q.push(e, y);
+        tied.delete(y);
+        const g = total(y, e);
+        if (g <= most) q.push(g, y);
       });
     }
-    if (!found) return null;
+    if (found && pin) for (let x = sink; fromNode[x] >= 0; x = fromNode[x]) if (tied.has(x)) same = true;
+    return same ? null : found;
+  }
+  /** A net's fastest route to a pin's node by free switches, `limit` ns after its source at most, put on: the same list, or null. */
+  function putOn(t, sink, limit) {
+    if (owner[sink] >= 0 || !((bound && reachPin(t, sink, limit, bound.toPin(sink))) ?? reachPin(t, sink, limit, null))) return null;
     const added = [];
     for (let x = sink; fromNode[x] >= 0; x = fromNode[x]) { const { tile, from, dir, to } = device.pip(fromTile[x], fromPip[x]); added.push([x, fromNode[x], { tile, from, dir, to }]); }
     for (const [x, p, pip] of [...added].reverse()) link(t, x, p, pip);
@@ -138,7 +168,15 @@ function mountRoutes(design, device, { allow, cost, over, columnX }) {
     for (let x = sink, p; (p = t.parent.get(x)) >= 0; x = p) d += cost(x) + passing(p, drivenIn(t, p), drivenIn(t, x));
     return d;
   };
-  return { node, byName, takeOff, putOn, undoPut, undoTake, delayTo };
+  return { node, byName, takeOff, putOn, undoPut, undoTake, delayTo, visited: () => visited };
+}
+
+const bounds = new WeakMap();
+/** route-bound.js's of a device by a wire model, worked out once (a design's seeds share them). */
+function boundOf(device, wires, delays) {
+  const by = bounds.get(device) ?? bounds.set(device, new WeakMap()).get(device);
+  if (!by.has(wires)) by.set(wires, routeBound(device, { general: routingResources(device).general, ...delays }));
+  return by.get(wires);
 }
 
 const periods = clocks => new Map(clocks.map(c => [c.clock, c.period]));
@@ -160,8 +198,8 @@ const within = (now, was) => [...now].every(([k, ns]) => ns <= (was.get(k) ?? 0)
 /**
  * The critical connections of a routed Spartan-6 design on their LUTs' faster pins and on faster routes (the header).
  */
-export function fasterPinsS6(design, device, { allow = () => true, model = speedModelS6(design.part) } = {}) {
-  const same = { design, moved: 0, pins: 0, before: new Map(), after: new Map(), delays: null };
+export function fasterPinsS6(design, device, { allow = () => true, model = speedModelS6(design.part), blind = false } = {}) {
+  const same = { design, moved: 0, pins: 0, before: new Map(), after: new Map(), delays: null, visited: 0 };
   const { tg, delay, clk } = timedS6(design, device, model), w = model.wires;
   let now = tg.analyze(delay, clk.net);
   if (!now.clocks.length) return same;
@@ -172,7 +210,8 @@ export function fasterPinsS6(design, device, { allow = () => true, model = speed
   const classOf = n => CLASSES6[classes[n] < 0 ? (classes[n] = wireClass6(nodeWire(device, n)[1])) : classes[n]];
   const over = (n, from) => (from < 0 ? null : column.of(classOf(n), from));
   const last = n => w.pins[PIN_KINDS[pinKind(nodeWire(device, n)[1])]] ?? 0;
-  const R = mountRoutes(design, device, { allow, cost, over, columnX: column.x });
+  const bound = blind ? null : boundOf(device, w, { cost, over, columnX: column.x });
+  const R = mountRoutes(design, device, { allow, cost, over, columnX: column.x, bound });
 
   // each connection's pin now, and the connections by pin; the LUT positions' pins as they were: position -> { pin now: the pin it was }
   const { conns } = tg, given = new Map(conns.map((c, i) => [`${c.toPin.inst}\u0000${c.toPin.pin}`, i])), pinOf = conns.map(c => c.toPin.pin), connAt = new Map(given);
@@ -250,12 +289,12 @@ export function fasterPinsS6(design, device, { allow = () => true, model = speed
     // (a connection is tried once; when none is left, all again if any changed since: what they left free, what moved)
     if (better) again = true; else if (again) { done.clear(); again = false; better = true; }
   }
-  if (!moved.size) return { ...same, before, after: before };
+  if (!moved.size) return { ...same, before, after: before, visited: R.visited() };
   const out = rewritten(design, R, conns, pinOf, moved, positions);
   // (the whole design analysed again: a clock made by logic arrives by nets that may have moved)
   const r = analyzeTimingS6(out, device, { model }), after = periods(r.clocks);
-  if (!within(limitsOf(r, r.pads), limits)) return { ...same, before, after: before };
-  return { design: out, moved: moved.size, pins: [...moved].filter(i => pinOf[i] !== conns[i].toPin.pin).length, before, after,
+  if (!within(limitsOf(r, r.pads), limits)) return { ...same, before, after: before, visited: R.visited() };
+  return { design: out, visited: R.visited(), moved: moved.size, pins: [...moved].filter(i => pinOf[i] !== conns[i].toPin.pin).length, before, after,
     delays: () => new Map(conns.flatMap((c, i) => { const sink = R.node(c.toPin.inst, pinOf[i]); return R.byName.get(c.net).parent.get(sink) >= 0 ? [[`${c.toPin.inst}.${pinOf[i]}`, delayOf(i, sink)]] : []; })) };
 }
 
