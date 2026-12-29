@@ -20,7 +20,7 @@ import { projectWithBench, benchSettingsKey } from '../core/device-settings.js';
 import { ON_BENCH } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { projectJsonText } from '../core/project-defaults.js';
-import { renameProblem, renamedFile } from '../core/project-rename.js';
+import { githubNotMoved, renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
 import { making } from './project-making.js';
 import { langOfPath } from '../core/file-kinds.js';
@@ -550,7 +550,7 @@ export async function settleRenames() {
       try {
         if (await moveProject(r, at)) sayAtOpening(to, projectRenameFinished(from, to));
         // (as server/project-rename.js: nothing where there is no record of the old name)
-        await (await import('./git-github.js')).moveGithubMeta(from, to).catch(() => {});
+        await (await import('./git-github.js')).moveGithubMeta(from, to).catch(e => sayAtOpening(to, githubNotMoved(from, to, e.message)));   // (#10853)
         await (await import('./mcp-clones.js')).moveMcpClone(from, to);
       } catch (e) {
         if (e.halfway) throw e;   // (its note stays)
