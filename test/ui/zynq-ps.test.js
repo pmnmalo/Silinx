@@ -7,7 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { oldSystemProject } from './old-system.js';
+import { deviceFolders, oldSystemProject } from './old-system.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 import { benchSaved } from './system-helpers.js';
 
@@ -66,6 +66,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'zynq', 
 // a multi-device project of SYS (its document migrated onto its bench when it opens, #6477), its bench in the Circuit editor
 async function openBench(page, name, files = {}) {
   await makeProject(env, { name, template: 'uart-fpga', files: { 'zynq.sys.json': SYS, ...files } });
+  deviceFolders(env, name, 'basys2', JSON.parse(files['zynq.sys.json'] ?? SYS).nodes.map((n) => n.id));
   oldSystemProject(env, name);   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.setViewport(1440, 900);
   await page.openProject(name);
@@ -120,8 +121,8 @@ uiTest('#4686 a System\'s Zynq node: its PS program in its board part\'s Propert
   // (Check Bench: its two boards joined by nothing, #9258, with no pins yet; its PS program there)
   assert.deepEqual(await checkBench(page), ['Started : "Check Bench" of bench.circ.json.',
     'WARNING: zybo joins nothing: no link reaches it', 'WARNING: b2 joins nothing: no link reaches it',
-    'WARNING: zybo: no constraints file zybo/uart.xdc yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)',
-    'WARNING: b2: no constraints file b2/uart.ucf yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)',
+    'WARNING: zybo: no constraints file zybo/constraints/uart.xdc yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)',
+    'WARNING: b2: no constraints file b2/constraints/uart.ucf yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)',
     'Process "Check Bench" completed successfully with 4 warning(s)']);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

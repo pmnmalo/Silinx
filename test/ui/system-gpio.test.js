@@ -7,7 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { oldSystemProject } from './old-system.js';
+import { deviceFolders, oldSystemProject } from './old-system.js';
 import { benchSaved } from './system-helpers.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
 
@@ -37,6 +37,7 @@ const choose = (page, label) => page.click('body > .menu-popup .mi', { text: lab
 
 uiTest('#5213 a GPIO link: the Uno\'s D2 and the FPGA\'s BTN0 joined by the Cable tool, saved, its 5 V warning; Simulate Bench: D2 presses BTN0, the message in the terminal; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoGpio', template: 'uart-fpga', files: { 'g.sys.json': SYS, 'fw/p.hex': intelHex(avrAssemble(PROG)) } });
+  deviceFolders(env, 'CoGpio', 'basys2', ['fpga']);
   oldSystemProject(env, 'CoGpio');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.setViewport(1440, 900);
   await page.openProject('CoGpio');

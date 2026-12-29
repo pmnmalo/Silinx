@@ -11,3 +11,14 @@ export function oldSystemProject(env, name, more = {}) {
   const pj = JSON.parse(fs.readFileSync(file, 'utf8'));
   fs.writeFileSync(file, `${JSON.stringify({ ...pj, version: 5, profile: 'system', board: null, constraints: null, top: null, ...more }, null, 2)}\n`);
 }
+
+/** The sources of the folder `from` of the project `name` made the devices' `to`, each its own copy, in the folder itself as uart-two-fpga's (an
+ *  example's folder has its board's name, `basys2/`, and a build reads its device's, #11655); its constraints, its board's, with none.
+ *  Before the project opens. */
+export function deviceFolders(env, name, from, to) {
+  const dir = path.join(env.server.workspace, name), file = path.join(dir, 'silinx.json'), pj = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const id of to) fs.cpSync(path.join(dir, from, 'src'), path.join(dir, id), { recursive: true });
+  fs.rmSync(path.join(dir, from), { recursive: true });
+  const files = pj.files.flatMap((f) => (f.path.startsWith(`${from}/src/`) ? to.map((id) => ({ ...f, path: `${id}/${f.path.slice(from.length + 5)}` })) : f.path.startsWith(`${from}/`) ? [] : [f]));
+  fs.writeFileSync(file, `${JSON.stringify({ ...pj, files }, null, 2)}\n`);
+}
