@@ -8,6 +8,7 @@
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
 import { asRange, boundsOf, down, readsBounds, sameBounds } from './translate-bounds.js';
 import { liftBlocks, walkItems } from './util.js';
+import { assignedFirst, loopInteger, startOf } from './translate-starts.js';
 import { renameShared } from './translate-blocks.js';
 import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, byInteger, convertOf, cutInteger, factorOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
 import { arrayAssigns, arrayCompare, arrayNamed } from './translate-ver-arrays.js';
@@ -17,7 +18,7 @@ import { exprText } from './elaborate.js';
 import { vhdlTypes } from './vhdl-types-of.js';
 
 const BUILTIN_TYPES = { natural: { k: 'int', bits: null, nn: true }, positive: { k: 'int', bits: null, nn: true, min: 1 }, integer: { k: 'int', bits: null },
-  std_logic: { k: 'bit' }, std_ulogic: { k: 'bit' }, bit: { k: 'bit' }, boolean: { k: 'bool' }, real: { k: 'real' }, time: { k: 'time' },
+  std_logic: { k: 'bit' }, std_ulogic: { k: 'bit' }, bit: { k: 'bit', two: true }, boolean: { k: 'bool' }, real: { k: 'real' }, time: { k: 'time' },
   string: { k: 'str' } };
 // a node's lint suppression (#4414: on its line, or alone on the line above it) as a comment ending its Verilog's line
 function pragmaOf(cx, node) {
@@ -47,7 +48,7 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   const chosen = chosenOf(typed, types);
   const genvars = new Set();
   walk(mod.items, n => { if (n.kind === 'generate_for') genvars.add(n.var); });
-  const cx = { mod, lastArch, moduleNamed, packages, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], inits: [], pragmas, chosen, calls: functionsOf(typed, chosen, types), funcNames: new Map(),
+  const cx = { mod, lastArch, moduleNamed, packages, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], loops: new Map(), inits: [], pragmas, chosen, calls: functionsOf(typed, chosen, types), funcNames: new Map(),
     // (a unit's operators signed or not by its package: Synopsys's)
     byPackage: /\bstd_logic_(arith|signed)\b/i.test(design.sources.find(s => s.path === design.files.get(mod))?.text ?? '') };
   const pkg = packageDecls(cx, mod, packages);
@@ -87,8 +88,8 @@ function declare(cx, name, kind, type, more = {}) { cx.names.set(name, { kind, t
 function resolveType(cx, t) {
   if (!t) return { k: 'bit' };
   switch (t.kind) {
-    case 'logic': return t.range ? { k: 'vec', range: t.range, signed: !!t.signed, num: !t.mark || /^(un)?signed$/.test(t.mark) }
-      : t.unconstrained ? { k: 'vec', range: null, signed: !!t.signed } : { k: 'bit' };
+    case 'logic': return t.range ? { k: 'vec', range: t.range, signed: !!t.signed, num: !t.mark || /^(un)?signed$/.test(t.mark), two: t.mark === 'bit_vector' }
+      : t.unconstrained ? { k: 'vec', range: null, signed: !!t.signed } : { k: 'bit', two: !!t.bit };
     case 'integer': return { k: 'int', bits: t.range ? intRangeBits(t.range) : null, range: t.range };
     case 'boolean': return { k: 'bool' };
     case 'real': return { k: 'real' };
@@ -244,26 +245,30 @@ function tableV(cx, d, R) {
   fillArray(cx, name, R, d.value, d);
   return [`${declText(typeDecl(cx, R, true), name)};`];
 }
-// an array's initial value (an aggregate, another array): the initial block's assignments
-function fillArray(cx, name, R, v, d) {
+// an array's initial value (an aggregate, another array): the initial block's assignments, or the first ones of the function `o`
+function fillArray(cx, name, R, v, d, o = moduleOf(cx)) {
   if (!R.range) cannot(`the initial value of '${name}' (an array of a range not given)`, d);
   const lo = intOf(R.range.left), hi = intOf(R.range.right);
   if (lo == null || hi == null) cannot(`the initial value of '${name}' (its index range is not constant)`, d);
   const loop = body => {
-    if (!cx.names.has('i_init')) { declare(cx, 'i_init', 'loop', { k: 'int', bits: null }); cx.extraDecls.push('integer i_init;'); }
-    cx.inits.push(`for (i_init = ${Math.min(lo, hi)}; i_init <= ${Math.max(lo, hi)}; i_init = i_init + 1)`, `    ${name}[i_init] = ${body};`);
+    const { as: i } = loopInteger(cx, o, 'i_init', 'i_init');
+    o.starts.push(`for (${i} = ${Math.min(lo, hi)}; ${i} <= ${Math.max(lo, hi)}; ${i} = ${i} + 1)`, `    ${name}[${i}] = ${body(i)};`);
   };
-  if (v?.op === 'ref' && cx.names.get(v.name)?.type?.k === 'array') return loop(`${outName(cx, v.name)}[i_init]`);
+  if (v?.op === 'ref' && cx.names.get(v.name)?.type?.k === 'array') return loop(i => `${outName(cx, v.name)}[${i}]`);
+  if (!v) return loop(() => startV(cx, R.elem));
   if (v?.op !== 'aggregate') cannot(`the initial value of '${name}' (an array not written as an aggregate)`, d);
   const step = R.range.dir === 'downto' ? -1 : 1;
   const others = v.items.find(it => it.choices?.[0] === 'others');
-  if (others) loop(givenV(cx, others.value, R.elem));
+  if (others) loop(() => givenV(cx, others.value, R.elem));
   v.items.forEach((it, i) => {
     if (it === others) return;
     if (it.choices && !it.choices.every(c => intOf(c) != null)) cannot(`the initial value of '${name}' (an aggregate with choices that are not constant)`, d);
-    for (const at of it.choices ? it.choices.map(intOf) : [lo + i * step]) cx.inits.push(`${name}[${at}] = ${givenV(cx, it.value, R.elem)};`);
+    for (const at of it.choices ? it.choices.map(intOf) : [lo + i * step]) o.starts.push(`${name}[${at}] = ${givenV(cx, it.value, R.elem)};`);
   });
 }
+const startV = (cx, R) => startOf(R, { expr: e => exprV(cx, e).c, width: T => widthOf(cx, T), first: T => givenV(cx, { op: 'ref', name: T.values[0] }, T) });
+// where the module's loops' integers and its arrays' initial values go (a function has its own)
+const moduleOf = cx => ({ starts: cx.inits, decls: cx.extraDecls, loops: cx.loops });
 // a function's Verilog name: its own, or, of several of one name (VHDL's overloads, #9992), f_2, f_3… after the first
 function funcName(cx, f) {
   if (!cx.funcNames.has(f)) {
@@ -300,12 +305,16 @@ function functionV(cx, f) {
     const d = typeDecl(cx, T, false);
     return `input ${d.kw === 'integer' || T.k === 'int' && !T.bits ? 'integer' : d.pre || ''} ${outName(cx, p.name)}`.replace(/ {2,}/g, ' ');
   });
-  const decls = (f.decls || []).map(d => {
+  // (what it declares starts at its value in each call: its first statements, #11615)
+  const o = { mode: 'func', func: name, starts: [], decls: [], loops: new Map() };
+  for (const d of f.decls || []) {
     if (d.kind !== 'signal' && d.kind !== 'const') cannot(`a declaration of kind '${d.kind}' in a function`, d);
     const T = resolveType(cx, d.type);
     declare(cx, d.name, d.kind === 'const' ? 'const' : 'var', T, { value: d.value });
-    return `${declText(typeDecl(cx, T, true), outName(cx, d.name))};`;
-  });
+    const to = outName(cx, d.name), v = d.init ?? d.value;
+    if (!v && assignedFirst(f, d.name)) { /* no start to write */ } else if (T.k === 'array') fillArray(cx, to, T, v, d, o); else o.starts.push(`${to} = ${v ? givenV(cx, v, T) : startV(cx, T)};`);
+    o.decls.push(`${declText(typeDecl(cx, T, true), to)};`);
+  }
   // (an unconstrained result: the width of what it returns)
   if (R.k === 'vec' && !R.range) {
     let w = null;
@@ -317,10 +326,10 @@ function functionV(cx, f) {
   }
   R = { ...R, args: types };
   setFunc(cx, f, R);
-  const body = stmtsV(cx, f.body, { mode: 'func', func: name, ret: R });
+  const body = stmtsV(cx, f.body, { ...o, ret: R });
   cx.names = saved;
   const rd = R.k === 'int' && !R.bits ? 'integer' : typeDecl(cx, R, false).pre;
-  return [`function ${rd ? `${rd} ` : ''}${name}(${args.join(', ')});`, ...indent([...decls, 'begin', ...indent(body), 'end']), 'endfunction'];
+  return [`function ${rd ? `${rd} ` : ''}${name}(${args.join(', ')});`, ...indent([...o.decls, 'begin', ...indent([...o.starts, ...body]), 'end']), 'endfunction'];
 }
 const boundsIn = (cx, e, mark) => boundsOf(e, mark, { typeOf: x => typeOfExpr(cx, x), widthOf: x => widthOfExpr(cx, x) });
 // an unconstrained parameter: the bounds of what the unit gives it, where the function reads them (#11339), else the width of the widest one
@@ -549,16 +558,11 @@ function stmtV(cx, s, o) {
     case 'forrange': {
       const r = s.range.of ? rangeOfExpr(cx, s.range.of, s) : s.range;
       const [from, to, up] = s.range.reverse ? [r.right, r.left, r.dir !== 'to'] : [r.left, r.right, r.dir === 'to'];
-      // (its integer declared in the module, of another name than a generate's genvar)
-      const v = cx.genvars.has(s.var) ? `${outName(cx, s.var)}_loop` : outName(cx, s.var);
-      const type = { k: 'int', bits: null, nn: notNegative(cx, from, to), range: { left: from, right: to, dir: up ? 'to' : 'downto' } };
-      if (!cx.names.has(s.var)) { declare(cx, s.var, 'loop', type, { as: v }); cx.extraDecls.push(`integer ${v};`); }
-      // (another loop of the same variable: its own range in it)
-      const n = cx.names.get(s.var), before = n.type;
-      if (n.kind === 'loop') n.type = type;
+      const hidden = cx.names.get(s.var), start = exprV(cx, from).c, end = boundV(cx, to), own = loopInteger(cx, o.loops ? o : moduleOf(cx), s.var, outName(cx, s.var)), v = own.as;
+      declare(cx, s.var, 'loop', { k: 'int', bits: null, nn: notNegative(cx, from, to), range: { left: from, right: to, dir: up ? 'to' : 'downto' } }, own);
       const b = blockV(cx, s.body, o);
-      n.type = before;
-      return [`for (${v} = ${exprV(cx, from).c}; ${v} ${up ? '<=' : '>='} ${boundV(cx, to)}; ${v} = ${v} ${up ? '+' : '-'} 1)${b.open}`, ...b.lines, ...b.close];
+      if (hidden) cx.names.set(s.var, hidden); else cx.names.delete(s.var);
+      return [`for (${v} = ${start}; ${v} ${up ? '<=' : '>='} ${end}; ${v} = ${v} ${up ? '+' : '-'} 1)${b.open}`, ...b.lines, ...b.close];
     }
     case 'while': { const b = blockV(cx, s.body, o); return [`while (${exprV(cx, s.cond).c})${b.open}`, ...b.lines, ...b.close]; }
     case 'return': return o.mode === 'func' && s.value ? [`${o.func} = ${givenV(cx, s.value, o.ret)};`] : cannot('a return outside a function', s);
