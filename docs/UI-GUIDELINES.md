@@ -514,6 +514,9 @@ viewer of its own:
   waves' recording limit and Previous / Next Transition's refusals `WARNING` lines, never in its status line alone, #8941). iMPACT's
   bitstream built for another part is a `WARNING: iMPACT: …` line when its page reads the bitstream, once for a bitstream,
   never a mark beside its file (#8954).
+- **The console follows its end**, and stays where it is when the user has scrolled up; it keeps its last 5000 lines. It is
+  moved, and its oldest lines dropped, once a frame for all the lines that came, never at each line: a full console laid
+  out at every line slows what writes to it (#11484).
 - **A command done again replaces its own refusal** where it is of one object: Implement in… of a chip drops that chip's
   earlier errors from the Errors tab (their console lines stay), so a chip implemented leaves none; another chip's stay
   (`commandError`'s `run`, `dropRun` of `web/js/console.js`, #9277).
