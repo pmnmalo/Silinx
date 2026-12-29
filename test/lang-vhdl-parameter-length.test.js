@@ -86,7 +86,7 @@ test('#10694 two slices, an ascending one, a signed one, a value made of one, a 
 begin for i in r'range loop if r(i) = '1' then n := n + 1; end if; end loop; return n; end f1;`, expr: 'f1(c(k downto 0), c(k downto 1))', want: (c, k) => 2 * k + 1 },
   { decl: "function f2(v : std_logic_vector) return integer is begin if v'ascending and v(v'left) = '1' then return v'left * 8 + v'right; end if; return 0; end f2;", expr: 'f2(d(k to 4))', want: (c, k) => (c >> (4 - k) & 1 ? k * 8 + 4 : 0) },
   { decl: "function f3(v : signed) return integer is begin return to_integer(v) + 16 + v'length; end f3;", expr: 'f3(s(k downto 0))', want: (c, k) => signed(low(c, k), k + 1) + 17 + k },
-  { decl: "function f4(v : std_logic_vector) return integer is begin return v'length * 8 + v'left; end f4;", expr: "f4(c(k downto 0) & '1')", want: (c, k) => (k + 2) * 8 + k + 1 },
+  { decl: "function f4(v : std_logic_vector) return integer is begin return v'length * 8 + v'left; end f4;", expr: "f4(c(k downto 0) & '1')", want: (c, k) => (k + 2) * 8 },
   { decl: "function f5(v : std_logic_vector) return integer is function g(n : integer) return integer is begin return v'length + n; end g; begin return g(1); end f5;", expr: 'f5(c(k downto 0))', want: (c, k) => k + 2 },
   { decl: "function f6(v : std_logic_vector) return std_logic_vector is begin return v; end f6;", expr: "'1' & f6(c(k downto 0))", vector: true, want: (c, k) => 1 << (k + 1) | low(c, k) },
   { decl: "function f7(v : std_logic_vector) return integer is begin return h(v(v'left downto v'right + 1)); end f7;", expr: 'f7(c(k downto 0))', from: 1, want: (c, k) => 2 * k },

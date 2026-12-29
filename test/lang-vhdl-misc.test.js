@@ -108,10 +108,11 @@ test('wait on at the end of a process is equivalent to a sensitivity list; postp
 test('functions returning arrays, records and unconstrained vectors; nested subprograms; recursion over vectors', () => {
   const r = out(vhd(`
   process begin
-    report to_string(rev("1100")) & " " & integer'image(sum3((1, 2, 3))) & " " & integer'image(mk(4).b) & " " & integer'image(ones("1011"));
+    report to_string(rev("1100")) & " " & integer'image(sum3((1, 2, 3))) & " " & integer'image(mk(4).b) & " " & integer'image(ones(B));
     wait;
   end process;`,
-  `type a3 is array (0 to 2) of integer;
+  `constant B : std_logic_vector(3 downto 0) := "1011";
+   type a3 is array (0 to 2) of integer;
    type rec is record a : integer; b : integer; end record;
    function rev(v : std_logic_vector) return std_logic_vector is
      variable r : std_logic_vector(v'range);

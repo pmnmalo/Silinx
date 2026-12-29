@@ -1,5 +1,6 @@
 // Silinx elaboration - instances (#405: out of core/elaborate.js): a module's instance elaborated (its parameters,
 // ports and their connections, items, processes, tasks, children, generate loops and conditions).
+import { withBounds } from './elab-bounds.js';
 import { SimError, isStr, strToVal, turnVal } from './interp.js';
 import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
@@ -49,6 +50,8 @@ function ownDefault(E, p, ptype) {
   let n = strVec(E, bindExpr(E, p.default, ptype));
   if (ptype?.signedOnly) n = signedOnly(n); else if (E.lang === 'verilog' && sizes(ptype)) ctxSize(n, ptype.w);
   const val = constOf(E, n, p.loc);
+  // (of a type with no range: the length and the bounds of its default, #11339)
+  if (E.lang === 'vhdl' && ptype?.unconstrained && ptype.kind === 'logic' && n.t.kind === 'logic') return { kind: 'const', val, t: { ...withBounds(n, p.default).t, s: ptype.s } };
   return { kind: 'const', val: ptype && ptype.kind !== 'str' && !ptype.signedOnly ? fitVal(val, ptype) : val, t: ptype && !ptype.signedOnly ? ptype : n.t };
 }
 const sameValue = (a, { val: b }) => (a?.str ?? null) === (b?.str ?? null) && a?.v === b?.v && a?.x === b?.x;
@@ -156,7 +159,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
         // a VHDL boolean generic set from Verilog: "TRUE" / "FALSE", as Xilinx writes boolean attributes
         if (ptype?.kind === 'bool' && /^(true|false)$/i.test(ov.val?.str ?? '')) entry = { kind: 'const', val: V.fromBool(/^true$/i.test(ov.val.str)), t: ptype };
         // an unconstrained generic (INIT : std_logic_vector) takes the actual's width
-        else if (ptype && ptype.unconstrained && ov.t && ov.t.kind === ptype.kind) entry = { kind: 'const', val: ov.val, t: { ...ov.t, s: ptype.s } };
+        else if (ptype && ptype.unconstrained && ov.t && ov.t.kind === ptype.kind) entry = { kind: 'const', val: ov.val, t: { ...(ov.open ?? ov.t), s: ptype.s } };
         else if (ptype?.signedOnly) { const n = signedOnly({ k: 'c', val: ov.val, t: ov.t }); entry = { kind: 'const', val: constOf(E, n, mod.loc), t: n.t }; }
         else if (ptype && ptype.kind !== 'str') entry = { kind: 'const', val: fitVal(ov.val?.str !== undefined && E.lang === 'verilog' ? strToVal(ov.val.str) : turnVal(ov.val, ov.t, ptype), ptype), t: ptype };
         else if (ptype && ov.text !== undefined) entry = { kind: 'const', val: { str: ov.text }, t: STR };   // NAME => "u1"
@@ -292,17 +295,15 @@ export function newSignal(E, name, t, init, kind, loc) {
 }
 
 // The type of a VHDL port of an unconstrained array type (x : in std_logic_vector): its actual's bounds, or its default's
-// when it is open (IEEE 1076-1993, index constraints, #10263); a literal's and an aggregate's are those of the index subtype, natural.
+// when it is open (IEEE 1076-1993, index constraints, #10263), an expression's as elab-bounds.js has them.
 function actualBounds(E, p, t, conn) {
   const n = conn ? !conn.arr && !conn.parts && (conn.node ?? conn.lnode) : bindExpr(E, p.default, t, p.loc);
   if (!n || n.t.kind !== t.kind || n.t.unconstrained) {
     diag(E, `port '${p.name}' of '${E.inst.name}' has no bounds of its own, and its actual gives none: connect it to a signal or a slice`, conn ? { ...conn.loc, file: conn.E.file } : p.loc);
     return t;
   }
-  const literal = conn ? conn.literal : isLiteral(p.default);
-  return { ...n.t, s: t.s, ...(t.mark ? { mark: t.mark } : {}), ...(t.name ? { name: t.name } : {}), ...(literal && t.kind === 'logic' ? { left: 0, right: n.t.w - 1, desc: false } : {}) };
+  return { ...withBounds(n, conn ? conn.expr : p.default).t, s: t.s, ...(t.mark ? { mark: t.mark } : {}), ...(t.name ? { name: t.name } : {}) };
 }
-const isLiteral = e => (e.op === 'lit' && !e.scalar) || e.op === 'aggregate';
 
 // An array port and its actual, their elements left to right (IEEE 1076, 1800-2017 on unpacked array ports): one of the opposite direction
 // is no other name of its actual (a value is kept from its lowest index), its elements are connected one by one (#10268).
@@ -729,7 +730,7 @@ function elabChild(E, it) {
       pc.text = pc.parts.map(x => `${exprText(x.formal)} => ${x.text}`).join(', ');
       continue;
     }
-    portConns.set(c.port, { node, lnode, E, loc: it.loc, text: exprText(c.expr), literal: isLiteral(c.expr) });
+    portConns.set(c.port, { node, lnode, E, loc: it.loc, text: exprText(c.expr), expr: c.expr });
   }
   if (!mod) {
     diag(E, `module/entity '${it.module}' not found (instance '${it.name}')`, it.loc);
@@ -765,7 +766,7 @@ function elabChild(E, it) {
       try { if (pd?.type) expect = elabType(E, pd.type); } catch (e) { if (!(e instanceof ElabError)) throw e; }
     }
     const n = bindExpr(E, p.value, expect, it.loc);
-    ov.set(pname, { val: constOf(E, n, it.loc), t: n.t, text: n.strText, ...(E.lang === 'verilog' && { sized: sizedValue(E, p.value, p.loc ?? it.loc) }) });
+    ov.set(pname, { val: constOf(E, n, it.loc), t: n.t, open: withBounds(n, p.value).t, text: n.strText, ...(E.lang === 'verilog' && { sized: sizedValue(E, p.value, p.loc ?? it.loc) }) });
   });
   componentDefaults(E, it, mod, ov);
   // an array of instances (u [3:0] (…), IEEE 1364-2005 12.1.2): one instance per index, u[3] … u[0];
@@ -839,7 +840,7 @@ function componentDefaults(E, it, mod, ov) {
     if (!g.default) throw new ElabError(`generic '${g.name}' of component '${of.component.name}' has no value: the component gives it no default, so the instance maps it`, it.loc);
     try {
       const n = bindExpr(CE, g.default, elabType(CE, g.type, true), it.loc);
-      ov.set(p.name, { val: constOf(CE, n, it.loc), t: n.t, text: n.strText, byDefault: g.default });
+      ov.set(p.name, { val: constOf(CE, n, it.loc), t: n.t, open: withBounds(n, g.default).t, text: n.strText, byDefault: g.default });
     } catch (e) { if (!(e instanceof ElabError)) throw e; }
   }
 }

@@ -21,6 +21,7 @@ import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js'
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
+import { withBounds } from './elab-bounds.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 export { architectureOf, instanceModule, usedArchitectures } from './architectures.js';
@@ -330,13 +331,11 @@ export function bindDecl(E, d) {
       else if (E.lang === 'verilog' && t && t.kind !== 'str') { n = strVec(E, n); ctxSize(n, t.w); }   // (a string's: its text)
       let val = constOf(E, n, d.loc);
       let ft = t;
-      // (an unconstrained type: the value's bounds, #2548; a bit-string literal's or an aggregate's are those of the
-      // index subtype, natural: 0 to n - 1)
+      // (an unconstrained type: the value's bounds, #2548, elab-bounds.js's)
       if (!t || (t.kind === 'logic' && t.unconstrained) || t.signedOnly) ft = n.t;
       else if (t.kind === 'array' && t.unconstrained && !n.t.unconstrained) ft = n.t;
       else val = fitAny(val, t);
-      if (t?.kind === 'logic' && t.unconstrained && E.lang === 'vhdl' && ft.kind === 'logic' && ft.w > 1
-        && ((d.value.op === 'lit' && !d.value.scalar) || d.value.op === 'aggregate')) ft = { ...ft, left: 0, right: ft.w - 1, desc: false };
+      if (t?.kind === 'logic' && t.unconstrained && E.lang === 'vhdl') ft = withBounds({ ...n, t: ft }, d.value).t;
       return void E.sc.def(d.name, { kind: 'const', val, t: ft, ...(d.specparam && { specparam: true }) });
     }
     case 'signal': {

@@ -1,10 +1,11 @@
 // Silinx elaboration - statements (#405: out of core/elaborate.js): sequential statements bound (assignments, if,
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
-import { SimError, bitpos, caseHit, evalE } from './interp.js';
+import { SimError, againstSlice, bitpos, caseHit, evalE } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTo, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
-import { THIS_CALLS, joins, openParam, paramDefault, recvMethod, stringOf, svMethod, textActual, thisCall, turnTo } from './elab-call.js';
+import { THIS_CALLS, joins, openBounds, openParam, paramDefault, recvMethod, stringOf, svMethod, textActual, thisCall, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { hasLength } from './elab-sign.js';
+import { withBounds } from './elab-bounds.js';
 import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
 import { namedBlock } from './elab-disable.js';
 import { weakTold } from './interp-weak.js';
@@ -125,6 +126,29 @@ function stmtError(E, e, loc) {
 // a SystemVerilog if's or case's qualifier (#8034): q, unique, unique0 or priority; of a case … inside's chain, its `of`
 const qualifier = s => (s.unique ? { q: s.unique, ...(s.inside ? { of: 'case' } : {}) } : {});
 
+// VHDL: an if whose condition is a constant (v'ascending of a parameter) loses the branch it never takes when that one has a slice against its
+// vector's direction: right in the other branch's case alone, and an error where it is reached (#11339)
+function live(E, head) {
+  if (E.lang !== 'vhdl') return head;
+  const chain = [], has = x => { let is = false; walk(x, y => { is ||= againstSlice(y); }); return is; };
+  for (let n = head; n?.k === 'if'; n = n.else) chain.push(n);
+  // (from its end, in a loop, one of thousands of branches; what follows a branch is walked once, when a constant condition asks: `unread`, the
+  // parts of it not walked yet, `against`, whether those walked have such a slice)
+  let rest = chain[chain.length - 1].else, unread = [rest], against = false;
+  for (const n of chain.reverse()) {
+    n.else = rest;
+    const c = truthOf(E, n.c, n.loc);
+    if (c) {
+      against ||= has(unread);
+      unread = [];
+      if (against) { n.else = null; against = false; }
+    } else if (c === false && has(n.then)) { rest ??= { k: 'null', loc: n.loc }; continue; }
+    unread.push(n.c, ...(c === false ? [] : [n.then]));
+    rest = n;
+  }
+  return rest;
+}
+
 function bindIf(E, s, loc) {
   const head = { k: 'if', c: vsize(E, bindExpr(E, s.cond, null, loc)), then: bindStmt(E, s.then, loc), else: null, loc, ...qualifier(s) };
   let b = head;
@@ -140,7 +164,7 @@ function bindIf(E, s, loc) {
       break;
     }
   }
-  return head;
+  return live(E, head);
 }
 
 // The statements whose binding has names of its own, each in a function: in bindStmt0 all of their names would be in its frame, on the
@@ -249,6 +273,7 @@ function bindReturn(E, s, loc) {
   const typed = v => v.op === 'aggregate' || v.op === 'pattern' || (v.op === 'concat' && E.retT.kind === 'queue') || E.retT.char || E.retT.kind === 'enum';
   const v = s.value ? bindExpr(E, s.value, E.lang === 'vhdl' && (joins(s.value, E.retArray) || (s.value.op === 'aggregate' && E.retArray?.kind === 'array')) ? E.retArray : E.retT && !E.retT.unconstrained && typed(s.value) ? E.retT : null, loc) : null;
   if (v?.t.kind === 'array') return { k: 'ret', value: turnTo(v, E.retT), loc };
+  if (v && E.lang === 'vhdl' && E.retArray?.unconstrained) return { k: 'ret', value: withBounds(v, s.value), loc };   // (its own bounds, #11339)
   return { k: 'ret', value: v && E.lang === 'verilog' && E.retT?.kind === 'str' ? stringOf(v) : v, loc };   // (a string function's: its text, #8812)
 }
 
@@ -464,7 +489,7 @@ export function bindCallStmt(E, s, loc) {
     const p = decl.params[k];
     if (!p) throw new ElabError(`too many arguments for '${name}'`, loc);
     if (p.dir === 'out') return null;
-    return textActual(E, bindExpr(E, a, aggregateParamType(entry, k, a), loc), a, p.type, loc);   // an aggregate: its parameter's type (#4411)
+    return openBounds(entry, k, textActual(E, bindExpr(E, a, aggregateParamType(entry, k, a), loc), a, p.type, loc), a);   // an aggregate: its parameter's type (#4411)
   });
   // VHDL `signal` parameters refer to the actual signal (assignments inside the procedure drive
   // it at once, across waits), instead of being copied in and out

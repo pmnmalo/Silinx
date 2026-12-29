@@ -6,6 +6,7 @@
 // functions with a result, the numeric_std conversions. What has no translation throws Untranslatable (records,
 // packages' names, procedures, a wait in a process with a sensitivity list…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
+import { asRange, boundsOf, down, readsBounds, sameBounds } from './translate-bounds.js';
 import { liftBlocks, walkItems } from './util.js';
 import { renameShared } from './translate-blocks.js';
 import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, byInteger, convertOf, cutInteger, factorOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
@@ -293,7 +294,7 @@ function functionV(cx, f) {
   const args = (f.params || []).map(p => {
     let T = resolveType(cx, p.type);
     if (T.k === 'array') cannot(`the function '${cx.spell(f.name)}' (its parameter '${cx.spell(p.name)}' is an array)`, f);
-    if (T.k === 'vec' && !T.range) T = { ...T, range: argRange(cx, f, p) };
+    if (T.k === 'vec' && !T.range) T = { ...T, ...argRange(cx, f, p) };
     declare(cx, p.name, 'var', T);
     types.push(T);
     const d = typeDecl(cx, T, false);
@@ -308,9 +309,10 @@ function functionV(cx, f) {
   // (an unconstrained result: the width of what it returns)
   if (R.k === 'vec' && !R.range) {
     let w = null;
-    walk(f.body, n => { if (n.kind === 'return' && w == null) w = widthOfExpr(cx, n.value); });
+    const all = [];
+    walk(f.body, n => { if (n.kind === 'return') { w ??= widthOfExpr(cx, n.value); all.push(boundsIn(cx, n.value, f.returnType.mark)); } });
     if (w == null) cannot(`the function '${cx.spell(f.name)}' (it returns an unconstrained vector of a width not known)`, f);
-    R = { ...R, range: { left: { op: 'int', value: String(w - 1) }, right: { op: 'int', value: '0' }, dir: 'downto' } };
+    R = { ...R, range: asRange(down(w)), bounds: sameBounds(all) };
     setFunc(cx, f, R);
   }
   R = { ...R, args: types };
@@ -320,17 +322,23 @@ function functionV(cx, f) {
   const rd = R.k === 'int' && !R.bits ? 'integer' : typeDecl(cx, R, false).pre;
   return [`function ${rd ? `${rd} ` : ''}${name}(${args.join(', ')});`, ...indent([...decls, 'begin', ...indent(body), 'end']), 'endfunction'];
 }
-// an unconstrained parameter: the width of the widest argument the unit gives it
+const boundsIn = (cx, e, mark) => boundsOf(e, mark, { typeOf: x => typeOfExpr(cx, x), widthOf: x => widthOfExpr(cx, x) });
+// an unconstrained parameter: the bounds of what the unit gives it, where the function reads them (#11339), else the width of the widest one
 function argRange(cx, f, p) {
   const at = f.params.indexOf(p);
   let w = null;
+  const all = [];
   walk(cx.mod.items, n => {
     if (n.op !== 'apply' || n.name !== f.name || !n.args?.[at] || funcOf(cx, n) !== f) return;
     const a = widthOfExpr(cx, n.args[at]);
     w = a == null || w === -1 ? -1 : Math.max(w ?? 0, a);
+    all.push(boundsIn(cx, n.args[at], p.type.mark));
   });
   if (w == null || w < 1) cannot(`the function '${cx.spell(f.name)}' (its parameter '${cx.spell(p.name)}' is unconstrained, of a width not known)`, f);
-  return { left: { op: 'int', value: String(w - 1) }, right: { op: 'int', value: '0' }, dir: 'downto' };
+  const bounds = sameBounds(all), reads = readsBounds(f, p.name);
+  if (bounds) return { bounds, range: asRange(reads ? bounds : down(w)) };
+  if (!all.every(b => b?.dir === 'downto' && b.right === 0) && reads) cannot(`the function '${cx.spell(f.name)}' (it reads the bounds of its parameter '${cx.spell(p.name)}', which are not the same in all of its calls)`, f);
+  return { range: asRange(down(w)) };
 }
 // every return the last statement of its branch, and that branch the end of the function
 function tailReturns(stmts) {

@@ -57,8 +57,9 @@ const CHOICES = {
   // (a function that calls itself, #10695: each of its turns a function of its own)
   'a function that calls itself, a bit longer each turn': vhd('c : in std_logic_vector(3 downto 0); e : in std_logic; y : out std_logic_vector(3 downto 0)', `function f(v : std_logic_vector; e : std_logic; n : natural) return std_logic_vector is begin
   if n = 0 then if e = '1' then return v(0 downto 0); else return "Z"; end if; else if e = '1' then return v(n downto n) & f(v, e, n - 1); else return "Z" & f(v, e, n - 1); end if; end if; end f;\nbegin y <= f(c, e, 3);`),
-  'a function that calls itself as many times as a signal says': vhd('c : in std_logic_vector(3 downto 0); e : in std_logic; k : in std_logic_vector(1 downto 0); y : out std_logic_vector(3 downto 0)', `function g(v : std_logic_vector; e : std_logic; n : natural) return std_logic_vector is begin
-  if n = 0 then if e = '1' then return v; else return "ZZZZ"; end if; else return g(v(2 downto 0) & v(3), e, n - 1); end if; end g;\nbegin y <= g(c, e, to_integer(unsigned(k)));`),
+  // (w: the bits joined and given to it are numbered from 0 up, #11339)
+  'a function that calls itself as many times as a signal says': vhd('c : in std_logic_vector(3 downto 0); e : in std_logic; k : in std_logic_vector(1 downto 0); y : out std_logic_vector(3 downto 0)', `function g(v : std_logic_vector; e : std_logic; n : natural) return std_logic_vector is alias w : std_logic_vector(3 downto 0) is v; begin
+  if n = 0 then if e = '1' then return w; else return "ZZZZ"; end if; else return g(w(2 downto 0) & w(3), e, n - 1); end if; end g;\nbegin y <= g(c, e, to_integer(unsigned(k)));`),
   'a concatenation assigned': mod('input a, b, s, u, output q, r', "assign {q, r} = s ? {a, b} : u ? {b, 1'bz} : 2'bz;"),
   'a word of an array': mod('input a, b, s, u, output q', "wire m [0:1];\nassign m[0] = s ? a : u ? b : 1'bz;\nassign m[1] = a;\nassign q = m[0];"),
   'a tri1 net': mod('input a, b, s, u, output tri1 q', "assign q = s ? a : u ? b : 1'bz;"),

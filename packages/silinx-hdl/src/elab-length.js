@@ -95,7 +95,7 @@ const place = ({ own }, i) => op('-', ...(own.desc ? [int(i), own.right] : [own.
 
 // The check that the bounds left and right (dir null: an index) of a part of the vector `of`, of a run-time length, are in that vector's own
 // ({ l, r, desc }); outer: that of the part `of` is of itself. The interpreter's, as its part is read or written (#11434, #11435)
-const within = (of, left, right, dir) => ({ left, right, dir, l: ownAttr(of, 'left'), r: ownAttr(of, 'right'), desc: boundsOf(of).desc, ...(of.inRange && { outer: of.inRange }) });
+const within = (of, left, right, dir) => ({ left, right, dir, l: ownAttr(of, 'left'), r: ownAttr(of, 'right'), desc: boundsOf(of).desc, name: of.name, ...(of.inRange && { outer: of.inRange }) });
 
 /** The slice (dir) or the index (left alone) of a slice of run-time bounds, which keeps its prefix's indexes: make(prefix) is that of the
  *  prefix, `g(h downto l)(5 downto 3)` g(5 downto 3), checked against the slice's bounds (#11434). null for any other base. */
@@ -110,11 +110,18 @@ export function ofPrefix(base, make, left, right = left, dir = null) {
 export const ownIndex = (base, index) => ({ k: 'bit', base: plain(base), index: place(base, index), t: BIT, chk: true,
   own: { index, left: ownAttr(base, 'left'), right: ownAttr(base, 'right'), desc: base.own.desc } });
 
-/** v(left downto right), or to, of such a parameter. */
-export function ownSlice(E, base, left, right, loc, dir) {
+/** v(left downto right), or to, of such a parameter; written(): the two bounds as the source has them. */
+export function ownSlice(E, base, left, right, loc, dir, written) {
   const [h, l] = (base.own.desc ? [left, right] : [right, left]).map(x => ({ op: 'bound', node: place(base, x) }));
   // (against its direction: null, as any slice)
+  const cs = [left, right].map(x => (x.k === 'c' ? V.toNum(x.val) : null)), isNull = !cs.includes(null) && (dir === 'downto' ? cs[0] < cs[1] : cs[0] > cs[1]);
   const n = { ...sliceNode(E, plain(base), ...(dir === 'downto' === base.own.desc ? [h, l] : [l, h]), loc, 'downto'), inRange: within(base, left, right, dir) };
+  // (against its direction and not null: an error where it is reached, #11339; checkWithin's where its bounds are known when it runs)
+  if (dir === 'downto' !== base.own.desc && !isNull && (cs.includes(null) || cs[0] !== cs[1])) {
+    const [a, b] = cs.includes(null) ? written() : cs, against = `slice ${a} ${dir} ${b} of '${base.name ?? 'the value'}' against its direction (${base.own.desc ? 'downto' : 'to'})`;
+    if (cs.includes(null)) return { ...n, ...(n.k === 'dslice' && { against }), ...(hasLength(n) && { own: { right: int(right), desc: dir === 'downto' } }) };
+    return { k: 'slice', base: plain(base), lo: 0, against, inRange: n.inRange, t: { ...vecT(Math.abs(cs[0] - cs[1]) + 1, base.t.s), left: cs[0], right: cs[1], desc: dir === 'downto', ...(base.t.mark ? { mark: base.t.mark } : {}) } };
+  }
   if (hasLength(n)) return { ...n, own: { right: int(right), desc: dir === 'downto' } };
   if (left.k !== 'c' || right.k !== 'c') return n;
   return { ...n, t: { ...n.t, left: V.toNum(left.val), right: V.toNum(right.val), desc: dir === 'downto' } };

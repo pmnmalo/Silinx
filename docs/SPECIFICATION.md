@@ -3545,9 +3545,23 @@ including file's messages name the including file.
 - **A VHDL entity's ports in its architecture's declarations** (#10259): a constant, a subtype or a type may read a
   port's attributes (`constant N : integer := x'length;`, `subtype word is std_logic_vector(x'range);`); one that reads
   its value is refused ("expression is not constant"). A port of an unconstrained array type (`x : in std_logic_vector`,
-  #10263) has the bounds of its actual, a signal, a slice, an expression or a literal (from 0 up), or of its default when it is
+  #10263) has the bounds of its actual (the next item), or of its default when it is
   open. A port associated bit by bit (`x(1) => a`) gives none and is refused ("port 'x' of 'u' has no bounds of its own, and its
   actual gives none: connect it to a signal or a slice"). Checked on its own, with nothing connected, it counts as one bit.
+- **The bounds of a VHDL expression's value** (#11339, IEEE 1076-1993 7.2.4 and 7.3.2), which a parameter, a
+  port, a generic, a constant and a function's result with no range (`x : std_logic_vector`) take, are the standard's, in the
+  simulation, the synthesis and the translation to Verilog:
+  - a signal's, a variable's, a constant's or a slice's: its own; so a type conversion's of one (`std_logic_vector(u)`);
+  - a literal's, a concatenation's (`a & b`, whatever its operands') and a positional aggregate's: 0 to n - 1;
+  - an operator's (`not a`, `a and b`, `numeric_std`'s) and those of `numeric_std`'s functions: n - 1 downto 0, a logic operator's as XST has it (GHDL gives 1 to n); `std_logic_unsigned`'s `v + 1`: v's;
+  - a function's result: the returned value's. Where a function's `return`s have different bounds, n - 1 downto 0.
+
+  XST numbers a literal, a concatenation and an aggregate n - 1 downto 0 on the Spartan-3E and the standard's way on the Spartan-6;
+  Silinx follows the standard on every device, an exception to the rule that the Spartan-3E's XST is the reference. So a function that numbers its parameter's bits from the right gives it a range of its own first (`alias a :
+  std_logic_vector(x'length - 1 downto 0) is x;`), as `numeric_std` does.
+  A slice against the direction that the parameter was given ("slice 3 downto 0 of 'v' against its direction (0 to 3)") is an error where
+  it is reached: it stops the simulation and refuses the synthesis, as XST for the Spartan-6 does (HDLCompiler:787; for the Spartan-3E it takes it); one in a branch that a constant condition (`v'ascending`) never
+  takes says nothing. The translation to Verilog refuses a function that reads its parameter's bounds when its calls give it different ones.
 - **What UVM's run needs** (#8665, IEEE 1800-2017 21.3, 7.8, 9.3.2, 15.5, 6.19): `$sscanf(s, fmt, v, …)` reads `s` by
   `fmt`'s conversions, `%d` (its sign too), `%b`, `%o`, `%h` / `%x` (an x or z digit kept), `%s` (a word, up to white
   space) and `%c`, into the variables in turn, white space in `fmt` skipping any; its value the number of variables

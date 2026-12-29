@@ -130,12 +130,13 @@ architecture a of m is
     return v(n downto 0);
   end f;
   function g(v : std_logic_vector; n : natural) return std_logic_vector is begin return v(n downto 0); end g;
-  constant K : std_logic_vector := g("10110", 2);
+  constant C : std_logic_vector(4 downto 0) := "10110";
+  constant K : std_logic_vector := g(C, 2);
   signal n : natural := 1;
 begin
   process begin
     wait for 1 ns;
-    if f("10110", n) = "10" then report "equal"; end if;
+    if f(C, n) = "10" then report "equal"; end if;
     report integer'image(K'length);
     wait;
   end process;

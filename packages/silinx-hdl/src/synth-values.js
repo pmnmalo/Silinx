@@ -4,7 +4,7 @@
 // signals and constants, selects, conversions, calls, edges. Isomorphic (no DOM, no Node APIs).
 import * as V from './values.js';
 import { lengthOf } from './elab-sign.js';
-import { bitpos, psliceLo } from './interp.js';
+import { againstMessage, bitpos, psliceLo } from './interp.js';
 import { TAB_ROOT, balanced, esc, esign, lit, signedInt, synthWidth } from './synth-verilog.js';
 
 /** { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, startWords, wOf } of toVerilog (shiftMems(): its current values). */
@@ -191,11 +191,14 @@ export function mountValues(ctx) {
         return { x: asSign(`1'(${b.x} >> ${posExpr(n.base.t, n.index, ctx)})`, b.s, false, 1), w: 1, s: false };
       }
       case 'slice': {
+        if (n.against) fail(n.against, n);
         const b = e(n.base, ctx);
         return { x: asSign(n.lo === 0 && b.w === t.w ? b.x : `${t.w}'(${b.x} >> ${n.lo})`, b.s, !!t.s, t.w), w: t.w, s: !!t.s };
       }
       case 'dslice': {
         const b = e(n.base, ctx);
+        const against = n.against ?? (n.dir && againstMessage(n.base, n.dir, ...(n.written ?? ['l', 'r'])));
+        if (against) fail(against, n);
         if (n.left.k === 'c' && n.right.k === 'c') {
           const p1 = bitpos(n.base.t, V.toNum(n.left.val)), p2 = bitpos(n.base.t, V.toNum(n.right.val));
           return { x: asSign(`${t.w}'(${b.x} >> ${Math.min(p1, p2)})`, b.s, !!t.s, t.w), w: t.w, s: !!t.s };
