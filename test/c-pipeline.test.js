@@ -142,14 +142,14 @@ test('#1919 the II of 1 not met (a memory\'s one port, what the condition reads,
   assert.equal(two.cycles, 12);
   // (a break, a return: out of the loop, the next iteration's read not done; an if reading a memory in its state)
   const brk = run(MEM(LOOP('for (int i = 0; i < n; i++)', 'if (a[i] < 0) break;', 's += a[i];'), 'int a[8], int n', 'printf("%d %d %d\\n", f(t, 0), f(t, 1), f(t, 8));'));
-  assert.deepEqual(brk.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 9 }]);
+  assert.deepEqual(brk.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 10 }]);
   assert.deepEqual(brk.messages, []);
   // (an if: its reads before it, whatever its condition; its write made only if it runs it)
   const branch = run(MEM(LOOP('for (int i = 0; i < n; i++)', 'if (a[i] > 0) a[i] = s; else if (i & 1) s -= i;'), 'int a[8], int n', 'f(t, 0); f(t, 8); f(t, 5);'));
   assert.deepEqual(branch.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 2, cycles: 16 }]);
   assert.deepEqual(branch.messages, [`4 warning: ${AUTO}: II=2 made (the memory 'a' has one port, accessed 2 times an iteration); ${OFF}`]);
   const ret = run(MEM(LOOP('for (int i = 0; i < n; i++)', 'if (a[i] == 9) return i;'), 'int a[8], int n', 'printf("%d %d %d\\n", f(t, 0), f(t, 5), f(t, 8));'));
-  assert.deepEqual(ret.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 9 }]);
+  assert.deepEqual(ret.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 8 }]);
   assert.deepEqual(ret.messages, []);
 });
 
@@ -226,15 +226,15 @@ test('#1919 a pipelined loop that reads and writes streams: its accesses in one 
   assert.deepEqual(r.messages, []);
   // (a memory read with them: the next iteration's read in the state of this one's accesses)
   const m = run(STREAM(LOOP('for (int i = 0; i < n; i++)', 'int v = src.read() - a[i];', 'dst.write(v);', 'a[i] = v;'), ', int a[8]'), { file: 't.cpp' });
-  assert.deepEqual(m.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 2, cycles: 17 }]);
+  assert.deepEqual(m.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 2, cycles: 16 }]);
   assert.deepEqual(m.messages, [`4 warning: ${AUTO}: II=2 made (it accesses a memory, an access a state); ${OFF}`]);
   // (a memory read to a stream written while the FIFO is full: the next read not made while it waits, the value read
   // kept; and a stream read to a memory)
   const out = run(STREAM(LOOP('for (int i = 0; i < n; i++)', 'int v = src.read();', 'dst.write(a[i] * 2 + v);'), ', int a[8]'), { file: 't.cpp' });
-  assert.deepEqual(out.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 9 }]);
+  assert.deepEqual(out.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 8 }]);
   assert.deepEqual(out.messages, []);
   const into = run(STREAM(LOOP('for (int i = 0; i < n; i++)', 'a[i] = src.read() - i;', 'dst.write(i);'), ', int a[8]'), { file: 't.cpp' });
-  assert.deepEqual(into.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 9 }]);
+  assert.deepEqual(into.loops, [{ line: 4, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 8 }]);
   assert.deepEqual(into.messages, []);
   // (a loop until a stream is empty: its condition a state of its own, after the read)
   const poll = run(STREAM('  int k = 0;\n  while (!src.empty()) {\n    int v = src.read();\n    dst.write(v + k);\n    k++;\n  }'), { file: 't.cpp' });
@@ -266,7 +266,7 @@ int main() {
 test('#2126 a loop copying a struct whose member array has few elements: pipelined around the copy (II=1), not an inner loop of the copy (II=8)', () => {
   // (the corpus's aggregation-of-struct: Vitis HLS 2025.2 an II of 2, its latency 24, vitis.json)
   const sum = run(COPY('    A tmp = arr[i];\n    sum += tmp.foo[0] + tmp.foo[1] + tmp.foo[2] + tmp.bar;'), { file: 't.cpp' });
-  assert.deepEqual(sum.loops, [{ line: 5, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 11 }]);
+  assert.deepEqual(sum.loops, [{ line: 5, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 10 }]);
   assert.equal(sum.cycles, 13);
   assert.deepEqual(sum.messages, []);
   // (a copy under an if with no braces, and a copy from one memory into another)
@@ -276,7 +276,7 @@ test('#2126 a loop copying a struct whose member array has few elements: pipelin
   assert.deepEqual(cond.messages, [`5 warning: ${AUTO}: II=8 made (it accesses a memory in a branch, an access a state); ${OFF}`]);
   // (a member array of more than 64 elements: copied in a loop, as before)
   const big = run(COPY('    A tmp = arr[i];\n    sum += tmp.foo[0] + tmp.foo[69] + tmp.bar;', 70), { file: 't.cpp' });
-  assert.deepEqual(big.loops, [{ line: 5, unroll: null, pipeline: null, ii: 9, cycles: 781 }, { line: 6, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 71 }]);
+  assert.deepEqual(big.loops, [{ line: 5, unroll: null, pipeline: null, ii: 9, cycles: 781 }, { line: 6, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 70 }]);
   // (the function's, measured: its loop's and its first and last)
   assert.equal(big.cycles, 783);
   assert.deepEqual(big.messages, []);

@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cToHdl } from '../core/c-hdl.js';
 import { cosimulate } from '../core/c-cosim.js';
+import { loopCycles } from './c-loop-cycles.mjs';
 
 const big = (k, v) => (typeof v === 'bigint' ? `${v}` : v);
 /** The source co-simulated in VHDL and Verilog: the same latency in both; its loops, latency and messages. */
@@ -109,9 +110,11 @@ int main() {
 test('#2182 a stream read and written in a pipelined loop too slow for the clock: each access in its stage, the value read carried on, every stage held while a FIFO is empty or full', () => {
   // (at 40 ns, one state an iteration as before (#1919); at 10 ns, was that state with a path over the clock; the bench's
   // FIFO empty one cycle in 3, full one in 4)
-  for (const [clock, loop, cycles] of [[10, { line: 4, ii: 1, depth: 4, cycles: 103 }, 204], [40, { line: 4, ii: 1, cycles: 101 }, 203]]) {
+  for (const [clock, loop, cycles] of [[10, { line: 4, ii: 1, depth: 4, cycles: 103 }, 204], [40, { line: 4, ii: 1, cycles: 100 }, 203]]) {
     const r = run(STREAMS, { file: 't.cpp', top: 'f', clock });
     assert.deepEqual([r.loops, r.slow, r.messages, r.cycles], [[loop], [], [], cycles], `${clock} ns`);
+    // (the loop's cycles measured in the hardware, the streams never empty nor full; the bench's waits are in `cycles`)
+    assert.deepEqual(loopCycles(STREAMS, { file: 't.cpp', top: 'f', clock }), { loop: loop.cycles, call: clock === 10 ? 105 : 103 }, `${clock} ns`);
   }
   // (the stall: the read's and the write's handshakes, and the stages' registers held by it)
   const hdl = cToHdl(STREAMS, { file: 't.cpp', top: 'f', clock: 10, lang: 'verilog' }).hdl;
@@ -139,7 +142,8 @@ int main() {
 }
 `;
   const r = run(twice, { file: 't.cpp', top: 'f', clock: 10 });
-  assert.deepEqual([r.loops, r.slow, r.messages], [[{ line: 3, ii: 2, cycles: 17 }], [], ['3 warning: #pragma HLS PIPELINE II=1: II=2 made (it reads or writes a stream, an access a state)']]);
+  assert.deepEqual([r.loops, r.slow, r.messages], [[{ line: 3, ii: 2, cycles: 16 }], [], ['3 warning: #pragma HLS PIPELINE II=1: II=2 made (it reads or writes a stream, an access a state)']]);
+  assert.deepEqual(loopCycles(twice, { file: 't.cpp', top: 'f', clock: 10 }), { loop: 16, call: 18 });   // (measured, no waits)
 });
 
 const REGS = (body) => `int f(int x, int y) {

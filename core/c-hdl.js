@@ -378,14 +378,12 @@ function hierarchyReport(m) {
     return [{ name: i.callee, module: i.module, instance: i.name, calls: i.calls, sequential: r.sequential, latency: r.latency ?? { min: 0, max: 0 }, ...(r.atLeast ? { atLeast: true } : {}), states: r.states ?? 0, registerBits: r.registerBits ?? 0, memories: r.memories?.length ?? 0, of: null },
       ...(r.functions || []).map((x) => ({ ...x, of: x.of ?? i.callee }))];
   });
-  const called = (k) => (m.loopStates?.[k] || []).some((s) => m.states.find((x) => x.id === s)?.call);
   // (a DATAFLOW region called, its waits not counted: what calls it takes at least as many cycles too, #11215)
   const low = (s) => !!instOf({ num: s })?.m.gen.report.atLeast;
-  // (a loop with another in it: its states' paths, the inner loop's iterations counted, not its states once each, #10752)
-  const sets = m.loops.map((_, k) => new Set(m.loopStates?.[k] || []));
-  const outer = (k) => sets.some((x, j) => j !== k && x.size && x.size < sets[k].size && [...x].every((s) => sets[k].has(s)));
+  // (a loop's cycles as the latency counts them, a loop in it with its turns, the cycles its end takes at this clock; one all in
+  // the state it is in has none of its own, #10752)
   return { latency: { min: lat.min, max: lat.max }, ...(m.states.some((s) => low(s.id)) ? { atLeast: true } : {}), functions,
-    loops: m.loops.map((l, k) => (called(k) || outer(k) ? { ...l, cycles: lat.loops[k], ...((m.loopStates?.[k] || []).some(low) ? { atLeast: true } : {}) } : l)) };
+    loops: m.loops.map((l, k) => (m.loopStates?.[k]?.length && l.unroll !== 'whole' ? { ...l, cycles: lat.loops[k], ...((m.loopStates?.[k] || []).some(low) ? { atLeast: true } : {}) } : l)) };
 }
 
 // (the multiplications a combinational module holds, #1961)

@@ -206,7 +206,7 @@ export function leaves(body, own = true) {
  *  known: null for its max. */
 export function latencyOf(m, callLatency) {
   const num = new Map(m.blocks.map((b) => [b.num, b]));
-  const loops = m.loops.map((l, k) => ({ l, left: !!m.loopLeft?.[k], set: new Set(m.loopStates?.[k] || []) })).filter((x) => x.set.size);
+  const loops = m.loops.map((l, k) => ({ l, left: !!m.loopLeft?.[k], late: m.loopLate?.[k] ? 1 : 0, set: new Set(m.loopStates?.[k] || []) })).filter((x) => x.set.size);
   // (out of a loop, or to its next turn, by a break or a continue there is, not by one there is not)
   // (a blackbox's call has no statement in it, and its instance refers back to it)
   const jumps = (b, kind) => { let is = false; walk(b.stmts.filter((s) => s.kind !== 'bbcall'), (n) => { if (n.kind === kind) is = true; }); return is; };
@@ -245,14 +245,17 @@ export function latencyOf(m, callLatency) {
     // and the cycle that finds it over, but in a loop of several states left from a later one than its first, #10752)
     // (one that keeps a loop in it, not unrolled, starts no iteration before the last one's end: its states' paths, #10752)
     // (one state of accesses, `gate`: tested at its end, for the next turn, no cycle more, #10752)
-    const tested = (c.set.size === 1 && !entry.gate) || (c.set.size > 1 && [entry.term?.goto, entry.term?.t, entry.term?.f].some((x) => x?.num && !c.set.has(x.num))) ? 1 : 0;
+    // (the test's state cut in several by the clock: the last test takes them all, #10752)
+    const over = [entry.term?.goto, entry.term?.t, entry.term?.f].some((x) => x?.num && !c.set.has(x.num));
+    const test = 1 + (over ? m.subStates?.get(entry.num)?.length || 0 : 0);
+    const tested = (c.set.size === 1 && !entry.gate) || (c.set.size > 1 && over) ? test : 0;
     if ((c.l.pipeline || c.l.depth) && c.l.ii && !loops.some((x) => x !== c && x.set.size < c.set.size && [...x.set].every((s) => c.set.has(s)))) {
       const n = count(c, which);
       // (with no depth, an iteration that skips a branch's states takes fewer)
       const ii = which === 'min' && !c.l.depth ? Math.min(c.l.ii, region(c.set, entry, which)) : c.l.ii;
-      return n > 0 ? (n - 1) * ii + (c.l.depth ?? ii + tested) : n === 0 ? 1 : NaN;
+      return n > 0 ? (n - 1) * ii + (c.l.depth ? c.l.depth + c.late : ii + tested) : n === 0 ? test : NaN;
     }
-    return count(c, which) * region(c.set, entry, which) + (which === 'min' && c.left ? 0 : 1);
+    return count(c, which) * region(c.set, entry, which) + (which === 'min' && c.left ? 0 : test);
   };
   const all = new Set(m.blocks.map((b) => b.num));
   const entry = num.get(m.entry);

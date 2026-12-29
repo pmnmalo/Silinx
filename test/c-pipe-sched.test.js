@@ -9,6 +9,7 @@ import { cosimulate } from '../core/c-cosim.js';
 import { simulate } from '../core/compile.js';
 import { moduloSchedule } from '../core/c-pipe-sched.js';
 import { Graph } from '../core/c-graph.js';
+import { loopCycles } from './c-loop-cycles.mjs';
 
 const big = (k, v) => (typeof v === 'bigint' ? `${v}` : v);
 function run(src, opts = {}) {
@@ -58,9 +59,11 @@ test('#1962 a single-port memory accessed twice an iteration: II=2, said with wh
   const diff = run(M('int a[8]', `  for (int i = 0; i < 7; i++) {\n${P}\n    s += a[i] - 2 * a[i + 1];\n  }`, 'printf("%d", f(t));'));
   assert.equal(diff.loops[0].ii, 2);
   // (the element read twice: one read, as Vitis HLS makes it)
-  const once = run(M('int a[8]', `  for (int i = 0; i < 8; i++) {\n${P}\n    if (a[i] < 0) break;\n    s += a[i];\n  }`, 'printf("%d", f(t));'));
-  // (and the break known a stage late: the iteration started after it squashed, as Vitis HLS speculates)
-  assert.deepEqual(once.loops, [{ line: 4, unroll: null, ii: 1, depth: 2, cycles: 9 }]);
+  const leaves = M('int a[8]', `  for (int i = 0; i < 8; i++) {\n${P}\n    if (a[i] < 0) break;\n    s += a[i];\n  }`, 'printf("%d", f(t));'), once = run(leaves);
+  // (and the break known a stage late: the iteration started after it squashed, as Vitis HLS speculates, a cycle more, #10752)
+  assert.deepEqual(once.loops, [{ line: 4, unroll: null, ii: 1, depth: 2, cycles: 10 }]);
+  // (the 10 measured in the hardware, all 8 turns run: no element under 0)
+  assert.deepEqual(loopCycles(leaves.replace('-1', '1').replace('-5', '5'), { file: 't.c' }), { loop: 10, call: 12 });
   assert.deepEqual(once.messages, []);
   // (asked for: the II asked, no warning)
   const asked = run(M('int a[8]', `  for (int i = 0; i < 7; i++) {\n${P} II=2\n    s += a[i] + a[i + 1];\n  }`, 'printf("%d", f(t));'));
