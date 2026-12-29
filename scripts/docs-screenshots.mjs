@@ -361,6 +361,38 @@ export const SHOTS = [
     },
   },
   {
+    name: 'bench-implementation',
+    about: 'The Implementation tab of a bench of several devices: the uart-avr example, its FPGA\'s processes as a device alone\'s, built, and its Arduino\'s',
+    async run(page, env) {
+      await bench(page, env, 'uart-avr');
+      await task(page, 'impl');
+      await processRow(page, '#procs', 'impl-bitgen-fpga');
+      await page.waitConsole(/^Process "Generate Programming File \(fpga\)" completed successfully$/m, { timeout: +process.env.SILINX_DOCS_TIMEOUT || 300000 });
+      await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+      await task(page, 'impl');
+      await panels(page, { console: false });
+      await foldProps(page, { all: true });
+      await page.eval(() => window.Silinx.active.circuitEditor.fit());
+      await sleep(800);
+    },
+  },
+  {
+    name: 'bench-tests',
+    about: 'The Simulation tab of a bench of several devices: the uart-avr example with the uart-fpga example\'s test bench under its FPGA, run, its result after its name',
+    async run(page, env) {
+      const at = 'fpga/sim/tb_uart.vhd';
+      await project(env, 'uart-avr', { template: 'uart-avr', files: { [at]: fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/sim/tb_uart.vhd'), 'utf8') }, roles: { [at]: 'sim' } });
+      await page.openProject('uart-avr');
+      await task(page, 'sim');
+      await processRow(page, '#task-sim-page', 'sim-tb-fpga-tb_uart');
+      await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id ?? '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'the simulation run', timeout: 60000 });
+      await panels(page, { console: false });
+      await page.eval(() => document.querySelector('.doc:not([hidden]) canvas')?.focus());
+      await page.key('f');
+      await sleep(800);
+    },
+  },
+  {
     name: 'zynq',
     about: 'A Zynq-7000: the uart-zynq example on a Zybo Z7, its PS\'s program and its PL, run, the PS\'s hello on the terminal',
     async run(page, env) {
@@ -565,6 +597,12 @@ export const SHOTS = [
   },
 ];
 
+/** A row of a side panel's tree (`panel`: its selector) run by a double-click, as the user's, by its id (its label is in each device's). */
+async function processRow(page, panel, id) {
+  const row = panel.split(',').map((x) => `${x.trim()} li[data-proc="${id}"] > .row`).join(', ');
+  await page.waitFor((s) => document.querySelector(s)?.getClientRects().length, [row], { what: id, timeout: 30000 });
+  await page.eval((s) => document.querySelector(s).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), row);
+}
 /** A project made from its files (the one before removed), not opened. */
 async function project(env, name, opts) {
   await env.server.api('DELETE', `/api/projects/${encodeURIComponent(name)}`).catch(() => {});
