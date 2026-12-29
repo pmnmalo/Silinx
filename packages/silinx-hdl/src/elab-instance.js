@@ -5,6 +5,7 @@ import { SimError, isStr, strToVal, turnVal } from './interp.js';
 import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { resolveDisables } from './elab-disable.js';
+import { checkTurns } from './elab-turns.js';
 import { bindExpr, hierResolve } from './elab-expr.js';
 import { partTriggers, triggersOfStar, walk } from './bound-walk.js';
 import { rootsOf } from './sim-vhdl-drivers.js';
@@ -601,6 +602,7 @@ function elabProcess(E, it) {
   const PE = { ...E, sc: new Scope(E.sc), fb, inProcess: true, procRef: {}, blockPath: [] };
   for (const d of it.decls || []) bindDecl(PE, d);
   let body = bindBlock(PE, it.body, it.loc);
+  checkTurns(PE, body, diag);
   let mode, triggers = [];
   if (it.sens === null) mode = it.initial ? 'initial' : 'loop';
   else if (it.sens === 'all') {
