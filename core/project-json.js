@@ -4,6 +4,7 @@
 // through its migrations (#5907, core/doc-envelope.js: version 1's kind as its profile), in memory: written in the new
 // form on its next save (core/project-defaults.js projectJsonText, every writer's), a version of the project kept
 // before (the stores').
+import { captureOf, texts } from './capture-settings.js';
 import { DOCUMENTS, runMigrations, versionField } from './doc-envelope.js';
 import { PROJECT_FILE } from './fold-name.js';
 
@@ -53,7 +54,7 @@ export const damagedText = e => `its ${PROJECT_FILE} cannot be read: ${e.message
 /** And the message of what reads it. */
 export const damagedMessage = (name, e) => `the project '${name}' is damaged: ${damagedText(e)} (correct it in a text editor, or delete the project)`;
 
-export { captureOf } from './capture-settings.js';
+export { captureOf };
 
 // (what a description's reader checks one by one, web/js/project-store.js normalizeProjectJson; and what is never stored)
 const CHECKED = new Set(['name', 'version', 'device', 'board', 'top', 'simTop', 'files', 'constraints', 'excluded', 'stimuli', 'impl', 'preferredLanguage', 'vhdlStandard',

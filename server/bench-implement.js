@@ -111,9 +111,9 @@ export async function implementOne(job, name, pj, node, steps, { checked = false
   // (what it is built from, for the System's build plan, #5489, and its netlist models, #9827: its sources as they are now,
   // the Library's too, #9572)
   const record = await takeBuildRecord(name, node, fpgaBuildSources(await P.fileTree(name), node, modules));
-  const dir = await buildFolder(name, nodeDir(node.id)), src = P.projectDir(name), captured = `${nodeDir(node.id)}/capture.json`;
   // (its last capture kept, as a device alone's is, #11281: server/ila-board.js)
-  const capture = await readOwn(src, captured, 'utf8').catch(() => null);
+  const src = P.projectDir(name), captured = `${nodeDir(node.id)}/capture.json`, capture = await readOwn(src, captured, 'utf8').catch(() => null);
+  const dir = await buildFolder(name, nodeDir(node.id));
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(dir, { recursive: true });
   if (capture != null) await writeOwn(src, captured, capture);
