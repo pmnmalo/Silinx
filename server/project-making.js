@@ -12,6 +12,9 @@ export function making(name) {
   return m?.active && m.key === String(name).toLowerCase() ? m : null;
 }
 
+/** Whether the current command is making a project, whichever it is. */
+export const beingMade = () => !!store.getStore()?.active;
+
 /** fn() run with the project `name` made in the folder `dir` -> { result, told: whether a change of it was to be told }. */
 export async function whileMaking(name, dir, fn) {
   const m = { key: String(name).toLowerCase(), dir, active: true, told: false };

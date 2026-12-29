@@ -80,6 +80,9 @@ export const PROJECT_PT_PATTERNS = [
   // (a change that a stop left halfway, #11406, #11407: core/change-note.js)
   [/^Project "([^"]+)": the (rename|deletion|addition) of (.+), stopped halfway, was finished\.$/, (_, p, k, w) => `Projeto "${p}": ${halfway(k, w)}, parada a meio, foi terminada.`],
   [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada (${why}): foi desfeita.`],
+  // (the configuration folder's files that cannot be read, #11552: server/damaged-files.js)
+  [/^WARNING: Silinx's settings could not be read \(config\.json: (.+)\): their defaults are used\. The file was kept as (.+), beside it\.$/, (_, w, k) => `WARNING: as definições do Silinx não puderam ser lidas (config.json: ${w === 'damaged' ? 'danificado' : w}): são usadas as de origem. O ficheiro foi guardado como ${k}, ao lado.`],
+  [/^WARNING: Silinx's file (.+) could not be read \((.+)\): what it held is not known\. It was kept as (.+), beside it\.$/, (_, f, w, k) => `WARNING: o ficheiro ${f} do Silinx não pôde ser lido (${w === 'damaged' ? 'danificado' : w}): o que guardava não é conhecido. Foi guardado como ${k}, ao lado.`],
   [/^Project "([^"]+)": its rename from "([^"]+)", stopped halfway, was finished\.$/, 'Projeto "$1": a mudança do seu nome, antes "$2", parada a meio, foi terminada.'],
   [/^WARNING: Project "([^"]+)": its rename to "([^"]+)", stopped halfway, could not be finished \((.+)\): taken back\.$/, 'WARNING: Projeto "$1": a mudança do seu nome para "$2", parada a meio, não pôde ser terminada ($3): foi desfeita.'],
   // (a move that failed, undone, #7925: core/project-open.js moveIntoFolder)

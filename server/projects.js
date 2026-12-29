@@ -13,6 +13,8 @@ import { deleteIn, newNameRefusal, renameIn } from '../core/project-move.js';
 import { nameRefusal, savedOver, writeDescription, writeOver, writeRefusal } from '../core/project-write.js';
 import { fileOnTheWay, fsFailure } from './fs-error.js';
 import { mapLimit, filesOf } from './concurrent.js';
+import { moveFlushed, renameOver, replaceFlushed, writeFlushed } from './flushed.js';
+export { renameOver };
 import { PROJECT_NAME_RE, projectNameError } from '../core/project-name.js';
 import { exampleName } from '../core/examples.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
@@ -22,7 +24,7 @@ import { withBenchDevices } from '../core/bench-shape.js';
 import { projectJsonText } from '../core/project-defaults.js';
 import { githubNotMoved, renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
-import { making } from './project-making.js';
+import { beingMade, making } from './project-making.js';
 import { langOfPath } from '../core/file-kinds.js';
 import { trashTime, expiredTrash } from '../core/trash.js';
 import { fileEntry } from '../core/project-entries.js';
@@ -175,7 +177,7 @@ export async function keepTrustInRepo(name, root, { fromOutside = false } = {}) 
   if (pj.trusted !== false && !fromOutside) return false;
   const f = trustMarks(projectDir(name))[root === 'workspace' ? 1 : 0];
   await fs.mkdir(path.dirname(f), { recursive: true });
-  await fs.writeFile(f, JSON.stringify({ trusted: false, ...(pj.madeBy === 'mcp' ? { madeBy: 'mcp' } : {}) }) + '\n');
+  await fs.writeFile(f, JSON.stringify({ trusted: false, ...(pj.madeBy === 'mcp' ? { madeBy: 'mcp' } : {}) }) + '\n', { flush: true });
   return true;
 }
 
@@ -282,36 +284,17 @@ function withProjectLock(name, fn) {
  *  no other request, tab or process writes the project meanwhile. */
 export const lockProject = (name, fn) => withProjectLock(name, fn);
 
-// Windows refuses to rename a file, or over one, that another operation has open at that moment (a concurrent
-// read of it, a scan of a file just written: EPERM / EACCES / EBUSY), where other systems rename it: retried a few
-// times, briefly (#4569: a file moved into the .trash, renamed, a project deleted, too)
-export async function renameOver(from, to, { tries = 10, wait = 15 } = {}) {
-  for (let k = 0; ; k++) {
-    try { return await fs.rename(from, to); } catch (e) {
-      if (k >= tries - 1 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e;
-      await new Promise(r => setTimeout(r, wait * (k + 1)));
-    }
-  }
-}
-
 /** A file written atomically (a hidden temp file beside it, then renamed over it): a concurrent reader (a watcher,
  *  another process, a shared project's followers, #3183) or a crash never sees it half-written or empty. */
 // dir: the project's folder, the temporary file checked to be in it once open (#4744)
 // a file written whole and flushed to the disk (#4758): renamed in only once its text is there, so that a crash (a
 // power cut) leaves the file before or the file after, never an empty or truncated one
-async function writeSynced(file, data) {
-  const fh = await fs.open(file, 'wx');
-  try { await fh.writeFile(data); await fh.sync(); } finally { await fh.close(); }
-}
-
 export async function writeAtomic(full, text, dir = null) {
-  const tmp = path.join(path.dirname(full), `.${path.basename(full)}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);   // hidden: not listed
-  try {
-    if (dir) await createWithin(dir, tmp, text);
-    else await writeSynced(tmp, text);
+  // (a project being made: its folders flushed together before it is moved into place, server/new-project-dir.js)
+  await replaceFlushed(full, text, { folder: !beingMade(), write: async tmp => {
+    await (dir ? createWithin(dir, tmp, text) : writeFlushed(tmp, text));
     noteWritten(full, text);   // (this server's own: not told to the page that asked, #4726)
-    await renameOver(tmp, full);
-  } catch (e) { await fs.rm(tmp, { force: true }).catch(() => {}); throw e; }
+  } });
 }
 
 // Atomic write (temp file + rename): a concurrent reader never sees a half-written silinx.json.
@@ -371,16 +354,8 @@ async function writeProjectUnlocked(name, pj, { kept: versionKept = false } = {}
     keepVersion: async json => (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate', { json }),
     writeBench: t => writeAtomic(safeJoin(dir, BENCH_PATH), t, dir),
     writeJson: async json => {
-      const tmp = path.join(dir, `.${PROJECT_FILE}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
       text = JSON.stringify(json, null, 2) + '\n';
-      try {
-        await writeSynced(tmp, text);
-        noteWritten(file, text);
-        await renameOver(tmp, file);
-      } catch (e) {
-        await fs.rm(tmp, { force: true }).catch(() => {});
-        throw e;
-      }
+      await writeAtomic(file, text);
     },
   }, name, clean, { was, asStored: asIs, bench, devices: pj?.[ON_BENCH], kept: versionKept });
   if (!done) {   // (nothing written: its text as it was)
@@ -459,7 +434,7 @@ export async function deleteProject(name) {
     await fs.mkdir(trash, { recursive: true });
     const key = trustStore.folderKey(dir);
     const at = path.join(trash, `${path.basename(dir)}-${Date.now()}`);
-    await renameOver(dir, at);
+    await moveFlushed(dir, at);
     await fs.rm(trustMarks(dir)[1], { force: true });   // (the workspace repository's mark, #2830)
     await trustStore.forget(key);   // (#4735: its trust record: restored from the .trash, it is untrusted)
     await backupStore.forget(key);   // (#4971: its back-ups' record)
@@ -570,9 +545,9 @@ async function moveProject({ from, to, via, key }, at) {
   renaming++;
   // (each undone step named by its place in the workspace, for a failure to undo it, #4760)
   const rel = p => path.relative(workspaceDir(), p).split(path.sep).join('/');
-  const back = (a, b) => RENAME_TESTING.failUndo ? Promise.reject(Object.assign(new Error('undo failed (test)'), { code: 'EPERM' })) : renameOver(b, a);
+  const back = (a, b) => RENAME_TESTING.failUndo ? Promise.reject(Object.assign(new Error('undo failed (test)'), { code: 'EPERM' })) : moveFlushed(b, a);
   const undone = (a, b) => undo.unshift({ what: `${rel(b)} → ${rel(a)}`, run: () => back(a, b) });
-  const move = async (a, b) => { await renameOver(a, b); did = true; undone(a, b); };
+  const move = async (a, b) => { await moveFlushed(a, b); did = true; undone(a, b); };
   const failAt = at => { if (RENAME_TESTING.failAt === at) throw new Error('rename failed (test)'); };
   try {
     if (at === 'moved') undone(dir, dst);
@@ -778,7 +753,7 @@ export async function renameFile(name, from, to, { checkName = true, kept = fals
           if (a === fromKey) await note({ op: 'rename', from: fromKey, to: toKey });   // (#11406)
           await fs.mkdir(path.dirname(now), { recursive: true });
           await noteMoving(was, now);
-          await renameOver(was, now);
+          await moveFlushed(was, now);
         } catch (e) { throw await fsHttpError(e, dir, now); }
       },
       project: () => readProject(name),
@@ -828,7 +803,7 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
       putBack: async () => {
         if (!aside) return;
         await fs.mkdir(path.dirname(full), { recursive: true });
-        await renameOver(path.join(workspaceDir(), aside), full);
+        await moveFlushed(path.join(workspaceDir(), aside), full);
         await fs.rm(asideRoot(aside), { recursive: true, force: true }).catch(() => {});
       },
       // (one that stays there goes with the trash's old ones)
@@ -848,7 +823,7 @@ async function toTrash(dir, full, key) {
   for (let i = 2; await exists(base); i++) base = path.join(trash, `${stamp}-${i}`);
   const at = path.join(base, ...key.split('/'));
   await fs.mkdir(path.dirname(at), { recursive: true });
-  await renameOver(full, at);
+  await moveFlushed(full, at);
   await emptyTrash();   // (what was deleted long ago, #4758)
   return relKey(workspaceDir(), at);
 }
