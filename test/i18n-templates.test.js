@@ -54,6 +54,7 @@ const EXAMPLES = {
   'WARNING: ${run}: the design changed — the ${netlist} model tried is the one before; try it again to update it.': 'WARNING: Try it: basys2: the design changed — the Post-Synthesis model tried is the one before; try it again to update it.',
   // (a device deleted from the bench, #7570: core/device-remove.js removedText)
   'WARNING: ${kept}.': 'WARNING: bench.circ.json: your change is not written, and is put back: the device d2 is renamed by the project\'s owner, its folder with it.',
+  'Delete: ${gone}.': 'Delete: fpga: its cables deleted with it: serial.',
   'Delete: ${removedText(x)}.': 'Delete: fpga: its sources fpga/uart.vhd leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back).',
   '${lone.id}: ${why}: program it from this browser?': 'nucleo: the local server does not see its board: program it from this browser?',   // (#6647)   // (the Nucleo-F401RE's, #6647)
   // (Run to Cursor's line past the program, #6609)

@@ -18,6 +18,7 @@ const SRC = ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.vhd', 'fpga/ua
 const disk = (f) => path.join(env.server.workspace, NAME, f);
 const listed = () => JSON.parse(fs.readFileSync(disk('silinx.json'), 'utf8')).files.map((f) => f.path).sort();
 const part = (label) => JSON.parse(fs.readFileSync(disk('bench.circ.json'), 'utf8')).parts.find((p) => p.label === label) ?? null;
+const cables = () => (JSON.parse(fs.readFileSync(disk('bench.circ.json'), 'utf8')).cables ?? []).map((c) => c.id);
 const until = async (f, what) => { for (let t0 = Date.now(); Date.now() - t0 < 15000; await new Promise((r) => setTimeout(r, 100))) if (f()) return; assert.fail(`timed out waiting for ${what}`); };
 const LINE = `Delete: fpga: its sources ${SRC.join(', ')} leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back).`;
 async function rowDelete(page, row, item = 'Delete') {
@@ -37,7 +38,7 @@ uiTest('#7570 a device deleted from the bench: asked when it has sources, its fo
   // with sources: asked, naming them; Cancel: nothing done
   await rowDelete(page, 'fpga');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'the question' });
-  assert.equal(await question(page), `fpga: its sources ${SRC.join(', ')} leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back).\n\nDelete fpga? One Undo brings it back.`);
+  assert.equal(await question(page), `fpga: its sources ${SRC.join(', ')} leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back)\nfpga: its cables deleted with it: serial.\n\nDelete fpga? One Undo brings it back.`);
   await page.click('.dlg-overlay button', { text: 'Cancel' });
   assert.deepEqual([listed(), part('fpga')?.module], [SRC, 'uart']);
   // Delete: its part off the bench, its sources out, its folder kept, said
@@ -46,11 +47,15 @@ uiTest('#7570 a device deleted from the bench: asked when it has sources, its fo
   await page.click('.dlg-overlay button', { text: 'Delete' });
   await page.waitConsole(new RegExp(`^${LINE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
   await until(() => !part('fpga') && !listed().length, 'deleted');
+  // (its cable with it, said, #11685)
+  await page.waitConsole(/^Delete: fpga: its cables deleted with it: serial\.$/m);
+  assert.deepEqual(cables(), []);
   assert.ok(fs.existsSync(disk('fpga/uart.vhd')), 'its folder kept');
   await page.waitFor(() => ![...document.querySelectorAll('#hier .row .lbl')].some((l) => ['fpga', 'uart'].includes(l.textContent.trim())), [], { what: 'its rows gone' });
   // one Undo: the device, its sources and its top back
   await page.menu('Edit', 'Undo Delete fpga');
   await until(() => part('fpga')?.module === 'uart' && listed().length === SRC.length, 'undone');
+  assert.deepEqual(cables(), ['serial']);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart'), [], { what: 'its rows back' });
   // none (the Arduino: its program, no HDL source): no question
   await rowDelete(page, 'uno');
@@ -100,5 +105,30 @@ uiTest('#7570 a device deleted from the bench: asked when it has sources, its fo
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+});
+
+uiTest('#11685 a bench saved with a cable of a device it has not: opened as it is, Check Bench names it; the Properties list it, their Delete takes it off; Portuguese', E, async (page) => {
+  const name = 'StrayCable', file = path.join(env.server.workspace, name, 'bench.circ.json');
+  await makeProject(env, { name, template: 'uart-avr' });
+  const m = JSON.parse(fs.readFileSync(file, 'utf8'));
+  fs.writeFileSync(file, JSON.stringify({ ...m, parts: m.parts.filter((p) => p.label !== 'fpga') }, null, 2));
+  const kept = () => (JSON.parse(fs.readFileSync(file, 'utf8')).cables ?? []).map((c) => c.id), stray = () => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .circ-stray-cable span')].map((x) => x.textContent));
+  await page.openProject(name);
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitForSelector('.doc:not([hidden]) .circ-stray-cable');
+  assert.deepEqual([kept(), await stray()], [['serial'], ["Cable serial: no device 'fpga' on the bench"]]);
+  await page.eval(() => import('/js/bench-open.js').then((b) => b.checkBench('bench.circ.json')));
+  await page.waitConsole(/^ERROR:.* its cable serial: no device 'fpga' on the bench$/m);
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.waitFor(() => /^Cabo serial: /.test(document.querySelector('.doc:not([hidden]) .circ-stray-cable span')?.textContent ?? ''), [], { what: 'Portuguese' });
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  await page.click('.doc:not([hidden]) .circ-stray-cable button');
+  await page.waitFor(() => !document.querySelector('.doc:not([hidden]) .circ-stray-cable'), [], { what: 'off the list' });
+  await page.eval(() => window.SilinxApp.saveAll());
+  await until(() => !kept().length, 'saved without it');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });

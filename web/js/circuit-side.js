@@ -11,7 +11,7 @@ import { clockText } from '/core/circuit-clocks.js';
 import { TIMEBASES, VSCALES, POSITION, LEVELS } from '/core/scope.js';
 import { scopeSettings, scopeValue } from '/core/circuit-scope.js';
 import { setPartProps, setWireProps, setCircuitSpiHz, rotatePart, mirrorPart } from '/core/circuit-edit.js';
-import { setCableShifter } from '/core/circuit-cables.js';
+import { deleteCable, setCableShifter, strayCables } from '/core/circuit-cables.js';
 import { portName } from '/core/circuit.js';
 import { partInfo } from '/core/circuit-part-info.js';
 import { lockFields } from './lock-fields.js';
@@ -214,6 +214,9 @@ export function mountCircuitSide(ctx) {
       spi.addEventListener('change', () => apply(setCircuitSpiHz(M(), spi.value === '' ? null : spi.value)));
       circBody.append(field('SPI clock (Hz)', spi));
     }
+    // (a cable of a device no longer there, drawn nowhere, #11685: its Delete here)
+    for (const c of strayCables(M())) circBody.append(h('p', { class: 'circ-stray-cable' }, h('span', {}, `Cable ${c.id}: no device '${c.device}' on the bench`), ' ',
+      h('button', { type: 'button', class: 'btn', title: 'Delete the cable', disabled: locked(), onclick: () => apply(deleteCable(M(), c.id)) }, 'Delete')));
   }
 
   // (left as it is while it shows the same, and under the user's hands: #11009, panel-keep.js)

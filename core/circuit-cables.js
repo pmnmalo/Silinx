@@ -104,6 +104,13 @@ export function setCableShifter(m, id, on) {
   return { model: { ...m, cables: m.cables.map((x) => (x === c ? (on ? { ...rest, shifter: true } : rest) : x)) } };
 }
 
+/** The cables of the bench `m` that name a device it has not, drawn nowhere (#11685: a bench saved before a device's deletion took them):
+ *  [{ id, device }]. */
+export function strayCables(m) {
+  const names = new Set((m.parts ?? []).map((p) => lc(p.label || p.id)));
+  return (m.cables ?? []).flatMap((c) => { const e = [c.a, c.b].map((x) => String(x ?? '').split('.')[0]).find((x) => !names.has(lc(x))); return e == null ? [] : [{ id: c.id, device: e }]; });
+}
+
 /** The bench `m` with the cable `id` deleted: { model } or { error }. */
 export function deleteCable(m, id) {
   const left = (m.cables ?? []).filter((c) => lc(c.id) !== lc(id));

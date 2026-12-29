@@ -81,7 +81,9 @@ export function deleteItems(m, ids) {
   const it = itemsOf(normalizeCircuit(m), ids);
   if (it.error) return it;
   let r = { model: m };
-  for (const id of new Set(ids.map(lc))) { r = deleteItem(r.model, id); if (r.error) return r; }
+  // (the parts last: a part's cables go with it, #11685)
+  const parts = new Set((m.parts ?? []).map((p) => lc(p.id))), all = [...new Set(ids.map(lc))];
+  for (const id of [...all.filter((x) => !parts.has(x)), ...all.filter((x) => parts.has(x))]) { r = deleteItem(r.model, id); if (r.error) return r; }
   return r;
 }
 

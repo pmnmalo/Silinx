@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { circuitNets } from '../core/circuit-net.js';
 import { checkCircuit } from '../core/circuit-check.js';
-import { movePart, rotatePart, copyParts, pasteParts, deleteItem } from '../core/circuit-edit.js';
+import { movePart, rotatePart, copyParts, pasteParts, deleteItem, cablesGoneText } from '../core/circuit-edit.js';
+import { strayCables } from '../core/circuit-cables.js';
 import { moveItems, rotateItems, deleteItems, copyItems, itemsInBox, groupAnchor } from '../core/circuit-group.js';
 import { halfAdder } from './circuit-helpers.mjs';
 
@@ -120,4 +121,28 @@ test('errors: no items, a move that is not [dx, dy], cables alone turned', () =>
   assert.deepEqual(moveItems(m, null, [1, 1]), { error: 'ids: the items, a list of parts\', wires\' or cables\' ids' });
   assert.deepEqual(rotateItems(m, ['Q7']), { error: 'no part, wire or cable Q7 in the circuit' });
   assert.deepEqual(groupAnchor({ ...m, cables: [{ id: 'c1', a: 'a.x', b: 'b.y' }] }, ['c1']), { error: 'a selection of cables alone does not turn' });
+});
+
+test('#11685 a part deleted takes the cables and the MQTT links that name it, and no other; what went said', () => {
+  const m = { parts: [{ id: 'A', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'B', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }, { id: 'C', type: 'fpga-basys2', x: 80, y: 0, label: 'fpga2' },
+    { id: 'K', type: 'mqtt-broker', x: 0, y: 40, label: 'broker', links: [{ id: 'm1', a: 'uno.mqtt', b: 'broker.mqtt' }, { id: 'm2', a: 'fpga2.mqtt', b: 'broker.mqtt' }] }], wires: [],
+    cables: [{ id: 'c1', a: 'uno.Serial', b: 'fpga.uart' }, { id: 'c2', a: 'fpga2.u', b: 'fpga.v' }] };
+  const left = (r) => [(r.cables ?? []).map((c) => c.id), r.parts.flatMap((p) => p.links ?? []).map((l) => l.id)];
+  const r = deleteItem(m, 'a').model;
+  assert.deepEqual(left(r), [['c2'], ['m2']]);
+  assert.equal(cablesGoneText(m, r, ['a']), 'uno: its cables deleted with it: c1, m1');
+  // (`fpga` is not `fpga2`'s name)
+  assert.deepEqual(left(deleteItem(m, 'C').model), [['c1'], ['m1']]);
+  const two = deleteItems(m, ['A', 'B', 'c1']).model;
+  assert.deepEqual(left(two), [[], ['m2']]);
+  assert.equal(cablesGoneText(m, two, ['A', 'B', 'c1']), 'uno, fpga: its cables deleted with it: c2, m1');
+  // (none of its own: nothing said)
+  const none = { ...m, cables: [], parts: m.parts.slice(0, 3) };
+  assert.equal(cablesGoneText(none, deleteItem(none, 'A').model, ['A']), null);
+});
+
+test('#11685 the cables of a bench that name a device it has not', () => {
+  const parts = [{ id: 'A', type: 'arduino-uno', x: 0, y: 0, label: 'Uno' }, { id: 'B', type: 'fpga-basys2', x: 40, y: 0 }];
+  assert.deepEqual(strayCables({ parts, cables: [{ id: 'c1', a: 'uno.Serial', b: 'fpga.uart' }, { id: 'c2', a: 'uno.spi', b: 'b.spi' }] }), [{ id: 'c1', device: 'fpga' }]);
+  assert.deepEqual(strayCables({ parts }), []);
 });

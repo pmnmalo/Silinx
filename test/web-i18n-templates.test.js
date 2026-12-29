@@ -71,6 +71,7 @@ const REVIEWED = {
   'circuit-part-packages.js: Remove ${type} from the project? A circuit that us': ['parts/X1.silinx-part.json'],
   'circuit-part-packages.js: ${type} removed.': ['parts/X1.silinx-part.json'],
   'design-cpu.js: Generated from the ${noun}': ['schematic'],
+  'device-remove-ui.js: Delete: ${gone}.': ['fpga: its cables deleted with it: serial'],
   'device-remove-ui.js: Delete: ${removedText(x)}.': ['uno: its sources a.c leave the project; its folder uno/ stays on the disk and in the Files view (Add to Project, or a device named uno placed again, brings them back)'],
   'emulator-icebreaker.js: Button ${k + 1}': 'the board\'s silkscreen, as the real board has it (#5636)',
   'files-page.js: Delete the folder \'${dir}\' and the ${files.length}': ['src', '2', TRASH, 'a.vhd', ''],
