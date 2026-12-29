@@ -17,6 +17,10 @@ import { syncDrawing } from './drawing-sync.js';
 import { projectDeviceInfo } from './project-device-info.js';
 import { systemOnBench } from './project-devices.js';
 import { benchFileOf } from './bench-doc.js';
+import { stimuliOf, stimuliWith } from './stimuli-place.js';
+import { stimuliRenamed } from './stimuli.js';
+import { placeOfFile } from './module-places.js';
+import { projectModules } from './rename-module.js';
 import { escRegExp } from './escape.js';
 import { VIEW_RE } from './drawing-kinds.js';
 
@@ -122,9 +126,13 @@ export async function renameSignalInProject(P, name, file, from, to, { before = 
       const x = renameNetInConstraints(await P.readFile(name, f).catch(() => ''), f.replace(/^.*\./, ''), from, to);
       if (x.count) changed.set(f, x.text);
     }
-    // its drawn stimuli (Try it's, SSim's), by input
-    const st = pj.stimuli?.[module];
-    if (st && typeof st === 'object' && !Array.isArray(st) && from in st) stimuli = { ...pj.stimuli, [module]: Object.fromEntries(Object.entries(st).map(([k, v]) => [k === from ? to : k, v])) };
+    // the stimuli drawn on it in SSim: its input's, its output's expected values, its clock (#11528)
+    const st = stimuliOf(pj, module, file);
+    if (st) {
+      const at = placeOfFile(file), shared = (await projectModules(P, name, { all: true })).some((x) => eq(x.name, module) && placeOfFile(x.file) !== at);
+      const now = stimuliRenamed(st, from, to);
+      if (now !== st) stimuli = stimuliWith(pj, module, file, now, { shared });
+    }
   }
   if (before) await before({ changed: [...changed.keys()] });
   for (const [p, text] of changed) await P.writeFile(name, p, text);

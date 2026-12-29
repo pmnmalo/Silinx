@@ -6,6 +6,7 @@
 
 import { hdlLangOf, roleOfPath, isConstraintsFile } from './file-kinds.js';
 import { systemOnBench } from './project-devices.js';
+import { stimuliMoved, stimuliWithout } from './stimuli-place.js';
 import { VIEW_RE as DRAWING_RE } from './drawing-kinds.js';
 
 /** An HDL source's entry as Add to Project makes it ({ path, lang, role }); null for another file. */
@@ -82,8 +83,8 @@ export function registerWritten(pj, path) {
 /** A file or a folder of the project renamed (or moved) from `from` to `to` (paths of the project), on `pj` (changed, and
  *  returned; #4766, one for the server and the browser): a file's path maps exactly, a folder's every path under it; a
  *  listed source's language follows its new name when that is an HDL one (`.vh` too), else it is kept; the constraints
- *  path, the files removed from the project (#1228), the sources' languages, the breakpoints' files and the stimulus file
- *  follow; a lone device's settings too, its name its folder's (#9826: renameDeviceSettings; a device's of a bench of
+ *  path, the files removed from the project (#1228), the sources' languages, the breakpoints' files, the stimulus file and the
+ *  stimuli drawn on a device's modules follow; a lone device's settings too, its name its folder's (#9826: renameDeviceSettings; a device's of a bench of
  *  several where its part is renamed, its folder's name not what names it). */
 export function renameEntries(pj, from, to) {
   const remap = p => (p === from ? to : typeof p === 'string' && p.startsWith(`${from}/`) ? to + p.slice(from.length) : null);
@@ -94,6 +95,7 @@ export function renameEntries(pj, from, to) {
   if (pj.constraints) pj.constraints = remap(pj.constraints) ?? pj.constraints;
   if (pj.excluded) pj.excluded = pj.excluded.map(p => remap(p) ?? p);
   if (pj.sourceLanguage) pj.sourceLanguage = Object.fromEntries(Object.entries(pj.sourceLanguage).map(([p, l]) => [remap(p) ?? p, l]));
+  if (pj.stimuli) pj.stimuli = stimuliMoved(pj.stimuli, from, to);   // (#11308)
   const sim = pj.system?.simulate;
   if (sim?.stimulus) sim.stimulus = remap(sim.stimulus) ?? sim.stimulus;
   if (Array.isArray(sim?.breakpoints)) sim.breakpoints = sim.breakpoints.map(b => (remap(b?.file) ? { ...b, file: remap(b.file) } : b));
@@ -147,6 +149,7 @@ export function deleteEntries(pj, path) {
   pj.files = (pj.files || []).filter(f => !gone(f.path));
   if (pj.constraints && gone(pj.constraints)) pj.constraints = null;
   if (pj.excluded) pj.excluded = pj.excluded.filter(p => !gone(p));
+  if (pj.stimuli) pj.stimuli = stimuliWithout(pj.stimuli, path);   // (a device's folder: its modules', #11308)
   return JSON.stringify(pj) !== before;
 }
 

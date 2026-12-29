@@ -18,6 +18,7 @@ import { SIM_MODEL_NAMES, checkSyntax, diagsFor, markId, openMode, saveAll, setS
 import { inView, moduleBadges, openModuleSource, saveProjectJson } from './design.js';
 import { openWcfgFiles, wcfgFiles } from './sim-wcfg.js';
 import { isName } from '/core/ident.js';
+import { stimuliOf, stimuliWith } from '/core/stimuli-place.js';
 import { isHdlBadge } from './design-only.js';
 import { moduleAt, moduleKey, moduleOf, twinPlace } from './place-modules.js';
 import { quietTwins, topSources } from './top-sources.js';
@@ -207,15 +208,16 @@ async function runSimulationInner(mod, model, stale, device, mark) {
       const inst = (design.top.ports || []).some(p => p.dir === 'in') ? design.top
         : (design.top.children || []).find(c => (c.ports || []).some(p => p.dir === 'in')) || design.top;
       const bench = inst !== design.top;
-      if (bench && S.project.stimuli?.[mod]) {   // (kept before #1380: dropped)
-        const { [mod]: _, ...rest } = S.project.stimuli;
-        S.project.stimuli = rest;
+      // (its place's module's own, #11308)
+      const keep = m => {
+        S.project.stimuli = stimuliWith(S.project, mod, own, m, { shared: at != null });
         saveProjectJson().catch(e => logError(`Cannot save the stimuli: ${e.message}`));
-      }
+      };
+      if (bench && stimuliOf(S.project, mod, own)) keep(null);   // (kept before #1380: dropped)
       const stimuli = {
-        model: bench ? null : S.project.stimuli?.[mod] || null, inst,
+        model: bench ? null : stimuliOf(S.project, mod, own), inst,
         ports: (inst.ports || []).map(p => ({ name: p.name, dir: p.dir, width: p.sig.t.w || 1 })),
-        onChange: m => { if (bench) return; S.project.stimuli = { ...(S.project.stimuli || {}), [mod]: m }; saveProjectJson().catch(e => logError(`Cannot save the stimuli: ${e.message}`)); },
+        onChange: m => { if (!bench) keep(m); },
         onSaveTestbench: m => saveStimTestbench(inst === design.top ? mod : inst.module, inst, m, own),
       };
       // (each row's types: [Waveform], the simulation's own view, marked, its waveform brought to the front; then the
