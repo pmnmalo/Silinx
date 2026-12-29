@@ -23,7 +23,7 @@ the application's own function:
    its bitstream by the Silinx toolchain).
 2. **Try it:** the text of the example's stimulus file (`uart.stim.json`) typed into its serial terminal in Try it's run. What
    the program answers is the expected output: none is written by hand.
-3. **Program:** the device programmed as Program All does (an FPGA's as Program Device), on the board the rig names by its
+3. **Program:** the device programmed as Program All does (an FPGA's as Configure Target Device), on the board the rig names by its
    serial number. Another board of its kind is never taken in its place: a programmer that cannot pick a board by its serial
    number is refused.
 4. **Logic analyzer** (two FPGA examples, on a Basys2 or a Nexys2): the design is built with the logic analyzer's core, its

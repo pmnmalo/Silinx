@@ -65,7 +65,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
     (4.7 kΩ), whatever pull the program asks for.
   - A **Pico** runs MicroPython's own firmware, which the local server downloads once; what it prints is shown in a
     terminal of its own, its REPL (`import machine; machine.soft_reset()` typed there runs the program again). A Pico in **CircuitPython** (its Properties' Firmware) runs the `code.py` of its
-    CIRCUITPY drive, with its folder's other files, as on the board; Program Device copies them to a real Pico's CIRCUITPY
+    CIRCUITPY drive, with its folder's other files, as on the board; **Program** copies them to a real Pico's CIRCUITPY
     drive (the example **uart-fpga-pico**). A Pico in **C** (its Properties' Base language) runs its own firmware and has
     no terminal of its own: its `printf` goes out on UART0 (GP0, GP1) at 115200 baud, to the terminal or the device you cable there.
   - A **Pico W**'s (a **Pico 2 W**'s, an **ESP32**'s) **+ MQTT** gives it its MQTT interface, a network's: no cable joins it to the **MQTT Broker**, which
@@ -310,7 +310,10 @@ Use them to see how each grows with its inputs, and what an edit or a `#pragma` 
 ## Simulate Bench
 
 In the **Simulation** tab, the Bench's **Simulate Bench** opens the bench's simulation in a tab of its own (a board's
-**Simulate Device** runs that board alone, its cables' other ends said open).
+**Simulate Device** runs that board alone, its cables' other ends said open). An FPGA's test benches are under its row, each run
+as when the FPGA is alone in a project:
+
+![The Simulation tab of the uart-avr example with a test bench of its FPGA: Simulate Bench, the Arduino's Simulate Device, the FPGA's test bench run, its waveforms](../../images/bench-tests.webp)
 
 ![Simulate Bench: the uart-avr example run, each wire's bytes in the link inspector, the Arduino's registers](../../images/bench-simulate.webp)
 
@@ -500,6 +503,8 @@ you trust it. An exercise is always graded with every device simulated, a real b
 In the **Implementation** tab, each FPGA has the same processes as when it is alone in a project, under its top module's row:
 its Design Summary, its pins, Synthesize with its schematics, Check Syntax and C model, Implement Design with its timing, its power
 and its implemented design, Generate Programming File. Each works on that device, and the mark after its name is that device's.
+
+![The Implementation tab of the uart-avr example: the bench's Build Plan, Build All and Program All, the Arduino's Build and Program, the FPGA's processes up to its programming file](../../images/bench-implementation.webp)
 
 **Build All** builds every device not up to date and **Program All** programs every device on
 its board (the FPGA devices first); an FPGA device's **Configure Target Device** programs that device alone, and a processor device's **Build** and
