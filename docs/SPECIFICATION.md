@@ -4129,6 +4129,11 @@ the simulation itself leaves unknown is not reported when the simulation shows i
 of one, that sets the most registers, whatever its name; the check always says which it took and its level, or that no reset was looked
 for since no register needs one.
 
+**A reset made by counting** (#11226): when a counter that starts from its initial value makes the reset, the registers it resets are said in
+its one message, not each in its own. They are all those found unknown whose value the counter reaches, by an assignment or a condition
+(`core/chip-reach.js`), and that are right once it alone, with the memories, starts from its initial value. A register that only follows a
+memory's lost contents keeps its own message, unless the counter reaches that memory too; the memory always keeps its own.
+
 **An output that hides a register** (#11229): a register with no initial value and no reset is unknown in the simulation, but a
 comparison in VHDL, a `case`'s `others` or `default`, or a ROM's word gives a known value for it, so the simulation may show an output at
 one value where a chip's depends on its power-up. With no register to report, the outputs are compared too, from the same power-ups,
