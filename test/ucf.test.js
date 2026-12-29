@@ -703,3 +703,9 @@ test('#8481 boardAutoAssign: led on the board\'s own LEDs before the header\'s, 
     assert.equal(own(id, []), 'led led led led led led led led', id);
   }
 });
+
+test('Check Constraints: a missing \';\' between two statements is said where it is; the whole design\'s statements are UCF (#10806)', () => {
+  const at = t => checkUcf(t).map(d => [d.severity, d.line, d.message]);
+  assert.deepEqual(at('NET "clk" LOC = "B8"\nNET "led<0>" LOC = "M5" ;\n'), [['error', 1, `missing ';' after LOC = "B8" (before 'NET')`]]);
+  assert.deepEqual(at('OFFSET = IN 10 ns BEFORE "clk" ;\nVOLTAGE = 1.14 V ;\nTEMPERATURE = 85 C ;\n'), []);
+});

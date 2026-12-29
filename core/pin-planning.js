@@ -5,7 +5,7 @@
 // format writes, core/constraints-check.js PIN_ATTRS), and its checks: a pin given twice; in a PCF, an LPF, a CST, a CCF
 // or a QSF, a pin that is no pin of the package and an I/O standard at another voltage than its bank's on the board
 // (Check Constraints' errors). Isomorphic module.
-import { bitName, boardAutoAssign, constraintsFormatOf, deviceLabel, standardOnPin } from '../packages/silinx-fpga/src/parts.js';
+import { bitName, boardAutoAssign, constraintsFormatOf, deviceLabel, standardOnPin, ucfSyntaxError, xilinxPinError } from '../packages/silinx-fpga/src/parts.js';
 import { PIN_ATTRS, constraintsDiagnostics } from './constraints-check.js';
 import { readPins, writePins } from './constraints-format.js';
 import { bothPartsSaid } from './spare-parts.js';
@@ -21,11 +21,16 @@ export const pinPlanningHeader = (device, top, board = null) =>
 export function pinsError({ device, board = null, assignments, text }) {
   const used = new Map();
   for (const [net, a] of Object.entries(assignments)) {
+    if (!a.loc) continue;   // (a property alone: on no pin)
     const k = String(a.loc).toUpperCase();
     if (used.has(k)) return `The pin ${a.loc} is given to ${used.get(k)} and ${net}${bothPartsSaid(board, k, [used.get(k), net])}.`;
     used.set(k, net);
   }
   const format = constraintsFormatOf(device);
+  if (format === 'ucf' || format === 'xdc') {
+    const wrong = Object.values(assignments).map(a => a.loc && xilinxPinError(a.loc, device?.package)).find(Boolean);
+    return wrong ? `${wrong}.` : null;
+  }
   if (!['pcf', 'lpf', 'cst', 'ccf', 'qsf', 'pdc'].includes(format)) return null;
   const e = constraintsDiagnostics(format, text, { device, board }).find(d => d.severity === 'error');
   return e ? `${e.message}.` : null;
@@ -74,6 +79,9 @@ export function planPins({ device, board = null, top, ports, generics = [], text
   const nets = portNets(ports);
   let assignments = {}, clocks = [], other = [];
   if (text != null) {
+    // (a UCF its reader takes with a ';' missing, as one statement: refused, as the other formats' readers refuse theirs, #10806)
+    const wrong = constraintsFormatOf(device) === 'ucf' ? ucfSyntaxError(text) : null;
+    if (wrong) throw new Error(wrong);
     const u = readPins(device, text, { ports });
     assignments = u.assignments || {}; clocks = u.clocks || []; other = u.other || [];
   }

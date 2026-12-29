@@ -73,6 +73,21 @@ test('the board\'s I/O standards for the pins with none, as its own file writes 
   assert.doesNotMatch(plan({ auto: true, text: UCF }).text, /IOSTANDARD/);
 });
 
+test('a UCF with a syntax error is refused with its line, as the other formats are; a pin of no such package, in a UCF and an XDC (#10806)', () => {
+  const pins = { 'led<1>': 'M11' };
+  assert.throws(() => plan({ text: 'NET "clk" LOC = "B8"\nNET "led<0>" LOC = "M5" ;\n', pins }), /^Error: line 1: missing ';' after LOC = "B8" \(before 'NET'\)$/);
+  assert.throws(() => plan({ text: '# mine\nNET "clk" LOC = "B8" ;\nNET "led<0>" LOC = "M5"\n', pins }), /^Error: line 3: missing ';' at the end of the constraint "NET "led<0>" LOC = "M5""$/);
+  assert.throws(() => plan({ text: 'NET "clk LOC = B8 ;\n', pins }), /^Error: line 1: unterminated string \(missing closing "\)$/);
+  assert.throws(() => plan({ text: 'PINS "clk" B8 ;\n', pins }), /^Error: line 1: syntax error: 'PINS' is not a UCF statement /);
+  assert.throws(() => plan({ text: 'NET "clk" ;\n', pins }), /^Error: line 1: NET "clk" has no constraint$/);
+  assert.throws(() => plan({ pins: { clk: 'ZZ999' } }), /^Error: 'ZZ999' is not a pin name of the cp132 package \(BGA pins look like A1, B12, AA3\)\.$/);
+  const b3 = boardOf('basys3');
+  assert.throws(() => planPins({ device: b3.device, board: b3, top: 'top', ports: PORTS, pins: { clk: 'P1234' } }), /^Error: 'P1234' is not a pin name of the cpg236 package /);
+  // (a statement of the whole design's, valid in a UCF, is no error; two properties with no pin are not one pin twice)
+  const kept = plan({ text: 'OFFSET = IN 10 ns BEFORE "clk" ;\nNET "clk" LOC = "B8" ;\nNET "sw<0>" PULLUP ;\nNET "sw<1>" PULLUP ;\n', pins });
+  assert.match(kept.text, /^OFFSET = IN 10 ns BEFORE "clk" ;$/m);
+});
+
 test('a port named __proto__ is a net as any other (#3553)', () => {
   const r = plan({ ports: [{ name: '__proto__', dir: 'in', width: 1, msb: null, lsb: null }], pins: JSON.parse('{"__proto__": "P11"}'), attributes: JSON.parse('{"__proto__": {"pull": "up"}}') });
   assert.deepEqual(Object.keys(r.assignments), ['__proto__']);
