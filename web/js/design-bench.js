@@ -289,9 +289,9 @@ function systemRow(treeItem, select, project = null) {
   // (a single device project's board: its device's items alone, no System's, #6322; its processes no task's tree shows first:
   // the Processes pane is not shown in the Silinx interface, #6423)
   // (#7606: a multi-device project's node's Open (the bench) first, its processes last)
-  const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js'), import('./ui.js')]).then(([m, p, ui]) => {
+  const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js'), import('./ui.js')]).then(async ([m, p, ui]) => {
     const open = single ? null : { label: 'Open', action: () => openBench(f) };
-    ui.popupMenu(m.deviceItems({ node: n, open, processes: p.rowMenuProcesses(nodeSel(f, n)), pins: false, remove: true }), e.clientX, e.clientY);
+    ui.popupMenu(await m.deviceItems({ node: n, open, processes: p.rowMenuProcesses(nodeSel(f, n)), pins: false, remove: true }), e.clientX, e.clientY);
   });
   // (its rows as every view's, #6537: core/project-device-info.js benchTree; a processor board's single device project, #5756: its one node the top
   // row, its board's, no System row, its shield's Bench its top, #5898, #6314; a bench, a circuit node holding boards, its

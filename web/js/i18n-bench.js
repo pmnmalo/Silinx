@@ -103,6 +103,8 @@ export const SYSTEM_PT = {
   'Simulate Bench': 'Simular a Bancada', 'Simulate Device': 'Simular Dispositivo', 'Simulation Properties…': 'Propriedades da Simulação…',
   'Simulation Properties': 'Propriedades da Simulação', 'The devices Simulate Bench runs:': 'Os dispositivos que Simular a Bancada corre:',
   'Run time (ms):': 'Tempo de execução (ms):', 'Stimulus file:': 'Ficheiro de estímulos:',
+  // (an FPGA's row's Check Syntax's tip, #11304: web/js/device-menu.js)
+  'The device\'s top module and its whole hierarchy': 'O módulo de topo do dispositivo e toda a sua hierarquia', 'The device has no top module': 'O dispositivo não tem módulo de topo',
   // (a System's bench rows, #5581, its Try it Properties, #8051: web/js/bench-emulate-ui.js)
   'Open Bench': 'Abrir a Bancada', 'Add Bench': 'Criar Bancada', 'Try it Properties…': 'Propriedades do Experimentar…', 'Try it Properties': 'Propriedades do Experimentar',
   'The devices Try it runs:': 'Os dispositivos que o Experimentar corre:',

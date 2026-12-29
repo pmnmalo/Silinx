@@ -24,7 +24,9 @@ export function deviceTryItem(n) {
   return { label: 'Try it', disabled: !S.project?.top, action: async () => (await tried()).tryIt() };
 }
 
-/** A lone FPGA's Try it Properties… in its row's menu (#8118: its model; a bench's FPGA's in its bench's), or null: its
- *  toolchain makes no model. */
-export const deviceTryPropsItem = () => (S.project?.top && simModelsOf(app.projectTool()).length
-  ? { label: 'Try it Properties…', action: async () => (await import('./bench-emulate-ui.js')).tryProperties() } : null);
+/** An FPGA's Try it Properties… in its row's menu, or null: its toolchain makes no model. The project's own (#8118): its model;
+ *  a bench's `n` (#11304): the bench's, the devices its Try it runs and each FPGA's model. */
+export async function deviceTryPropsItem(n = null) {
+  const models = n ? n.module && (await import('/core/bench-models.js')).nodeModels(n) : S.project?.top && simModelsOf(app.projectTool());
+  return models?.length ? { label: 'Try it Properties…', action: async () => (await import('./bench-emulate-ui.js')).tryProperties() } : null;
+}

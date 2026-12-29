@@ -1366,10 +1366,10 @@ uiTest('#1309 #1384 #5939 Tasks ▸ Design: no bar under the tree, Close Project
   await noWarnings(page);
 }, { build: DEV });
 
-// #1329, #1330, #5939: Check Design in the project's and the device's menus (the top's Check Syntax, whatever the tree
+// #1329, #1330, #5939: Check Design in the project's menu, Check Syntax in the device's (#11304), the top's Check Syntax (whatever the tree
 // selects; disabled with no top; a bar under the tree before #5939); no Create Test Bench (Wizard) in a module's right-click
 // menu; Portuguese
-uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s and the device\'s menus, the top\'s Check Syntax; no Create Test Bench in a module\'s menu; Portuguese', E, async (page) => {
+uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s menu and Check Syntax in the device\'s, the top\'s; no Create Test Bench in a module\'s menu; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksCheckDesign', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -1383,11 +1383,11 @@ uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s and t
     return m;
   };
   const dev = await page.eval(() => document.querySelector('#hier .row[data-key="device"] .lbl').textContent);
-  for (const row of ['TasksCheckDesign', dev]) assert.deepEqual((await items(row)).find(([l]) => l === 'Check Design'), ['Check Design', false], row);
+  for (const [row, item] of [['TasksCheckDesign', 'Check Design'], [dev, 'Check Syntax']]) assert.deepEqual((await items(row)).find(([l]) => l === item), [item, false], row);
   // the top's Check Syntax, with no module selected in the tree
   await page.eval(() => document.querySelectorAll('#hier .row.sel').forEach(r => r.classList.remove('sel')));
   await page.rightClick('#hier .row .lbl', { text: dev });
-  await page.click('body > .menu-popup .mi', { text: 'Check Design' });
+  await page.click('body > .menu-popup .mi', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
   // a module's right-click menu: Check Syntax and the others, no Create Test Bench (Wizard)
   const top = await page.eval(() => window.Silinx.project.top);
@@ -1399,7 +1399,7 @@ uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s and t
   // disabled with no top module
   await page.eval(async () => (await import('/js/design.js')).unsetTop());
   await page.waitFor(() => !window.Silinx.project.top, [], { what: 'no top' });
-  assert.deepEqual((await items(dev)).find(([l]) => l === 'Check Design'), ['Check Design', true]);
+  for (const [row, item] of [['TasksCheckDesign', 'Check Design'], [dev, 'Check Syntax']]) assert.deepEqual((await items(row)).find(([l]) => l === item), [item, true], row);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     assert.ok((await items('TasksCheckDesign')).some(([l]) => l === 'Verificar Projeto'), 'Portuguese');
