@@ -201,12 +201,12 @@ export async function openCaptureView(capture = null, node = null) {
   if (lib.errors.length) { say(`View the Last Capture: the capture's replay does not compile: ${lib.errors[0].message}`, true); return; }
   const design = elaborate(lib, 'capture_replay');
   const sim = new Simulator(design);
-  const id = node == null ? 'capture' : `capture:${node}`;
+  const named = n => ({ id: n == null ? 'capture' : `capture:${n}`, title: `Capture (${n == null ? '' : `${n}: `}${capture.top})` }), { id, title } = named(node);
   const prev = findDoc(id);
   if (prev) await closeDoc(prev);
   const { mountISim } = await import('./isim.js');
   openDoc({
-    id, title: `Capture (${node == null ? '' : `${node}: `}${capture.top})`, icon: 'wave',
+    id, title, icon: 'wave', ...(node == null ? {} : { device: node, named }),   // (its device renamed: its window's name follows, web/js/device-follow.js)
     create(el) {
       const view = mountISim(el, { design, sim, title: capture.top, runAllCap: capture.depth * PERIOD });
       // (the whole capture run, then the cursor and a marker on the trigger's sample)

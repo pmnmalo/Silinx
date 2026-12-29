@@ -54,9 +54,11 @@ export async function moveLocalBuilds(name, moves, { store, build = null }) {
 }
 
 /** What is kept by the names of the devices of the project `name` after `moves`: this browser's serial numbers of their
- *  boards (`serials`: { read(name), write(name, { device: serial }) }), then their builds. One that fails throws, the serial numbers as they were. */
-export async function devicesMoved(name, moves, { store, build = null, serials }) {
+ *  boards (`serials`: { read(name), write(name, { device: serial }) }), then their builds, then this session's captures (`captures`:
+ *  core/capture-settings.js keptCaptures, #11281). One that fails throws, the serial numbers as they were. */
+export async function devicesMoved(name, moves, { store, build = null, captures = null, serials }) {
   const was = serials.read(name), now = remadeParts(movedByName(was, moves), moves);
   if (Object.keys(was).length) serials.write(name, now);
   try { await moveLocalBuilds(name, moves, { store, build }); } catch (e) { if (Object.keys(was).length) serials.write(name, was); throw e; }
+  captures?.move(name, (kept) => movedByName(kept, moves));
 }

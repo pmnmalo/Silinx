@@ -84,7 +84,7 @@ const ops = projectOps(() => store, EXAMPLES, { notes: localNotes(() => globalTh
   beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })),
   keepParts: name => keepPartsOf(name),
   devicesMovable: async (name, moves) => (await import('./api-local-moves.js')).movable(name, moves, [...jobs.values()]),
-  devicesMoved: async (name, moves) => (await import('./api-local-moves.js')).devicesMoved(name, moves, { store, build: builds.get(name), serials: { read: localBoardSerials, write: setLocalBoardSerials } }) });
+  devicesMoved: async (name, moves) => (await import('./api-local-moves.js')).devicesMoved(name, moves, { store, build: builds.get(name), captures: sessionCaptures, serials: { read: localBoardSerials, write: setLocalBoardSerials } }) });
 // (a project's description written over the revision the page read only, as the server edition's, #4726)
 const saves = revisionedSaves((name, body, etag) => own.send((async () => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); own.rewrote(name, 'bench.circ.json', rewriteOf(saved)); return { saved, etag: ops.etagOf(saved) }; })(), name, 'bench.circ.json'));
 const own = ownTexts();   // (what this page wrote last, #9328)

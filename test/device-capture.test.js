@@ -11,6 +11,8 @@ import { captureOf as before } from '../core/project-json.js';
 import { benchFromProject, benchSettingsKey, projectFromBench } from '../core/device-settings.js';
 import { nodeProject } from '../core/bench-fpga-project.js';
 import { buildRecord, staleness } from '../core/bench-plan.js';
+import { devicesMoved } from '../web/js/api-local-moves.js';
+import { deviceMoves } from '../core/bench-device-moves.js';
 
 const CAP = { probes: ['count'], clock: 'clk', depth: 64, pre: 4, trigger: { combine: 'and', conditions: [{ probe: 'count', op: '=', value: '3' }] } };
 const OTHER = { ...CAP, depth: 128 };
@@ -68,4 +70,18 @@ test('#11281 the captures a session keeps: each project\'s by its file; a file n
   assert.equal(k.read('q', 'constructor'), null);
   k.rename('p', 'q');
   assert.deepEqual([k.read('p', 'build/capture.json'), k.read('q', 'build/capture.json')], [null, 'one']);
+});
+
+test('#11281 a session\'s captures follow their devices: two names swapped, one taken off, one placed under a name of before; the project\'s own stays', async () => {
+  const k = keptCaptures(), at = (n) => `build/nodes/${n}/capture.json`, all = (...n) => n.map((x) => k.read('p', at(x)));
+  const store = { renamePath: async () => { throw Object.assign(new Error('none'), { status: 404 }); }, removePath: async () => {}, readText: async () => null, load: async () => ({ files: {} }) };
+  const moved = (m) => devicesMoved('p', m, { store, captures: k, serials: { read: () => ({}), write: () => {} } });
+  const moves = (was, now) => deviceMoves(benchOf(...was), benchOf(...now));
+  await moved(moves([part('aa')], [{ ...part('aa'), label: 'cc' }]));   // (none kept: nothing)
+  assert.deepEqual(all('aa', 'cc'), [null, null]);
+  k.keep('p', 'build/capture.json', 'one'); k.keep('p', at('aa'), 'A'); k.keep('p', at('bb'), 'B');
+  await moved(moves([part('aa'), part('bb')], [{ ...part('aa'), label: 'bb' }, { ...part('bb'), label: 'aa' }]));
+  assert.deepEqual(all('aa', 'bb'), ['B', 'A']);
+  await moved(moves([part('aa'), part('bb')], [{ ...part('aa'), label: 'left' }, { ...part('aa'), id: 'new' }]));
+  assert.deepEqual([...all('aa', 'bb', 'left'), k.read('p', 'build/capture.json')], [null, null, 'B', 'one']);
 });
