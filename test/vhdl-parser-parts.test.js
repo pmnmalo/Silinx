@@ -6,12 +6,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../core/vhdl/parser.js';
-import { ParseError, block, STD_LIBS } from '../core/vhdl/parse-defs.js';
-import { dedupe, isRealRange } from '../core/vhdl/parse-helpers.js';
-import { declarationMethods } from '../core/vhdl/parse-decls.js';
-import { concurrentMethods } from '../core/vhdl/parse-concurrent.js';
-import { sequentialMethods } from '../core/vhdl/parse-seq.js';
-import { expressionMethods } from '../core/vhdl/parse-expr.js';
+import { ParseError, block, STD_LIBS } from '../packages/silinx-hdl/src/vhdl/parse-defs.js';
+import { dedupe, isRealRange } from '../packages/silinx-hdl/src/vhdl/parse-helpers.js';
+import { declarationMethods } from '../packages/silinx-hdl/src/vhdl/parse-decls.js';
+import { concurrentMethods } from '../packages/silinx-hdl/src/vhdl/parse-concurrent.js';
+import { sequentialMethods } from '../packages/silinx-hdl/src/vhdl/parse-seq.js';
+import { expressionMethods } from '../packages/silinx-hdl/src/vhdl/parse-expr.js';
 
 const SRC = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
 entity t is generic (N : integer := 4); port (clk, rst : in std_logic; d : in std_logic_vector(N-1 downto 0); q : out std_logic_vector(N-1 downto 0); y : out std_logic); end;

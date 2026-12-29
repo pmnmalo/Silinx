@@ -1,10 +1,10 @@
-// The elaboration of expressions (core/elab-expr.js, #405: out of elaborate.js), through the compiler, the elaborator
+// The elaboration of expressions (packages/silinx-hdl/src/elab-expr.js, #405: out of elaborate.js), through the compiler, the elaborator
 // and the simulator: Verilog and VHDL expressions over every value of their inputs, against the same expressions
 // computed in JavaScript (an independent reference); names, slices, concatenation, conversions, a function with its
 // overloads; the module loads first (it and elaborate.js import each other).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bindExpr, pickOverload, BUILTIN_SUBPROGRAMS } from '../core/elab-expr.js';
+import { bindExpr, pickOverload, BUILTIN_SUBPROGRAMS } from '../packages/silinx-hdl/src/elab-expr.js';
 import * as V from '../core/values.js';
 import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';

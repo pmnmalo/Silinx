@@ -6,9 +6,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as interp from '../core/interp.js';
-import { toStr, imageOf, formatTime, formatDisplay, strToVal } from '../core/interp-format.js';
-import { mathReal } from '../core/interp-textio.js';
-import { applyElem, applyWrite, doAssign, resolveTarget } from '../core/interp-assign.js';
+import { toStr, imageOf, formatTime, formatDisplay, strToVal } from '../packages/silinx-hdl/src/interp-format.js';
+import { mathReal } from '../packages/silinx-hdl/src/interp-textio.js';
+import { applyElem, applyWrite, doAssign, resolveTarget } from '../packages/silinx-hdl/src/interp-assign.js';
 import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 

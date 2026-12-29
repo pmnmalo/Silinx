@@ -1,11 +1,11 @@
-// The calls of the elaboration (#405: core/elab-call.js out of core/elab-expr.js): elab-expr.js still exports what
+// The calls of the elaboration (#405: packages/silinx-hdl/src/elab-call.js out of packages/silinx-hdl/src/elab-expr.js): elab-expr.js still exports what
 // moved. A VHDL test bench: numeric_std's to_unsigned and resize, an overloaded function chosen by its argument
 // (integer, unsigned), rising_edge, textio's write and writeline; a Verilog one: $clog2 (with XST's warning),
 // $signed, a user function and $display: no error, the values and the messages expected, simulated.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as elabExpr from '../core/elab-expr.js';
-import * as elabCall from '../core/elab-call.js';
+import * as elabExpr from '../packages/silinx-hdl/src/elab-expr.js';
+import * as elabCall from '../packages/silinx-hdl/src/elab-call.js';
 import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';

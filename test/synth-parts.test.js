@@ -9,11 +9,11 @@ import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';
 import { toVerilog } from '../core/synth-verilog.js';
-import { mountValues } from '../core/synth-values.js';
-import { mountOperators } from '../core/synth-operators.js';
-import { mountTables } from '../core/synth-tables.js';
-import { mountStatements } from '../core/synth-stmts.js';
-import { writeModule } from '../core/synth-module.js';
+import { mountValues } from '../packages/silinx-hdl/src/synth-values.js';
+import { mountOperators } from '../packages/silinx-hdl/src/synth-operators.js';
+import { mountTables } from '../packages/silinx-hdl/src/synth-tables.js';
+import { mountStatements } from '../packages/silinx-hdl/src/synth-stmts.js';
+import { writeModule } from '../packages/silinx-hdl/src/synth-module.js';
 
 const SRC = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
 entity parts is port (clk, rst : in std_logic; a : in std_logic_vector(2 downto 0); b : in std_logic_vector(7 downto 0);

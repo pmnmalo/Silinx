@@ -5,10 +5,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../core/verilog/parser.js';
-import { GATES, BIN_PREC, Sync } from '../core/verilog/parser-defs.js';
-import { itemMethods } from '../core/verilog/parser-items.js';
-import { stmtMethods } from '../core/verilog/parser-stmts.js';
-import { exprMethods } from '../core/verilog/parser-exprs.js';
+import { GATES, BIN_PREC, Sync } from '../packages/silinx-hdl/src/verilog/parser-defs.js';
+import { itemMethods } from '../packages/silinx-hdl/src/verilog/parser-items.js';
+import { stmtMethods } from '../packages/silinx-hdl/src/verilog/parser-stmts.js';
+import { exprMethods } from '../packages/silinx-hdl/src/verilog/parser-exprs.js';
 
 const SRC = `module sub(input a, output y); assign y = ~a; endmodule
 module top #(parameter N = 4) (input clk, input [N-1:0] d, output reg [N-1:0] q, output w);

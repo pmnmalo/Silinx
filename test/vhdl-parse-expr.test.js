@@ -1,11 +1,11 @@
-// The VHDL parser's expressions (core/vhdl/parse-expr.js, #405: out of parser.js), through the parser: the methods
+// The VHDL parser's expressions (packages/silinx-hdl/src/vhdl/parse-expr.js, #405: out of parser.js), through the parser: the methods
 // are the parser's; VHDL's precedence (logical < relational < shift < adding < multiplying < factor: **, abs, not;
 // a sign applies to a whole term), the literals (bit strings, strings, characters, physical, based, real), the names
 // (slices, attributes, calls), aggregates; and the errors of a broken expression.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../core/vhdl/parser.js';
-import { expressionMethods } from '../core/vhdl/parse-expr.js';
+import { expressionMethods } from '../packages/silinx-hdl/src/vhdl/parse-expr.js';
 
 // the value of `constant c : <type> := <text>;` in an architecture, and the file's diagnostics
 function expr(text, type = 'integer') {
