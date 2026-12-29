@@ -129,9 +129,12 @@ export function generateHdl(docIn, opts = {}) {
     diags.push({ severity: written ? 'error' : 'warning', message: `instance name '${s.name}' is not a valid ${lang.toUpperCase()} identifier`, ref: { kind: 'symbol', id: s.id }, x: s.x, y: s.y });
   }
   // net names & types
-  // (a net of some bits of a bus, a(0), #1688: those bits of the bus's signal, read and driven as such)
+  // (VHDL-93 cannot read an output port: one read inside goes through a local copy, its signal here, filled below)
+  const outRead = new Map();
+  // (a net of some bits of a bus, a(0), #1688: those bits of the bus's signal, read and driven as such; of an output
+  // port read inside, of its local copy, #10821)
   const partExpr = net => {
-    const { bus, base, msb, lsb } = net.part, b = bus ? netName(bus) : base;
+    const { bus, base, msb, lsb } = net.part, b = bus ? outRead.get(bus) || netName(bus) : base;
     return ci ? (msb === lsb ? `${b}(${msb})` : `${b}(${msb} downto ${lsb})`) : (msb === lsb ? `${b}[${msb}]` : `${b}[${msb}:${lsb}]`);
   };
   const netName = net => (net ? (portOf.has(net) ? hdlName(portOf.get(net).name, lang) : net.part ? partExpr(net) : hdlName(net.name, lang)) : null);
@@ -158,8 +161,10 @@ export function generateHdl(docIn, opts = {}) {
   // an I/O marker's type: as typed, or, typed in the other language, its range kept as written (#6854: (0 to 3) is
   // [0:3], its bit 0 the literal's first in both), else from 0
   const typedRange = p => { const r = p.width > 1 && portRange(p); return r && Math.abs(r.msb - r.lsb) + 1 === p.width ? r : null; };
+  // (no language kept with the types: Verilog's by its brackets, or the bare word signed / unsigned, #10823)
+  const typeOK = p => !!p.type && verbatimOK && (!!hdl.lang || (/\[|^\s*(?:un)?signed\s*$/i.test(p.type) ? 'verilog' : 'vhdl') === lang);
   const portType = p => {
-    if (p.type && verbatimOK) return p.type;
+    if (typeOK(p)) return p.type;
     const r = typedRange(p);
     return r ? `std_logic_vector(${r.msb} ${r.msb < r.lsb ? 'to' : 'downto'} ${r.lsb})` : vtype(p.width);
   };
@@ -217,15 +222,22 @@ export function generateHdl(docIn, opts = {}) {
   };
   const IN = (s, pin, named) => { const n = P(s, pin); if (n) return n; warnOpen(s, pin); return tie(s, pin, '0', named); };
   const assign = (lhs, rhs) => body.push(ci ? `${lhs} <= ${rhs};` : `assign ${lhs} = ${rhs};`);
-  // VHDL-93 cannot read 'out' ports: route internal readers through a local copy
-  const outRead = new Map();
+  // VHDL-93 cannot read 'out' ports: route internal readers through a local copy. A bus tap reads its bus, but not one whose
+  // wire drives those bits of it, nor one whose wire has their name (nothing to write, #1688); a net of the bus's bits, d(1:0),
+  // read is the bus read (#10821)
   if (ci) {
+    const bits = nl.nets.filter(n => n.part?.bus);
+    const reads = (net, port) => net.endpoints.some(e => {
+      if (e.kind === 'port') return e.port !== port && e.dir === 'out';
+      if (e.dir === 'out') return false;
+      const o = doc.symbols.find(s => s.id === e.sym)?.type === 'slice' ? nl.pinNet.get(`${e.sym}/O`) : null;
+      return !(o && (o.tapsIn?.includes(e.sym) || o.part?.bus === net));
+    });
     for (const p of ports) {
       if (p.dir !== 'out' || !p.net) continue;
       if (portOf.get(p.net)?.id !== p.id) continue;
-      const readers = p.net.endpoints.filter(e => (e.kind === 'pin' && e.dir !== 'out') || (e.kind === 'port' && e.port !== p.id && e.dir === 'out'));
       const blockRef = p.net.endpoints.some(e => e.kind === 'pin' && doc.symbols.find(s => s.id === e.sym)?.type === 'hdlblock');
-      if (readers.length && !blockRef) {
+      if (!blockRef && (reads(p.net, p.id) || bits.some(n => n.part.bus === p.net && reads(n)))) {
         const local = fresh(`${p.name}_int`);
         outRead.set(p.net, local);
         extra.push({ name: local, type: portType(p), init: init.get(p.net) });
@@ -317,7 +329,7 @@ export function generateHdl(docIn, opts = {}) {
       const ty = portType(p);
       const iv = p.dir === 'out' && p.net && regNets.has(p.net) && !outRead.has(p.net) ? init.get(p.net) : null;
       const mode = p.dir === 'out' && p.mode === 'buffer' ? 'buffer' : p.dir;
-      const dv = p.default && verbatimOK && p.type ? p.default : iv ? (vhdlClass(ty) === 'sl' ? vhdlBits(iv, true) : vhdlBits(iv, false)) : null;
+      const dv = p.default && typeOK(p) ? p.default : iv ? (vhdlClass(ty) === 'sl' ? vhdlBits(iv, true) : vhdlBits(iv, false)) : null;
       return { name: p.name, dir: mode, type: ty, init: dv };
     });
     const L = [`-- ${header}`, ...descC('--'), ctx, ''];

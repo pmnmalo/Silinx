@@ -48,7 +48,7 @@ A JSON object, version 7. Coordinates are on a grid of 10.
   VHDL and respect it in Verilog.
 - A net name is an identifier, with an optional range or bit: `d(7:0)`, `d[7:0]`, `d<7:0>`, `d(7 downto 0)`, `d(3)`. With
   the bus `d` on the sheet, `d(3)` is its bit 3, connected to it; alone, it is a net `d` of 1 bit. A bus named `d(7:4)` has
-  bits 7 to 4 and is declared so; `d(4:7)`, used alone, is the same bus.
+  bits 7 to 4 and is declared so; `d(4:7)` is the same bus, on the same sheet too.
 - A net takes the name of its input marker, else of another marker, else of its net name, else an automatic one (`net_1`…).
 - A net takes the width of its marker, else of its net name, else of its driver, else of its widest pin.
 - Several tri-state outputs, bidirectional pins and bidirectional markers may drive one net. An ordinary output may not share
@@ -82,8 +82,8 @@ A JSON object, version 7. Coordinates are on a grid of 10.
 - A marker given the name of a net asks to join it, and takes the whole width of its bus.
 - A rectangle drawn with the marker tool gives a marker to each open pin and each open wire end in it, one for each net. A
   named net gives the marker its name. A wire end that is skipped is said, with the reason.
-- `type` is an HDL type of the port, used as typed in the language it was typed in; in the other language only its range is,
-  and in Verilog its sign. A width above 1 drops a one-bit type.
+- `type` is an HDL type of the port, used as typed in the language it was typed in (the schematic's kept one, else the one the
+  type is written in: `signed [4:1]` is Verilog's); in the other language only its range is, and in Verilog its sign. A width above 1 drops a one-bit type.
 
 ### Symbols placed in a schematic
 
@@ -115,7 +115,8 @@ A JSON object, version 7. Coordinates are on a grid of 10.
 ### Arrays of a module
 
 - A module's instance with a range in its name, `reg(3:0)`, or a Width above 1 in its Properties, is that many copies, up
-  to 1024. The two are the same thing: the Width writes the range. Other symbols cannot be arrays.
+  to 1024. The two are the same thing: the Width writes the range. A range of one copy, `reg(2:2)`, or of more
+  than 1024 is no array: Rename… refuses it and Check Schematic gives an error. Other symbols cannot be arrays.
 - A pin of width *w* on *N* copies is a bus of *N* × *w* bits: each copy takes its slice.
 - An input ticked in Shared pins goes whole to every copy. An input on a net already fixed at *w* bits is shared too, with a
   warning. An output shared by the copies is an error.
@@ -126,7 +127,8 @@ A JSON object, version 7. Coordinates are on a grid of 10.
 - A line over the schematic's module says the file is made from the schematic and is not to be edited. The description
   follows, as comments. The module has the schematic's name, corrected with a warning when it is not an identifier.
 - The ports are the markers in their order: `std_logic` and `std_logic_vector(w-1 downto 0)` in VHDL, `[w-1:0]` in Verilog,
-  unless the marker's `type` gives another range or type. In VHDL an output read inside goes through `<port>_int`.
+  unless the marker's `type` gives another range or type. In VHDL an output read inside, whole or some
+  of its bits, goes through `<port>_int`, whatever drives it, whole or in parts.
 - Gates, buffers, tri-state buffers, constants, bus taps and bus joins are concurrent assignments.
 - Multiplexers, DEMUX, decoders, encoders, ADD, SUB, COMP, CNT and flip-flops are modules `<schematic>_<symbol>`, one for
   all those with the same options and the same pins connected, before the schematic's own and in its file.
@@ -134,7 +136,7 @@ A JSON object, version 7. Coordinates are on a grid of 10.
   only when given.
 - An instance name escaped in a Verilog source, `\a.b`, is an extended identifier in VHDL, `\a.b\`.
 - An open input of a symbol is 0, an enable too: an open T of a BUFT enables it, an open E of a BUFE, a multiplexer, a DEMUX or
-  a decoder disables it. But an open CE of a flip-flop or a CNT is active, their open clears, presets, resets and sets are
+  a decoder disables it. The open clock of a flip-flop or a CNT is a signal at 0: it never changes state. But an open CE of a flip-flop or a CNT is active, their open clears, presets, resets and sets are
   inactive, and an open input of a module's instance is left undriven. Each is a warning.
 - A multiplexer, DEMUX, decoder, encoder, ADD, SUB, COMP, CNT or flip-flop with no output connected is skipped, with a
   warning.
@@ -749,7 +751,8 @@ browser, with no network, a moment after each stroke.
 Create Schematic waits until there is no error:
 
 - nothing drawn, or no gate found; a gate with a wrong number of inputs, or no wire from its output;
-- two outputs joined; two names on one net; one name on two nets; a name that is not an identifier;
+- two outputs joined; two names on one net; one name on two nets; a name emptied, or one Rename… refuses: not an identifier,
+  a reserved word, `a__b`, `a_`, an instance's name;
 - a wire that starts at no output and no name;
 - a flip-flop with an unknown pin, a pin with two wires or none, no data input, no clock, no wire from its outputs, or a
   combination of pins the library does not have.

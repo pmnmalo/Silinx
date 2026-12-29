@@ -75,18 +75,20 @@ async function clocked(c, rows) {
 
 test('held-out circuits with flip-flops drawn by hand: read (20 of 24 with every name), made, clocked: every cycle\'s outputs', async () => {
   let named = 0, n = 0;
-  const wrong = [];
+  const wrong = [], said = [];
   for (const [name, spec] of Object.entries(CIRCUITS)) {
     for (const [seed, amount] of [[1, 1], [2, 1], [3, 1], [4, 0.7], [5, 0.7], [9, 0.4]]) {
       const c = readSchematic(writeSchematic(spec, { seed, amount, size: 60, x: 30, y: 30 }).strokes);
-      assert.deepEqual([circuitErrors(c), c.warnings], [[], []], `${name} ${seed}`);
+      assert.deepEqual([c.errors, c.warnings], [[], []], `${name} ${seed}`);
+      const errors = circuitErrors(c);
       assert.deepEqual(c.gates.map((g) => g.type), TYPES[name], `${name} ${seed}`);
       // (the names: a hand's strong enough to misread one now and then, which the dialog lets the user correct)
       n++;
       // (each name with its direction: an output's name on its output's net)
       const names = (list) => list.filter((x) => x.name).map((x) => `${x.name}:${x.dir ?? (x.from == null ? 'in' : 'out')}`).sort().join();
-      if (names(c.nets) !== names(spec.nets)) { assert.equal(amount, 1, `${name} ${seed}`); wrong.push(`${name} ${seed}: ${names(c.nets)}`); continue; }
+      if (names(c.nets) !== names(spec.nets)) { assert.equal(amount, 1, `${name} ${seed}`); wrong.push(`${name} ${seed}: ${names(c.nets)}`); said.push(...errors); continue; }
       named++;
+      assert.deepEqual(errors, [], `${name} ${seed}`);
       const rows = specCycles(spec, 24, seed);
       const r = await clocked(c, rows);
       assert.deepEqual([r.warnings, r.diags, r.clashes, r.simWarnings], [[], [], 0, []], `${name} ${seed}`);
@@ -94,6 +96,8 @@ test('held-out circuits with flip-flops drawn by hand: read (20 of 24 with every
     }
   }
   assert.ok(named >= 20, `${named}/${n}: ${wrong.join('; ')}`);
+  // (an `en` misread as `On`, a word of VHDL: said, not made into an HDL that does not compile, #10824)
+  assert.deepEqual(said, Array(2).fill("'On' is a reserved word of VHDL: choose another name."));
 });
 
 test('the flip-flops read: their symbols, their pins by their labels, Q̄ through an inverter', () => {
