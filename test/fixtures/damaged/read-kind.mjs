@@ -47,7 +47,7 @@ function damaged(text, r, json) {
 }
 
 const said = (...lists) => lists.flatMap(l => (l ?? []).map(d => String(d?.message ?? d)));
-const load = p => import(path.join('..', '..', '..', p).split(path.sep).join('/'));
+const load = p => import(new URL(`../../../${p}`, import.meta.url).href);
 // what each kind reads: its files, and their reader -> the messages said
 const KINDS = {
   hdl: { files: /^(?:examples|test-designs)\/.*\.(?:vhdl?|v)$/, reader: async () => {
