@@ -59,6 +59,7 @@ export async function runBuildAll(file, node = '*') {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (!await saveAll()) return false;
   procState.busy = true;
+  await (await import('./library-used-ui.js')).listUsedLibrary(node === '*' ? null : [node]);   // (#11288)
   const R = startRun({ process: name, source: 'impl' });
   let ok = false;
   try {

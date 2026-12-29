@@ -227,6 +227,9 @@ export const CONSOLE_PT_PATTERNS = [
   [/^'(.*)' is no device's name: a letter, then letters, digits and _$/, "'$1' não é um nome de dispositivo: uma letra, depois letras, algarismos e _"],
   [/^(\S+)\/ exists already in the project: name the device otherwise$/, '$1/ já existe no projeto: dê outro nome ao dispositivo'],
   [/^(\S+): its Library modules: (.+)$/, '$1: os seus módulos da Biblioteca: $2'],
+  // (those it uses and its Modules do not list, #11288: core/library-used.js)
+  [/^(\w+): (.+) used and not in its Modules: added$/, '$1: $2 em uso e fora dos seus Módulos: acrescentado'],
+  [/^(\w+): (.+) used and not in its Modules, not added \((.+)\): built with (?:it|them)$/, '$1: $2 em uso e fora dos seus Módulos, não acrescentado ($3): usado na construção'],
   [/^(\S+): its module (\w+) \(its Modules\) is no module of the Library \(lib\/\)$/, '$1: o seu módulo $2 (os seus Módulos) não é um módulo da Biblioteca (lib/)'],
   [/^(\w+) \((\S+)\): not built: (\S+)'s program calls neither (\w+)\(\) nor (\w+)\(\)$/, "$1 ($2): não construído: o programa de $3 não chama $4() nem $5()"],
   // (a module's uses, the Design pane's Modules' tip, #7198)

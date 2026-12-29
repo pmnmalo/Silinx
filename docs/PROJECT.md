@@ -343,7 +343,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     device's root `src/`, `sim/` and `constraints/` moved into its folder; in format 4 a root `src/` is the bench's. Its verification
     plan, `verification.json` (#8704), is at the root too: the project's, not a device's (docs/SPECIFICATION.md).
   - **A device's modules** are its folder's; **the Library's** are shared by reference, one file for every device and the
-    bench that use them. A device's **Modules** (its bench part's `modules`, #7197) are the Library modules it uses: an
+    bench that use them. A device's **Modules** (its bench part's `modules`, #7197) are the Library modules it uses. One that an
+    FPGA's top module uses, directly or through another, and its Modules do not list is **added to them by its build** (#11288,
+    `core/library-used.js`), before its Check Syntax, one line in the console naming it and its file: the same alone on the bench or beside other
+    devices, from the interface (Synthesize to Generate Programming File, Implement Bench, Build All) and by the MCP's `run_process`. Only what
+    the top's hierarchy uses is added, a VHDL or SystemVerilog package too, never what its own folder has; the bench is written once for all of
+    them, and a second build adds nothing. Check Syntax alone adds nothing; a bench that cannot be written: built with them, said not
+    added. An
     FPGA's build takes their HDL as it is, but a Library drawing's, made in the device's own language and VHDL standard
     when its file is in another (#7837, `core/library-hdl.js`: a VHDL-93 device, XST's Spartan-3E, builds it in VHDL-93, a
     VHDL-2008 one in VHDL-2008, a Verilog one in Verilog, its `.v` in place of the `.vhd`; in memory, for its build alone,

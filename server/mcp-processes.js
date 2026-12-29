@@ -121,6 +121,9 @@ async function checkedFirst(name, pj, proc, node = null) {
   return { stopped: { top: pj.top, lines, ...processMessages(lines, paths), paths, ok: false }, said };
 }
 
+// the Library modules the FPGAs `ids` (every one's, null) use and do not list, listed on the bench: the lines said (core/library-used.js)
+const usedListed = async (name, ids) => (await (await import('../core/library-used.js')).listUsed(P, name, ids)).lines;
+
 /** A process of the project's top run to its end (or stopped after timeoutS): its log redacted, its errors and
  *  warnings, whether it ended well, its toolchain. Errors: tool errors. */
 export async function runProcess(name, proc, { toolchain, node: asked, timeoutS = 1800, signal, progress } = {}) {
@@ -148,17 +151,19 @@ export async function runProcess(name, proc, { toolchain, node: asked, timeoutS 
   const model = Object.keys(MODEL_PROCESS).find(m => MODEL_PROCESS[m] === proc);
   const silinx = silinxFlowOf(pj, toolchain);
   if (node === undefined && model && !hasSimModels(pj.device, model, { silinx })) throw toolError(noSimModelMessage(pj.device, model, { silinx }));
+  // (the Library modules the devices built use and do not list: listed in their Modules first, #11288, as the interface's)
+  const used = await usedListed(name, node === undefined || node === '*' ? null : [node]);
   // (the top's Check Syntax first, as the interface's Implement does, #9697: with errors, nothing is built; a PS alone has no module to check, #9657)
   let said = [];
   if (node === undefined && pj.top) {
     const { stopped, said: warned } = await checkedFirst(name, pj, proc);
     said = warned;
-    if (stopped) return { ...stopped, silinx, toolchain: silinx ? 'silinx' : quartusDevice(pj.device) ? 'quartus' : vivadoDevice(pj.device) ? 'vivado' : 'silinx' };
+    if (stopped) return { ...stopped, used, silinx, toolchain: silinx ? 'silinx' : quartusDevice(pj.device) ? 'quartus' : vivadoDevice(pj.device) ? 'vivado' : 'silinx' };
   }
   if (node !== undefined && node !== '*') {
     const b = await (await import('./bench-implement.js')).nodeBuild(name, node).catch(e => { throw toolError(e.message); });
     const stopped = b.module && (await checkedFirst(name, { ...pj, top: b.module, constraints: b.project.constraints }, proc, node)).stopped;
-    if (stopped) return { ...stopped, top: `device ${node}`, silinx: true, toolchain: 'silinx' };
+    if (stopped) return { ...stopped, used, top: `device ${node}`, silinx: true, toolchain: 'silinx' };
   }
   const { startImplementation } = await import('./impl-routes.js');
   let job;
@@ -168,7 +173,7 @@ export async function runProcess(name, proc, { toolchain, node: asked, timeoutS 
   const lines = tc === 'silinx' ? run : [...said, ...run];
   const paths = messagePaths((await P.readSources(name).catch(() => [])).map(s => s.path), pj.constraints);   // (its constraints file too, #6057)
   const { errors, warnings, locations } = processMessages(lines, paths);
-  return { top: node === undefined ? flowTop(pj) : node === '*' ? 'System' : `device ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: tc === 'silinx', toolchain: tc };
+  return { used, top: node === undefined ? flowTop(pj) : node === '*' ? 'System' : `device ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: tc === 'silinx', toolchain: tc };
 }
 
 // a node's firmware compiled (node: its id, or * every node whose program is compiled): run_process firmware's result, as a flow's
@@ -265,12 +270,13 @@ async function buildOfSeveral(name, pj, node) {
 // a System built (node: its id, or * every node not up to date): run_process build's result, as a flow's
 async function runBuild(name, { toolchain, node = '*', timeoutS, signal, progress }) {
   if (toolchain !== undefined) throw toolError('toolchain: a bench\'s devices are built by their own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler, Silinx\'s PIC16 C compiler)');
+  const used = await usedListed(name, node === '*' ? null : [node]);
   let job;
   try { job = await (await import('./bench-build-all.js')).startSystemBuild(name, { node }); } catch (e) { throw toolError(e.message); }
   const lines = await waitFor(job, 'build', { timeoutS, signal, progress });
   const paths = await P.fileTree(name).catch(() => []);
   const { errors, warnings, locations } = processMessages(lines, paths);
-  return { top: node === '*' ? 'System' : `device ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'system' };
+  return { top: node === '*' ? 'System' : `device ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'system', used };
 }
 
 // a job followed to its end (stopped after timeoutS, or when the client cancels): its lines redacted
@@ -324,12 +330,12 @@ export const PROCESS_TOOLS = [
       if (!Number.isInteger(logLines) || logLines < 1 || logLines > PROCESS_LIMITS.logLines) throw toolError(`log_lines: from 1 to ${PROCESS_LIMITS.logLines}`);
       if (!Number.isInteger(timeoutS) || timeoutS < 1 || timeoutS > PROCESS_LIMITS.timeoutS) throw toolError(`timeout_s: from 1 to ${PROCESS_LIMITS.timeoutS} s`);
       if (proc === 'add_bench') return addBench(name, { toolchain, node });
-      const { top, lines, errors, warnings, locations, paths, ok, toolchain: tc } = await runProcess(name, proc, { toolchain, node, timeoutS, signal, progress });
+      const { used = [], top, lines, errors, warnings, locations, paths, ok, toolchain: tc } = await runProcess(name, proc, { toolchain, node, timeoutS, signal, progress });
       // (a project shared live: its followers see the run, #4002)
       await (await import('./mcp-collab.js')).sharedRun(name, { steps: PROCESSES[proc] || [proc], ok, warnings, lines }).catch(() => {});
       const pj = { top };
       const head = `Process "${proc}" of <${pj.top}> ${ok ? `completed successfully${warnings.length ? ` with ${warnings.length} warning(s)` : ''}` : `failed (${errors.length} error(s), ${warnings.length} warning(s))`} (${TOOLCHAIN_NAMES[tc]}).`;
-      return { text: processText({ errors, warnings, lines, head, logLines }),
+      return { text: [...used, processText({ errors, warnings, lines, head, logLines })].join('\n'),
         data: { project: name, process: proc, toolchain: tc, ok, errors, warnings, locations, log: lines.slice(-Math.max(1, logLines)), messages: processMessageList({ errors, warnings, head, ok, process: proc, paths }) }, isError: !ok,
         // (a failure's errors and log quote the design's names and files: the project's own text, #3681)
         untrusted: ok ? undefined : 'the process\'s messages, which quote the design\'s names and files' };
