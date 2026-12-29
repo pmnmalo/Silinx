@@ -288,7 +288,8 @@ takes 9). A phase shift or a duty cycle other than 50 %, in an `altera_pll` writ
 `WEAK_PULL_UP_RESISTOR`, an `IO_STANDARD` of 3.3-V LVTTL (the default) or 3.3-V LVCMOS and, an output, a `CURRENT_STRENGTH_NEW` of
 4, 8 or 16 mA (LVTTL) or 2 mA (LVCMOS), given to a pin, a whole bus or a pattern: Place & Route warns of any other of them, of another
 assignment to a pin (`SLEW_RATE`…), of a line it does not read and of a clock on a name the design
-does not have; each clock is judged against its own period. Every port of the top needs a pin, one the design does not use too:
+does not have; each clock is judged against its own period. An output with an enable (`assign y = en ? a : 1'bz`, an `inout` that the design
+drives at times) is not made: Place & Route stops before it starts, naming the ports (Quartus Prime makes them). Every port of the top needs a pin, one the design does not use too:
 Place & Route stops before it starts, naming those that have none.
 How its circuits compare with ISE's (size and speed on the open-source designs of the design corpus):
 [docs/QUALITY.md](../../QUALITY.md). How it is developed, and what may be shipped: [docs/OPEN-TOOLCHAIN.md](../../OPEN-TOOLCHAIN.md);
