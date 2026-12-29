@@ -12,10 +12,11 @@ import { sliceNode } from './elab-expr.js';
 const cint = v => ({ k: 'c', val: V.fromInt(v), t: INT });
 const op = (o, a, b, t = INT) => fold({ k: 'bin', o, a, b, t });
 const int = x => fold({ k: 'conv', a: x, ext: !!x.t.s, t: INT });
-const isSlice = n => n.k === 'dslice' && !!n.dyn;
+export const isSlice = n => n.k === 'dslice' && !!n.dyn;
 
 // the bounds of the vector n of a run-time length: { right, desc }; a value made of slices: from 0, descending
-const boundsOf = n => n.own ?? (isSlice(n) ? { right: int(n.right), desc: n.dir === 'downto' } : { right: cint(0), desc: true });
+/** The right bound and the direction of n, a vector of a run-time length. */
+export const boundsOf = n => n.own ?? (isSlice(n) ? { right: int(n.right), desc: n.dir === 'downto' } : { right: cint(0), desc: true });
 
 // ---- the parameter
 

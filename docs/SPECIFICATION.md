@@ -3553,7 +3553,12 @@ including file's messages name the including file.
   simulation, the synthesis and the translation to Verilog:
   - a signal's, a variable's, a constant's or a slice's: its own; so a type conversion's of one (`std_logic_vector(u)`);
   - a literal's, a concatenation's (`a & b`, whatever its operands') and a positional aggregate's: 0 to n - 1;
-  - an operator's (`not a`, `a and b`, `numeric_std`'s) and those of `numeric_std`'s functions: n - 1 downto 0, a logic operator's as XST has it (GHDL gives 1 to n); `std_logic_unsigned`'s `v + 1`: v's;
+  - a logic operator's (`not a`, `a and b`) of `std_logic_vector`: its left operand's own, those of a signal, a slice or a parameter,
+    and n - 1 downto 0 where that is a literal, a concatenation or an aggregate, as XST for the Spartan-6 has them. XST for the
+    Spartan-3E differs for a literal alone: `not "0011"` is 0 to 3 there, and `"0011" and z` has z's own bounds. GHDL's
+    `std_logic_1164` gives 1 to n, so a slice `x(1 downto 0)` of a parameter given `not s`, s (3 downto 0), runs here and in ISE and is
+    refused by GHDL;
+  - `numeric_std`'s operators and functions: n - 1 downto 0; `std_logic_unsigned`'s `v + 1`: v's;
   - a function's result: the returned value's. Where a function's `return`s have different bounds, n - 1 downto 0.
 
   XST numbers a literal, a concatenation and an aggregate n - 1 downto 0 on the Spartan-3E and the standard's way on the Spartan-6;

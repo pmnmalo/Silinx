@@ -1,6 +1,6 @@
 // Silinx - the bounds of what a VHDL function's parameter with no range is given, for its translation to Verilog
 // (core/translate-to-verilog.js, #11339): as the elaborator's (packages/silinx-hdl/src/elab-bounds.js), a signal's or a
-// slice's are its own, a literal's, a concatenation's and an aggregate's go from 0 up. Isomorphic ES module.
+// slice's are its own, a literal's, a concatenation's and an aggregate's go from 0 up, those of `x and y` are x's own. Isomorphic ES module.
 import { intOf, walk } from './translate-util.js';
 
 const up = n => ({ left: 0, right: n - 1, dir: 'to' });
@@ -12,11 +12,14 @@ const numeric = mark => /^(un)?signed$/.test(mark ?? '');
 // the type mark of an operand, as far as its bounds need it: numeric_std's, or the one it is expected to be of
 function markOf(e, mark, typeOf) {
   if (e.op === 'binary') return numeric(markOf(e.a, mark, typeOf)) ? 'unsigned' : markOf(e.b, mark, typeOf);
+  if (e.op === 'unary') return markOf(e.a, mark, typeOf);
   if (e.op === 'apply' && OWN.has(e.name)) return e.name;
   if (e.op === 'apply' && /^(resize|to_unsigned|to_signed)$/.test(e.name)) return 'unsigned';
   const R = typeOf(e);
   return R?.k === 'vec' ? (R.num ? 'unsigned' : numeric(mark) ? 'std_logic_vector' : mark) : mark;
 }
+
+const own = e => (e.op === 'qualified' ? own(e.expr) : !['lit', 'concat', 'aggregate'].includes(e.op));
 
 /** The bounds { left, right, dir } of the VHDL expression e, of the type `mark`; null when they are not known. typeOf(e): its type in
  *  the translation; widthOf(e): its width. */
@@ -25,9 +28,11 @@ export function boundsOf(e, mark, { typeOf, widthOf }) {
   switch (e.op) {
     case 'lit': case 'concat': case 'aggregate': return w ? up(w) : null;
     case 'qualified': return of(e.expr);
-    case 'binary':
+    case 'unary': case 'binary':
+      // (a logic operator: the left operand's own bounds, a literal and an & having none, as XST)
+      if (!numeric(markOf(e, mark, typeOf)) && (e.op === 'unary' ? e.o === '~' : /^~?[&|^]$/.test(e.o))) { if (!own(e.a)) break; return of(e.a); }
       // (std_logic_unsigned's s + 1: s's)
-      if (!numeric(markOf(e, mark, typeOf)) && w && /^[+-]$/.test(e.o)) { if (e.b.op === 'int') return of(e.a); if (e.a.op === 'int') return of(e.b); }
+      if (!numeric(markOf(e, mark, typeOf)) && w && e.op === 'binary' && /^[+-]$/.test(e.o)) { if (e.b.op === 'int') return of(e.a); if (e.a.op === 'int') return of(e.b); }
       break;
     case 'apply': if (OWN.has(e.name) && e.args?.length === 1) return of(e.args[0], markOf(e.args[0], null, typeOf) ?? 'std_logic_vector'); // falls through
     case 'ref': case 'index': case 'slice': {
