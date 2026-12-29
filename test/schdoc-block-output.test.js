@@ -102,7 +102,8 @@ test('#11588 a text that reads the output it drives stays refused, at its own li
   const doc = sheet(P1, [block('B1', [['a']], [['q']], { a: 'a', q: 'q' }, 'process (a, q) begin\n  q <= a and\n    not q;\nend process;'), inst('inv1', 'M1', 'q', 'n')]);
   const { code } = made(doc);
   assert.doesNotMatch(code, /q_int/);
-  assert.match(checked(code).join('\n'), new RegExp(`error ${lineOf(code, 'q <= a and')} Object <q> of mode OUT can not be read\\.`));
+  // (its sensitivity list, its operand and the instance's input: the lines XST names, #11591)
+  assert.deepEqual(checked(code).filter((m) => m.startsWith('error')), ['process (a, q)', 'not q;', 'a => q,'].map((t) => `error ${lineOf(code, t)} Object <q> of mode OUT can not be read.`));
   // (an instance of the text's own that reads it: the same)
   const own = made(sheet(P1, [block('B1', [['a']], [['q']], { a: 'a', q: 'q' }, 'q <= a;\nu : entity work.inv1 port map (a => q, y => open);'), inst('inv1', 'M1', 'q', 'n')])).code;
   assert.doesNotMatch(own, /q_int/);
