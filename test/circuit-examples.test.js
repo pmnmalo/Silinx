@@ -7,6 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
+import { generateHdl } from '../core/schdoc.js';
 import { ANALOG_ORDER, CIRCUIT_EXAMPLES, CIRCUIT_ORDER, exampleStarts } from '../core/examples.js';
 
 let tmp;
@@ -25,8 +26,10 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 // the Circuit examples with a top (#7044: the module showcase and the lock; the others their bench alone, a circuit of ICs,
 // test/mcp-circuit-example-bench.test.js): its top, what its design's check counts (#8219: its drawings' HDL made in
 // memory, no HDL file, no HDL test bench: its checks Try it's routines on its bench, below)
+// (crossing's: phase, an output, read by lamps bit by bit, goes through phase_int, a signal and an assignment more, since
+// VHDL-93 does not let an out port be connected to an instance's input: #10821)
 const VERSIONS = {
-  'traffic-circuit': ['crossing', '22 signals, 17 processes'],
+  'traffic-circuit': ['crossing', '23 signals, 18 processes'],
   'lock-circuit': ['safe', '70 signals, 56 processes'],
 };
 const ALONE = ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit', ...ANALOG_ORDER];   // (the analog ones, #10947: test/analog-examples.test.js)
@@ -63,6 +66,20 @@ test('#5757 #7044 the Circuit examples: four circuits of ICs alone, the crossing
     assert.deepEqual(fs.readdirSync(dir, { recursive: true }).filter((f) => /\.(vhdl?|s?v)$/i.test(f)), [], `${n}: an HDL file`);
     for (const f of fs.readdirSync(new URL('src/', dir)).filter((x) => /\.json$/.test(x))) assert.equal(JSON.parse(fs.readFileSync(new URL(`src/${f}`, dir), 'utf8')).generatedFile, undefined, `${n}/src/${f}`);
   }
+});
+
+test('#11583 traffic-circuit: crossing\'s output phase, read by lamps, goes through phase_int in VHDL; not in Verilog', () => {
+  const doc = JSON.parse(fs.readFileSync(new URL('../examples/traffic-circuit/src/crossing.sch.json', import.meta.url), 'utf8'));
+  // (the lines that name phase, but the comments')
+  const lines = (lang) => {
+    const r = generateHdl(doc, { lang });
+    assert.deepEqual(r.diagnostics, [], lang);
+    return r.code.split('\n').map((l) => l.trim()).filter((l) => /\bphase/.test(l) && !/^(--|\/\/)/.test(l));
+  };
+  assert.deepEqual(lines('vhdl'), [
+    'phase : out std_logic_vector(2 downto 0);', 'signal phase_int : std_logic_vector(2 downto 0);', 'phase <= phase_int;',
+    'phase => phase_int', 'phase2 => phase_int(2),', 'phase1 => phase_int(1),', 'phase0 => phase_int(0),']);
+  assert.deepEqual(lines('verilog'), ['output wire [2:0] phase,', '.phase(phase)', '.phase2(phase[2]),', '.phase1(phase[1]),', '.phase0(phase[0]),']);
 });
 
 for (const [n, [top, counts]] of Object.entries(VERSIONS)) {
