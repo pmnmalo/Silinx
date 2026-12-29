@@ -19,13 +19,13 @@ const UCF = fs.readFileSync(path.join(EX, 'fpga/uart.ucf'), 'utf8');
 const FPGA = { id: 'f', kind: 'fpga', module: 'top', board: 'basys2', variant: '250', lang: 'vhdl', interfaces: [], x: 0, y: 0 };
 const PORTS = [{ name: 'clk', dir: 'in', width: 1, msb: null }, { name: 'tx', dir: 'out', width: 1, msb: null }, { name: 'led', dir: 'out', width: 2, msb: 1, lsb: 0 }];
 
-test('#5581 a node\'s constraints file: its own, else <id>/<module> in its board\'s format', () => {
+test('#5581 a node\'s constraints file: its own, else <id>/constraints/<module> in its board\'s format', () => {
   assert.equal(nodeConstraintsPath({ ...FPGA, constraints: 'f/pins.ucf' }), 'f/pins.ucf');
-  assert.equal(nodeConstraintsPath(FPGA), 'f/top.ucf');
-  assert.equal(nodeConstraintsPath({ ...FPGA, board: 'basys3', variant: undefined }), 'f/top.xdc');
-  assert.equal(nodeConstraintsPath({ ...FPGA, board: 'icebreaker', variant: undefined }), 'f/top.pcf');
-  assert.equal(nodeConstraintsPath({ ...FPGA, module: null }), 'f/f.ucf');
-  assert.equal(nodeConstraintsPath({ ...FPGA, board: 'nope' }), 'f/top.ucf');
+  assert.equal(nodeConstraintsPath(FPGA), 'f/constraints/top.ucf');
+  assert.equal(nodeConstraintsPath({ ...FPGA, board: 'basys3', variant: undefined }), 'f/constraints/top.xdc');
+  assert.equal(nodeConstraintsPath({ ...FPGA, board: 'icebreaker', variant: undefined }), 'f/constraints/top.pcf');
+  assert.equal(nodeConstraintsPath({ ...FPGA, module: null }), 'f/constraints/f.ucf');
+  assert.equal(nodeConstraintsPath({ ...FPGA, board: 'nope' }), 'f/constraints/top.ucf');
   assert.deepEqual(constraintsPaths(SYS), ['fpga/uart.ucf']);
 });
 
@@ -41,14 +41,14 @@ test('#8301 a device naming no constraints file: the one of its folder its own (
   assert.equal(constraintsNodeOf(sys, 'top.ucf'), null);
   assert.equal(constraintsNodeOf(null, 'fpga/top.ucf'), null);
   assert.deepEqual(nodeConstraintsTarget(sys, 'fpga/constraints/top.ucf'), { top: 'top', node: 'fpga', board: 'basys2', device: nodeConstraintsTarget(sys, 'basys2/constraints/top.ucf').device });
-  // (the file its Pin Planning edits: its own; naming none, its <id>/<module> there, else its folder's, constraints/top first, else to be made)
+  // (the file its Pin Planning edits: its own; naming none, its top's there, else its folder's, constraints/top first, else to be made in constraints/)
   const tree = ['basys2/constraints/top.ucf', 'fpga/a.ucf', 'fpga/constraints/top.ucf', 'build/fpga/x.ucf', 'fpga/src/x.vhd'];
   assert.equal(nodeConstraintsIn(basys2, tree), 'basys2/constraints/top.ucf');
   assert.equal(nodeConstraintsIn(fpga, tree), 'fpga/constraints/top.ucf');
   assert.equal(nodeConstraintsIn(fpga, [...tree, 'fpga/top.ucf']), 'fpga/top.ucf');
   assert.equal(nodeConstraintsIn(fpga, ['fpga/a.ucf']), 'fpga/a.ucf');
-  assert.equal(nodeConstraintsIn(fpga, ['basys2/constraints/top.ucf']), 'fpga/top.ucf');
-  assert.equal(nodeConstraintsIn(fpga), 'fpga/top.ucf');
+  assert.equal(nodeConstraintsIn(fpga, ['basys2/constraints/top.ucf']), 'fpga/constraints/top.ucf');
+  assert.equal(nodeConstraintsIn(fpga), 'fpga/constraints/top.ucf');
 });
 
 test('#5581 the uart-avr example\'s FPGA node: its pins its file\'s, the ones its System document had', () => {
@@ -99,11 +99,11 @@ test('#5581 a System\'s pins moved into its nodes\' constraints files: written, 
   const sys = { ...SYS, nodes: [SYS.nodes[0], { ...FPGA, pins: { clk: 'B8', tx: 'A3' } }, { ...FPGA, id: 'g', pins: { tx: 'P4' } },
     { ...FPGA, id: 'h' }, { ...FPGA, id: 'k', board: 'nope', pins: { tx: 'A1' } }] };
   const r = pinsToConstraints(sys, { texts: { 'g/top.ucf': 'NET "clk" LOC = "B8" ;\n' }, portsOf: m => (m === 'top' ? PORTS : null) });
-  assert.deepEqual(r.lines, ['f: its pins written to its constraints file f/top.ucf', 'g: its pins set in its constraints file g/top.ucf']);
-  assert.deepEqual(r.writes.map(w => w.path), ['f/top.ucf', 'g/top.ucf']);
+  assert.deepEqual(r.lines, ['f: its pins written to its constraints file f/constraints/top.ucf', 'g: its pins set in its constraints file g/top.ucf']);
+  assert.deepEqual(r.writes.map(w => w.path), ['f/constraints/top.ucf', 'g/top.ucf']);
   assert.deepEqual(nodePinsOf(FPGA, r.writes[1].text).pins, { clk: 'B8', tx: 'P4' });
   assert.deepEqual(r.system.nodes.map(n => [n.id, n.constraints ?? null, n.pins ?? null]),
-    [['uno', null, null], ['f', 'f/top.ucf', null], ['g', 'g/top.ucf', null], ['h', null, null], ['k', null, { tx: 'A1' }]]);
+    [['uno', null, null], ['f', 'f/constraints/top.ucf', null], ['g', 'g/top.ucf', null], ['h', null, null], ['k', null, { tx: 'A1' }]]);
   const same = pinsToConstraints(SYS);   // (the example's: no pin in its document)
   assert.deepEqual([same.writes, same.lines, same.left, same.changed, same.system.nodes], [[], [], [], false, SYS.nodes]);
   assert.deepEqual([r.left, r.changed], [[], true]);

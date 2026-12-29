@@ -96,8 +96,8 @@ export async function changeNode(P, name, m, p, r, H) {
     model = rn.model;
   }
   // (its constraints: read where they were, written where its new board's format puts them)
-  const oldPath = nodeConstraintsPath({ id: label, kind: 'fpga', board: C.partBoard(p), variant: p.variant, module: p.module, constraints: p.constraints });
-  const text = (await P.fileTree(name)).includes(oldPath) ? await P.readFile(name, oldPath) : null;
+  const tree = await P.fileTree(name), oldPath = nodeConstraintsPath({ id: label, kind: 'fpga', board: C.partBoard(p), variant: p.variant, module: p.module, constraints: p.constraints }, tree);
+  const text = tree.includes(oldPath) ? await P.readFile(name, oldPath) : null;
   await P.writeFile(name, BENCH_PATH, JSON.stringify(model, null, 2));
   // (what the project keeps by its name first, #9826: the folder's move reads the project again)
   if (to !== label) { await renameSettingsIn(P, name, [{ from: label, to }], model); H.say(...await H.moveFolder(label, to)); }

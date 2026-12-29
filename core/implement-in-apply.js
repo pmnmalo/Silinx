@@ -91,7 +91,7 @@ async function implement(P, name, chip, device, { keep = null } = {}) {
   let constraints = null;
   if (hdl && Object.keys(plan.pins).length) {
     const n = node ?? { id: dev.id, kind: 'fpga', board: dev.board, module: pj.top || plan.module, constraints: pj.constraints || null };
-    constraints = n.constraints || nodeConstraintsPath(n);
+    constraints = nodeConstraintsPath(n, tree);
     const text = tree.includes(constraints) ? await P.readFile(name, constraints) : null;
     await P.writeFile(name, constraints, pinsText(n, text, plan.pins));
     if (!sys && !pj.constraints) await P.updateProject(name, (p) => ({ ...p, constraints }));

@@ -65,7 +65,7 @@ const REAL = {
   "the module '": ["the module 'counter' does not elaborate: it has errors", "fpga: the module 'counter' does not elaborate: it has errors"],
   'WARNING: ${node.id}: its module ': ['fpga: its module inv (its Modules) is no module of the Library (lib/)'],
   '${node.id}: its Library modules: ': ['fpga: its Library modules: lib/a.vhd, lib/b.vhd'],
-  '${node.id}: ${node.module ? ': ['zybo: no module of its own on zybo-z7 (20), its constraints zybo.xdc from its EMIO lines, built in build/nodes/zybo/.', 'fpga: its module m on basys2 (100), its constraints fpga/m.ucf, built in build/nodes/fpga/.', 'fpga: its module m on basys2, its constraints fpga/fpga.ucf from its pins, built in build/nodes/fpga/.'],
+  '${node.id}: ${node.module ? ': ['zybo: no module of its own on zybo-z7 (20), its constraints zybo.xdc from its EMIO lines, built in build/nodes/zybo/.', 'fpga: its module m on basys2 (100), its constraints fpga/m.ucf, built in build/nodes/fpga/.', 'fpga: its module m on basys2, its constraints fpga/constraints/fpga.ucf from its pins, built in build/nodes/fpga/.'],
   '${n.id}: done.': ['fpga: done.'],
   'the device(s) ': ['the device(s) fpga, b failed'],
   'cancelled by user': ['cancelled by user'],

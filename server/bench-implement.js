@@ -61,7 +61,7 @@ const buildDirOf = node => `${nodeDir(node.id)}/build`;
 /** The FPGA node `id`'s build (#11281): { project (as it is built: its module the top, its board's device), dir (its build folder, the
  *  project's path), module (its own top, or null) }; refused as nodeReports. */
 export async function nodeBuild(name, id) {
-  const { pj, node } = await nodeOf(name, id), project = nodeProject(pj, node, nodeConstraintsPath(node));
+  const { pj, node } = await nodeOf(name, id), project = nodeProject(pj, node, nodeConstraintsPath(node, await P.fileTree(name)));
   return { project: node.module ? project : { ...project, top: builtTop(project) || psTopName(psAloneName(node)) }, dir: buildDirOf(node), module: node.module || null, variant: node.variant };
 }
 
@@ -104,7 +104,7 @@ export async function implementOne(job, name, pj, node, steps, { checked = false
   node = await builtNode(P, name, node, l => job.log(l));
   // (its constraints file as it is, #5581; a document of before, its pins in it: a file made from them, as before)
   // (no module, a Zynq's EMIO lines alone, #9657: a file of its own, of theirs, one left of a module not read)
-  const file = nodeConstraintsPath(node), has = !!node.module && await fs.stat(P.safeJoin(P.projectDir(name), file)).then(st => st.isFile(), () => false);
+  const file = nodeConstraintsPath(node, await P.fileTree(name)), has = !!node.module && await fs.stat(P.safeJoin(P.projectDir(name), file)).then(st => st.isFile(), () => false);
   const c = has ? { path: file, own: true } : noConstraints(node) ? { path: null, own: true } : nodeConstraints(node, node.module ? await portsOf(name, pj, node) : []);
   // (the Library's modules it lists, #7197: their files with it, at their paths)
   const modules = node.modules?.length ? await (await import('../core/rename-module.js')).projectModules(P, name, { all: true }) : [], listed = listedFiles(node, modules);
