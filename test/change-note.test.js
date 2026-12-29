@@ -11,6 +11,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { scratchEnv } from './server-helpers.js';
 import { endOf, trustMoved } from './stopped-helpers.js';
+import { CASES } from './fixtures/module-moves-cases.mjs';
 
 let tmp, P, trust, N, open;
 before(async () => {
@@ -28,8 +29,10 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 const [server, command, at] = process.argv.slice(1), { stopBefore } = await import(server + '../test/fixtures/stopped/stop.mjs'), stop = stopBefore(at);
 const P = await import(server + 'projects.js');
+const moving = async () => (await import(server + '../test/fixtures/module-moves-cases.mjs')).CASES[process.env.STOP_MODULE];
 const COMMANDS = {
-  make: () => P.createProject({ name: 'A', template: process.env.STOP_TEMPLATE }),
+  make: async () => (await moving())?.make(P, 'A') ?? P.createProject({ name: 'A', template: process.env.STOP_TEMPLATE }),
+  moved: async () => (await moving()).run({ ...P, commitChange: (await import(server + 'change-note.js')).commitChange }, 'A'),
   file: async () => { const f = (await P.readProject('A')).files[0].path; await P.renameFile('A', f, f.replace(/[^/]+$/, 'moved.vhd')); },
   folder: async () => { const f = path.posix.dirname((await P.readProject('A')).files[0].path); await P.renameFile('A', f, path.posix.join(path.posix.dirname(f), 'other')); },
   remove: async () => P.deleteFile('A', (await P.readProject('A')).files[0].path, { trash: true }),
@@ -86,6 +89,9 @@ for (const [command, names, line, opts = {}, dir = command] of [
   // (#11608: Move to Library: its file, its device listing it; one drawn, its HDL and its test bench; one with its sub-modules)
   ['library', ['A', 'A'], /^Project "A": the move of the module debounce to the Library, stopped halfway, was finished\.$/, { template: 'pong-fpga', module: 'debounce alone' }],
   ['library', ['A', 'A'], /^Project "A": the move of the module traffic to the Library, stopped halfway, was finished\.$/, { template: 'traffic-fpga', module: 'traffic all' }, 'librarydrawn'],
+  // (#11619: a module moved or copied to another place: test/fixtures/module-moves-cases.mjs)
+  ...['a drawing to another device', 'a drawing to the bench', 'a drawing to a microcontroller', 'Make Local Copy of a drawing'].map((module, i) => ['moved', ['A', 'A'],
+    new RegExp(`^Project "A": ${CASES[module].what}, stopped halfway, was finished\\.$`), { module }, `moved${i}`]),
   ['project', ['A', 'B'], /^Project "B": its rename from "A", stopped halfway, was finished\.$/],
   ['case', ['A', 'a'], /^Project "a": its rename from "A", stopped halfway, was finished\.$/],
 ]) test(`the server stopped at each change of the disk: ${command}${opts.module ? ` ${opts.module}` : ''}: the project as before or as after, trusted, its files there; said once`, { timeout: 300_000 }, async () => {
@@ -319,6 +325,30 @@ test('#10853 a Move to Library stopped within one of its files\' moves, that not
   }
   assert.equal(await open('HeldLib'), 'Project "HeldLib": the move of the module debounce to the Library, stopped halfway, was finished.');
   assert.deepEqual([fs.existsSync(noteOf('HeldLib')), fs.existsSync(command)], [false, false]);
+});
+
+test('#11619 a Make Local Copy stopped within its new file, that nothing can settle: said once at each opening as a copy, both notes kept, finished at the next', async () => {
+  const c = CASES['Make Local Copy'], copy = 'basys2/src/debounce_basys2.v', at = p => path.join(ws(), 'HeldCopy', p), command = at('.silinx/command.json');
+  await c.make(P, 'HeldCopy');
+  await open('HeldCopy');
+  let change = null;
+  await c.run({ ...P, commitChange: async (n, x) => { change = x; } }, 'HeldCopy');
+  const text = fs.readFileSync(at('silinx.json'), 'utf8');
+  fs.writeFileSync(at(copy), change.writes.find(w => w.path === copy).text);
+  await put('HeldCopy', { version: 1, op: 'add', path: copy });
+  fs.writeFileSync(command, await N.noteText('HeldCopy', { change }, '.silinx/command.json'));
+  for (const opening of ['first', 'second']) {
+    fs.writeFileSync(at('silinx.json'), '<<<<<<< a conflict');   // (nothing is saved over it)
+    const { rm, rename } = fsp, held = f => (...a) => (String(a[0]) === at(copy) ? Promise.reject(Object.assign(new Error('busy'), { code: 'EBUSY' })) : f(...a));
+    Object.assign(fsp, { rm: held(rm), rename: held(rename) });
+    let lines;
+    try { lines = await N.settleOnOpen('HeldCopy'); } finally { Object.assign(fsp, { rm, rename }); fs.writeFileSync(at('silinx.json'), text); }
+    assert.equal(lines.length, 1, `${opening}: ${lines.join('\n')}`);
+    assert.match(lines[0], /^WARNING: Project "HeldCopy": the copy of the module debounce to basys2, stopped halfway, could be neither finished nor taken back \([\s\S]+\): look for both names in its files\.$/, opening);
+    assert.deepEqual([fs.existsSync(at(copy)), fs.existsSync(noteOf('HeldCopy')), fs.existsSync(command)], [true, true, true], opening);
+  }
+  assert.equal(await open('HeldCopy'), 'Project "HeldCopy": the copy of the module debounce to basys2, stopped halfway, was finished.');
+  assert.deepEqual([fs.existsSync(noteOf('HeldCopy')), fs.existsSync(command), (await P.readProject('HeldCopy')).files.some(f => f.path === copy)], [false, false, true]);
 });
 
 test('#11407 a rename left halfway is finished before a project is made, imported or cloned at its old name: its trust and its name are its own', async () => {

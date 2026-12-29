@@ -1,0 +1,267 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A module moved or copied between the project's places as one change (#11619: Move to ▸ a device or the bench, Make Local Copy, a row
+// dragged with Option / Ctrl; core/library-moves.js asMove, core/whole-change.js), noted while it is made: the same project as step
+// by step; the browser edition stopped at each write of its storage, or of a workspace folder's; one step of Undo; a file that
+// another program changed since never written over; what a note may take out of the project's list; two devices with a module of
+// the same name; the MCP's tools. (The local server stopped at each change of the disk: change-note.test.js.)
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { scratchEnv } from './server-helpers.js';
+import { mcpTools } from './mcp-tools.js';
+import { fakeDirectory } from './fixtures/fs-access-fake.js';
+import { memStorage } from './fixtures/mem-storage.js';
+import { CASES, onBench, threeDevices } from './fixtures/module-moves-cases.mjs';
+import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
+import { localNotes } from '../web/js/notes-local.js';
+import { createHistory } from '../web/js/history.js';
+import { copyModule, moveModule } from '../core/module-moves.js';
+
+import { plannedChange, readChange, settleWhole } from '../core/whole-change.js';
+import { changeFinished, changeTakenBack, changeUnsettled } from '../core/change-note.js';
+
+let tmp, P, N, open;
+before(async () => {
+  tmp = await scratchEnv('silinx-moves-noted-');
+  P = await import('../server/projects.js');
+  N = await import('../server/change-note.js');
+  const { migrateOnOpen } = await import('../server/bench-migrate.js');
+  open = async name => (await migrateOnOpen(P, name))?.moved ?? null;
+});
+after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+
+const plain = v => JSON.parse(JSON.stringify(v));
+const byPath = (a, b) => (a.path < b.path ? -1 : 1);
+// every file of a project of the store `X`, and its description (its id and name apart, its list in any order)
+async function all(X, name) {
+  const files = {};
+  for (const f of (await X.fileTree(name)).sort()) files[f] = await X.readFile(name, f);
+  const { id, name: n, fileTree, excluded, trusted, modified, ...pj } = await X.readProject(name);   // eslint-disable-line no-unused-vars
+  return { files, excluded: excluded ?? [], pj: plain({ ...pj, files: [...pj.files].sort(byPath) }) };
+}
+let made = 0;
+const project = async make => { const name = `M${++made}`; await make(P, name); await open(name); return name; };
+const noteAt = name => path.join(P.projectDir(name), '.silinx', 'command.json');
+const leaveNote = async (name, change) => { fs.mkdirSync(path.dirname(noteAt(name)), { recursive: true }); fs.writeFileSync(noteAt(name), await N.noteText(name, { change }, '.silinx/command.json')); };
+const noting = asked => ({ ...P, commitChange: (n, c) => { asked.push(c); return N.commitChange(n, c); } });
+
+for (const [title, { make, run, what }] of Object.entries(CASES)) {
+  test(`#11619 ${title}: the same project as step by step, in one request`, async () => {
+    const [a, b] = [await project(make), await project(make)], asked = [];
+    assert.deepEqual(await run(noting(asked), b), await run(P, a));
+    assert.deepEqual(await all(P, b), await all(P, a));
+    assert.equal(asked.length, 1, 'one request');
+    assert.deepEqual([readChange(plain(asked[0])), changeFinished('x', asked[0])], [plain(asked[0]), `Project "x": ${what}, stopped halfway, was finished.`]);
+    assert.deepEqual([fs.existsSync(noteAt(b)), await open(b), (await P.readSources(b)).filter(s => s.missing)], [false, null, []]);
+  });
+}
+
+// ---- the browser edition
+const pageOf = ops => ({
+  readProject: n => ops.project(n, { asIs: true }), fileTree: async n => (await ops.project(n, { asIs: true })).fileTree, readSources: n => ops.sources(n),
+  readFile: ops.readFile, readFileBytes: ops.readFileBytes, writeFile: ops.writeFile, renameFile: ops.renameFile, deleteFile: ops.deleteFile, commitChange: ops.commitChange,
+  updateProject: async (n, fn) => { const { fileTree, ...pj } = await ops.project(n, { asIs: true }); return ops.saveProject(n, fn(pj) || pj); },   // eslint-disable-line no-unused-vars
+});
+// a browser that ends just before the store's change number `at` (0: never): that call, and what waits for it, never answers
+function stopping(store, at) {
+  let n = 0;
+  const out = { ...store };
+  for (const k of ['writeFile', 'saveJson', 'renamePath', 'removePath']) out[k] = (...a) => (++n === at ? new Promise(() => { out.stopped(); }) : store[k](...a));
+  const ended = new Promise(r => { out.stopped = () => r('stopped'); });
+  return { store: out, ended, count: () => n };
+}
+const KINDS = {
+  browser: () => { const s = memStorage(); return browserStore(() => s); },
+  folder: () => folderStore(fakeDirectory('ws')),
+};
+let stores = 0;   // (each a storage of its own: one's lock, held by a browser that ended, holds no other's)
+const own = store => ({ ...store, label: `m${++stores}` });
+// the server's project `from` in the browser edition, named p
+async function inBrowser(kind, from) {
+  const store = own(KINDS[kind]()), kept = memStorage(), notes = localNotes(() => kept, () => kind), ops = projectOps(() => store, {}, { notes });
+  await ops.create({ name: 'p' });
+  const { files, pj } = await all(P, from);
+  for (const [f, t] of Object.entries(files)) await ops.writeFile('p', f, t);
+  await ops.saveProject('p', { ...await ops.project('p', { asIs: true }), ...pj, name: 'p' });
+  await ops.project('p');
+  return { store, kept, notes, ops };
+}
+for (const [title, { make, run, what }] of Object.entries(CASES)) for (const kind of /to the bench|^Make Local Copy$/.test(title) ? ['browser', 'folder'] : ['browser']) {
+  test(`#11619 the browser edition (${kind}) stopped before each write of ${title}: finished at the next opening, said once`, async () => {
+    const from = await project(make), whole = await inBrowser(kind, from), counted = stopping(whole.store, 0);
+    await run(pageOf(projectOps(() => counted.store, {}, { notes: whole.notes })), 'p');
+    const n = counted.count(), after = await all(pageOf(whole.ops), 'p');
+    assert.ok(n >= 1, `${n} writes`);
+    for (let k = 1; k <= n; k++) {
+      const m = await inBrowser(kind, from), s = stopping(m.store, k), at = `stopped before write ${k} of ${n}`;
+      assert.equal(await Promise.race([run(pageOf(projectOps(() => s.store, {}, { notes: m.notes })), 'p'), s.ended]), 'stopped', at);
+      assert.equal(m.kept.m.size, 1, at);
+      const again = projectOps((x => () => x)(own(m.store)), {}, { notes: m.notes });
+      assert.equal((await again.project('p')).moved, `Project "p": ${what}, stopped halfway, was finished.`, at);
+      assert.deepEqual([await all(pageOf(again), 'p'), (await again.project('p')).moved, m.kept.m.size], [after, undefined, 0], at);
+    }
+  });
+}
+
+test('#11619 one step of Undo and Redo: a drawing moved to the bench, its test bench back in the project\'s list', async () => {
+  const c = CASES['a drawing to the bench'], m = await inBrowser('browser', await project(c.make)), api = { ...m.ops, commitChange: m.ops.commitChange };
+  const X = pageOf(api), was = await all(X, 'p');
+  let files = (await m.ops.project('p')).fileTree;
+  const h = createHistory(api, { project: () => 'p', files: () => files, flush: async () => {}, restored: async () => { files = (await m.ops.project('p')).fileTree; } });
+  await h.run('Move', () => c.run(pageOf(api), 'p'));
+  const now = await all(X, 'p');
+  assert.deepEqual([now.pj.files, now.pj.simTop || '', Object.keys(now.files).includes('basys2/sim/tb_gates.vhd')], [[], '', true]);
+  await h.undo();
+  assert.deepEqual(await all(X, 'p'), was);
+  await h.redo();
+  assert.deepEqual(await all(X, 'p'), now);
+});
+
+// ---- a file that another program changed since
+const changeOf = async (name, c) => { let got = null; await c.run({ ...P, commitChange: async (n, x) => { got = x; } }, name); return got; };
+test('#11619 stopped, a file changed since by another program: never written over, the move finished or taken back', async () => {
+  const c = CASES['a drawing to the bench'], drawing = 'basys2/src/gates.sch.json';
+  // the drawing, which names its HDL file as before: taken back, its HDL file and its test bench in the project again
+  const a = await project(c.make), was = await all(P, a), x = await changeOf(a, c);
+  assert.deepEqual([x.left, x.removes.map(r => r.path)], [[{ path: 'basys2/sim/tb_gates.vhd', lang: 'vhdl', role: 'sim' }], ['basys2/src/gates.vhd']]);
+  await P.renameFile(a, ...x.moves[0]);
+  await P.deleteFile(a, 'basys2/src/gates.vhd', { trash: true });
+  await P.updateProject(a, pj => ({ ...pj, files: [], simTop: '' }));
+  const theirs = `${was.files[drawing]}\n`;
+  await P.writeFile(a, 'src/gates.sch.json', theirs);
+  assert.equal((await settleWhole(P, a, x)).line, changeTakenBack(a, x, 'src/gates.sch.json changed since by another program'));
+  assert.deepEqual(await all(P, a), { ...was, files: { ...was.files, [drawing]: theirs } });
+  // the list of the project: a source another program added stays, the test bench alone leaves it
+  const b = await project(c.make), y = await changeOf(b, c);
+  await P.writeFile(b, 'basys2/src/more.vhd', 'entity more is end;\n');
+  assert.equal((await settleWhole(P, b, y)).line, changeFinished(b, y));
+  assert.deepEqual((await P.readProject(b)).files.map(f => f.path), ['basys2/src/more.vhd']);
+  // the user of a module copied, which names it as before: taken back, the copy gone
+  const l = CASES['Make Local Copy'], d = await project(l.make), z = await changeOf(d, l), had = await all(P, d), text = `${had.files['basys2/src/pong.v']}// theirs\n`;
+  await P.writeFile(d, 'basys2/src/debounce_basys2.v', z.writes.find(w => w.was === null).text);
+  await P.writeFile(d, 'basys2/src/pong.v', text);
+  assert.equal((await settleWhole(P, d, z)).line, changeTakenBack(d, z, 'basys2/src/pong.v changed since by another program'));
+  assert.deepEqual(await all(P, d), { ...had, files: { ...had.files, 'basys2/src/pong.v': text } });
+  // the copy itself, changed once made: finished, their text kept
+  const e = await project(l.make), v = await changeOf(e, l), copy = `${v.writes.find(w => w.was === null).text}// theirs\n`;
+  await P.writeFile(e, 'basys2/src/debounce_basys2.v', copy);
+  assert.equal((await settleWhole(P, e, v)).line, changeFinished(e, v));
+  assert.equal(await P.readFile(e, 'basys2/src/debounce_basys2.v'), copy);
+  assert.match(await P.readFile(e, 'basys2/src/pong.v'), /debounce_basys2 /);
+});
+
+test('#11619 a file changed while the move is worked out: refused, nothing moved nor copied', async () => {
+  for (const [title, f, did] of [['a drawing to the bench', 'basys2/src/gates.sch.json', 'moved'], ['Make Local Copy', 'basys2/src/pong.v', 'copied']]) {
+    const c = CASES[title], name = await project(c.make), was = await all(P, name), theirs = `${was.files[f]}\n`;
+    await assert.rejects(c.run({ ...P, commitChange: async (n, x) => { await P.writeFile(n, f, theirs); return N.commitChange(n, x); } }, name),
+      { message: `'${f}' was changed meanwhile (by another window, tab or tool): nothing was ${did}; try again` });
+    assert.deepEqual([await all(P, name), fs.existsSync(noteAt(name))], [{ ...was, files: { ...was.files, [f]: theirs } }, false]);
+  }
+});
+
+test('#11619 what a note may say: a place, and the sources out of the list, the project\'s own, no other field, not too many', async () => {
+  const f = { path: 'sim/tb_m.v', lang: 'verilog', role: 'sim' }, C = { op: 'move', from: 'm', to: 'bench', moves: [['a/src/m.v', 'src/m.v']], writes: [], removes: [], left: [f], settings: {} };
+  assert.deepEqual(readChange(C), C);
+  for (const to of ['two', 'lib', 'a-b']) assert.equal(readChange({ ...C, to })?.to, to);
+  for (const to of ['', '..', 'a/b', '/a', '.git', 'a\u202e', 7, null]) assert.equal(readChange({ ...C, to }), null, String(to));
+  const bad = [{ ...f, path: '../x.v' }, { ...f, path: '/x.v' }, { ...f, path: '.git/x.v' }, { ...f, path: 'silinx.json' }, { ...f, path: 'a/../x.v' }, { ...f, path: 'x.txt' }, { ...f, lang: 'c' }, { ...f, role: 'other' }, { ...f, more: 1 }, 'sim/tb_m.v', null, [f]];
+  for (const x of bad) assert.equal(readChange({ ...C, left: [f, x] }), null, JSON.stringify(x));
+  for (const left of [null, {}, 'x', Array.from({ length: 1001 }, (_, i) => ({ ...f, path: `sim/t${i}.v` }))]) assert.equal(readChange({ ...C, left }), null);
+  assert.equal(readChange({ ...C, left: Array.from({ length: 1000 }, (_, i) => ({ ...f, path: `sim/t${i}.v` })) }).left.length, 1000);
+  // (Rename Module's note, from before there was one)
+  const { left, ...old } = { ...C, op: 'module', to: 'n' };   // eslint-disable-line no-unused-vars
+  assert.deepEqual(readChange(old).left, []);
+  // (one refused written in a project: nothing done, the note gone)
+  const name = await project(CASES['a drawing to the bench'].make), was = await all(P, name);
+  await leaveNote(name, { ...C, moves: [], left: [{ ...f, path: '../../x.v' }] });
+  assert.deepEqual([await open(name), await all(P, name), fs.existsSync(noteAt(name))], [null, was, false]);
+});
+
+// ---- two devices with a module of the same name (#9242)
+test('#11619 two devices with a module of the same name: the one asked for moves or is copied, the other device\'s as it was', async () => {
+  const INV = 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n', OTHER = INV.replace('~a', 'a');
+  const TOP = 'module top_two(input a, output y);\n  inv u0(.a(a), .y(y));\nendmodule\n';
+  const make = async (X, name) => {
+    await threeDevices(X, name, 'gates-fpga');
+    for (const [f, t] of [['basys2/src/inv.v', INV], ['two/src/inv.v', OTHER], ['two/src/top_two.v', TOP]]) await X.writeFile(name, f, t);
+    await onBench(X, name, m => m.parts.push({ id: 'F3', type: 'fpga-basys2', x: 0, y: 160, label: 'three', variant: '250', lang: 'verilog' }));
+  };
+  for (const [title, run, file] of [
+    ['moved', (X, n) => moveModule(X, n, 'inv', 'three', { at: 'basys2' }), 'three/src/inv.v'],
+    ['copied', (X, n) => copyModule(X, n, 'inv', 'three', { at: 'basys2', as: 'duplicate' }), 'three/src/inv_three.v'],
+  ]) {
+    const [a, b] = [await project(make), await project(make)], asked = [];
+    await run(P, a);
+    await run(noting(asked), b);
+    assert.deepEqual([await all(P, b), asked.length], [await all(P, a), 1], title);
+    const at = (await all(P, b)).files;
+    assert.deepEqual([at['two/src/inv.v'], at['two/src/top_two.v'], at[file], 'basys2/src/inv.v' in at], [OTHER, TOP, INV.replace('module inv', `module ${path.posix.basename(file, '.v')}`), title === 'copied'], title);
+    // (stopped after its note, before its first step)
+    const c = await project(make);
+    await leaveNote(c, asked[0]);
+    assert.equal(await open(c), changeFinished(c, asked[0]));
+    assert.deepEqual(await all(P, c), await all(P, a), title);
+    // (the other device's changed since by another program: no file of the move, it stays theirs)
+    const d = await project(make);
+    await P.writeFile(d, 'two/src/inv.v', `${OTHER}// theirs\n`);
+    assert.equal((await settleWhole(P, d, asked[0])).line, changeFinished(d, asked[0]));
+    assert.equal(await P.readFile(d, 'two/src/inv.v'), `${OTHER}// theirs\n`);
+  }
+});
+
+test('#11619 a drawing moved to a microcontroller: its code made there, its HDL file gone, in the change', async () => {
+  const c = CASES['a drawing to a microcontroller'], name = await project(c.make), x = await changeOf(name, c), tree = await (async () => { await N.commitChange(name, x); return P.fileTree(name); })();
+  const d = JSON.parse(await P.readFile(name, 'uno/traffic.fsm.json').catch(() => P.readFile(name, 'uno/src/traffic.fsm.json')));
+  assert.match(d.generatedFile, /^uno\/.*\.(c|cpp|h)$/);
+  assert.deepEqual([tree.includes(d.generatedFile), tree.filter(f => /\/traffic\.(vhd|v)$/.test(f))], [true, []]);
+});
+
+test('#11619 a Library module only given to a device, one file\'s write: not noted', async () => {
+  const name = await project(CASES['Make Local Copy'].make), asked = [];
+  const r = await copyModule(noting(asked), name, 'debounce', 'two', {});
+  assert.deepEqual([r.moved, asked], [[], []]);
+  assert.deepEqual(JSON.parse(await P.readFile(name, 'bench.circ.json')).parts.find(p => p.label === 'two').modules, ['debounce']);
+});
+
+test('#11619 the MCP\'s make_local_copy, move_module and copy_module: noted, one a stop left settled before the next', async () => {
+  const { handle } = await import('../server/mcp.js'), { ok } = mcpTools(handle);
+  for (const [title, tool, args] of [
+    ['Make Local Copy', 'make_local_copy', { module: 'debounce', node: 'basys2' }],
+    ['a copy left', 'move_module', { module: 'traffic', to: 'two', keep: 'copy' }],
+    ['a row dragged, duplicated on the bench', 'copy_module', { module: 'traffic', to: 'bench', as: 'duplicate' }],
+  ]) {
+    const c = CASES[title], [a, b] = [await project(c.make), await project(c.make)];
+    await c.run(P, a);
+    // (the note of another change, its writes not made: settled first, the tool's own then made)
+    await leaveNote(b, { op: 'module', from: 'x', to: 'y', moves: [], writes: [{ path: 'src/noted.v', was: null, text: 'module noted; endmodule\n' }], removes: [], left: [], settings: {} });
+    const r = await ok(tool, { project: b, ...args });
+    assert.doesNotMatch(r.text, /WARNING|ERROR/);
+    const got = await all(P, b), want = await all(P, a);
+    assert.equal(got.files['src/noted.v'], 'module noted; endmodule\n', tool);
+    delete got.files['src/noted.v'];
+    assert.deepEqual([got.files, fs.existsSync(noteAt(b))], [want.files, false], tool);
+  }
+});
+
+test('#11619 plannedChange: a source out of the list, its file moved too, said at its new path', async () => {
+  const name = await project(CASES['a drawing to the bench'].make);
+  const { change } = await plannedChange(P, name, {}, async S => {
+    await S.renameFile(name, 'basys2/sim/tb_gates.vhd', 'sim/tb_gates.vhd');
+    await S.updateProject(name, pj => ({ ...pj, files: pj.files.filter(f => f.path !== 'sim/tb_gates.vhd') }));
+  });
+  assert.deepEqual([change.left, change.settings], [[{ path: 'sim/tb_gates.vhd', lang: 'vhdl', role: 'sim' }], {}]);
+});
+
+test('#11619 its lines in Portuguese', async () => {
+  // (the module takes the language from localStorage when it loads)
+  Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
+  const { t } = await import('../web/js/i18n.js');
+  const M = { op: 'move', from: 'inv', to: 'bench', moves: [['a/src/inv.v', 'src/inv.v']] }, C = { op: 'move', from: 'inv', to: 'two', moves: [] }, why = 'a.v changed since by another program';
+  assert.equal(t(changeFinished('p', M)), 'Projeto "p": a passagem do módulo inv para a bancada, parada a meio, foi terminada.');
+  assert.equal(t(changeFinished('p', C)), 'Projeto "p": a cópia do módulo inv para two, parada a meio, foi terminada.');
+  assert.equal(t(changeTakenBack('p', C, why)), 'WARNING: Projeto "p": a cópia do módulo inv para two, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
+  assert.equal(t(changeUnsettled('p', M, why)), 'WARNING: Projeto "p": a passagem do módulo inv para a bancada, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure os seus ficheiros nos dois sítios.');
+  assert.equal(t(changeUnsettled('p', C, why)), 'WARNING: Projeto "p": a cópia do módulo inv para two, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure os dois nomes nos seus ficheiros.');
+  assert.equal(t("'a.v' was changed meanwhile (by another window, tab or tool): nothing was copied; try again"), "'a.v' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi copiado; tente de novo");
+});

@@ -1623,14 +1623,19 @@ project opens, or before its next change noted so, is settled, and the console s
 * **left as it is**, with a WARNING naming them, when files changed since are on both sides, or a file was made at a path the rename moved from or to,
   or taking it back fails too (its note then stays, for the next opening).
 
-**Move to Library** (#11608, `core/library-moves.js`) is one noted change in the same way, asked for in one request: from the Design pane, by
-*Move to ▸ the Library*, and by the MCP's `move_to_library` and `move_module`. Its note is `{ "op": "library", "from": <the module>, "to": "lib", … }`,
-settled as above, and the console says "Project "A": the move of the module debounce to the Library, stopped halfway, was finished.". The module keeps
-its name, so a file that another program changed since is told by the paths it has: a drawing that names its HDL file where it was has the move
-taken back, any other is left as it is and the move finished.
+**A module's move or copy from one place to another** (#11608, #11619, `core/library-moves.js` `asMove`) is one noted change in the same way, asked for in
+one request: Move to Library, Move to ▸ a device, the bench or the Library, Make Local Copy, a row dragged with Option / Ctrl, and the MCP's
+`move_to_library`, `move_module`, `make_local_copy` and `copy_module`. Its note is `{ "op": "move", "from": <the module>, "to": <a device's name, "bench" or
+"lib">, … }`; one that moves no file is a copy, named `<module>_<place>`. A test bench that a drawing moved to the bench leaves out of the project, its file
+kept, is in the note's `left` (its path, language and role: 1000 at most, the project's own files), not the project's whole list. It is settled as above,
+and the console says "Project "A": the move of the module debounce to the Library, stopped halfway, was finished.", or "the copy of the module debounce to
+basys2". A module moved keeps its name, so a file that another program changed since is told by the paths it has: a drawing that names its HDL file where
+it was, or not yet where it goes, has the move taken back; any other is left as it is and the move finished. A copy is told as a rename is, by the name
+that its place's files instantiate. A Library module only given to a device or the bench by reference is one file's write, not noted. Implement in… and a
+used Library module's Remove with local copies are still made step by step: one that a stop cuts short is not put right.
 
 A file that another program changed is never written over: not at the settling, nor by a rename or a move whose files change while it is worked out, which is
-refused with nothing done. In a project shared live the rename or the move is made step by step, into the shared document, and is not noted; nor is one of
+refused with nothing done. In a project shared live the rename, the move or the copy is made step by step, into the shared document, and is not noted; nor is one of
 more than 8 million characters, its texts of before and after together.
 
 In a project shared live a device that has files is renamed by the owner alone (#11641): its folder is its name, and the owner's rename moves both.

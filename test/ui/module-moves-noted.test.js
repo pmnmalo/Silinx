@@ -1,0 +1,97 @@
+// UI: a module's moves and copies as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
+// drawing moved to the bench and Make Local Copy each ask for their writes in one request, one step of Undo and Redo, the test bench
+// that leaves the project's list back in it; a move that a stop left halfway finished as the project opens, said, in Portuguese
+// too. (Each stop: test/module-moves-noted.test.js, test/change-note.test.js.)
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { setupUi, uiTest, readWs } from './harness.js';
+
+let env, P, CASES;
+before(async () => {
+  env = await setupUi();
+  if (env.skip) return;
+  process.env.SILINX_WORKSPACE = env.server.workspace; process.env.SILINX_CONFIG_DIR = env.server.configDir;   // (the server's modules read here: its workspace, its key)
+  P = await import('../../server/projects.js');
+  ({ CASES } = await import('../fixtures/module-moves-cases.mjs'));
+});
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const count = (page) => page.eval(() => {
+  const real = window.fetch;
+  window.__sent = [];
+  window.fetch = (url, opts) => { if (opts?.method && opts.method !== 'GET') window.__sent.push(`${opts.method} ${String(url).replace(/^.*\/projects\/[^/]+/, '')}`); return real(url, opts); };
+});
+const sent = async (page) => (await page.eval(() => window.__sent)).filter((r) => r === 'PUT ' || /\/(change|rename|file)\b/.test(r));
+const settled = (page, path_, there) => page.waitFor((f, t) => window.Silinx.fileTree.includes(f) === t && !window.SilinxApp.history.busy(), [path_, there], { what: `${path_} ${there ? 'there' : 'gone'}` });
+const listed = (page) => page.eval(() => window.Silinx.project.files.map((f) => f.path).sort());
+const problems = async (page, from = 0) => (await page.consoleText()).slice(from).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
+// the module's row's menu's item `sub`, or `item` of its submenu
+async function pick(page, mod, sub, item = null) {
+  await page.waitFor((m) => document.querySelector(`#hier .row[data-module="${m}"]`), [mod], { what: `${mod}'s row` });
+  await page.eval((m) => document.querySelector(`#hier .row[data-module="${m}"]`).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 40, clientY: 40 })), mod);
+  await page.waitForSelector('body > .menu-popup');
+  if (!item) { await page.click('body > .menu-popup > .mi', { text: sub }); return; }
+  await page.eval((t) => [...document.querySelectorAll('body > .menu-popup > .mi')].find((x) => x.querySelector('.lbl')?.textContent.trim() === t).dispatchEvent(new MouseEvent('mouseenter')), sub);
+  await page.waitForSelector('body > .menu-popup > .menu-popup.sub');
+  await page.click('body > .menu-popup > .menu-popup.sub .mi', { text: item });
+}
+
+uiTest('#11619 a drawing moved to the bench: one request, one step of Undo, its test bench out of the list and back', E, async (page) => {
+  await CASES['a drawing to the bench'].make(P, 'ToBench');
+  await page.openProject('ToBench');
+  await count(page);
+  const was = await listed(page);
+  assert.deepEqual(was, ['basys2/sim/tb_gates.vhd', 'basys2/src/gates.vhd']);
+  await pick(page, 'gates', 'Move to', 'Bench');
+  await page.waitConsole(/^Move to the bench: gates \(basys2\/src\/gates\.sch\.json → src\/gates\.sch\.json\)/m);
+  assert.deepEqual(await sent(page), ['POST /change']);
+  await settled(page, 'src/gates.sch.json', true);
+  assert.deepEqual(await listed(page), []);
+  assert.deepEqual(await problems(page), ['WARNING: basys2/sim/tb_gates.vhd left out of the project: a bench has no HDL test bench, its simulation is Try it\'s (#8219); its file is kept.']);
+  await page.eval(() => window.SilinxApp.history.undo());
+  await settled(page, 'basys2/src/gates.vhd', true);
+  assert.deepEqual(await listed(page), was);
+  await page.eval(() => window.SilinxApp.history.redo());
+  await settled(page, 'basys2/src/gates.vhd', false);
+  assert.deepEqual(await listed(page), []);
+});
+
+uiTest('#11619 Make Local Copy: one request, one step of Undo', E, async (page) => {
+  await CASES['Make Local Copy'].make(P, 'Local');
+  await page.openProject('Local');
+  await count(page);
+  const from = (await page.consoleText()).length, pong = await readWs(env, 'Local', 'basys2/src/pong.v');
+  await pick(page, 'debounce', 'Make Local Copy');   // (its device's row: that device's)
+  await page.waitConsole(/^Make Local Copy: debounce copied into basys2 as debounce_basys2 /m);
+  assert.deepEqual(await sent(page), ['POST /change']);
+  await settled(page, 'basys2/src/debounce_basys2.v', true);
+  assert.match(await readWs(env, 'Local', 'basys2/src/pong.v'), /\bdebounce_basys2 /);
+  await page.eval(() => window.SilinxApp.history.undo());
+  await settled(page, 'basys2/src/debounce_basys2.v', false);
+  assert.equal(await readWs(env, 'Local', 'basys2/src/pong.v'), pong);
+  assert.deepEqual(await problems(page, from), []);
+});
+
+const LINES = { en: 'Project "Half": the move of the module gates to the bench, stopped halfway, was finished.', pt: 'Projeto "Half": a passagem do módulo gates para a bancada, parada a meio, foi terminada.' };
+uiTest('#11619 a move that a stop left halfway: finished as the project opens, said once, in Portuguese too', E, async (page) => {
+  const c = CASES['a drawing to the bench'], { noteText } = await import('../../server/change-note.js');
+  await c.make(P, 'Half');
+  let change = null;
+  await c.run({ ...P, commitChange: async (n, x) => { change = x; } }, 'Half');
+  // (the state a stop leaves after the drawing moved and its HDL file was deleted: the description names both where they were)
+  const dir = path.join(env.server.workspace, 'Half');
+  await fs.mkdir(path.join(dir, '.silinx'), { recursive: true });
+  await fs.writeFile(path.join(dir, '.silinx', 'command.json'), await noteText('Half', { change }, '.silinx/command.json'));
+  await fs.mkdir(path.join(dir, 'src'), { recursive: true });
+  await fs.rename(path.join(dir, 'basys2/src/gates.sch.json'), path.join(dir, 'src/gates.sch.json'));
+  await fs.rm(path.join(dir, 'basys2/src/gates.vhd'));
+  await page.openProject('Half');
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [LINES.en], { what: LINES.en });
+  assert.deepEqual(await listed(page), []);
+  assert.equal((await page.consoleText()).split(LINES.en).length, 2, 'said once');
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [LINES.pt], { what: LINES.pt });
+  assert.deepEqual(await problems(page), []);
+});

@@ -7,7 +7,7 @@
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 
-// (a module's move into the Library: one noted change, #11608)
+// (a module's move or copy: one noted change, #11608, #11619)
 const noted = async () => ({ ...P, commitChange: (await import('./change-note.js')).commitChange });
 
 const MODULE = STR('The module\'s name.');
@@ -39,7 +39,7 @@ export const LIBRARY_MOVE_TOOLS = [
       await readProject(name);
       const { makeLocalCopy } = await import('../core/library-moves.js');
       let r;
-      try { r = await makeLocalCopy(P, name, String(module ?? ''), node); } catch (e) { throw toolError(e.message); }
+      try { r = await makeLocalCopy(await noted(), name, String(module ?? ''), node); } catch (e) { throw toolError(e.message); }
       return { text: r.message, data: { project: name, module: r.module, files: r.files, changed: r.changed, ...(r.top ? { top: r.module } : {}), ...(r.chips !== undefined ? { chips: r.chips } : {}) } };
     },
   },
@@ -65,7 +65,7 @@ export const LIBRARY_MOVE_TOOLS = [
       await readProject(name);
       const { copyModule } = await import('../core/module-moves.js');
       let r;
-      try { r = await copyModule(P, name, String(module ?? ''), String(to ?? ''), { at: node ?? null, as: as ?? null, submodules: submodules ?? null }); } catch (e) { throw refusal(e); }
+      try { r = await copyModule(await noted(), name, String(module ?? ''), String(to ?? ''), { at: node ?? null, as: as ?? null, submodules: submodules ?? null }); } catch (e) { throw refusal(e); }
       return { text: r.message, data: { project: name, module: r.module, to: r.to, moved: (r.moved ?? []).map(([from, t]) => ({ from, to: t })), ...(r.submodules ? { submodules: r.submodules } : {}) } };
     },
   },

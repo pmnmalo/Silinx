@@ -10,6 +10,7 @@ const counts = (s) => s.replace(/(\d+) source file\(s\)/g, '$1 ficheiro(s) de fo
   .replace(/(\d+) file\(s\)/g, '$1 ficheiro(s)');
 // a part of Rename's line: a module renamed, or a file moved (core/rename-module.js, web/js/rename.js)
 const halfway = (kind, what) => (/^the module /.test(what) ? `a mudança de nome do módulo ${what.slice(11).replace(' to ', ' para ')}` : kind === 'deletion' ? `a eliminação de ${what}` : kind === 'addition' ? `a adição de ${what}` : `a mudança de nome de ${what.replace(' to ', ' para ')}`);
+const halfwayMove = (kind, m, to) => `${kind === 'copy' ? 'a cópia' : 'a passagem'} do módulo ${m} para ${to === 'the Library' ? 'a Biblioteca' : to === 'the bench' ? 'a bancada' : to}`;
 const halfwayWhy = why => why.replace(/^(.+) changed since by another program$/, 'alterado entretanto por outro programa: $1');
 // (what the person does for a change left halfway to be finished, #10853: core/change-note.js toFinish)
 const heldPt = w => w.replace(/^the workspace's folder (.+)$/, 'a pasta $1 da área de trabalho');
@@ -89,11 +90,12 @@ export const PROJECT_PT_PATTERNS = [
   // (a change that a stop left halfway, #11406, #11407: core/change-note.js)
   [/^Project "([^"]+)": the (rename|deletion|addition) of (.+), stopped halfway, was finished\.$/, (_, p, k, w) => `Projeto "${p}": ${halfway(k, w)}, parada a meio, foi terminada.`],
   [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada (${halfwayWhy(why)}): foi desfeita.`],
-  // (Move to Library's, #11608)
-  [/^Project "([^"]+)": the move of the module (\w+) to the Library, stopped halfway, was finished\.$/, 'Projeto "$1": a passagem do módulo $2 para a Biblioteca, parada a meio, foi terminada.'],
-  [/^WARNING: Project "([^"]+)": the move of the module (\w+) to the Library, stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, m, why) => `WARNING: Projeto "${p}": a passagem do módulo ${m} para a Biblioteca, parada a meio, não pôde ser terminada (${halfwayWhy(why)}): foi desfeita.`],
-  [/^WARNING: Project "([^"]+)": the move of the module (\w+) to the Library, stopped halfway, could be neither finished nor taken back \((.+)\): look for its files in both places\.$/, (_, p, m, why) => `WARNING: Projeto "${p}": a passagem do módulo ${m} para a Biblioteca, parada a meio, não pôde ser terminada nem desfeita (${halfwayWhy(why)}): procure os seus ficheiros nos dois sítios.`],
+  // (a module's move or copy from a place to another, #11608, #11619)
+  [/^Project "([^"]+)": the (move|copy) of the module (\w+) to (.+), stopped halfway, was finished\.$/, (_, p, k, m, to) => `Projeto "${p}": ${halfwayMove(k, m, to)}, parada a meio, foi terminada.`],
+  [/^WARNING: Project "([^"]+)": the (move|copy) of the module (\w+) to (.+), stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, k, m, to, why) => `WARNING: Projeto "${p}": ${halfwayMove(k, m, to)}, parada a meio, não pôde ser terminada (${halfwayWhy(why)}): foi desfeita.`],
+  [/^WARNING: Project "([^"]+)": the (move|copy) of the module (\w+) to (.+), stopped halfway, could be neither finished nor taken back \((.+)\): look for (its files in both places|both names in its files)\.$/, (_, p, k, m, to, why, look) => `WARNING: Projeto "${p}": ${halfwayMove(k, m, to)}, parada a meio, não pôde ser terminada nem desfeita (${halfwayWhy(why)}): procure ${/^its/.test(look) ? 'os seus ficheiros nos dois sítios' : 'os dois nomes nos seus ficheiros'}.`],
   [/^'(.+)' was changed meanwhile \(by another window, tab or tool\): nothing was moved; try again$/, '\'$1\' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi movido; tente de novo'],
+  [/^'(.+)' was changed meanwhile \(by another window, tab or tool\): nothing was copied; try again$/, '\'$1\' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi copiado; tente de novo'],
   [/^'(.+)' was changed meanwhile \(by another window, tab or tool\): nothing was renamed; try again$/, '\'$1\' foi alterado entretanto (por outra janela, separador ou ferramenta): não foi mudado nenhum nome; tente de novo'],
   [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could be neither finished nor taken back \((.+)\): look for both names in its files\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada nem desfeita (${halfwayWhy(why)}): procure os dois nomes nos seus ficheiros.`],
   // (left halfway still, #10853, and what the person does)

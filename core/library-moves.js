@@ -5,8 +5,8 @@
 // names are the project's, one each), its instances there renamed with it, its listing dropped (Simulink's Break Link).
 // A drawing's link to its HDL file follows, as Rename's (core/rename-module.js), its symbol too. The MCP's move_to_library and
 // make_local_copy and the Design pane's commands run these, on the store `P` (server/projects.js's, or the page's,
-// web/js/page-store.js): one command, one Undo in the interface; one that fails halfway is taken back (core/take-back.js, #9367). Move to Library,
-// in a store with `commitChange`, is one noted change (core/whole-change.js, #11608): one a stop leaves halfway is settled at the project's next
+// web/js/page-store.js): one command, one Undo in the interface; one that fails halfway is taken back (core/take-back.js, #9367). Each,
+// in a store with `commitChange`, is one noted change (core/whole-change.js, #11608, #11619): one a stop leaves halfway is settled at the project's next
 // opening. Isomorphic module (browser + Node).
 import { projectModules, renameModule } from './rename-module.js';
 import { duplicateSource } from './duplicate-source.js';
@@ -108,9 +108,14 @@ async function moveOne(P, name, module, at) {
  * one of the Library's already, a file of its name in lib/ already. Returns { module, moved: [[from, to]], listed (the
  * device, or null), submodules (those moved), message }.
  */
-export const moveToLibrary = (P, name, module, opts) => intoLibrary(P, name, (p) => toLibrary(p, name, module, opts));
-/** `fn(store)`, which moves a module into the Library (its result's `module`), all of it or nothing: one noted change where the store makes one. */
-export const intoLibrary = (P, name, fn) => (P.commitChange ? asOneChange(P, name, (r) => ({ op: 'library', from: r.module, to: 'lib' }), fn) : allOrNothing(P, name, fn));
+export const moveToLibrary = (P, name, module, opts) => asMove(P, name, { module, at: opts?.at, to: 'lib' }, (p) => toLibrary(p, name, module, opts));
+/** `fn(store)`, which moves or copies the module `module` (of the place `at`) to the place `to`, all of it or nothing: one noted
+ *  change where the store makes one (#11608, #11619); a Library module only given to a place by reference, one file's write, not noted. */
+export function asMove(P, name, { module, at = null, to }, fn) {
+  if (!P.commitChange) return allOrNothing(P, name, fn);
+  let from = module;
+  return asOneChange(P, name, (r) => (r.moved?.length || r.files ? { op: 'move', from, to } : null), async (p) => { from = (await moduleFiles(p, name, module, at)).module; return fn(p); });
+}
 async function toLibrary(P, name, module, { submodules, at = null } = {}) {
   const { module: mod, hdl, drawing } = await moduleFiles(P, name, module, at);
   const own = drawing || hdl;
@@ -135,7 +140,7 @@ export const submodulesQuestion = (mod, subs, own) => `${mod} instantiates ${sub
  * <module>_bench in the root's src/, its instances in the bench's own files renamed, the bench's chips of it retargeted to
  * the copy. Refused: no such module, not a Library module, no such device, the copy's name taken. Returns { module (the copy's), files (written), changed (its instances' files), message }.
  */
-export const makeLocalCopy = (P, name, module, node) => allOrNothing(P, name, (p) => localCopy(p, name, module, node));
+export const makeLocalCopy = (P, name, module, node) => asMove(P, name, { module, to: String(node ?? '') }, (p) => localCopy(p, name, module, node));
 async function localCopy(P, name, module, node) {
   const { tree, module: mod, hdl, drawing } = await moduleFiles(P, name, module, (await projectModules(P, name, { all: true })).some((x) => eq(x.name, module) && inLibrary(x.file)) ? 'lib' : null);
   const src = drawing || hdl;

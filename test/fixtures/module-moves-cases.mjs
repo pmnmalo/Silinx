@@ -1,0 +1,37 @@
+// The moves and copies of a module between a project's places tried stopped halfway (#11619: test/module-moves-noted.test.js,
+// test/change-note.test.js's server): each its project (`make`), the command on a store (`run`) and what the console says of it.
+import { moveModule, copyModule } from '../../core/module-moves.js';
+import { makeLocalCopy, moveToLibrary } from '../../core/library-moves.js';
+
+const BENCH = 'bench.circ.json';
+/** The bench of the project `name` changed by `fn(model)`. */
+export async function onBench(P, name, fn) {
+  const m = JSON.parse(await P.readFile(name, BENCH));
+  fn(m);
+  await P.writeFile(name, BENCH, JSON.stringify(m, null, 2));
+}
+/** A project of the example `template` with a second FPGA, `two`, in Verilog, and an Arduino, `uno`; no device with a top; without the files `gone`. */
+export async function threeDevices(P, name, template, gone = []) {
+  await P.createProject({ name, template });
+  for (const f of gone) await P.deleteFile(name, f, { trash: true });
+  await onBench(P, name, m => {
+    for (const p of m.parts) delete p.module;
+    m.parts.push({ id: 'F2', type: 'fpga-basys2', x: 0, y: 80, label: 'two', variant: '250', lang: 'verilog' }, { id: 'A1', type: 'arduino-uno', x: 60, y: 80, label: 'uno', lang: 'c' });
+  });
+}
+const gates = async (P, name) => { await threeDevices(P, name, 'gates-fpga'); await P.updateProject(name, pj => ({ ...pj, simTop: 'tb_gates' })); };
+const traffic = gone => (P, name) => threeDevices(P, name, 'traffic-fpga', gone);
+const inLibrary = (template, mod, gone) => async (P, name) => { await threeDevices(P, name, template, gone); await moveToLibrary(P, name, mod, { submodules: false }); };
+
+export const CASES = {
+  'a drawing to another device': { make: gates, run: (P, n) => moveModule(P, n, 'gates', 'two', {}), what: 'the move of the module gates to two' },
+  'a drawing to the bench': { make: gates, run: (P, n) => moveModule(P, n, 'gates', 'bench', {}), what: 'the move of the module gates to the bench' },
+  'a drawing of the bench to a device': { make: async (P, n) => { await gates(P, n); await moveModule(P, n, 'gates', 'bench', {}); }, run: (P, n) => moveModule(P, n, 'gates', 'two', {}), what: 'the move of the module gates to two' },
+  'a drawing to a microcontroller': { make: traffic(['basys2/src/top.vhd']), run: (P, n) => moveModule(P, n, 'traffic', 'uno', {}), what: 'the move of the module traffic to uno' },
+  'a Library module to a device': { make: inLibrary('pong-fpga', 'debounce', ['basys2/src/pong.v']), run: (P, n) => moveModule(P, n, 'debounce', 'basys2', {}), what: 'the move of the module debounce to basys2' },
+  'a copy left': { make: traffic([]), run: (P, n) => moveModule(P, n, 'traffic', 'two', { keep: 'copy' }), what: 'the copy of the module traffic to two' },
+  'a row dragged, duplicated on the bench': { make: traffic([]), run: (P, n) => copyModule(P, n, 'traffic', 'bench', { as: 'duplicate' }), what: 'the copy of the module traffic to the bench' },
+  'a row dragged, made a Library module': { make: traffic([]), run: (P, n) => copyModule(P, n, 'traffic', 'two', { as: 'library', submodules: false }), what: 'the move of the module traffic to the Library' },
+  'Make Local Copy': { make: inLibrary('pong-fpga', 'debounce', []), run: (P, n) => makeLocalCopy(P, n, 'debounce', 'basys2'), what: 'the copy of the module debounce to basys2' },
+  'Make Local Copy of a drawing': { make: inLibrary('traffic-fpga', 'traffic', []), run: (P, n) => makeLocalCopy(P, n, 'traffic', 'basys2'), what: 'the copy of the module traffic to basys2' },
+};
