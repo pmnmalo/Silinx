@@ -57,6 +57,24 @@ test('#11281 capture_settings with node: each device its own, on the bench; show
   assert.equal((await call('capture', { project: 'set', node: 'aa' })).text, 'capture: the device aa has no capture (capture_settings sets one, then Implement and program the board)');
 });
 
+test('#11281 capture_settings with node: the bench changed between its read and its write: refused, that change kept; run again, both', async (t) => {
+  await two('late');
+  const { default: fsp } = await import('node:fs/promises'), readFile = fsp.readFile, full = path.join(P.projectDir('late'), BENCH);
+  // (the interface's edit, written just before the text on the disk is compared with the one the tool read)
+  const edited = JSON.parse(fs.readFileSync(full, 'utf8'));
+  edited.parts.find((p) => p.label === 'bb').x = 777;
+  let late = `${JSON.stringify(edited, null, 2)}\n`;
+  const mock = t.mock.method(fsp, 'readFile', async (f, ...a) => { if (late && String(f).endsWith(BENCH) && /writeOver/.test(new Error().stack)) { fs.writeFileSync(full, late); late = null; } return readFile(f, ...a); });
+  const r = await call('capture_settings', { project: 'late', node: 'aa', ...CAP });
+  mock.mock.restore();
+  assert.equal(late, null, 'edited between the two');
+  assert.equal(r.text, "capture_settings: 'bench.circ.json' was changed meanwhile (by another window, tab or tool): not written over, the capture's settings as they were; run capture_settings again");
+  const now = async () => { const p = await partsOf('late'); return [p.bb.x, p.aa.capture?.depth]; };
+  assert.deepEqual(await now(), [777, undefined]);
+  await ok('capture_settings', { project: 'late', node: 'aa', ...CAP });
+  assert.deepEqual(await now(), [777, 16]);
+});
+
 test('#11281 capture with node: its own board by its USB serial number, its own file, kept by its next build', { skip, timeout: 600000 }, async () => {
   await two('cap');
   const bench = JSON.parse(await P.readFile('cap', BENCH));

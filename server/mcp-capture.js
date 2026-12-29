@@ -5,6 +5,7 @@
 // (server/ila-board.js captureProject: armed, its trigger waited for, read, saved in build/capture.json).
 import * as P from './projects.js';
 import { toolError, readProject, PROJECT, STR } from './mcp-util.js';
+import { textTag } from '../core/text-tag.js';
 import { captureProjectOf, captureSources } from './ila-board.js';
 import { CAPTURE_TIMEOUT_S } from './http-errors.js';
 
@@ -76,7 +77,10 @@ async function save(name, node, capture) {
   const { files } = await projectSystemOf(name), file = benchFileOf(files), old = await P.readFile(name, file), r = readBenchModel(old, { path: file, project: name });
   const c = r.error ? r : changeNode(r.system, node, { capture });
   if (c.error) throw toolError(c.error);
-  return P.writeFile(name, file, systemFileText(file, c.system, old));
+  // (over the bench read above only: an edit of it between the two is not lost, #5915)
+  try { return await P.writeFile(name, file, systemFileText(file, c.system, old), { ifMatch: textTag(old) }); } catch (e) {
+    throw e.status === 412 ? toolError(`'${file}' was changed meanwhile (by another window, tab or tool): not written over, the capture's settings as they were; run capture_settings again`) : e;
+  }
 }
 
 const summary = (settings, r) => [
