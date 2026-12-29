@@ -68,6 +68,9 @@ async function renameFolder(dir) {
   // (a file it carries of a kind its new place does not take, #7863)
   if (await (await import('./source-guard-ui.js')).refusedRename('Rename Folder', dir, to)) return;
   if (!await saveAll()) return;
+  // (the folder of a device alone on its bench: the device renamed, its folder with it, as in its Properties, #11666)
+  const device = await (await import('./source-guard-ui.js')).deviceRenamedBy(dir, to);
+  if (device) return (await import('./device-rename.js')).renameSingleDevice({ id: device.part, label: device.from }, device.to, { show: false });
   await moveFolder(dir, to);
 }
 

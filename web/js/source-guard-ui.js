@@ -5,7 +5,7 @@
 import { S } from './app.js';   // (read inside the functions only: no cycle at load time)
 import { pageStore } from './page-store.js';
 import { commandError, commandWarning } from './console.js';
-import { guardContext, pathRefusal, renameRefusal, misplacedSources } from '/core/source-guard.js';
+import { guardContext, pathRefusal, renameRefusal, folderDevice, misplacedSources } from '/core/source-guard.js';
 import { following } from './collab-state.js';
 
 const context = () => guardContext(pageStore(), S.project.name);
@@ -22,6 +22,12 @@ export async function refusedRename(title, from, to) {
   const g = await context(), why = renameRefusal(g.pj, from, to, g);
   if (why) commandError(title, why);
   return !!why;
+}
+
+/** The device alone on its bench that a folder's rename renames (core/source-guard.js folderDevice's, #11666), or null. */
+export async function deviceRenamedBy(from, to) {
+  const g = await context();
+  return folderDevice(g.pj, from, to, g);
 }
 
 /** A project opened: the files its devices do not take, each a warning of Open Project's in the console (a followed

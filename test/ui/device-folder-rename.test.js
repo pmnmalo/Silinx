@@ -1,6 +1,6 @@
 // UI (#11645): the Files page's Rename Folder on a device's own folder is refused in the console, in English and in
 // Portuguese, nothing changed; a bench with a device whose folder another program took away is not made ready to
-// run, saying that its top is another device's. No other warning nor error.
+// run, saying that its top is another device's. Of a device alone the folder's rename is the device's (#11666). No other warning nor error.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,4 +49,31 @@ uiTest('#11645 Rename Folder of a device\'s folder: refused, English and Portugu
   fs.renameSync(path.join(dir, 'd2'), path.join(env.server.workspace, '..', 'd2-aside'));
   assert.equal(await ready(), "d2: its top module 'top' is in d1/src/top.v, neither in its folder nor in the Library");
   assert.deepEqual((await problems(page)).filter((l) => !/is the folder of the device|é a pasta do dispositivo/.test(l)), []);
+});
+
+uiTest('#11666 Rename Folder of the folder of a device alone: the device renamed with it on its bench, the bench not opened; a name no device can have refused, Portuguese', () => env, async (page) => {
+  const dir = path.join(env.server.workspace, 'LonePg'), bench = JSON.parse(BENCH);
+  const files = { 'bench.circ.json': JSON.stringify({ ...bench, parts: bench.parts.slice(0, 1) }), 'd1/src/top.v': TOP, 'd1/constraints/top.ucf': PINS };
+  for (const [f, t] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), t); }
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ format: 6, name: 'LonePg', board: 'basys2', top: 'top', constraints: 'd1/constraints/top.ucf', files: [{ path: 'd1/src/top.v', lang: 'verilog', role: 'design' }] }));
+  await page.openProject('LonePg');
+  await page.eval(async () => (await import('/js/app.js')).showLeftPage('files'));
+  const rename = async (to, said) => {
+    await page.waitFor(() => !!document.querySelector('#files-page tr[data-folder="d1"]'), [], { what: 'the Files page' });
+    await page.eval(() => { document.querySelector('#files-page tr[data-folder="d1"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 80, clientY: 200 })); });
+    await page.waitFor(() => document.querySelectorAll('.menu-popup .mi').length > 1, [], { what: 'the folder\'s menu' });
+    await page.eval(() => { [...document.querySelectorAll('.menu-popup .mi')].find((m) => /Rename Folder…|Mudar o Nome da Pasta…/.test(m.textContent)).click(); });
+    await page.waitFor(() => !!document.querySelector('.dlg-body input'), [], { what: 'the new name' });
+    await page.eval((t) => { const i = document.querySelector('.dlg-body input'); i.value = t; document.querySelector('.dlg-buttons button').click(); }, to);
+    await page.waitFor((t) => document.querySelector('#console-log').textContent.includes(t), [said], { what: said });
+  };
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await rename('lab-3', "'lab-3' não é um nome de dispositivo: uma letra, depois letras, algarismos e _");
+  assert.ok(fs.existsSync(path.join(dir, 'd1/src/top.v')));
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  await rename('lab3', 'The device d1 renamed lab3, its folder with it.');
+  const [part] = JSON.parse(fs.readFileSync(path.join(dir, 'bench.circ.json'), 'utf8')).parts;
+  assert.deepEqual([part.label, part.constraints, fs.existsSync(path.join(dir, 'lab3/src/top.v')), fs.existsSync(path.join(dir, 'd1'))], ['lab3', 'lab3/constraints/top.ucf', true, false]);
+  assert.equal(await page.eval(async () => !!(await import('/js/app.js')).findDoc('circ:bench.circ.json')), false);
+  assert.deepEqual((await problems(page)).filter((l) => !/não é um nome de dispositivo|is no device's name/.test(l)), []);
 });
