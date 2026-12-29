@@ -36,9 +36,25 @@ const roomyOf = (m) => ({ ...m, banked: m.banked?.map((at) => ({ ...at, roomy: t
 const missed = (m, states) => [...(states.wordLoops || [])].some(([k, w]) => !w.late && m.lateLoops?.has(k))
   && m.loops.every((l) => !l.pipeline || states.loops.some((x) => x.line === l.line && x.pipeline && x.ii <= l.ii));
 
+/** The loops unrolled whole over a memory (#2247) that take no fewer cycles so than as with no UNROLL, pipelined: their copies
+ *  wait for one another, or for the memory's ports. -> the options with them in rolled (key -> why), or null. */
+function noGain(m, checked, opts, timing) {
+  if (!m.whole) return null;
+  const rolled = new Map(opts.rolled), all = new Map([...rolled, ...m.whole.map(({ key }) => [key, ''])]);
+  const without = machine(checked, { ...opts, rolled: all }, { ...timing, observe: null });
+  const cycles = (x, line) => Math.max(...x.loops.filter((l) => l.line === line).map((l) => l.cycles ?? 0));
+  for (const { key, line } of m.whole) {
+    const now = cycles(m, line), was = cycles(without, line);
+    if (now >= was) rolled.set(key, `it would take ${now} cycles, ${was} as it is`);
+  }
+  return rolled.size > (opts.rolled?.size ?? 0) ? { ...opts, rolled } : null;
+}
 /** A sequential function's machine (core/c-fsmd.js) with its states split by the clock (ns). */
 export function scheduled(checked, opts = {}, timing = {}) {
-  const m = machine(checked, opts, timing), { mults = null, luts = null, roomy = false } = timing;
+  let m = machine(checked, opts, timing);
+  const less = noGain(m, checked, opts, timing);
+  if (less) { opts = less; m = machine(checked, opts, timing); }
+  const { mults = null, luts = null, roomy = false } = timing;
   // (more multiplier blocks than the device has, or than ALLOCATION lets it take: made without its inner loops unrolled
   // over a partitioned array's memories, #2249, then without a loop pipelined automatically around others, those inside
   // it instead, #9882; a loop pipelined by its pragma is kept, core/c-hdl.js says the blocks it takes)
@@ -117,7 +133,7 @@ function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mult
     const ii = l.ii + more, n = l.trip ?? l.max;
     return { ...l, ii, cycles: n === null ? null : Math.ceil(n / (typeof l.unroll === 'number' ? l.unroll : 1)) * ii + 1 };
   });
-  return { ...m, loops, subStates, ...(mults !== null ? { made: mulBlocks(m), logic: { luts: logicOf(m, lutsOf(family)), regs: regBits(m) } } : {}) };
+  return { ...m, loops, subStates, ...(opts.rolled ? { rolled: opts.rolled } : {}), ...(mults !== null ? { made: mulBlocks(m), logic: { luts: logicOf(m, lutsOf(family)), regs: regBits(m) } } : {}) };
 }
 
 // (a state that accesses a stream: next is "this state again while it waits, else where it goes", core/c-fsmd.js; the value
