@@ -22,7 +22,7 @@ function memory(project, texts, { version = 7, fail = null } = {}) {
   let pj = project, v = version;
   const read = async (f) => files[f];
   const seen = () => ({ project: projectFromBench(pj, files[BENCH_PATH]), files: Object.keys(files), read });
-  const io = { name: 'p', ...seen(), older: async () => v < 7, version: async () => v, keepVersion: async () => { log.push('version'); }, refresh: async () => seen(),
+  const io = { name: 'p', ...seen(), version: async () => v, keepVersion: async () => { log.push('version'); }, refresh: async () => seen(),
     writeFile: async (f, x) => { log.push(`write ${f}`); files[f] = x; },
     writeProject: async (j) => { if (fail) throw new Error(fail); log.push('silinx.json'); pj = j; v = 7; },
     renameFile: async () => {}, deleteFile: async (f) => { delete files[f]; } };
@@ -30,19 +30,20 @@ function memory(project, texts, { version = 7, fail = null } = {}) {
 }
 const LINE = (which, names) => `Project "p": its logic analyzer's settings on its bench's ${which} (${names}), each its own now, its version before kept.`;
 
+async function inPortuguese(check) {
+  const { t, setLanguage, lateDictionaries } = await import('../web/js/i18n.js');
+  await lateDictionaries;
+  const had = globalThis.document;
+  globalThis.document ??= { documentElement: {}, querySelectorAll: () => [], dispatchEvent() {} };
+  try { setLanguage('pt'); check(t); } finally { setLanguage('en'); if (had) globalThis.document = had; else delete globalThis.document; }
+}
+
 test('#11281 two FPGAs: on both as the project opens, its version kept first; then nothing', async () => {
   const m = memory({ version: 7, files: [], capture: CAP }, { [BENCH_PATH]: doc('bench', part('aa'), part('bb'), { id: 'U', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }) });
   assert.deepEqual(await openMigration(m.io), { migrated: [], removed: [], refused: null, moved: LINE('FPGAs', 'aa, bb') });
   assert.deepEqual([m.log, m.parts().map((p) => p.capture), 'capture' in m.json()], [['version', `write ${BENCH_PATH}`, 'silinx.json'], [CAP, CAP, undefined], false]);
   assert.equal(await openMigration({ ...m.io, ...await m.io.refresh() }), null);
-  const { t, setLanguage, lateDictionaries } = await import('../web/js/i18n.js');
-  await lateDictionaries;
-  const had = globalThis.document;
-  globalThis.document ??= { documentElement: {}, querySelectorAll: () => [], dispatchEvent() {} };
-  try {
-    setLanguage('pt');
-    assert.equal(t(LINE('FPGAs', 'aa, bb')), 'Projeto "p": as definições do seu analisador lógico nas FPGAs da sua bancada (aa, bb), agora próprias de cada uma, guardada antes a sua versão.');
-  } finally { setLanguage('en'); if (had) globalThis.document = had; else delete globalThis.document; }
+  await inPortuguese((t) => assert.equal(t(LINE('FPGAs', 'aa, bb')), 'Projeto "p": as definições do seu analisador lógico nas FPGAs da sua bancada (aa, bb), agora próprias de cada uma, guardada antes a sua versão.'));
 });
 
 test('#11281 a device\'s own settings stay; a single device\'s on its part; a placed circuit\'s FPGA too; no FPGA: nothing', async () => {
@@ -68,6 +69,22 @@ test('#11281 of format 5: in the same opening as its description\'s; not written
   const text = doc('bench', part('aa'), part('bb')), bad = memory({ version: 7, files: [], capture: CAP }, { [BENCH_PATH]: text }, { fail: 'disk full' });
   assert.equal((await openMigration(bad.io)).moved, 'ERROR: Project "p": its logic analyzer\'s settings not put on its devices (disk full): left as it was, its version before kept.');
   assert.equal(bad.files[BENCH_PATH], text);
+});
+
+test('#11281 its version before not kept: put on its devices all the same, or not, each line saying so, in Portuguese too (#10853)', async () => {
+  const two = doc('bench', part('aa'), part('bb')), NOT = 'WARNING: Project "p": its version before this opening\'s changes could not be kept (disk full).';
+  const open = async (opts) => {
+    const m = memory({ version: 7, files: [], capture: CAP }, { [BENCH_PATH]: two }, opts);
+    return [(await openMigration({ ...m.io, keepVersion: async () => ({ error: 'disk full' }) })).moved.split('\n'), m];
+  };
+  const [done, m] = await open({}), [failed, bad] = await open({ fail: 'read-only' });
+  assert.deepEqual(done, [NOT, LINE('FPGAs', 'aa, bb').replace('before kept', 'before not kept')]);
+  assert.deepEqual([m.parts().map((p) => p.capture), 'capture' in m.json()], [[CAP, CAP], false]);
+  assert.deepEqual(failed, [NOT, 'ERROR: Project "p": its logic analyzer\'s settings not put on its devices (read-only): left as it was, its version before not kept.']);
+  assert.equal(bad.files[BENCH_PATH], two);
+  await inPortuguese((t) => assert.deepEqual([done[1], failed[1]].map((l) => t(l)), [
+    'Projeto "p": as definições do seu analisador lógico nas FPGAs da sua bancada (aa, bb), agora próprias de cada uma, sem ficar guardada antes a sua versão.',
+    'ERROR: Projeto "p": as definições do seu analisador lógico não foram postas nos seus dispositivos (read-only): deixado como estava, sem ficar guardada antes a sua versão.']));
 });
 
 test('#11281 not trusted: left as it is, its settings still each FPGA\'s', async () => {
