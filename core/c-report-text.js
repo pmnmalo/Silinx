@@ -21,7 +21,7 @@ export function cReportLines(r, { path, lang, clock, clockFrom }) {
     L.push('', 'AXI masters:');
     for (const b of r.axi.buses) {
       const align = new Map();
-      for (const c of b.clients) align.set(c.key, Math.max(align.get(c.key) ?? 1, c.bytes));
+      for (const c of b.clients) align.set(c.key, Math.max(align.get(c.key) ?? 1, c.unit ?? c.bytes));
       L.push(`  ${b.bundle.padEnd(16)} ${b.w} bits; ${[...align].map(([k, n]) => (n > 1 ? `${k} at a multiple of ${n} bytes` : `${k} at any byte`)).join(', ')}`);
     }
   }

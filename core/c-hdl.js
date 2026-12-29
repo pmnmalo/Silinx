@@ -137,7 +137,7 @@ function toHdl(source, opts) {
   const side = () => new Set((checked.ast.structArgs?.get(checked.top) || []).filter((a) => a.axis).map((a) => a.name));
   if (axi && !module) {
     const name = portOf(checked.top);
-    const gen = fitted(fromChecked(source, checked, { ...opts, module: `${name}_core`, stall: axi.masters.size > 0, wide: [...axi.masters.keys()], taken: new Set([...axi.masters].flatMap(([p, m]) => [p, m.of])) }));
+    const gen = fitted(fromChecked(source, checked, { ...opts, module: `${name}_core`, stall: axi.masters.size > 0, wide: [...axi.masters.keys()], laid: new Map([...axi.masters.values()].filter((m) => m.of && m.shape).map((m) => [m.of, m.shape])), taken: new Set([...axi.masters].flatMap(([p, m]) => [p, m.of])) }));
     if (gen.plain) return gen.plain;
     const wrapped = gen.ok ? axiWrap(gen, axi, { name: names.size ? `${name}_axi` : name, src: file.split('/').pop(), lang, file, family: opts.family, clock: opts.clock, 
       measured: (opts.luts || opts.room) && (gen.vectorLocals || opts.words?.has(LOCALS)) }) : gen;
@@ -149,7 +149,7 @@ function toHdl(source, opts) {
   return gen.ok ? axisTop(gen, names, lang, side()) : gen;
 }
 
-function fromChecked(source, checked, { onePort = [], whole = [], file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, words = null, most = 0 } = {}) {
+function fromChecked(source, checked, { onePort = [], whole = [], file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, laid = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, words = null, most = 0 } = {}) {
   const diagnostics = [...checked.diagnostics];
   Object.assign(checked, { words, most });   // (whole vectors, core/c-whole-words.js, #2454)
   checked.onePort = onePort;   // (a sub-module's or a process's arguments accessed on one port, #1901)
@@ -216,7 +216,8 @@ function fromChecked(source, checked, { onePort = [], whole = [], file = 'input.
   const prag = flat ? { how: new Map(), named: [] } : structPragmas(fn);
   // (an array argument's ARRAY_RESHAPE a memory of wide words, its elements their slices, #2424)
   // (a process's own, its caller's word: wholes, their members, #2455)
-  const groups = flat ? wordGroups(sargs, fn, prag.how, new Set(whole)).filter((g) => g.kind === 'mem' && whole.includes(g.fields[0].param)) : [...wordGroups(sargs, fn, prag.how, words), ...reshapeGroups(fn)];
+  const apart = new Map();
+  const groups = flat ? wordGroups(sargs, fn, prag.how, new Set(whole)).filter((g) => g.kind === 'mem' && whole.includes(g.fields[0].param)) : [...wordGroups(sargs, fn, prag.how, words, laid, apart), ...reshapeGroups(fn)];
   const wholes = flat || words || !checked.wide.size ? [] : wordGroups(sargs, fn, prag.how, checked.wide).filter((g) => wholeWord(g.w) && !groups.some((x) => x.name === g.name)).map((g) => ({ name: g.name, param: g.fields[0].param }));
   // not combinational (a loop whose count depends on the inputs, a static or global variable): a sequential module,
   // a state machine (core/c-fsmd.js, #1526)
@@ -267,7 +268,8 @@ function fromChecked(source, checked, { onePort = [], whole = [], file = 'input.
     const kinds = a.members.map((m) => fn.params.find((p) => p.name === m)?.type.kind);
     if (!a.stream && kinds.includes('stream')) continue;
     diagnostics.push({ file, line: a.loc.line, col: a.loc.col, message: a.stream ? `the stream of a struct '${a.name}': its members are streams of their own (${a.members.join(', ')}); Vitis HLS makes one stream of them (not yet: a member not an integer)`
-      : a.kind === 'arr' || (a.kind === 'ptr' && kinds.every((k) => k === 'array')) ? `the struct argument '${a.name}': its members are memories of their own (${a.members.join(', ')}); Vitis HLS makes one memory of them (not yet: a member not an integer)`
+      : apart.has(a.name) ? `the struct argument '${a.name}': its members are read and written one by one on its AXI master (${a.members.join(', ')}); Vitis HLS reads and writes it whole (not yet: ${apart.get(a.name)})`
+        : a.kind === 'arr' || (a.kind === 'ptr' && kinds.every((k) => k === 'array')) ? `the struct argument '${a.name}': its members are memories of their own (${a.members.join(', ')}); Vitis HLS makes one memory of them (not yet: a member not an integer)`
         : `the struct argument '${a.name}': its members are ports of their own (${a.members.join(', ')}), a member array a memory; Vitis HLS makes one port of them (not yet)`, severity: 'warning' });
   }
   for (const p of prag.named) {

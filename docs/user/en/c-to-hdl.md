@@ -177,9 +177,14 @@ structs is an array per member; a member array of an array of structs is one arr
   HLS does.
   On an AXI master (`m_axi`) the members that are memories of their own (a struct with a `float`, or `DISAGGREGATE`) are
   read and written **where C has them** (#10760): each at its `offsetof`, a member array's elements one after the other, the
-  structs `sizeof` apart, so a program on the processor shares the memory with no conversion. An array of structs of
-  integers only is one memory of words, packed: its bytes are C's only when its members leave no gap and its size is a
-  power of 2 (#10828).
+  structs `sizeof` apart, so a program on the processor shares the memory with no conversion.
+  A struct of integers only is one word there, its members and its padding where C has them (#10828). If its `sizeof` is no power of 2
+  (three `int`, 12 bytes), it may lie in two beats of the bus, which costs cycles and logic: 16 of them are read in 46 cycles (38 for
+  structs of 16 bytes), written in 48 (43) and copied in 57 (48), and a small loop takes about a third more LUTs, about 80% more with five
+  `int`, 2.5 times as many with twelve. **Pad such a struct to a power of 2 bytes** (`int x, y, z, unused;`), on the processor's side too,
+  and it costs neither; an `hls::vector<int, 3>` likewise, made of 4. Over 128 bytes, AXI's widest bus, the members are read and
+  written one by one, with a warning. Up to Silinx 16.1.0 those structs were 16 bytes apart and packed: a program that wrote or read the
+  memory that way has to follow C's layout now. `compact=bit` or `byte` packs the word, not as the program's memory has it.
 - **Bit-fields** (#1896): a member `T m : W;` is a member of `W` bits (`ap_uint<W>`, `ap_int<W>` of a signed `T`),
   wrapped as C wraps it; an unnamed one (`T : W;`) is padding.
 - **Unions** (#1896, #1963): a union is one word, an unsigned integer of its size (over 64 bits, an `ap_uint` of its

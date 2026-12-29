@@ -111,6 +111,11 @@ function masterModel(b, slots, P, late) {
   const beat = (c) => `${c}e_${T} = ${c}a_${T}[${c}h_${T}][35:0] + (${c}i_${T} << ${c}s_${T}[${c}h_${T}]); ${c}e_${T} = ${c}e_${T} - ${c}e_${T} % ${BY};`;
   const each = (c, x, text) => {
     // (the element at a byte of the array: each array of the struct, the outermost first, takes its number and leaves the rest)
+    if (x.unit) {
+      // (a struct in one beat or two, #10828: a unit of its bytes at a time, text given its place in the struct)
+      const o = `(${c}e_${T} + ${c}b_${T} - ${x.off})`;
+      return `if (${c}a_${T}[${c}h_${T}][39:36] == ${slots.get(x.key)}) for (${c}b_${T} = 0; ${c}b_${T} < ${BY}; ${c}b_${T} = ${c}b_${T} + ${x.unit}) if (${c}e_${T} + ${c}b_${T} >= ${x.off}${x.n ? ` && ${o} / ${x.bytes} < ${x.n}` : ''}) begin ${text(`${o} / ${x.bytes}`, `(${o} % ${x.bytes} * 8)`)} end`;
+    }
     const e = `(${c}e_${T} + ${c}b_${T})`, steps = [...(x.steps ?? [])].reverse(), rest = [`(${e} - ${x.off})`], within = [`${e} >= ${x.off}`];
     let at = null;
     [...steps.map((s) => s.stride), x.stride].forEach((s, k) => {
@@ -121,10 +126,10 @@ function masterModel(b, slots, P, late) {
     });
     return `if (${c}a_${T}[${c}h_${T}][39:36] == ${slots.get(x.key)}) for (${c}b_${T} = 0; ${c}b_${T} < ${BY}; ${c}b_${T} = ${c}b_${T} + ${x.bytes}) if (${within.join(' && ')} && ${rest.at(-1)} == 0${x.n ? ` && ${at} < ${x.n}` : ''}) begin ${text(at)} end`;
   };
-  const reads = b.clients.filter((x) => x.read).map((x) => `        ${each('r', x, (at) => `${M('RDATA')} = ${M('RDATA')} | ((${W1}'d0 | mem_${x.mem}[${at}]) << (rb_${T} * 8));`)}`);
+  const reads = b.clients.filter((x) => x.read).map((x) => `        ${each('r', x, (at, o) => `${M('RDATA')} = ${M('RDATA')} | ((${W1}'d0 | ${o ? `((mem_${x.mem}[${at}] >> ${o}) & ${8 * x.unit}'h${'ff'.repeat(x.unit)})` : `mem_${x.mem}[${at}]`}) << (rb_${T} * 8));`)}`);
   const writes = b.clients.filter((x) => x.written).map((x) => {
-    const all = (1n << BigInt(x.bytes)) - 1n, m = `((wm_${T} >> wb_${T}) & ${all})`;
-    return `      ${each('w', x, (at) => `if (${m} != 0) begin if (${m} != ${all}) $display("AXI fault: ${M('WSTRB')}"); mem_${x.mem}[${at}] = wd_${T} >> (wb_${T} * 8); end`)}`;
+    const all = (1n << BigInt(x.unit ?? x.bytes)) - 1n, m = `((wm_${T} >> wb_${T}) & ${all})`;
+    return `      ${each('w', x, (at, o) => `if (${m} != 0) begin if (${m} != ${all}) $display("AXI fault: ${M('WSTRB')}"); mem_${x.mem}[${at}]${o ? `[${o} +: ${8 * x.unit}]` : ''} = wd_${T} >> (wb_${T} * 8); end`)}`;
   });
   const next = (c) => `${c}h_${T} = (${c}h_${T} + 1) % ${QUEUE}; ${c}n_${T} = ${c}n_${T} - 1; ${c}i_${T} = 0;`;
   const push = (c, X) => [`    if (a${c}f_${T}) begin`, `      if (a${c}b_${T} !== 1) $display("AXI fault: ${M(`${X}BURST`)}");`,

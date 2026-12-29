@@ -9,6 +9,7 @@
 //   cosimulate(source, { file, lang, maxCycles, maxSteps }) ->
 //     { ok, pass, calls, mismatches: [{ call, port, expected, got }], latency: { min, max, avg } | null,
 //       output, sim: the C simulation's result, gen: cToHdl's result, errors: [message] }
+import { bitOf } from './c-aggregate.js';
 import { simulateC } from './c-interp.js';
 import { cToHdl } from './c-hdl.js';
 import { fifoPort } from './c-axis.js';
@@ -30,7 +31,7 @@ export const pack = (fields, value) => fields.reduce((acc, f) => acc | (B(value(
 /** A word of a stream or a memory of structs (#1668): its members' (value(member, j): a member array's element j) at
  *  their fields, the padding 0. */
 export const packWord = (fields, value) => fields.reduce((acc, f) => {
-  for (let j = 0; j < (f.k ?? 1); j++) acc |= B(value(f.param, j) ?? 0n, f.w) << BigInt(f.off + j * f.size);
+  for (let j = 0; j < (f.k ?? 1); j++) acc |= B(value(f.param, j) ?? 0n, f.w) << BigInt(bitOf(f, j));
   return acc;
 }, 0n);
 

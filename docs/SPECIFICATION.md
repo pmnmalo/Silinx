@@ -4014,6 +4014,17 @@ A loop's own cycles are counted as the function's, those of the loops in it incl
 **A struct on an AXI master of Silinx HLS** (#10760): when the members of an `m_axi` argument's structs are memories of their
 own, each is addressed where C lays it out in the caller's memory (`offsetof`, `sizeof`), member arrays and nested structs
 included.
+Of integers only (#10828), an `hls::vector` of them too, the struct is read and written whole, a word with its members and its padding
+where C has them, on a bus of the next power of 2 bytes. When its `sizeof` is no power of 2 (12, 20 or 24 bytes), a struct may start in one
+beat of the bus and end in the next: the module turns its bytes to their places and takes a second access for the ones that cross.
+That costs cycles and logic. 16 structs of three `int` are read in 46 cycles, written in 48 and copied in 57 (38, 43 and 48 as structs of
+16 bytes); of five `int`, in 46, 49 and 59. A loop that adds 1 to each member, with its two masters, takes about a third more LUTs with three
+`int` than before #10828, about 80% more with five and about 2.5 times as many with twelve (Yosys, Spartan-3E: 2,334, 3,534 and 6,647
+LUTs). **Padded to a power of 2 bytes**, by a member more, the struct needs neither, and costs what it did. One wider than AXI's widest
+bus, 128 bytes, has its members read and written one by one, and a warning says so. So do the processes of a
+`DATAFLOW`, whatever the size, each member where C has it. A member
+written alone keeps the others; the padding of its struct, whose value C leaves unspecified then, is written 0. `AGGREGATE compact=bit` or `byte` packs the word
+instead, no longer as the program's memory has it.
 
 **A memory's second port in Silinx HLS** (#1901, #10945) is wired wherever the memory is: a sub-module or a `DATAFLOW` process that
 accesses its array on two ports has both in its module, and its caller's array, or the array between two processes, has two

@@ -5,12 +5,16 @@
 //
 //   axiPlan(fn, consts) -> { bundles: Map(bundle -> { args: Map(param -> { offset }), ret }), masters: Map(port -> { bundle, offset,
 //     widen, of, vector }) } | null: the top's pragmas, taken out of its body
+//   layoutOf: core/c-struct-layout.js's
 //   axiWrap(gen, plan, { name, src, lang }) -> cToHdl's result, gen.axi: { lite: [{ bundle, aw, regs }], ret, core, view }
 import { Rtl } from './c-axi-rtl.js';
 import { liteMap, litePorts, liteSlave } from './c-axi-lite.js';
 import { masterBus, masterPorts, busWidth, wordBytes, BURST } from './c-axi-master.js';
+import { layoutOf } from './c-struct-layout.js';
 import { DEFAULT_CLOCK, over } from './c-timing.js';
 import { isRouted, routedPeriod } from './c-routed.js';
+
+export { layoutOf };
 
 const modeOf = (a) => String(a.mode || Object.keys(a).find((k) => /^(ap_|s_axi|m_axi|axis|bram)/.test(k)) || '').toLowerCase();
 
@@ -45,39 +49,6 @@ export function axiPlan(fn, consts = new Map()) {
     x.args = new Map([...x.args].sort(([a], [b]) => rank(a) - rank(b)));
   }
   return bundles.size || masters.size ? { bundles, masters } : null;
-}
-
-/** Where C lays a struct's members out (shape: core/c-struct.js's; bytes: each one's element's): Map(name -> { off, stride,
- *  steps }): the element i of its memory at off + i * stride, and, for each step { n, stride } from the innermost, an array n of
- *  those before it: the elements of an array member, n a struct, the structs a stride apart. */
-export function layoutOf(shape, bytes) {
-  const out = new Map();
-  const lay = (members) => {
-    let at = 0, align = 1;
-    const inside = [];
-    for (const m of members) {
-      const s = m.members ? lay(m.members) : { size: bytes.get(m.name), align: bytes.get(m.name), inside: [{ name: m.name, off: 0, dims: [] }] };
-      at = Math.ceil(at / s.align) * s.align;
-      for (const x of s.inside) inside.push({ name: x.name, off: at + x.off, dims: [...x.dims, { n: m.n, stride: s.size }] });
-      at += s.size * m.n;
-      align = Math.max(align, s.align);
-    }
-    return { size: Math.ceil(at / align) * align, align, inside };
-  };
-  const { size, inside } = lay(shape);
-  for (const x of inside) {
-    // (an array of one is none; one whose next element follows its last, one array with it)
-    const steps = [];
-    let stride = null, n = 1;
-    for (const d of [...x.dims, { n: Infinity, stride: size }]) {
-      if (d.n === 1) continue;
-      if (stride === null) [stride, n] = [d.stride, d.n];
-      else if (d.stride === n * (steps.at(-1)?.stride ?? stride)) n *= d.n;
-      else { steps.push({ n, stride: d.stride }); n = d.n; }
-    }
-    out.set(x.name, { off: x.off, stride, steps });
-  }
-  return out;
 }
 
 /** The bits a struct's or an array's accesses ask of its bus: one element of each member, as they lie together; not the struct's
@@ -117,7 +88,7 @@ export function axiWrap(gen, plan, { name, src, lang, file, family = 'artix7', c
   // words, or an array: an element after another)
   for (const c of clients) {
     const b = wordBytes(c.x.w), widths = new Map(clients.filter((o) => o.key === c.key).map((o) => [o.x.name, wordBytes(o.x.w)]));
-    Object.assign(c, plan.masters.get(c.x.name)?.shape ? layoutOf(plan.masters.get(c.x.name).shape, widths).get(c.x.name) : { off: 0, stride: b, steps: [] });
+    Object.assign(c, plan.masters.get(c.x.name)?.shape ? layoutOf(plan.masters.get(c.x.name).shape, widths).get(c.x.name) : { off: 0, stride: c.x.cut?.bytes ?? b, steps: [] });
   }
   for (const [port, m] of plan.masters) if (!m.of && !clients.some((c) => c.key === port)) warn(m.loc, `#pragma HLS INTERFACE m_axi port=${port} is not made yet: only of an array or a pointer indexed or read and written as *${port}; its interface kept`);
   const extra = [...new Set(clients.filter((c) => c.m.offset === 'slave').map((c) => c.key))].map((param) => ({ param, port: `${param}_base`, dir: 'in', w: 64, base: true }));
@@ -151,7 +122,7 @@ export function axiWrap(gen, plan, { name, src, lang, file, family = 'artix7', c
     return { bundle, w, rlen, wlen, clients: mine.map(({ x, m, key, off, stride, steps }) => {
       const P = x.port ?? x.name, cp = (sfx) => coreOut(`${P}${sfx}`);
       const base = m.offset === 'slave' ? given.get(`${key}_base`) : m.offset === 'direct' ? r.in(key, 64) : r.const(0, 64);
-      return { name: P, mem: x.name, q0: `${P}_q0`, key, offset: m.offset, w: x.w, bytes: wordBytes(x.w), off, stride, steps, n: x.n ?? null, base, ce: cp('_ce0'), we: x.written ? cp('_we0') : null, d: x.written ? cp('_d0') : null, addr: cp('_address0'), read: !!x.read, written: !!x.written };
+      return { name: P, mem: x.name, q0: `${P}_q0`, key, offset: m.offset, w: x.w, bytes: x.cut?.bytes ?? wordBytes(x.w), ...(x.cut ? { unit: x.cut.unit } : {}), off, stride, steps, n: x.n ?? null, base, ce: cp('_ce0'), we: x.written ? cp('_we0') : null, d: x.written ? cp('_d0') : null, addr: cp('_address0'), read: !!x.read, written: !!x.written };
     }) };
   });
   if (stalled) {
@@ -178,5 +149,5 @@ export function axiWrap(gen, plan, { name, src, lang, file, family = 'artix7', c
   const view = core.filter((p) => !HS.includes(p.name) && !['ap_clk', 'ap_rst', 'ap_ce'].includes(p.name));
   const vlds = maps.flatMap((m) => m.regs.filter((g) => g.dir === 'out' && !g.ret && !g.vld).map((g) => ({ name: `${g.port}_ap_vld`, dir: 'out', w: 1, role: 'arg_vld', param: g.param })));
   return { ...gen, top, ports, ...(over(busNs, clock * SURE) ? { report: { ...gen.report, busNs } } : {}), ...(measured ? { bus: r.size(family) } : {}), hdl: `${gen.hdl}\n${wrapper}`, diagnostics: diagnostics.sort((a, b) => a.line - b.line || a.col - b.col),
-    axi: { lite: maps, buses: buses.map((b) => ({ bundle: b.bundle, w: b.w, clients: b.clients.map(({ name, mem, key, w, bytes, off, stride, steps, n, read, written, offset }) => ({ name, mem, key, w, bytes, off, stride, steps, n, read, written, offset })) })), ret: ctl ? retB : null, core: module, view: { ...gen, top: 'silinx_axi_bfm', ports: [{ name: 'ap_clk', dir: 'in', w: 1 }, { name: 'ap_rst', dir: 'in', w: 1 }, ...(has('ap_start') ? core.filter((p) => HS.includes(p.name)) : []), ...view, ...vlds] } } };
+    axi: { lite: maps, buses: buses.map((b) => ({ bundle: b.bundle, w: b.w, clients: b.clients.map(({ name, mem, key, w, bytes, unit, off, stride, steps, n, read, written, offset }) => ({ name, mem, key, w, bytes, ...(unit ? { unit } : {}), off, stride, steps, n, read, written, offset })) })), ret: ctl ? retB : null, core: module, view: { ...gen, top: 'silinx_axi_bfm', ports: [{ name: 'ap_clk', dir: 'in', w: 1 }, { name: 'ap_rst', dir: 'in', w: 1 }, ...(has('ap_start') ? core.filter((p) => HS.includes(p.name)) : []), ...view, ...vlds] } } };
 }
