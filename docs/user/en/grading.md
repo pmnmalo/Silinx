@@ -209,7 +209,8 @@ Interface Error.
 - The program is `code.py` in the device's folder. The folder's other files are on its CIRCUITPY drive, so
   `lib/words.py` is imported as `words`.
 - **`code.py` starts about 280 ms into the run**, after the firmware has started. Leave room for it: a control, a text or
-  an expectation before that time finds no program running.
+  an expectation before that time finds no program running. In a [bench of several devices](#a-bench-of-several-devices), a
+  program with variables of its own starts later, at about 320 ms.
 - What the serial port sends begins with CircuitPython's own line, `code.py output:`. A pattern for all that was sent
   starts with it: `/^code\\.py output:\\r\\nready\\r\\n$/`. When the program ends, `Code done running.` follows.
 - A text sent for `input()` ends with `\r`.

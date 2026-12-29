@@ -73,7 +73,8 @@ test('#7716 edit_circuit in the bench\'s circuits: devices named and cabled; a c
 test('#7852 the bench\'s run runs its sub-circuits\' devices: uart-fpga-pico\'s Pico in a circuit of the project, its line to the FPGA as on the bench', async () => {
   await P.createProject({ name: 'sp', template: 'uart-fpga-pico' });
   const dir = P.projectDir('sp'), bench = JSON.parse(fs.readFileSync(path.join(dir, 'bench.circ.json'), 'utf8'));
-  const run = () => ok('try_it', { project: 'sp', bench: true, time_ns: 300e6 });
+  // (400 ms: its CircuitPython's first byte leaves at 282 ms and the line's 22 take 23 ms, #11525)
+  const run = () => ok('try_it', { project: 'sp', bench: true, time_ns: 400e6 });
   const lines = (r) => r.text.split('\n').filter((l) => /^serial_/.test(l));
   const before = await run();
   // (its Pico moved into station.circ.json, placed on the bench as U1; the bench's cable kept)
@@ -83,7 +84,7 @@ test('#7852 the bench\'s run runs its sub-circuits\' devices: uart-fpga-pico\'s 
   const after = await run();
   assert.deepEqual(Object.keys(after.data.boards).sort(), ['bench', 'fpga', 'pico']);
   assert.deepEqual(lines(after), lines(before));
-  assert.match(lines(after)[0], /^serial_pico \(pico\.GP0 → fpga\.rx, 9600 8N1\): 20 byte\(s\), .*: "Hello from the Pico!"$/);
+  assert.match(lines(after)[0], /^serial_pico \(pico\.GP0 → fpga\.rx, 9600 8N1\): 22 byte\(s\), .*: "Hello from the Pico!\\r\\n"$/);
   assert.deepEqual([after.data.warnings, after.data.errors], [[], []]);
 });
 
@@ -108,9 +109,9 @@ test('#7772 a circuit whose devices are all in its sub-circuits: placed by edit_
   write('rk', 'bench.circ.json', { ...now, cables: bench.cables.map((k) => ({ ...k, a: k.a.replace(/^pico\./, 'U1_U2_pico.') })) });
   const nodes = (await ok('project_info', { project: 'rk' })).data.deviceDetails.map((n) => [n.id, n.within ?? null]);
   assert.deepEqual(nodes, [['fpga', null], ['U1_U1_pico', 'U1/U1'], ['U1_U2_pico', 'U1/U2'], ['bench', null]]);
-  const run = await ok('try_it', { project: 'rk', bench: true, time_ns: 300e6 });
+  const run = await ok('try_it', { project: 'rk', bench: true, time_ns: 400e6 });
   assert.deepEqual(Object.keys(run.data.boards).sort(), ['U1_U1_pico', 'U1_U2_pico', 'bench', 'fpga']);
-  assert.match(run.text, /^serial_U1_U2_pico \(U1_U2_pico\.GP0 → fpga\.rx, 9600 8N1\): 20 byte\(s\), .*: "Hello from the Pico!"$/m);
+  assert.match(run.text, /^serial_U1_U2_pico \(U1_U2_pico\.GP0 → fpga\.rx, 9600 8N1\): 22 byte\(s\), .*: "Hello from the Pico!\\r\\n"$/m);
   assert.deepEqual([run.data.warnings, run.data.errors], [[], []]);
   // (a circuit with no device at any level: no part, nothing written)
   const was = read('bench.circ.json'), none = await call('edit_circuit', { project: 'rk', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:hollow', at: [0, 200] }] });
