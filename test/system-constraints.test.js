@@ -40,7 +40,7 @@ test('#8301 a device naming no constraints file: the one of its folder its own (
   assert.equal(constraintsNodeOf(sys, 'uno/x.ucf'), null);
   assert.equal(constraintsNodeOf(sys, 'top.ucf'), null);
   assert.equal(constraintsNodeOf(null, 'fpga/top.ucf'), null);
-  assert.deepEqual(nodeConstraintsTarget(sys, 'fpga/constraints/top.ucf'), { top: 'top', board: 'basys2', device: nodeConstraintsTarget(sys, 'basys2/constraints/top.ucf').device });
+  assert.deepEqual(nodeConstraintsTarget(sys, 'fpga/constraints/top.ucf'), { top: 'top', node: 'fpga', board: 'basys2', device: nodeConstraintsTarget(sys, 'basys2/constraints/top.ucf').device });
   // (the file its Pin Planning edits: its own; naming none, its <id>/<module> there, else its folder's, constraints/top first, else to be made)
   const tree = ['basys2/constraints/top.ucf', 'fpga/a.ucf', 'fpga/constraints/top.ucf', 'build/fpga/x.ucf', 'fpga/src/x.vhd'];
   assert.equal(nodeConstraintsIn(basys2, tree), 'basys2/constraints/top.ucf');

@@ -135,7 +135,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   const boardHost = h('div', { class: 'pp-board', hidden: true });
   const textHost = h('div', { class: 'pp-text editor-host', hidden: true });
   // (the Text view, #5642: its edits read into the table when it is left, the table's written into it when it is shown)
-  const checkTarget = target ? { top, board: target.board, device: target.device } : null;
+  const checkTarget = target ? { top, node: target.node, board: target.board, device: target.device } : null;
   const textView = mountPinText({
     host: textHost, file: () => pj.constraints, text: null, readOnly, generate: () => pinsText(),
     read: (text, { live = false } = {}) => { parse(text, live); if (!live) snap(); render(); }, edited: () => setDirty(doc, true),

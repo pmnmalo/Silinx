@@ -44,13 +44,13 @@ export function nodeConstraintsIn(n, tree = []) {
   return mine.find(p => p === path) ?? mine.find(p => p.toLowerCase() === `${id}/constraints/top${ext}`) ?? mine[0] ?? path;
 }
 
-/** The target a System's FPGA node checks its constraints file `path` against: { top (its module), board, device (its
- *  board's) }, or null (no node's file). `sys`: the System (readBenchModel's). Check Constraints' (the MCP's), the editor's
+/** The target a System's FPGA node checks its constraints file `path` against: { top (its module), node (its id:
+ *  the device whose module of the name it is, #11532), board, device (its board's) }, or null (no node's file). `sys`: the System (readBenchModel's). Check Constraints' (the MCP's), the editor's
  *  live check and completion (#6476). */
 export function nodeConstraintsTarget(sys, path) {
   const n = constraintsNodeOf(sys, path);   // (a node naming no constraints file, its folder's, #8301)
   const board = n && nodeBoard(n);
-  return board ? { top: n.module, board: n.board, device: board.device } : null;
+  return board ? { top: n.module, node: n.id, board: n.board, device: board.device } : null;
 }
 
 /** The pins ({ port: package pin }) of the constraints text `text` of the FPGA node `n` (its board's format), or
