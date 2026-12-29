@@ -232,6 +232,9 @@ export const SURFACE_PARITY = {
     'Row > Try it': ['try_it'],
     'Row > Try it Properties…': ['set_process_properties'],   // (a lone FPGA's model: its try_nodes, #8118)
     'Row > Versions…': ['versions list', 'versions diff', 'versions restore'],
+    // (the Simulation tab's project's row and its devices', #11282)
+    'Row > Simulate Bench': ['simulate'], 'Row > Simulation Properties…': ['set_process_properties'],
+    'Row > Verification Plan…': ['verification_plan'], 'Row > Run Regression': ['regression'],
     'Row > Build All': ['run_process'],
     'Row > Program All': ['program_board'],
     'Row > New Test Bench…': ['new_source', 'test_bench_wizard'],
