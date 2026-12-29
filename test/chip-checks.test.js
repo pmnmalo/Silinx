@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../core/c-hdl-ready.js';
 import { chipCheck, chipResult, MEMORY_LIMIT } from '../core/chip-checks.js';
+import { reach } from '../core/chip-reach.js';
 import { resetCheck } from '../core/chip-reset.js';
 import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
@@ -330,10 +331,47 @@ test('#11127 micro80-fpga: its reset made by boot, its memory\'s contents and it
     `${cpu}:215 Memory <cpu.rbank> (16 x 8) becomes 128 flip-flops on a chip, about 4900 um2 on SKY130.`,
     `${top}:52 Memory <memory> (1024 x 8) becomes 8192 flip-flops on a chip, about 0.31 mm2 on SKY130.`,
     `${top}:52 The design's written memories hold 8320 bits, all flip-flops on a chip: at most 8192.`,
-    boot(top, 42, 11, 'cpu.ir, cpu.ucode, cpu.uc_addr, cpu.uc_ret_addr and 7 more'), `${cpu}:263 ${start('cpu.daa_res9')}`, `${cpu}:217 ${start('cpu.flag_reg')}`,
+    boot(top, 42, 15, 'cpu.ir, cpu.ucode, cpu.uc_addr, cpu.uc_ret_addr and 11 more'),   // (all the CPU's, #11226)
     `${top}:52 Memory <memory> is written and has first contents, which a chip loses: make it a constant, or have the design write them after its reset.`,
     `${top}:58 ${start('digits')}`, `${top}:59 ${start('leds')}`, `${top}:60 ${start('count')}`, `src/sevenseg.vhd:24 ${start('display.count')}`, `src/sevenseg.vhd:25 ${start('display.sel')}`,
-    `${cpu}:200 ${start('cpu.t2')}`, `${top}:61 ${start('flag')}`, `${cpu}:244 ${start('cpu.reg_aux_cy')}`], []]);
+    `${top}:61 ${start('flag')}`], []]);
+});
+
+// ---- what a power-up counter resets (#11226): boot, its reset rst; c, reset by it; x, a memory's word, which only the memory's lost contents
+// make unknown; n, which nothing resets; v, a variable of the counter's own process, reset by it, and y, which follows it
+const BOOT_DECL = '  signal boot : unsigned(1 downto 0) := "00";\n  signal rst : std_logic;\n  signal c, n : unsigned(3 downto 0) := x"0";\n  type t is array (0 to 3) of unsigned(3 downto 0);\n  signal mem : t := (x"1", x"2", x"3", x"4");\n  signal x : unsigned(3 downto 0) := x"1";\n  signal y : unsigned(3 downto 0);';
+both('#11226 a power-up counter\'s registers, all in one process: those it resets under it, a variable too; one that follows a memory, and one that nothing resets, by themselves',
+  vhdl('clk, we : in std_logic; q : out unsigned(3 downto 0)', BOOT_DECL, `  rst <= '0' when boot = "11" else '1';
+  process (clk) variable v : unsigned(3 downto 0) := x"0"; begin if rising_edge(clk) then
+    if boot /= "11" then boot <= boot + 1; end if;
+    y <= v; if rst = '1' then c <= x"0"; v := x"0"; else c <= c + 1; v(3 downto 0) := v + 3; end if;
+    if we = '1' then mem(1) <= x"9"; end if; x <= mem(0); n <= n + 1;
+  end if; end process;
+  q <= c xor x xor n xor y;`),
+  verilog('input clk, input we, output [3:0] q', `  reg [1:0] boot = 0;
+  reg [3:0] c = 0, n = 0, x = 1, v = 0, y;
+  reg [3:0] mem [0:3];
+  wire rst = boot != 3;
+  initial begin mem[0] = 1; mem[1] = 2; mem[2] = 3; mem[3] = 4; end
+  always @(posedge clk) begin
+    if (rst) boot <= boot + 1'b1;
+    y <= v; if (rst) begin c <= 0; v = 0; end else begin c <= c + 1'b1; v[3:0] = v + 4'd3; end
+    if (we) mem[1] <= 9; x <= mem[0]; n <= n + 1'b1;
+  end
+  assign q = c ^ x ^ n ^ y;`), l => {
+    const [b, cn, m, x] = l === 'vhdl' ? [4, 6, 8, 9] : [2, 3, 4, 3];
+    return [`warning chip-memory ${m}: Memory <mem> (4 x 4) becomes 16 flip-flops on a chip, about 600 um2 on SKY130.`,
+      `error chip-power-up ${b}: Register <boot> makes the reset of 3 registers (y, c, v) by counting from its initial value, which a chip does not have: reset them from an input.`,
+      `error chip-memory-contents ${m}: Memory <mem> is written and has first contents, which a chip loses: make it a constant, or have the design write them after its reset.`,
+      noReset('x', x), noReset('n', cn)];
+  });
+
+test('#11226 what a signal reaches, assignment by assignment: through a condition, a variable, an index, another process; not what only shares its process', () => {
+  const src = vhdl('clk, a, b : in std_logic; q : out std_logic', '  signal s, t, u, w, z : std_logic;\n  signal m : std_logic_vector(1 downto 0);',
+    "  process (clk) variable v : std_logic_vector(1 downto 0); begin if rising_edge(clk) then v(0) := a; s <= v(0); u <= b; if a = '1' then t <= b; end if; m(0) <= u; end if; end process;\n  w <= s;\n  z <= m(0);\n  q <= w and z;");
+  const d = elaborate(compile([src]), 'm'), sig = n => d.signals.find(s => s.name === n), from = reach(d);
+  const of = n => { const to = from(sig(n)); return ['s', 't', 'u', 'w', 'm', 'z', 'q'].filter(x => to.has({ sig: sig(x) })).join(' '); };
+  assert.deepEqual([of('a'), of('b'), of('u'), of('w')], ['s t w q', 't u m z q', 'u m z q', 'w q']);
 });
 
 // the example with a reset from an input, rst, in place of its counter's, as the study's chip versions: `edits` of its top, those of its display's

@@ -15,6 +15,7 @@
 //        before it leave (a design with more than one: held together; null for one alone); failed: why the simulation did not run (nothing said of the registers then), or null
 import { Simulator } from './simulator.js';
 import { clocksOf } from './schematic.js';
+import { reach } from './chip-reach.js';
 import * as V from './values.js';
 
 const CYCLES = 40;          // the clock cycles the reset is held (a reset's synchronizer, a shift register emptied)
@@ -263,14 +264,16 @@ export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
 
   // the registers that make a reset by counting: whatever the power-up and the inputs they stop at one value, not their
   // initial one, and, kept at their initial value alone (with the memories, whose lost contents a program's registers
-  // follow), others are reset
+  // follow), others are reset: all those found unknown that the counter reaches, whatever a few power-ups show of each (#11226)
   function countersOf(dead) {
     const mems = new Set(state.filter(s => Array.isArray(s.sig?.init) && s.t?.kind === 'array'));
-    const base = deadWith(held, { keep: mems })?.dead ?? dead, out = [], [at0, at1] = r.values;
+    const out = [], [at0, at1] = r.values;
+    let from = null;
     state.forEach((s, i) => {
       if (dead.has(i) || !s.sig || mems.has(s) || !known(s.sig.init) || !s.p.reads?.has(s.sig) || !same(at0[i], at1[i]) || same(at0[i], s.sig.init)) return;
       const b = deadWith(held, { keep: new Set([...mems, s]) })?.dead;
-      const of = b ? [...base].filter(x => dead.has(x) && !b.has(x)) : [];
+      const set = b ? [...dead].filter(x => !b.has(x) && !mems.has(state[x])) : [], to = set.length ? (from ||= reach(design))(s.sig) : null;
+      const of = set.filter(x => to.has(state[x]));
       if (of.length) out.push({ i, of });
     });
     return out;
