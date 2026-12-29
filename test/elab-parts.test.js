@@ -1,12 +1,12 @@
-// The instances and statements of the elaboration (#405: core/elab-instance.js and core/elab-stmt.js out of
+// The instances and statements of the elaboration (#405: packages/silinx-hdl/src/elab-instance.js and packages/silinx-hdl/src/elab-stmt.js out of
 // core/elaborate.js): elaborate.js still exports what moved. A VHDL test bench and a Verilog one, each with a generate
 // loop whose condition picks an instance or an assignment per bit, a loop with waits, a procedure call (VHDL), a case
 // and a message: no diagnostic, the values and the message expected, simulated.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as elaborate from '../core/elaborate.js';
-import { bindBlock, cI } from '../core/elab-stmt.js';
-import { newSignal, elabInstance } from '../core/elab-instance.js';
+import { bindBlock, cI } from '../packages/silinx-hdl/src/elab-stmt.js';
+import { newSignal, elabInstance } from '../packages/silinx-hdl/src/elab-instance.js';
 import { compile } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';

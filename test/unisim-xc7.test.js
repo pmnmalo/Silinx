@@ -8,7 +8,7 @@ import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';
 import { UNISIM_SOURCE, primitiveSources } from '../core/unisim.js';
-import { UNISIM_XC7_VHDL, E1 } from '../core/unisim-xc7.js';
+import { UNISIM_XC7_VHDL, E1 } from '../packages/silinx-hdl/src/unisim-xc7.js';
 import { rng } from './compiled-diff.js';
 
 const XC7 = ['DSP48E1', 'RAMB18E1', 'RAMB36E1'];

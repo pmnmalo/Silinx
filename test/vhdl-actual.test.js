@@ -1,11 +1,11 @@
-// The actual of a VHDL port (#2565, core/vhdl/actual.js): an operator on a signal, or a signal's element indexed by a
+// The actual of a VHDL port (#2565, packages/silinx-hdl/src/vhdl/actual.js): an operator on a signal, or a signal's element indexed by a
 // signal, is an error, as in XST; a name, a static slice, a conversion, `not s` and a constant expression are not.
 // Each case's verdict is XST's (ISE 14.7, xc3s100e, run on these sources): HDLParsers:864 "Actual, result of operator,
 // … is not a Signal", HDLParsers:852 "Value i is not static", HDLParsers:800 for uns_plus (a type error as well).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, elaborate } from '../core/compile.js';
-import { actualProblem } from '../core/vhdl/actual.js';
+import { actualProblem } from '../packages/silinx-hdl/src/vhdl/actual.js';
 import { hintFor, hintText } from '../core/hints.js';
 
 const design = (conns, decls = '') => `library ieee;

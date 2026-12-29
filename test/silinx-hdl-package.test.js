@@ -57,19 +57,19 @@ const sources = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: t
   .flatMap((e) => (e.isDirectory() ? sources(`${dir}/${e.name}`) : /\.js$/.test(e.name) ? [`${dir}/${e.name}`] : []));
 const moved = sources('packages/silinx-hdl/src').sort();
 
-// the modules of the repository that import one by its path: { its path: the first importer }
+// the modules of the repository, its tests left out, that import one by its path: { its path: the first importer }
 const importers = new Map();
 for (const f of execFileSync('git', ['ls-files', '*.js', '*.mjs', '*.html'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n')) {
-  if (!f || /(^|\/)(vendor|dist|devices)\//.test(f) || !fs.existsSync(path.join(ROOT, f))) continue;
+  if (!f || f.startsWith('test/') || /(^|\/)(vendor|dist|devices)\//.test(f) || !fs.existsSync(path.join(ROOT, f))) continue;
   for (const [, , s] of read(path.join(ROOT, f)).matchAll(/(?:\bfrom|\bimport|\bnew URL|\bnew Worker)\s*\(?\s*(['"`])((?:\.{1,2}\/|\/)[^'"`\s]+?\.js)\1/g)) {
     const to = s.startsWith('/') ? s.slice(1) : path.posix.join(path.posix.dirname(f), s);
     if (!importers.has(to)) importers.set(to, f);
   }
 }
 
-test('#1710 the front end\'s modules are in the package; core/\'s old paths re-export those that something still imports by them, no other (#11032)', async () => {
+test('#1710 the front end\'s modules are in the package; core/\'s old paths re-export those that something but a test still imports by them, no other (#11032, #11683)', async () => {
   assert.ok(shims.length > 0 && importers.size > 1000, `${shims.length} old paths, ${importers.size} modules imported`);
-  assert.deepEqual(shims.filter(([old]) => !importers.has(old)).map(([old]) => old), [], 'an old path nothing imports: delete it (a new module of the package needs none)');
+  assert.deepEqual(shims.filter(([old]) => !importers.has(old)).map(([old]) => old), [], 'an old path nothing imports, or only tests: delete it, its tests importing the package\'s module (a new module of the package needs none)');
   for (const [old, mod] of shims) {
     assert.equal(mod, `packages/silinx-hdl/src/${old.slice('core/'.length)}`, old);
     assert.ok(moved.includes(mod), mod);

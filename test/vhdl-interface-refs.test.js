@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { diags, sim } from './lang-util.js';
 import { parse } from '../core/vhdl/parser.js';
-import { interfaceRefMethods } from '../core/vhdl/interface-refs.js';
+import { interfaceRefMethods } from '../packages/silinx-hdl/src/vhdl/interface-refs.js';
 
 const H = 'library ieee; use ieee.std_logic_1164.all;\n';
 const all = (src, top) => diags(src, top, { lang: 'vhdl' }).map(d => `${d.severity} ${d.line}:${d.col} ${d.message}`);
