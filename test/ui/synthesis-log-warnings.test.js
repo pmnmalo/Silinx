@@ -32,13 +32,20 @@ uiTest('#11158 a build\'s warnings of the design: said by Check Syntax or by its
     const listed = () => page.eval(() => window.Silinx.diags.filter((d) => /is not connected/.test(d.message)).map((d) => [d.severity, d.file, d.line]));
     assert.deepEqual(await listed(), [['warning', FILE, 5]]);
     assert.equal(await page.eval(() => window.__asked.at(-1).checked), true);
-    // a device's of the bench: its Check Syntax first too, its warnings said once (#11281)
-    const lines = () => page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((x) => /"basys2\/src\/top\.v" line 5: /.test(x.textContent)).length);
+    // a device's of a bench of several: its Check Syntax first too, its warnings said once (#11281)
+    await makeProject(env, { name: 'LogWarnPair', board: 'basys2', top: 'top', files: { [FILE]: TOP } });
+    const bench = JSON.parse(await env.server.api('GET', '/api/projects/LogWarnPair/file?path=bench.circ.json', undefined, { text: true }));
+    bench.parts.push({ id: 'U9', type: 'fpga-basys2', x: 900, y: 0, label: 'other' });
+    await env.server.api('PUT', '/api/projects/LogWarnPair/file?path=bench.circ.json', JSON.stringify(bench));
+    await page.openProject('LogWarnPair');
+    const lines = () => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((x) => x.textContent).filter((t) => /input port 'b' of 'u' is not connected/.test(t)));
     const runOf = (node, name) => page.eval(async (n, what) => { (await import('/js/console.js')).clearConsole(); await (await import('/js/bench-implement-ui.js')).runNodeImpl(n, ['synth'], what); }, node, name);
     await runOf('basys2', 'Synthesize');
     await settled(page);
     assert.deepEqual(await listed(), [['warning', FILE, 5]]);
-    assert.equal(await lines(), 1);
+    const said = await lines();
+    assert.equal(said.length, 1, said.join('\n'));
+    assert.notEqual(said[0], SAID, 'Check Syntax\'s line, not the build\'s');
     assert.equal(await page.eval(() => window.__asked.at(-1).checked), true);
     // every device's: no Check Syntax, its log says them
     await runOf('*', 'Implement Bench');
