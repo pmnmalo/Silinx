@@ -1673,6 +1673,9 @@ pins, asked for in one request. Its note is `{ "op": "implement", "from": <the m
 console says "Project "A": the implementation of the module inv in basys2, stopped halfway, was finished." A bench that another program changed since is
 told by the chip: on it still, the change is taken back; gone, it is finished. A constraints file changed since is told by the pins' lines: one without
 them has the change taken back. Neither is written over. In a project shared live it is made step by step, not noted.
+In the interface it is one command, **Implement in** (#11718): one Undo of the project puts the chip and its wires back on the bench, the module's files where they were and the constraints file
+as it was, and Redo makes the same files again. A module still used is asked about before the command, so that a question cancelled leaves no step. An Undo that would write over a file
+changed since asks first, as every command's.
 
 **Remove of used Library modules with Make Local Copies** (#8231, #11672, `core/remove-copied.js`), and the MCP's `remove_from_project` and `delete_file` with
 `in_use` `copy`, is one noted change in the same way: the copies, the uses in each place, the bench, the sources out of the project and, when asked, their files

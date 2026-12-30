@@ -127,3 +127,57 @@ uiTest('#7724 Implement in… of a module the bench still uses: Move to ▸\'s q
   assert.ok(fs.existsSync(path.join(env.server.workspace, 'ImplUse', 'src', 'g.vhd')), 'the bench keeps g');
   assert.deepEqual(await problems(page), []);
 });
+
+// #11718: one step of Undo and Redo, a file of the command changed since not lost without a word, a question cancelled no step
+uiTest('#11718 Implement in… is one command: its Undo and its Redo; a file changed since asked about first; a question cancelled leaves no step', () => env, async (page) => {
+  await makeProject(env, { name: 'ImplUndo', board: 'basys2', files: { 'src/g.vhd': G } });
+  const dir = path.join(env.server.workspace, 'ImplUndo'), file = path.join(dir, 'bench.circ.json'), ucf = path.join(dir, 'basys2/constraints/top.ucf');
+  setModuleParts([modulePart({ name: 'g', ports: [{ name: 'a', dir: 'in', width: 1 }, { name: 'y', dir: 'out', width: 1 }] }, 'src/g.vhd').def]);
+  let m = addPart(JSON.parse(fs.readFileSync(file, 'utf8')), { type: 'module:g', at: [10, 40], id: 'U1' }).model;
+  m = addPart(m, { type: 'module:g', at: [10, 80], id: 'U2' }).model;
+  m = addWire(m, { from: 'U1.1', to: 'F1.JA1' }).model;
+  fs.writeFileSync(file, JSON.stringify(addWire(m, { from: 'U1.4', to: 'F1.JA2' }).model, null, 2));
+  await page.openProject('ImplUndo');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  const disk = () => Object.fromEntries(['bench.circ.json', 'src/g.vhd', 'basys2/src/g_basys2.vhd', 'basys2/constraints/top.ucf'].map((f) => [f, fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8') : null]));
+  const settled = () => page.waitFor(() => window.SilinxApp.history.settled() && !window.Silinx.actions, [], { what: 'the command ended' });
+  const label = () => page.eval(() => window.SilinxApp.history.undoLabel());
+  const step = (which) => page.eval((w) => { window.__step = import('/js/app.js').then((a) => a[w]()); }, which);
+  const chip = (there) => page.waitFor((ed, t) => !!document.querySelector(`${ed} [data-id=U1]`) === t, [ED, there], { what: there ? 'the chip on the bench' : 'the chip gone' });
+  const implement = async (button) => {
+    await chip(true);
+    await page.eval((ed) => { window.Silinx.active.circuitEditor.select({ id: 'U1' }); document.querySelector(`${ed} .circ-implement-go`).click(); }, ED);
+    await page.waitDialog('Implement in');
+    await page.dialogButton(button);
+    await page.waitNoDialog();
+    await settled();
+  };
+  await settled();
+  const was = disk(), none = await label();
+  await implement('Cancel');
+  assert.deepEqual([disk(), await label()], [was, none], 'cancelled: nothing, no step');
+  await implement('Leave a Copy');
+  await chip(false);
+  await settled();   // (the bench is shown again before the command ends)
+  const now = disk();
+  assert.ok(now['basys2/src/g_basys2.vhd'] && /LOC = "B2"/.test(now['basys2/constraints/top.ucf']));
+  assert.equal(await label(), 'Implement in');
+  await step('undoAny');
+  await chip(true);
+  await settled();
+  assert.deepEqual(disk(), was);
+  await step('redoAny');
+  await chip(false);
+  await settled();
+  assert.deepEqual(disk(), now);
+  // (the constraints file written by another program since: Undo asks, Cancel leaves everything as it is)
+  fs.writeFileSync(ucf, `${now['basys2/constraints/top.ucf']}# mine\n`);
+  const mine = disk();
+  await step('undoAny');
+  await page.waitFor(() => /top\.ucf/.test(document.querySelector('.dlg-overlay')?.textContent ?? ''), [], { what: 'the question, naming the file' });
+  await page.dialogButton('No');
+  await page.waitNoDialog();
+  await settled();
+  assert.deepEqual([disk(), await label()], [mine, 'Implement in']);
+  assert.deepEqual(await problems(page), []);
+}, { timeout: 120000 });
