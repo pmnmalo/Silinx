@@ -16,6 +16,8 @@ import { liveDrawing, VIEW_RE, drawingText } from './drawing-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel, putDrawing } from './collab-model.js';
 import { textTag } from './text-tag.js';
+import { BENCH_PATH } from './bench-doc.js';
+import { benchFollows } from './bench-paths.js';
 import { foldName } from './fold-name.js';
 import { overDisk, withDisk } from './collab-disk.js';
 import { whyNotWritten } from './collab-shared.js';
@@ -142,6 +144,8 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
     try { d = JSON.parse(await store.text(path)); } catch { continue; }
     if (d?.generatedFile === from) linked.push([path, d]);
   }
+  // (the bench, its devices' files following, #11753, #11754: `tree` has the project's other files)
+  const follow = text => benchFollows(text, [from, ...tree], { from, to }), bench = tree.includes(BENCH_PATH) ? follow(await store.text(BENCH_PATH)) : null;
   // (the editor's text before the move: the new path never holds another)
   if (!linked.length) {
     // (#9516: what another program wrote in it meanwhile kept too)
@@ -156,6 +160,11 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
     const live = liveDrawing(path) ? drawingModel(doc, path) : null;
     if (live) { putDrawing(doc, path, { ...live.model, generatedFile: to }, { base: live.model }); await store.drawing(path); }
     else await store.write(path, drawingText(path, { ...d, generatedFile: to }));
+  }
+  if (bench) {
+    const live = drawingModel(doc, BENCH_PATH), now = live && follow(JSON.stringify(live.model));
+    if (now) putDrawing(doc, BENCH_PATH, JSON.parse(now), { base: live.model });
+    if (live) await store.drawing(BENCH_PATH); else await store.write(BENCH_PATH, bench);
   }
   return gated;
 }

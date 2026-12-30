@@ -18,7 +18,7 @@ import { pageStore, serialDrawings } from './page-store.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
-import { VIEW_RE, drawingText } from '/core/drawing-kinds.js';
+import { VIEW_RE } from '/core/drawing-kinds.js';
 
 // (whether a file as it was read declares the module `name`)
 const declares = (p, name) => p.units.some(u => u.kind === 'module' && u.name.toLowerCase() === String(name).toLowerCase());
@@ -178,30 +178,17 @@ async function renameModuleNow(from, to, oldMod, newMod) {
 async function renameSource(from, to, oldMod, newMod) {
   if (oldMod && newMod) return renameModuleNow(from, to, oldMod, newMod);
   // a file that defines no module, or several: the file alone, the drawings' links to it following it
-  const pj = S.project;
-  const changed = new Map();                      // path -> new text
-  const moved = new Map();                        // old path -> new path
+  // and the bench's devices' files (core/file-rename.js, the MCP's rename_file's, #11753, #11754)
+  const { renamePath } = await import('/core/file-rename.js');
   let reopen = null;
   try {
-    if (to && to !== from) {
-      moved.set(from, to);
-      for (const f of filesState.fileTree.filter(f => VIEW_RE.test(f))) {
-        let d;
-        try { d = JSON.parse(await api.readFile(pj.name, f)); } catch { continue; }
-        if (d.generatedFile === from && !api.following) { d.generatedFile = to; changed.set(f, drawingText(f, d)); }
-      }
-    }
-    reopen = await closeTouched(new Set(changed.keys()), moved);
-    await serialDrawings(async () => {
-      for (const [a, b] of moved) await api.renameFile(pj.name, a, b);
-      for (const [p, text] of changed) await api.writeFile(pj.name, p, text);
-    });
+    if (to && to !== from) await serialDrawings(() => renamePath(pageStore(), S.project.name, from, to, {
+      follow: !api.following, before: async (paths) => { reopen = await closeTouched(new Set(paths), new Map([[from, to]])); },
+    }));
     await reloadProject(false);
     markStale();
-    const parts = [];
-    for (const [a, b] of moved) parts.push(`${a} → ${b}`);
-    appLog(`Rename: ${parts.join('; ')}.`, 'ok');
-    await reopenTouched(reopen);
+    if (to && to !== from) appLog(`Rename: ${from} → ${to}.`, 'ok');
+    if (reopen) await reopenTouched(reopen);
   } catch (e) {
     unwatch(reopen);
     commandError('Rename', e.message);

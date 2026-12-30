@@ -14,6 +14,8 @@ import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { S, openFile, flushDoc, closeDoc } from './app.js';   // (read inside the functions only: no cycle at load time)
 import { VIEW_RE, drawingText } from '/core/drawing-kinds.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
+import { benchFollows } from '/core/bench-paths.js';
 
 const $ = id => document.getElementById(id);
 
@@ -104,7 +106,10 @@ export async function moveFolder(dir, to, { whole = false } = {}) {
     // (the folder and the links to its files, all or nothing, #9369)
     await aroundFolders([[dir, to]], async () => {
       await allOrNothing(pageStore(), name, async P => {
+        // (the bench's devices' files in it, #11753, #11754; a device's folder moved by a command: that command writes its bench)
+        const files = whole ? [] : await P.fileTree(name), bench = files.includes(BENCH_PATH) ? benchFollows(await P.readFile(name, BENCH_PATH), files, { from: dir, to }) : null;
         await P.renameFile(name, dir, to);
+        if (bench !== null) await P.writeFile(name, BENCH_PATH, bench);
         // synchronized charts / schematics refer to their HDL file by path: follow the move
         for (const v of views) {
           const at = remap(v);
