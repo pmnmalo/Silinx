@@ -284,6 +284,7 @@ export function mountStatements(ctx) {
       }
       case 'forrange': return leave.forrange(overSpan(s), ctx, ind, mode, loop);
       case 'for': return leave.vlogFor(s, ctx, ind, mode, loop);
+      case 'turns': return leave.ownTurns(s, ctx, ind, mode, loop);
       case 'exit': case 'next': return leave.exit(s, ctx, ind, loop);
       case 'ret': return leave.ret(s, ctx, ind, mode, loop);
       case 'null': case 'report': case 'textio': return '';   // (messages: not synthesized)

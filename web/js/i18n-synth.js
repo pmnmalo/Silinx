@@ -121,6 +121,8 @@ export const SYNTH_PT_PATTERNS = [
   [/^'(.*)' cannot be synthesized here \(only one clock edge or sensitivity list per process\)$/, "'$1' não pode ser sintetizado aqui (só um flanco de relógio ou uma lista de sensibilidade por processo)"],
   [/^assignment target '(.*)' not supported by synthesis$/, "destino de atribuição '$1' não suportado pela síntese"],
   [/^a concatenation assigned with an index that an earlier part of it assigns cannot be synthesized: assign the parts one by one$/, 'uma concatenação atribuída com um índice que uma parte anterior dela atribui não pode ser sintetizada: atribua as partes uma a uma'],
+  [/^the for loop's variable '(.*)' is changed in its body by a value or a condition that is not constant$/, "a variável '$1' do ciclo for é alterada no seu corpo por um valor ou uma condição que não é constante"],
+  [/^a for loop of more than (.*) turns$/, 'um ciclo for de mais de $1 voltas'],
   [/^statement '(.*)' not supported by synthesis$/, "instrução '$1' não suportada pela síntese"],
   [/^(.*) outside a loop$/, '$1 fora de um ciclo'],
   [/^procedure (.*): its out parameter '(.*)' is not assigned on every path: it is then its type's first value, not the one it had before the call$/, "procedimento $1: o seu parâmetro out '$2' não é atribuído em todos os caminhos: fica então com o primeiro valor do seu tipo, não com o que tinha antes da chamada"],
