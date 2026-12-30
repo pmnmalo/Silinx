@@ -15,6 +15,7 @@ import { browserStore, folderStore, projectOps } from '../web/js/project-store.j
 import { createHistory } from '../web/js/history.js';
 import { allOrNothing, NOTHING } from '../core/take-back.js';
 import * as A from '../core/device-change-apply.js';
+import { setTarget } from '../core/design-target.js';
 import { changedBenchPart } from '../core/device-change.js';
 import { changedProcessorPart } from '../core/device-change-mcu.js';
 import { drawingsInLanguage } from '../core/drawing-sync.js';
@@ -30,6 +31,7 @@ after(() => { Object.assign(fsp, REAL); fs.rmSync(tmp, { recursive: true, force:
 const SP = await import('../server/projects.js');
 const { applyNodeFolders } = await import('../server/bench-folders.js');
 const { benchNotWritten, wholeCommand } = await import('../server/command-store.js');
+const { commitChange } = await import('../server/change-note.js');
 const { handle } = await import('../server/mcp.js');
 const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, isError: r.isError }; };
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
@@ -37,10 +39,10 @@ const BENCH = 'bench.circ.json';
 
 // the k-th step on the disk of the project `on` fails, once: a file renamed in, a file or a folder moved, one removed
 const REAL = { rename: fsp.rename, rm: fsp.rm };
-let on = null, k = 0, steps = 0;
+let on = null, k = 0, steps = 0, into = null;   // (`into`: the first file renamed onto a path it matches, whatever its place)
 const hidden = (f) => path.relative(on, f).split(path.sep).some((x) => x.startsWith('.'));
-const step = () => { if (++steps === k) throw Object.assign(new Error('no space left'), { code: 'ENOSPC' }); };
-fsp.rename = async (a, b) => { if (on && a.startsWith(on + path.sep) && !(hidden(a) && hidden(b))) step(); return REAL.rename(a, b); };
+const step = (to = '') => { if (++steps === k || (into?.test(to) && (into = null) === null)) throw Object.assign(new Error('no space left'), { code: 'ENOSPC' }); };
+fsp.rename = async (a, b) => { if (on && a.startsWith(on + path.sep) && !(hidden(a) && hidden(b))) step(path.relative(on, b).split(path.sep).join('/')); return REAL.rename(a, b); };
 fsp.rm = async (f, o) => { if (on && String(f).startsWith(on + path.sep) && !hidden(f)) step(); return REAL.rm(f, o); };
 async function failing(name, at, fn) {
   on = SP.projectDir(name); k = at; steps = 0;
@@ -53,6 +55,7 @@ async function shot(P, name) {
   return { files, pj: { ...pj, files: [...(pj.files ?? [])].sort((a, b) => (a.path < b.path ? -1 : 1)) } };
 }
 let n = 0;
+const noteAt = (name) => path.join(SP.projectDir(name), '.silinx', 'command.json');
 
 /** Each step of `run(name)` failing in turn, on projects `make(name)` makes; `said`: the first one with something before it
  *  to take back. */
@@ -67,6 +70,8 @@ async function eachStep(make, run, least, said = 2) {
     const name = await fresh(), was = await shot(SP, name), r = await failing(name, i, () => run(name));
     assert.equal(r.isError, true, `step ${i}: ${r.text}`);
     assert.deepEqual(await shot(SP, name), was, `step ${i}: as it was`);
+    assert.match(r.text.split('\n')[0], /no space left/, `step ${i}: its cause`);
+    assert.equal(fs.existsSync(noteAt(name)), false, `step ${i}: no note left`);
     if (i >= said) assert.ok(r.text.endsWith(`\n${NOTHING}`), `step ${i}: ${r.text}`);
     assert.doesNotMatch(r.text, /taken back\. \S/, `step ${i}`);   // (nothing after it, #9761)
     const again = await run(name);
@@ -246,6 +251,32 @@ for (const kind of ['server', 'workspace folder', 'browser storage']) for (const
         assert.deepEqual(Object.keys((await shot(P, name)).files), done, `${what}: write ${i}: tried again`);
       }
     }
+  });
+}
+
+// (#11713: the page's request for an FPGA alone, its folder renamed, then its bench or its constraints file refused inside it)
+// (the bench is written with the folder's rename, which the error names)
+for (const [what, file, step = ''] of [['bench', /^bench\.circ\.json$/, 'could not rename basys2/ → nexys2/: '], ['constraints file', /^nexys2\/constraints\/top\.ucf$/]]) {
+  test(`#11713 Change… of an FPGA alone, one request: its ${what} refused once its folder is renamed: the project as it was, its cause said, no note; tried again, done`, async () => {
+    const name = `D${++n}`, asked = [];
+    await from('traffic-fpga')(name);
+    const store = { ...SP, commitChange: async (x, c) => { asked.push(c); return commitChange(x, c); } };
+    const run = async () => {
+      const m = await benchOf(SP, name), p = m.parts.find((x) => x.label === 'basys2'), r = changedBenchPart(m, p.id, { board: 'nexys2' }, { wasLang: 'vhdl-93' });
+      return A.changeNoted(A.changeSingle, store, name, m, p, r, (W) => ({ ...hooks(W, name), ...A.storeHooks(W, name), setSingle: (x) => setTarget(W, name, x) }));
+    };
+    const was = await shot(SP, name);
+    let renamed = false;
+    const real = fsp.rename;
+    fsp.rename = async (a, b) => { if (on && path.basename(b) === 'nexys2') renamed = true; return real(a, b); };
+    into = file;
+    try { await assert.rejects(failing(name, 0, run), { message: `${step}no space left\n${NOTHING}` }); } finally { fsp.rename = real; }
+    assert.deepEqual([asked.length, into, renamed], [1, null, true], 'one request, refused in it, its folder renamed before');
+    assert.deepEqual(await shot(SP, name), was);
+    assert.deepEqual([fs.existsSync(noteAt(name)), fs.existsSync(path.join(SP.projectDir(name), 'nexys2'))], [false, false], 'no note, no folder of the new board');
+    await run();
+    const pj = await SP.readProject(name);
+    assert.deepEqual([pj.constraints, (await benchOf(SP, name)).parts.find((x) => x.id === 'F1').type, fs.existsSync(noteAt(name))], ['nexys2/constraints/top.ucf', 'fpga-nexys2', false]);
   });
 }
 

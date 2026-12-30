@@ -6,8 +6,6 @@
 // (web/js/constraints-format.js), Update Constraints from the new board's pins, the drawings' HDL made again in
 // their language (server/drawing-sync.js).
 import { triggerText } from '../core/bench-trigger.js';
-import fs from 'node:fs';
-import path from 'node:path';
 import * as P from './projects.js';
 import { topForBoardText } from '../core/board-generics.js';
 import { boardOfProject } from '../core/board-constraints.js';
@@ -209,7 +207,7 @@ export const SETTINGS_TOOLS = [
       if (chain !== undefined && args.synth_tool !== undefined && chain !== args.synth_tool) throw toolError(`toolchain ${args.toolchain} and synth_tool ${args.synth_tool}: give one`);
       const synthTool = args.synth_tool ?? chain;
       const language = args.preferred_language === undefined ? undefined : parseLanguage(args.preferred_language) ?? args.preferred_language;
-      let pj = await readProject(name);
+      let pj = store ? await P.readProject(name) : await readProject(name);   // (another command's: as it has it, #11713)
       // (no profile, kind nor design_only: no type of project, #7925 A2c; a device taken off its bench, edit_circuit, as
       // the interface's)
       const device = [board, variant, part, pkg, speed, synthTool, language, args.update_constraints].some(x => x !== undefined);
@@ -298,7 +296,7 @@ export const SETTINGS_TOOLS = [
       if (constraintsFile && !constraintsFile.toLowerCase().endsWith(ext)) {
         const old = constraintsFile;
         constraintsFile = old.replace(/\.[^./]*$/, '') + ext;
-        if (fs.existsSync(path.join(P.projectDir(name), old))) warnings.push(`WARNING: this device's constraints are ${ext.slice(1).toUpperCase()}: ${constraintsFile} is the project's now, ${old} was not converted.`);
+        if ((await P.fileTree(name)).includes(old)) warnings.push(`WARNING: this device's constraints are ${ext.slice(1).toUpperCase()}: ${constraintsFile} is the project's now, ${old} was not converted.`);
       }
       const oldChoice = languageOf(pj);
       // (an example's bench as New Project made it, #10324: made again once the constraints are the new board's)
@@ -344,9 +342,9 @@ export const SETTINGS_TOOLS = [
         const again = example && await E.remakeExampleBench(P, name, example);
         if (again) languageLines.push(again);
       }
-      else if (changed && !nextBoard && after.constraints && fs.existsSync(path.join(P.projectDir(name), after.constraints))) pins.push(`WARNING: check the pin locations in ${after.constraints} — they must exist on the ${next.package.toUpperCase()} package.`);
+      else if (changed && !nextBoard && after.constraints && (await P.fileTree(name)).includes(after.constraints)) pins.push(`WARNING: check the pin locations in ${after.constraints} — they must exist on the ${next.package.toUpperCase()} package.`);
       // (another board, its constraints kept: their ports on another kind's part of it said, #8356, as the dialog's No)
-      else if (changed && nextBoard && after.constraints && fs.existsSync(path.join(P.projectDir(name), after.constraints))) {
+      else if (changed && nextBoard && after.constraints && (await P.fileTree(name)).includes(after.constraints)) {
         const { misplacedFileLine } = await import('../core/board-port-lines.js');
         const line = misplacedFileLine(after.constraints, await P.readFile(name, after.constraints), { device: next, board: boardOfProject(after) });
         if (line) pins.push(line);

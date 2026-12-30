@@ -7,4 +7,4 @@ In detail:
 
 - **Change… of a device as one noted change (#11713):** an FPGA beside other devices, and a processor board, alone or not: the bench, its folder, its constraints file, its
   sources and its old firmware's removal are written as one change, noted first and asked for in one request; the MCP server's `change_device` too. A file that another
-  program changed in between is never written over. In a project shared live, and of an FPGA alone on its bench, it is made step by step, as before, and not noted.
+  program changed in between is never written over. In a project shared live it is made step by step, as before, and not noted.

@@ -26,6 +26,7 @@ import { relinked } from './file-moves.js';
 import { relInNode } from './bench-layout.js';
 import { deviceLanguage } from './preferred-language.js';
 import { handWrittenLines, topForBoard, topForBoardText } from './board-generics.js';
+import { benchFromProject } from './device-settings.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 const named = (p) => String(p.label || p.id);
@@ -48,7 +49,7 @@ export const storeHooks = (P, name) => ({
   },
 });
 
-/** The change `op` (changeNode, changeProcessor) of the part `p` of the bench `m` as `r`, one noted change (core/whole-change.js, #11713), in a store
+/** The change `op` (changeNode, changeSingle, changeProcessor) of the part `p` of the bench `m` as `r`, one noted change (core/whole-change.js, #11713), in a store
  *  with `commitChange`: worked out whole, then written at once; in another step by step, all or nothing; its lines said (`hooks(store).say`) only once it is. `hooks(store)`: the side's
  *  hooks, their writes on that store alone. -> { device, … } of `op`. */
 export async function changeNoted(op, P, name, m, p, r, hooks) {
@@ -148,6 +149,19 @@ export async function changeNode(P, name, m, p, r, H) {
   return { device: to, constraints: path };
 }
 
+// a lone device's settings on its part, as the project's own store writes them with its description (core/device-settings.js):
+// in the copy that a noted change is worked out on, whose bench is a file as any other; elsewhere they are there already
+async function settingsOnBench(P, name) {
+  const { bench } = benchFromProject(await P.readProject(name), await P.readFile(name, BENCH_PATH)) ?? {};
+  if (bench) await P.writeFile(name, BENCH_PATH, bench);
+}
+
+// whether gates-fpga's drawing has its LEDs' inverter now (its LED_LOW, #9792), whatever was compiled before; undefined: another design
+async function ledsInverted(P, name) {
+  const f = (await P.fileTree(name)).find((x) => /(^|\/)gates\.sch\.json$/i.test(x));
+  return f && (await import('./example-levels.js')).ledsInverted(await P.readFile(name, f));
+}
+
 /** A single device's part `p` (on the bench `m`) changed as `r` (changedBenchPart's, its language the project's `wasLang`):
  *  its bench, its target and language (`H.setSingle(r)`: Design Properties', set_design_properties'), its constraints:
  *  { device (its folder's name), constraints (the project's file now, or null) }. */
@@ -166,6 +180,7 @@ export async function changeSingle(P, name, m, p, r, H) {
   // (what the change does to the values the user wrote in its top's generics, #9804: read before it, its new board's written by setSingle)
   const byHand = t.board && !r.same && pj.top ? handWrittenLines(hdlOf(await deviceTexts(P, name, deviceDir(pj) ?? named(p))), pj.top, from, t.board) : [];
   H.say(...await H.setSingle(r));
+  await settingsOnBench(P, name);
   const after = await P.readProject(name), label = deviceDir(after) ?? named(p), folder = deviceDir(pj);
   // (its folder renamed with its board: its file named where it is now)
   H.say(...byHand.map((l) => (folder && folder !== label ? l.replace(`WARNING: ${folder}/`, () => `WARNING: ${label}/`) : l)));
@@ -173,10 +188,11 @@ export async function changeSingle(P, name, m, p, r, H) {
   if (!t.board && !H.chipLine) return { device: label, constraints: after.constraints || null };
   const path = after.constraints || `${deviceSub(after, 'constraints')}/top${constraintsExtOf(after.device)}`;
   const was = pj.constraints ? C.movedPath(pj.constraints, deviceDir(pj), label) : path;
-  await constraints(P, name, r, { text, fromDevice: pj.device, from, top: after.top, path, oldPath: was, label, ownPins: !!example?.ownPins }, H);
+  await constraints(P, name, r, { text, fromDevice: pj.device, from, top: after.top, path, oldPath: was, label, ownPins: !!example?.ownPins, inverted: await ledsInverted(P, name) }, H);
   if (t.board && !r.same && !after.constraints && after.top) await P.updateProject(name, (x) => ({ ...x, constraints: path }));
   const again = example && await E.remakeExampleBench(P, name, example);
   if (again) H.say(again);
+  await settingsOnBench(P, name);
   return { device: label, constraints: (await P.readProject(name)).constraints || null };
 }
 

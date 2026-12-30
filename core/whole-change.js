@@ -124,7 +124,10 @@ const list = (v, ok) => Array.isArray(v) && v.every(ok);
 const isText = v => typeof v === 'string';
 // the description's fields a command's change may set, with what each may hold: Rename Module's (any other is the moves' own)
 const isName = v => v === undefined || v === null || isText(v);
-const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isName], ['board', isName], ['preferredLanguage', isName], ['vhdlStandard', isName], ['sourceLanguage', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([p, l]) => ownPath(p) && isText(l)))], ['verilogStandard', isName], ['stimuli', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))], ['system', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))]]);
+const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isName], ['board', isName], ['preferredLanguage', isName], ['vhdlStandard', isName], ['sourceLanguage', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([p, l]) => ownPath(p) && isText(l)))], ['verilogStandard', isName], ['stimuli', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))], ['system', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))],
+  // (a lone FPGA's change, #11713: its toolchain, its device, its list's order, a source before the one that uses it)
+  ['synthTool', isName], ['device', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(isName))], ['files', v => list(v, isEntry)]]);
+const sameFiles = (a, b) => canon(a.map(canon).sort()) === canon(b.map(canon).sort());
 // a place's id (core/module-places.js), and a source's entry in the project's list (core/project-entries.js fileEntry), no other field
 const isPlace = v => isText(v) && !v.includes('/') && ownPath(v);
 const isEntry = f => !!f && typeof f === 'object' && ownPath(f.path) && !!hdlLangOf(f.path) && Object.keys(f).every(k => k === 'path' || (k === 'lang' && ['vhdl', 'verilog'].includes(f.lang)) || (k === 'role' && ['design', 'sim'].includes(f.role)));
@@ -156,7 +159,7 @@ export function readChange(c) {
   const ok = c && (c.op === 'module' || (c.op === 'convert' && ownPath(c.to)) || (c.op === 'device' && renamesOf(c)) || (c.op === 'file' && isFileRename(c)) || (c.op === 'folder' && isFolderRename(c)) || (c.op === 'change' && isDeviceChange(c)) || (c.op === 'copy' && isDeviceCopy(c)) || (c.op === 'off' && isDeviceDeletion(c)) || (['move', 'implement', 'remove'].includes(c.op) && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to && areFolders(c) && (c.op === 'off' || !c.drops?.length)
     && list(c.moves, m => list(m, ownPath) && m.length === 2) && list(c.writes, w => w && ownPath(w.path) && isText(w.text) && (w.was === null || isText(w.was)))
     && list(c.removes, r => r && ownPath(r.path) && isText(r.was)) && (c.left === undefined || (list(c.left, isEntry) && c.left.length <= MOST_LEFT)) && (c.aside === undefined || (list(c.aside, ownPath) && c.aside.length <= MOST_LEFT)) && areRoles(c.roles, c.writes) && c.settings && typeof c.settings === 'object' && !Array.isArray(c.settings)
-    && Object.entries(c.settings).every(([k, s]) => s && typeof s === 'object' && FIELDS.get(k)?.(s.was) && FIELDS.get(k)(s.now));
+    && Object.entries(c.settings).every(([k, s]) => s && typeof s === 'object' && FIELDS.get(k)?.(s.was) && FIELDS.get(k)(s.now) && (k !== 'files' || sameFiles(s.was, s.now)));
   if (!ok) return null;
   const { op, from, to, folders = [], drops = [], moves, writes, removes, left = [], aside = [], roles = {}, settings } = c;
   return { op, from, to, ...(folders.length ? { folders } : {}), moves, writes, removes, ...(drops.length ? { drops } : {}), left, aside, roles, settings };

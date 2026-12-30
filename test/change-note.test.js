@@ -90,7 +90,7 @@ for (const [command, names, line, opts = {}, dir = command] of [
   ['library', ['A', 'A'], /^Project "A": the move of the module debounce to the Library, stopped halfway, was finished\.$/, { template: 'pong-fpga', module: 'debounce alone' }],
   ['library', ['A', 'A'], /^Project "A": the move of the module traffic to the Library, stopped halfway, was finished\.$/, { template: 'traffic-fpga', module: 'traffic all' }, 'librarydrawn'],
   // (#11619: a module moved or copied to another place: test/fixtures/module-moves-cases.mjs)
-  ...['a drawing to another device', 'a drawing to the bench', 'a drawing to a microcontroller', 'Make Local Copy of a drawing', 'Implement in, the bench\'s module', 'Remove with local copies, a drawing deleted', 'Convert to Schematic, a module of a file of two'].map((module, i) => ['moved', ['A', 'A'],
+  ...['a drawing to another device', 'a drawing to the bench', 'a drawing to a microcontroller', 'Make Local Copy of a drawing', 'Implement in, the bench\'s module', 'Remove with local copies, a drawing deleted', 'Convert to Schematic, a module of a file of two', 'Change of an FPGA for another family, in Verilog, a device alone'].map((module, i) => ['moved', ['A', 'A'],
     new RegExp(`^Project "A": ${CASES[module].what}, stopped halfway, was finished\\.$`), { module }, `moved${i}`]),
   ['project', ['A', 'B'], /^Project "B": its rename from "A", stopped halfway, was finished\.$/],
   ['case', ['A', 'a'], /^Project "a": its rename from "A", stopped halfway, was finished\.$/],

@@ -87,6 +87,13 @@ export function gatesDrawing(m, levels) {
   return Object.keys(changed).length ? { model, changed } : null;
 }
 
+/** Whether gates-fpga's drawing (its text) has its LEDs' inverter; undefined: not the example's drawing. */
+export function ledsInverted(text) {
+  let m;
+  try { m = JSON.parse(text); } catch { return undefined; }
+  return String(m?.description || '').startsWith(TITLE) ? (m.symbols ?? []).some((s) => s.name === SIDES.led.inv.name && s.type === 'inv') : undefined;
+}
+
 /** gates-fpga's test bench giving the switches and expecting the LEDs inverted (true) or as the example does (false), `changed`
  *  { sw?, led? }: its text, or null (nothing to change). */
 export function gatesBench(text, changed) {
