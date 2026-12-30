@@ -671,6 +671,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `'event`, `'stable`, `'last_value` and `'last_event` take such a part too, and speak of its own events (#11310); a clock or a reset kept in a record or in an array is synthesized as any other.
   A sensitivity list with a part of a signal, in a process that reads another part of it, has the warning of a missing signal, which names the whole signal (#11319). At an index that changes, it is given only when every value
   that the index can have is known (a loop's constant bounds, its subtype or its width) and one of them reads a part that is not listed.
+* **SystemVerilog's `always_comb` and `always_latch`** (#11908; IEEE 1800-2017, 9.2.2.2.1) run first at time 0, after every `initial` and `always` has started, and then when a signal
+  changes that they read, or that a function they call reads, by those that it calls too; not one that only a task reads. A signal that the block gives with `<=` and reads wakes it too, so
+  that the simulation does as the circuit. An `always @*`, or an `always_comb` that calls a task, whose signals only the task or the function it calls reads waits for nothing:
+  Check Syntax warns of it, naming them. In VHDL such a function is an `impure function`, and its signals are in the process's sensitivity list.
 * **A Verilog `disable`** (#11134) of a named block, a `fork` or a task ends every run of it, whichever process it is in and whatever it waits for, with the threads forked in it; its process goes on after it (IEEE 1800-2017, 9.6.2). The threads that its `join_any` and `join_none` left running end too, the block over or not, with
   those they started (#11168), and `disable fork` ends those a thread that has ended left. In SystemVerilog a label on an `if`, a `case` or a loop, `M: for (…)`, is a name for it. A name that is not found is an error (#11218).
 * **A width in a Verilog format** (#11208; IEEE 1800-2017, 21.2.1), in every task that takes one: `%-10s` and `%-4d` put the value at the left of its width, blanks after it; `%10s` has its blanks before it, of a string,

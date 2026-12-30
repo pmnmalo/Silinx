@@ -747,7 +747,9 @@ export class Simulator {
     this.hasPrograms = this.programProcs > 0;
     const direct = this.opts.direct !== false && !interpretAll();   // (the plain connections: sim-direct.js, #9262)
     const numbers = direct && this.opts.numbers !== false;   // (the VHDL processes on plain numbers: sim-fast.js, #10578)
-    for (const rt of [...this.rts.filter(r => r.p.declInit), ...this.rts.filter(r => !r.p.declInit)]) {
+    // (an always_comb's and an always_latch's first run: after every initial and always has started, IEEE 1800-2017 9.2.2.2.1, #11908)
+    const turn = r => (r.p.declInit ? 0 : r.p.comb ? 2 : 1);
+    for (const rt of [0, 1, 2].flatMap(k => this.rts.filter(r => turn(r) === k))) {
       if (rt.p.mode === 'native') this.startNative(rt);
       else { rt.gen = this.makeGen(rt); if (direct) rt.direct = directOf(rt.p); if (numbers && !rt.direct) rt.fast = fastOf(rt.p); }
       this.active.push({ rt, val: undefined });

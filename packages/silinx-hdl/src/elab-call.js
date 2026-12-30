@@ -611,7 +611,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
   const FE = { ...DE, sc, fb, inProcess: true, inFunction: true, inTask: decl.kind === 'task' || !decl.returnType, subName: decl.name, entry: DE.lang === 'vhdl' ? [] : null,
     // (an automatic one's static variables, static T m;: one per declaration, every binding's, #9093)
     autoStatics: DE.lang === 'verilog' && decl.automatic ? (entry.autoStatics ??= new Map()) : null };
-  const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc, file: DE.file };
+  const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc, file: DE.file, task: decl.kind === 'task' };
   if (DE.lang === 'vhdl') { FE.boundFn = fn; FE.turn = exact || !!entry.turn; }   // (a turn of one that calls itself: elab-stmt.js)
   if (DE.inPackage) fn.scope = `${DE.inst.path}::${decl.name}`;   // (its %m: p::f, UVM's uvm_instance_scope, #8665)
   // a Verilog task or function that is not automatic: its variables are static (the simulator keeps

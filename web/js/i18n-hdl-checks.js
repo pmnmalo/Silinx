@@ -36,6 +36,8 @@ export const HDL_CHECKS_PT_PATTERNS = [
     (m, n, s) => `Encontrado um latch de ${n} bit${n === '1' ? '' : 's'} para o sinal <${s}>. As instruções case ou if incompletas podem gerar latches.`],
   [/^One or more signals are missing in the sensitivity list of always block\. The missing signals are: (.*)$/,
     'Falta pelo menos um sinal na lista de sensibilidade do bloco always. Os sinais em falta são: $1'],
+  [/^The always block does not run when these signals change, as only '(.*)', which it calls, reads them: (.*)$/,
+    "O bloco always não corre quando estes sinais mudam, porque só '$1', que ele chama, os lê: $2"],
   [/^(.*) should be on the sensitivity list of the process$/, '$1 devia estar na lista de sensibilidade do processo'],
   // the later rules (core/lint-design.js)
   [/^Unit <(.*?)> : the following signal\(s\) form a combinatorial loop: (.*)\.$/, 'Unidade <$1> : o(s) seguinte(s) sinal(is) forma(m) um ciclo combinatório: $2.'],

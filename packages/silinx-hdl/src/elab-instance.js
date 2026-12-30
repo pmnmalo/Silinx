@@ -6,7 +6,7 @@ import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { resolveDisables } from './elab-disable.js';
 import { bindExpr, hierResolve } from './elab-expr.js';
-import { partTriggers, triggersOfStar, walk } from './bound-walk.js';
+import { partTriggers, triggersOfComb, triggersOfStar, walk } from './bound-walk.js';
 import { rootsOf } from './sim-vhdl-drivers.js';
 import { turnTo } from './elab-call.js';
 import { nativePrimitive } from './native.js';
@@ -607,7 +607,7 @@ function elabProcess(E, it) {
   if (it.sens === null) mode = it.initial ? 'initial' : 'loop';
   else if (it.sens === 'all') {
     mode = 'comb';
-    triggers = E.lang === 'vhdl' ? triggersOfReads(body, { calls: true }) : triggersOfStar(body);
+    triggers = E.lang === 'vhdl' ? triggersOfReads(body, { calls: true }) : it.comb ? triggersOfComb(body) : triggersOfStar(body);
     // (a concurrent assertion and a concurrent procedure call: for the parts that they name, #11318)
     if (E.lang === 'vhdl' && it.body.length === 1 && ['assert', 'call'].includes(it.body[0].kind)) triggers = partTriggers(triggers, body);
   }
@@ -624,7 +624,7 @@ function elabProcess(E, it) {
   const label = it.label || (it.initial ? `initial_${it.loc?.line}` : `${E.lang === 'vhdl' ? 'process' : 'always'}_${it.loc?.line}`);
   const proc = addProc(E, {
     name: E.prefix + label, kind: 'process', mode, body, triggers, lang: E.lang, loc: it.loc, file: E.file,
-    frameInit: fb.makeInit(), varNames: fb.names, varTypes: fb.types, item: it, sens: it.sens,
+    frameInit: fb.makeInit(), varNames: fb.names, varTypes: fb.types, item: it, sens: it.sens, ...(it.comb && { comb: true }),
   });
   // (not enumerable: the expression walkers do not go from a reference into the whole process)
   Object.defineProperty(PE.procRef, 'proc', { value: proc, enumerable: false });
