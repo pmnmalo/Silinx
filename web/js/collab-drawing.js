@@ -25,7 +25,7 @@ const fileModel = d => { try { return JSON.parse(d.had); } catch { return null; 
 /** A drawing's editor (d: its document, its editor editorOf(d)) bound to its structure; first made the same, what
  *  was drawn and is not saved into the structure, then the structure's into the editor (mine: the owner's). say(text):
  *  a line of the console (a connection removed with what it connected); accept(model): whether a merged model is shown
- *  (an editor's page: through the import gate). Returns unbind() (null: nothing to bind, no structure yet). */
+ *  (an editor's page: through the import gate). Returns { unbind(), flush() } (null: nothing to bind, no structure yet). */
 function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () => true } = {}) {
   const ed = editorOf(d);
   if (!ed) return null;
@@ -79,7 +79,7 @@ function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () =
     canRedo: () => um.canRedo(),
   });
   apply({ renamed: drawn });
-  return () => {
+  const unbind = () => {
     if (closed) return;
     closed = true;
     clearTimeout(timer);
@@ -87,6 +87,14 @@ function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () =
     um.destroy();
     ed.setShared(null);
   };
+  // what the editor has and did not say, put into the structure (a drawing given to it, `applyModel`, then saved, #11984); `last` is
+  // what it was given last, so that what the others added since is not taken off
+  const flush = () => {
+    if (closed || !last || ed.busy?.() || same(withView(path, last, modelOf(ed)), modelOf(ed))) return;
+    const { renamed } = putDrawing(doc, path, modelOf(ed), { base: last, client: doc.clientID, origin });
+    apply({ renamed });
+  };
+  return { unbind, flush };
 }
 
 /** The open drawings kept bound, those `editable(path)` says, each to its structure (`bound`: d -> { ymap, unbind });
@@ -96,9 +104,9 @@ export function keepDrawingsBound(bound, docs, doc, editable, opts = {}) {
   for (const [d, b] of bound) if (!docs.includes(d) || drawingMap(doc, d.path) !== b.ymap || !editable(d.path) || !editorOf(d)) { b.unbind(); bound.delete(d); d.liveBound = false; }
   for (const d of docs) {
     if (bound.has(d) || !d.path || !editorOf(d) || !editable(d.path) || !(opts.ready?.(d) ?? true)) continue;
-    const unbind = bindDrawing(d, doc, d.path, opts);
+    const b = bindDrawing(d, doc, d.path, opts);
     // (d.liveBound: its editor bound now, what it draws shared; the UI tests wait for it, as a text editor's, #6284)
-    if (unbind) { bound.set(d, { ymap: drawingMap(doc, d.path), unbind }); d.liveBound = true; }
+    if (b) { bound.set(d, { ymap: drawingMap(doc, d.path), ...b }); d.liveBound = true; }
   }
 }
 /** Every drawing unbound. */

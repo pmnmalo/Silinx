@@ -38,7 +38,7 @@ const found = ([, mix, seed, ids]) => play(seed, sequence(seed, { mix }).filter(
 for (const f of FOUND) test(f[0], async () => { const r = await found(f); assert.equal(r.actions.length, f[3].length); assert.deepEqual(told(r), []); });
 
 test('the search finds a fault: the save of a drawing that took off what it did not have, put back (#11984)', async () => {
-  const src = readFileSync(new URL('../web/js/collab-share.js', import.meta.url), 'utf8'), line = 'if ([...s.drawn.keys()].some(d => d.path === path && d._saving)) s.bases.set(path, text); else ';
+  const src = readFileSync(new URL('../web/js/collab-share.js', import.meta.url), 'utf8'), line = 'if (b) { b.flush(); s.bases.set(path, text); } else ';
   assert.ok(src.includes(line));
   patched.set('collab-share.js', src.replace(line, ''));
   try { assert.match(told(await found(FOUND[2])).join('\n'), /^lost: /m); } finally { patched.clear(); }
@@ -68,4 +68,33 @@ test('an editor bound again after a while: only what was typed in it since its f
     assert.equal(yt.toString(), `two three first notes\n${typed}end\nlast\n`);
     assert.equal(value(), yt.toString());
   }
+});
+
+test('a drawing given to its editor and saved goes to the others, and what they added since stays (#11984)', async () => {
+  const Y = await import('yjs'), { keepDrawingsBound } = await import('../web/js/collab-drawing.js');
+  const { putDrawing, drawingModel } = await import('../core/collab-model.js');
+  const { normalizeFsm } = await import('../core/fsm.js');
+  const path = 'm.fsm.json', state = (id, x) => ({ id, name: id.toUpperCase(), x, y: 40, outputs: {} });
+  const file = normalizeFsm({ name: 'm', states: [state('s0', 40), state('s1', 90)], transitions: [], initial: 's0' });
+  const doc = new Y.Doc();
+  putDrawing(doc, path, file);
+  let M = structuredClone(file), busy = false;
+  const ed = { getModel: () => structuredClone(M), getDoc: () => structuredClone(M), applyModel: m => { M = structuredClone(m); }, setShared() {}, busy: () => busy, canUndo: () => false };
+  const d = { path, kind: 'fsm', fsmEditor: ed, had: JSON.stringify(file) }, bound = new Map();
+  keepDrawingsBound(bound, [d], doc, () => true, { mine: true });
+  assert.equal(bound.size, 1);
+  const at = id => drawingModel(doc, path).model.states.find(s => s.id === id)?.x;
+  // (another's, not shown yet as the owner is dragging; the owner's, given and not said)
+  busy = true;
+  putDrawing(doc, path, { ...file, states: [...file.states, state('s2', 300)] }, { base: file });
+  M.states[1].x = 130;
+  bound.get(d).flush();
+  assert.deepEqual([at('s1'), at('s2')], [90, 300]);   // (not in the middle of a drag)
+  busy = false;
+  bound.get(d).flush();
+  assert.deepEqual([at('s0'), at('s1'), at('s2'), M.states.length], [40, 130, 300, 3]);
+  const before = Y.encodeStateVector(doc);
+  bound.get(d).flush();
+  assert.deepEqual(Y.encodeStateVector(doc), before);   // (nothing more to say)
+  bound.get(d).unbind();
 });

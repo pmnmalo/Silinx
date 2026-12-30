@@ -415,7 +415,7 @@ function hookApi(project, doc, s) {
       noteDisk(doc, path, now ?? text);   // (#9516)
       // (a bound drawing's save may have been made before the others' last change: the merge written after it; what its editor
       // drew is in the structure already, and what the save lacks is the others', never taken off for it, #11984)
-      if (liveDrawing(path)) { if ([...s.drawn.keys()].some(d => d.path === path && d._saving)) s.bases.set(path, text); else syncDrawing(doc, path, text, s.bases); }
+      if (liveDrawing(path)) { const b = [...s.drawn].find(([d]) => d.path === path && d._saving)?.[1]; if (b) { b.flush(); s.bases.set(path, text); } else syncDrawing(doc, path, text, s.bases); }
       if (liveDrawing(path) && drawn(path)) s.drawing = s.drawing.then(() => writeMerged(s, path)).catch(e => collabLog(`ERROR: ${path}: the drawing merged with the others' changes was not written: ${e.message}.`, 'err'));   // (#4759)
       if (!doc.getMap('files').has(path)) resync();
       return r;
