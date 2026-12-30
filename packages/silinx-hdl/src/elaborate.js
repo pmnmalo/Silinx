@@ -22,6 +22,7 @@ import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
 import { withBounds } from './elab-bounds.js';
+import { outsideErrors, valueWithin } from './elab-turns.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 export { architectureOf, instanceModule, usedArchitectures } from './architectures.js';
@@ -219,7 +220,7 @@ export function elaborate(lib, topName, opts = {}) {
     if (!(e instanceof ElabError)) throw e;
     design.diags.push({ file: top.file, line: e.loc?.line || 1, col: e.loc?.col || 1, severity: 'error', message: e.message });
   }
-  return settleDefparams(portStarts(design), opts, o => elaborate(lib, topName, o));   // (#11210, #11179)
+  return settleDefparams(outsideErrors(portStarts(design)), opts, o => elaborate(lib, topName, o));   // (#11210, #11179)
 }
 
 export function diag(E, msg, loc, sev = 'error', tool) {
@@ -329,7 +330,7 @@ export function bindDecl(E, d) {
       if (E.entry && !isConstNode(n)) { atEntry(E, d, t && !t.unconstrained && !t.signedOnly ? t : n.t, true); return; }
       if (t?.signedOnly) n = signedOnly(n);
       else if (E.lang === 'verilog' && t && t.kind !== 'str') { n = strVec(E, n); ctxSize(n, t.w); }   // (a string's: its text)
-      let val = constOf(E, n, d.loc);
+      let val = valueWithin(E, n, constOf(E, n, d.loc));
       let ft = t;
       // (an unconstrained type: the value's bounds, #2548, elab-bounds.js's)
       if (!t || (t.kind === 'logic' && t.unconstrained) || t.signedOnly) ft = n.t;
@@ -354,7 +355,7 @@ export function bindDecl(E, d) {
         else if (E.lang === 'verilog' && E.fb && !isConstNode(n)) {
           // (an automatic one's initializer is an assignment at each entry: the parser made it so)
           throw new ElabError(`'${d.name}': a static variable of a block or a subprogram is initialized once, before time 0: its initializer must be constant; declare it automatic to initialize it at each entry (IEEE 1800-2017 6.21)`, d.loc);
-        } else init = V.written(fitAny(constOf(E, n, d.loc), t));
+        } else init = V.written(fitAny(valueWithin(E, n, constOf(E, n, d.loc)), t));
       }
       // (a static variable of an automatic subprogram, a class's method's static this_type m_inst;: kept from one call to
       // the next, as a class's static property is, one per run; UVM's registries' singletons, IEEE 1800-2017 6.21, #9093)

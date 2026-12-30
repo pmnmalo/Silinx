@@ -5,6 +5,7 @@
 // takes the types, scopes and binders it needs from elaborate.js (the two only call each other: they load in either
 // order).
 import { bindBlock } from './elab-stmt.js';
+import { markOutside } from './elab-turns.js';
 import * as V from './values.js';
 import { weakTold } from './interp-weak.js';
 import { edgeOperand, partOf, walk, watched } from './bound-walk.js';
@@ -413,7 +414,9 @@ function indexNode(E, base, idxExpr, loc) {
   if (base.t.kind === 'str') return { k: 'chr', base, index, t: CHAR };   // s(i): a CHARACTER
   if (index.k === 'c' && !index.val.x) {
     const p = bitpos(base.t, V.toNum(index.val));
-    if (p < 0 || p >= base.t.w) diag(E, `index ${V.toDec(index.val, true)} out of range for '${base.name || 'expression'}'`, loc, 'warning');
+    if (p < 0 || p >= base.t.w) {
+      return markOutside(E, { k: 'bit', base, index, t: BIT, ...(E.lang === 'vhdl' ? { chk: true } : {}) }, `index ${V.toDec(index.val, true)} out of range for '${base.name || 'expression'}'`, loc, diag);
+    }
   }
   return { k: 'bit', base, index, t: BIT, ...(E.lang === 'vhdl' ? { chk: true } : {}) };
 }
@@ -473,11 +476,11 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
         : `part-select [${l}:${r}] of '${base.name}' in the opposite order of its range [${base.t.left}:${base.t.right}]`, loc);
     }
     const against = E.lang === 'vhdl' && dir && base.k !== 'sig' && w > 1 && againstMessage(base, dir, V.toNum(left.val), V.toNum(right.val));   // (an error where it is reached, #11339)
-    if (!against && (lo < 0 || lo + w > base.t.w)) diag(E, `slice out of range for '${base.name || 'expression'}'`, loc, 'warning');
     // (Verilog: a part-select is unsigned, even of a signed vector; VHDL: a slice keeps the type)
     // (VHDL: a slice's indices are its own range's, `a(11 downto 4)(7)` is a(7), #9735)
     const own = E.lang === 'vhdl' && dir ? { left: V.toNum(left.val), right: V.toNum(right.val), desc: dir === 'downto' } : {};
-    return { k: 'slice', base, lo, ...(against && { against }), t: { ...vecT(w, base.t.kind === 'logic' && E.lang === 'vhdl' ? base.t.s : false), ...own, ...(base.t.mark ? { mark: base.t.mark } : {}) } };
+    const node = { k: 'slice', base, lo, ...(against && { against }), t: { ...vecT(w, base.t.kind === 'logic' && E.lang === 'vhdl' ? base.t.s : false), ...own, ...(base.t.mark ? { mark: base.t.mark } : {}) } };
+    return !against && (lo < 0 || lo + w > base.t.w) ? markOutside(E, node, `slice out of range for '${base.name || 'expression'}'`, loc, diag) : node;
   }
   // dynamic slice: width from a probe evaluation (loop variables at their initial values)
   // A VHDL slice keeps its direction: against it, it is null (`v(i + N - 1 downto i)` with N = 0,
@@ -533,8 +536,8 @@ function arraySliceNode(E, base, left, right, loc, dir) {
   const isNull = E.lang === 'vhdl' && (desc ? l < r : l > r);
   const lo = Math.min(l, r), len = isNull ? 0 : Math.abs(l - r) + 1, off = lo - t.lo;
   if (len > MAX_ELEMENTS) throw new ElabError(`array too large (${len} elements)`, loc);   // (#3555)
-  if (len && (off < 0 || off + len > t.len)) diag(E, `slice out of range for '${base.name || 'expression'}'`, loc, 'warning');
-  return { k: 'aslice', base, off, t: { kind: 'array', left: l, right: r, desc, lo, len, elem: t.elem, w: t.elem.w }, loc };
+  const node = { k: 'aslice', base, off, t: { kind: 'array', left: l, right: r, desc, lo, len, elem: t.elem, w: t.elem.w }, loc };
+  return len && (off < 0 || off + len > t.len) ? markOutside(E, node, `slice out of range for '${base.name || 'expression'}'`, loc, diag) : node;
 }
 
 // A VHDL string literal of std_logic characters (kept as a string inside report / assert
