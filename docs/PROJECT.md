@@ -2176,6 +2176,7 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
 - **Another program's change of a file the owner is opening or saving** (#11985): an editor of the owner's joins the shared file once that
   has what the disk had when it was opened; the write that follows a save, with the editors' changes, is made over that save only, else merged
   with the disk's as above; and a drawing the owner has open takes the change in place, what they are drawing kept.
+  *Keep the Editor's* writes the editor's text over the disk's also when it was taken back meanwhile to what it was.
 - **Load from Disk of a drawing** (#11986): the disk's drawing is everyone's, in the shared project and in every editor.
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
   restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*

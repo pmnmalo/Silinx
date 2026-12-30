@@ -201,7 +201,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   // (#4643: the way chosen; a relay of the browser edition's is the Cloudflare one: hosted, Live's choice, or a Worker's)
   const mode = shareMode({ hosted: !!host, relay: other, cloudflare: !!other && (!!host || workersRelay(other)) });
   share = { name, project, session, doc, made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late };
-  Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
+  Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), pulled, took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
   share.saves = ownSaves();   // (#11389)
   ({ restore: share.restore, orig: share.orig } = hookApi(project, doc, share));
   const s0 = share;
@@ -265,7 +265,7 @@ export async function stopSharing(why = null) {
   unbindDrawings(s.drawn);
   s.restore();
   for (const o of docsState.docs) o.editor?.setPeers?.([]);
-  Object.assign(collab, { role: null, owner: '', project: null, session: null, settled: null, took: null });
+  Object.assign(collab, { role: null, owner: '', project: null, session: null, settled: null, pulled: null, took: null });
   setPresenceRoles(null);
   await s.session.close().catch(() => {});
   s.meet?.then(m => m?.leave()).catch(() => {});   // (once the followers were told)
@@ -536,6 +536,23 @@ async function onDrawingEdits(s, paths) {
 // a drawing's merged model written to the disk when it is not what the disk has (its last text put, bases), through
 // the import gate (an editor's change: the project untrusted first), its open editor clean, its HDL generated again;
 // false: the gate refused it (said)
+// a drawing's file of the disk, what another program changed in it put into the shared one: its text (null: not there, or kept apart)
+async function pulled(path) {
+  const s = share;
+  if (!s || !liveDrawing(path) || !drawingModel(s.doc, path)) return null;
+  let text = null;
+  const run = s.drawing.then(async () => {
+    if (share !== s) return;
+    const { drawingFromDisk } = await import('/core/collab-disk.js'), disk = diskOf(s);
+    const r = await fromDisk(drawingFromDisk, s, path, { ...disk, text: async p => (text = await disk.text(p)) });
+    if (r.gone || r.apart) text = null;
+    if (r.apart) s.queue.push({ changes: [{ path: r.apart, kind: 'created' }], project: false });
+  });
+  s.drawing = run.catch(() => {});
+  await run.catch(() => { text = null; });
+  return text;
+}
+const fromDisk = (drawingFromDisk, s, path, disk) => drawingFromDisk(s.doc, path, disk, s.bases, { warn: text => collabLog(`WARNING: ${text}.`, 'warn'), has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) });
 async function writeMerged(s, path, opts) {
   if (!drawingModel(s.doc, path) || share !== s) return true;
   const { drawingFromDisk, overRead, wroteLast } = await import('/core/collab-disk.js');
@@ -543,7 +560,7 @@ async function writeMerged(s, path, opts) {
   const done = s.queue.own(), disk = diskOf(s);
   let n = 0;
   try {
-    const r = await overRead(() => { n = disk.saves(path); return drawingFromDisk(s.doc, path, disk, s.bases, { warn: text => collabLog(`WARNING: ${text}.`, 'warn'), has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) }); },
+    const r = await overRead(() => { n = disk.saves(path); return fromDisk(drawingFromDisk, s, path, disk); },
       ifMatch => writeDrawing(s, path, { ...opts, ifMatch, last: text => wroteLast(path, text, n, disk) }));
     if (r.apart) { s.late.written(path); s.queue.push({ changes: [{ path: r.apart, kind: 'created' }], project: false }); }
     if (r.gone) s.queue.again();   // (core/collab-late.js puts the change where the file is, #9376)
