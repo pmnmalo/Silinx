@@ -8,13 +8,13 @@
 // Isomorphic ES module, no DOM, no imports.
 
 /** The release the files are taken from. */
-export const MICROPYTHON_JSPI_RELEASE = 'micropython-wasm-v1.29.0-1';
+export const MICROPYTHON_JSPI_RELEASE = 'micropython-wasm-v1.29.0-2';
 const URL_OF = file => `https://github.com/pmnmalo/Silinx/releases/download/${MICROPYTHON_JSPI_RELEASE}/${file}`;
 
 /** The files: { file (as served), url, sha256, what }. */
 export const MICROPYTHON_JSPI_FILES = [
-  { file: 'micropython.mjs', url: URL_OF('micropython.mjs'), sha256: '53e8ff623952fcd3e680148c56fb4c26f3ad5609854886fb50f3b6941a774bee', what: 'Silinx\'s MicroPython v1.29.0 for JSPI (its module)' },
-  { file: 'micropython.wasm', url: URL_OF('micropython.wasm'), sha256: 'abe8bd4c5e59bfb25954217433b1e102bc9ba0d81524eb710b0594d60cd49580', what: 'Silinx\'s MicroPython v1.29.0 for JSPI (its WebAssembly)' },
+  { file: 'micropython.mjs', url: URL_OF('micropython.mjs'), sha256: 'a404b650e81968010b1ed28d61b8c238ac382336b5f04dc79257ab116672fb8c', what: 'Silinx\'s MicroPython v1.29.0 for JSPI (its module)' },
+  { file: 'micropython.wasm', url: URL_OF('micropython.wasm'), sha256: 'b47737728929b52da0cb9d261aaa837f3a751a9fa2af1db51babd09427d92cc1', what: 'Silinx\'s MicroPython v1.29.0 for JSPI (its WebAssembly)' },
 ];
 
 /** The folder of the build as a page at `href` reaches it (#7784): the browser edition's in its site's assets (`layout`:

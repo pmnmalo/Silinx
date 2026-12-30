@@ -732,7 +732,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   `esp32JspiEngine`) runs on the scheduler's own thread (the bench's Web Worker), with no SharedArrayBuffer: Silinx's
   own MicroPython build (`scripts/micropython-wasm/`: v1.29.0's webassembly port with `sys.settrace`, WebAssembly's
   exceptions and JSPI, its module `silinx_jspi`, whose `wait()` suspends the program until the next command), built by
-  the workflow `micropython-wasm.yml` and published as the release `micropython-wasm-v1.29.0-1` of Silinx's repository;
+  the workflow `micropython-wasm.yml` and published as the release `micropython-wasm-v1.29.0-2` of Silinx's repository;
   the local server downloads it once, checks its SHA-256 and serves it (`server/micropython-jspi.js`,
   `/vendor/micropython-jspi/`). Its device's `advanceTo` is a promise (`async`), so the scheduler runs such a bench with
   `runAsync` (the same windows, the same run), and so do the bench's Web Worker (`core/bench-host.js`) and the MCP's
