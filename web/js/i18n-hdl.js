@@ -129,6 +129,8 @@ const HDL_PT_PATTERNS = [
   [/^slice (.*) of '(.*)' against its direction \((.*)\)$/, (m, s, n, d) => `fatia ${s} de '${UNNAMED[n] ?? n}' no sentido contrário ao seu (${d})`],
   [/^part-select (\[.*?\]) of '(.*)' in the opposite order of its range (\[.*\])$/, "seleção $1 de '$2' na ordem inversa à dos seus limites $3"],
   [/^aggregate has no element for index (.*)$/, 'o agregado não tem elemento para o índice $1'],
+  [/^aggregate has two elements for index (.*)$/, 'o agregado tem dois elementos para o índice $1'],
+  [/^aggregate has two elements for field '(.*)'$/, "o agregado tem dois elementos para o campo '$1'"],
   [/^string aggregate: no value for character (.*)$/, 'agregado de uma string: nenhum valor para o carácter $1'],
   [/^(.+): the value and the count are vectors$/, '$1: o valor e o número de posições são vetores'],
   [/^'(\S+) of a string is not supported \(use std_logic_vector\)$/, "'$1 de uma string não é suportado (use std_logic_vector)"],

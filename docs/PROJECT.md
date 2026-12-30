@@ -695,6 +695,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   A process inside the entity drives from the port's default, one outside from the signal's initial value (IEEE 1076-1993, 12.6.1); in the synthesis a register powers up with the same value.
 * **`shl` and `shr`** of `std_logic_arith`, `std_logic_unsigned` and `std_logic_signed` (#11149) are in the simulation, the synthesis and the Verilog translation: the count is unsigned in all three, `shl` brings in 0, `shr` brings in 0
   or, for a `signed` and in `std_logic_signed`, the leftmost bit. The value's bits are moved as they are, an unknown one too; an unknown bit in the count makes the result all `'X'`. With none of the three packages they are not declared.
+* **A VHDL aggregate gives each element once** (#11696; IEEE 1076-1993, 7.3.2): an index that two of its choices give, ranges that overlap too, is an
+  error of the elaboration (`aggregate has two elements for index 3`), as in ISE, for a vector, an array and a string, and so is a record's field given
+  twice. With no type of its own, beside `&` or given to a parameter with no range, one with named choices is a vector of their length, its bounds
+  theirs, the least on the left (#11617); an empty range's, `(3 downto 4 => '1')`, are 4 and 3.
 * **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
   `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.
 * **A weak value compared** (#11184): in the simulation `'H'` is not `'1'` and `'L'` is not `'0'` to `=`, `/=`, `<`, a `case` and `clk'event and clk = '1'`, of a `std_logic` and of a `std_logic_vector`, as IEEE 1076 and GHDL have it.

@@ -215,7 +215,9 @@ function bindExpr0(E, e, expect, loc) {
     case 'apply': return bindApply(E, e, expect, loc);
     case 'call': return bindVlogCall(E, e, expect, loc);
     case 'concat': {
-      let parts = e.parts.map(p => bindExpr(E, p, null, loc)), rows = arrayConcat(E, e, parts, expect, loc);
+      // (one with named choices beside &: a vector of its choices' length, #11696)
+      const named = p => E.lang === 'vhdl' && p.op === 'aggregate' && expect?.kind !== 'array' && p.items.some(i => i.choices);
+      let parts = e.parts.map(p => bindExpr(E, p, named(p) ? { ...vecT(0), unconstrained: true } : null, loc)), rows = arrayConcat(E, e, parts, expect, loc);
       if (rows) return rows; else if (E.lang === 'vhdl' && (expect?.kind === 'str' || parts.some(p => p.t.kind === 'str' || p.t.char))) {
         // "ab" & "-" & 'c': the string literals made of std_logic characters are strings here
         parts = parts.map((p, k) => (p.k === 'c' && p.t.kind === 'logic' && !p.src && (p.strText !== undefined || e.parts[k].ch)
@@ -266,7 +268,7 @@ function bindExpr0(E, e, expect, loc) {
       let t = te?.kind === 'type' ? te.t ?? (te.unconstrained && elabType(E, { kind: 'named', name: e.type, pkg: e.pkg }, true)) : null;   // (#10459)
       // unsigned'(0 => x) / std_logic_vector'(a, b): the aggregate's own length gives the width
       if (!t && sn?.kind === 'logic' && e.expr.op === 'aggregate') t = ownVector(E, e.expr.items, !!sn.signed, loc);
-      if (t?.w && sn && !te && e.expr.items?.some(i => i.choices)) t = { ...t, unconstrained: true };   // (its bounds are its choices', #11617)
+      if (t && sn && !te && e.expr.items?.some(i => i.choices)) t = { ...t, unconstrained: true };   // (its bounds are its choices', #11617)
       let inner = bindExpr(E, e.expr, t || expect, loc);
       if (sn && sn.kind === 'logic' && inner.t.kind === 'str') inner = strAsLogic(inner, { t: vecT(1) });
       // (std_logic_vector'(…) / bit_vector'(…) carry their type mark: overloads on the type, #72)
