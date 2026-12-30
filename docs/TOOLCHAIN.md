@@ -742,6 +742,11 @@ elsewhere goes to another position. A chain's carry in takes AX; where the first
 six inputs goes to another slice and its output passes through the position's. nextpnr's packer has neither rule, so a design that
 needs one of them has Silinx's Map and nextpnr places its sites, as one whose LUT RAMs differ by their clock's edge alone (#9905).
 
+**The Spartan-6's sums registered apart** (#11934, `src/fpga/s6/pack.js`): a carry's sum goes straight to its position's own flip-flop. When
+that one is taken (by a register of the LUT that selects the carry: `p <= not a; s <= -a;`) or the sum has a second register, the sum leaves the
+slice by the multiplexed output (AMUX to DMUX). The position's second flip-flop leaves by the same output, so Map puts none there.
+nextpnr's packer does not have the rule: such a design has Silinx's Map and nextpnr places its sites, as above.
+
 **The Spartan-6's F7 multiplexers in nextpnr** (#11906, `src/fpga/s6/f7-loops.js`): nextpnr's packer times an F7 from all of its slice's LUTs and
 bypass inputs, not from its own two LUTs and its select. When logic from its output comes back to the slice, nextpnr sees a combinational
 loop the design does not have, and stops. Place & Route looks for such a loop first, and gives the design Silinx's Map, whose sites

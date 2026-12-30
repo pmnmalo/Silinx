@@ -355,6 +355,29 @@ test('#11904 a carry stage\'s constant beside a LUT of six inputs keeps its bypa
   }
 });
 
+// #11934: a carry's sum whose register is not its position's own flip-flop (which its select's register has) leaves the slice by the
+// position's multiplexed output: no 5FF there, whose output it is too, the sum's own through O5 nor another
+const registered = (sum, { w = 8, also = 'f', ce = '' } = {}) => `module m(input clk, input en, input cin, input [${w - 1}:0] a, b, input [15:0] z, output reg [${w - 1}:0] p, s, output reg [15:0] r);
+  wire [${w - 1}:0] f = a & b;
+  always @(posedge clk) ${ce} begin p <= ${also}; s <= ${sum}; r <= z; end
+endmodule`;
+test('#11934 a sum registered beside its select\'s register leaves by the multiplexed output, which no second flip-flop takes', async () => {
+  const designs = {
+    'a number negated and inverted': registered('-a', { also: '~a' }), 'a carry in': registered('f + cin'), 'a constant': registered("f + 8'd1"),
+    'a constant of several bits': registered("f + 8'd90"), '5 bits': registered("f + 5'd1", { w: 5 }), '32 bits': registered("f + 32'd1", { w: 32 }), 'a clock enable': registered("f + 8'd1", { ce: 'if (en)' }),
+  };
+  for (const [name, text] of Object.entries(designs)) {
+    const nl = await verilog(text), p = packed(nl), phys = physS6(nl, p);   // (before: "its pin BMUX carries … and …")
+    assert.deepEqual([p.warnings, phys.warnings], [[], []], name);
+    assert.equal(p.held, true, name);
+  }
+  // a sum with the flip-flop of its own position, or no other register: nextpnr's own packing
+  for (const [name, text] of Object.entries({ 'an adder': registered('a + b', { also: 'a ^ b' }), 'no register of the select': registered('f + cin', { also: 'z[7:0]' }) })) {
+    const nl = await verilog(text), p = packed(nl);
+    assert.deepEqual([p.warnings, physS6(nl, p).warnings, p.held], [[], [], false], name);
+  }
+});
+
 test('LUT combining (combine: area) never takes more slices: isqrt\'s first top, whose 5FFs need the O5s a combining that empties no slice took (#2279)', async () => {
   // (the top of isqrt's first version, #1966: its digits by / 10, its reset a 2-bit shift register; 29 slices with
   // combining against 28 without, before)
