@@ -33,6 +33,7 @@ const FOUND = [
   ['the owner\'s save over an editor\'s change written a moment before does not put that change twice (#11983)', 'drawings', 'c493', [1, 2, 4, 7]],
   ['another program\'s change of a drawing and what the owner draws at once are both kept (#11985)', 'programs', 'p31', [5, 6]],
   ['another program\'s write between a save and its merge with an editor\'s change is kept (#11985)', 'programs', 's109', [1, 2, 3, 5]],
+  ['another program\'s change read by the owner before it is shared, then saved over, is in the shared one (#11985)', 'programs', 'c493', [2, 8]],
   ['another program\'s change of a drawing while an editor\'s is being written is in the owner\'s next save (#11985)', 'programs', 'c450', [1, 4, 5]],
   ['Keep the Editor\'s, its text taken back meanwhile to what it was, is written over the disk\'s (#11985)', 'programs', 'c354', [1, 2, 4]],
   ['Load from Disk of a drawing is the disk\'s for everyone (#11986)', 'programs', 'p12', [3, 4, 5]],
