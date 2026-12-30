@@ -12,7 +12,7 @@ import { scratchEnv } from './server-helpers.js';
 import { mcpTools } from './mcp-tools.js';
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
-import { CASES, onBench, threeDevices } from './fixtures/module-moves-cases.mjs';
+import { CASES, onBench, threeDevices, beside, withFile } from './fixtures/module-moves-cases.mjs';
 import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
 import { localNotes } from '../web/js/notes-local.js';
 import { createHistory } from '../web/js/history.js';
@@ -87,7 +87,7 @@ async function inBrowser(kind, from) {
   await ops.project('p');
   return { store, kept, notes, ops };
 }
-for (const [title, { make, run, what, issue = 11619 }] of Object.entries(CASES)) for (const kind of /to the bench|^Make Local Copy$|the bench's module$|a drawing kept$/.test(title) ? ['browser', 'folder'] : ['browser']) {
+for (const [title, { make, run, what, issue = 11619 }] of Object.entries(CASES)) for (const kind of /to the bench|^Make Local Copy$|the bench's module$|a drawing kept$|a device alone$/.test(title) ? ['browser', 'folder'] : ['browser']) {
   test(`#${issue} the browser edition (${kind}) stopped before each write of ${title}: finished at the next opening, said once`, async () => {
     const from = await project(make), whole = await inBrowser(kind, from), counted = stopping(whole.store, 0);
     await run(pageOf(projectOps(() => counted.store, {}, { notes: whole.notes })), 'p');
@@ -225,6 +225,51 @@ test('#11672 Remove with local copies of a device alone on its bench, its top th
   }
 });
 
+test('#11712 a device given the name another had, in one save: the same project as step by step, not noted', async () => {
+  const [a, b] = [await project(withFile), await project(withFile)], asked = [], run = beside(['basys2', 'main'], ['two', 'basys2']);
+  assert.deepEqual(await run(noting(asked), b), await run(P, a));
+  assert.deepEqual([await all(P, b), asked], [await all(P, a), []]);
+  const tree = await P.fileTree(b);
+  assert.deepEqual([tree.includes('basys2/src/x.v'), tree.includes('main/src/traffic.fsm.json'), tree.some(f => f.startsWith('two/'))], [true, true, false]);
+});
+
+test('#11712 a device\'s rename stopped, a file changed since by another program: never written over, finished or taken back', async () => {
+  const c = CASES['Rename of a device alone'], BENCH = 'bench.circ.json', DRAWING = 'src/traffic.fsm.json', edit = (t, f) => { const d = JSON.parse(t); f(d); return JSON.stringify(d, null, 2); };
+  const [T, F] = ['taken back', 'finished'];
+  // (`moved`: its folder is; `on`: the file changed, `f` how)
+  for (const [title, moved, on, f, end] of [
+    ['its bench, a wire more, still with its old name', true, BENCH, d => { d.wires = []; d.note = 'theirs'; }, T],
+    ['its drawing, still linked to the old folder', true, DRAWING, d => { d.theirs = 1; }, T],
+    ['its bench, renamed there too', true, BENCH, d => { d.parts[0].label = 'main'; d.parts[0].constraints = 'main/constraints/top.ucf'; d.note = 'theirs'; }, F],
+    ['its bench, before its folder moved', false, BENCH, d => { d.note = 'theirs'; }, T],
+  ]) {
+    const n = await project(c.make), was = await all(P, n);
+    let x = null;
+    await c.run({ ...P, commitChange: async (m, y) => { x = y; } }, n);
+    if (moved) await P.renameFile(n, 'basys2', 'main');
+    const at = on === BENCH ? BENCH : `${moved ? 'main' : 'basys2'}/${on}`, theirs = edit(await P.readFile(n, at), f);
+    await P.writeFile(n, at, theirs);
+    await leaveNote(n, x);
+    const line = await open(n), dir = end === F ? 'main' : 'basys2', now = on === BENCH ? BENCH : `${dir}/${on}`;
+    assert.equal(line, end === F ? 'Project "'.concat(n, '": the rename of the device basys2 to main, stopped halfway, was finished.')
+      : `WARNING: Project "${n}": the rename of the device basys2 to main, stopped halfway, could not be finished (${at} changed since by another program): taken back.`, title);
+    const left = await all(P, n), kept = JSON.parse(left.files[now]);
+    assert.ok(on === BENCH ? kept.note === 'theirs' : kept.theirs === 1, `${title}: their change kept`);
+    assert.deepEqual([Object.keys(left.files).filter(p => p.includes('/')).every(p => p.startsWith(`${dir}/`)), left.pj.constraints, Object.keys(left.files).length], [true, `${dir}/constraints/top.ucf`, Object.keys(was.files).length], title);
+    assert.deepEqual([fs.existsSync(noteAt(n)), await open(n)], [false, null], title);
+  }
+});
+
+test('#11712 what a device\'s rename may say in a note: its own folders alone, each name once, no file moved besides', async () => {
+  const n = await project(CASES['Rename of a device alone'].make), C = { op: 'device', from: 'basys2, two', to: 'main, other', folders: [['basys2', 'main']], moves: [], writes: [], removes: [], left: [], aside: [], roles: {}, settings: {} };
+  assert.deepEqual(readChange(C), C);
+  assert.deepEqual(readChange({ ...C, from: 'Basys2', to: 'basys2', folders: [['Basys2', 'basys2']] })?.folders, [['Basys2', 'basys2']], 'its case alone');
+  const bad = [{ folders: [['src', 'main']] }, { folders: [['basys2', 'other']] }, { folders: [['basys2', '../main']] }, { folders: [['.git', 'main']] }, { folders: 'x' }, { folders: [['basys2']] }, { to: 'main' }, { from: 'basys2, a/b' }, { from: '', to: '' },
+    { to: 'main, basys2' }, { op: 'move', to: 'two' }, { moves: [['main/a.v', 'main/b.v']] }, { removes: [{ path: 'main/a.v', was: '' }] }, { aside: ['main/a.v'] }];
+  for (const x of bad) assert.equal(readChange({ ...C, ...x }), null, JSON.stringify(x));
+  assert.ok((await P.fileTree(n)).includes('basys2/src/top.vhd'));
+});
+
 test('#11711 Convert to Schematic stopped, a file changed since by another program: never written over, the module\'s code in the project', async () => {
   const c = CASES['Convert to Schematic, a module of a file of two'], BOTH = 'basys2/src/both.v', SCH = 'basys2/src/g1.sch.json', HDL = 'basys2/src/g1.v';
   const start = async (k = c) => { const name = await project(k.make), was = await all(P, name), x = await changeOf(name, k); return { name, was, x, of: f => x.writes.find(w => w.path === f).text }; };
@@ -268,6 +313,20 @@ test('#11711 a conversion\'s note: the roles of its own new sources alone, a pat
   for (const more of [{ roles: { 'basys2/src/other.v': 'sim' } }, { roles: { [x.writes.find(w => w.was === null).path]: 'top' } }, { roles: [] }, { to: '../g1.sch.json' }, { to: 'silinx.json' }]) assert.equal(readChange({ ...plain(x), ...more }), null, JSON.stringify(more));
   const { roles, ...before } = plain(x);   // eslint-disable-line no-unused-vars
   assert.deepEqual(readChange(before).roles, {});   // (a note of before)
+});
+
+test('#11712 one step of Undo and Redo: a device renamed, its folder with it', async () => {
+  const c = CASES['Rename of a device beside others'], m = await inBrowser('browser', await project(c.make)), api = { ...m.ops, commitChange: m.ops.commitChange };
+  const X = pageOf(api), was = await all(X, 'p');
+  let files = (await m.ops.project('p')).fileTree;
+  const h = createHistory(api, { project: () => 'p', files: () => files, flush: async () => {}, restored: async () => { files = (await m.ops.project('p')).fileTree; } });
+  await h.run('Rename', () => c.run(pageOf(api), 'p'));
+  const now = await all(X, 'p');
+  assert.deepEqual([Object.keys(now.files).some(f => f.startsWith('basys2/')), now.files['main/src/top.vhd'], now.pj.system.emulate], [false, was.files['basys2/src/top.vhd'], { nodes: ['main', 'uno'], models: { main: 'fast' } }]);
+  await h.undo();
+  assert.deepEqual(await all(X, 'p'), was);
+  await h.redo();
+  assert.deepEqual(await all(X, 'p'), now);
 });
 
 test('#11672 one step of Undo and Redo: a drawing removed with local copies, its files kept, in the project again', async () => {
@@ -370,6 +429,9 @@ test('#11619 the MCP\'s make_local_copy, move_module, copy_module, implement_in,
     ['a row dragged, duplicated on the bench', 'copy_module', { module: 'traffic', to: 'bench', as: 'duplicate' }],
     ['Implement in, the bench\'s module', 'implement_in', { chip: 'CHIP1', device: 'basys2' }],   // (#11672)
     ['Convert to Schematic, a module of a file of two', 'convert_module', { module: 'g1', to: 'schematic' }],   // (#11711)
+    ['Rename of a device alone', 'edit_circuit', { path: 'bench.circ.json', operations: [{ op: 'set', id: 'basys2', label: 'main' }] }],   // (#11712)
+    ['Rename of a device beside others', 'edit_circuit', { path: 'bench.circ.json', operations: [{ op: 'set', id: 'basys2', label: 'main' }] }],
+    ['Rename of a device alone', 'rename_file', { from: 'basys2', to: 'main' }],
     ['Remove with local copies, the files deleted', 'remove_from_project', { path: 'lib/debounce.v', in_use: 'copy', files: 'delete' }],
     ['Remove with local copies, the files deleted', 'delete_file', { path: 'lib/debounce.v', in_use: 'copy' }],
   ]) {
@@ -377,11 +439,15 @@ test('#11619 the MCP\'s make_local_copy, move_module, copy_module, implement_in,
     await c.run(P, a);
     // (the note of another change, its writes not made: settled first, the tool's own then made)
     await leaveNote(b, { op: 'module', from: 'x', to: 'y', moves: [], writes: [{ path: 'src/noted.v', was: null, text: 'module noted; endmodule\n' }], removes: [], left: [], settings: {} });
+    if (args.operations) args.operations[0].id = JSON.parse(await P.readFile(b, 'bench.circ.json')).parts.find(p => p.label === 'basys2').id;
     const r = await ok(tool, { project: b, ...args });
-    assert.doesNotMatch(r.text, /WARNING|ERROR/);
+    // (edit_circuit's Check Circuit: the devices with no wire, those alone)
+    assert.doesNotMatch(r.text.replace(/^WARNING: \w+ \([^)]+\) joins nothing$/gm, '').replace(/with \d warning\(s\)/, ''), /WARNING|ERROR/i);
     const got = await all(P, b), want = await all(P, a);
     assert.equal(got.files['src/noted.v'], 'module noted; endmodule\n', tool);
     delete got.files['src/noted.v'];
+    // (the bench as edit_circuit writes it: its text laid out otherwise)
+    if (title.startsWith('Rename')) for (const x of [got, want]) x.files['bench.circ.json'] = JSON.parse(x.files['bench.circ.json']).parts.map(({ id, type, label, constraints, module }) => ({ id, type, label, constraints, module }));
     // (a schematic's places the MCP's own layout's)
     for (const x of [got, want]) for (const f of Object.keys(x.files).filter(f => tool === 'convert_module' && f.endsWith('.sch.json'))) x.files[f] = JSON.parse(x.files[f]).symbols.map(y => y.type).sort();
     assert.deepEqual([got.files, fs.existsSync(noteAt(b))], [want.files, false], tool);
@@ -417,6 +483,11 @@ test('#11619 its lines in Portuguese', async () => {
   assert.equal(t(changeTakenBack('p', S, why)), 'WARNING: Projeto "p": a conversão do módulo inv num esquemático, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
   assert.equal(t(changeUnsettled('p', S, why)), 'WARNING: Projeto "p": a conversão do módulo inv num esquemático, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure o seu ficheiro HDL e o seu esquemático.');
   assert.equal(t("'a.v' was changed meanwhile (by another window, tab or tool): nothing was converted; try again"), "'a.v' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi convertido; tente de novo");
+  const D = { op: 'device', from: 'basys2', to: 'main', moves: [] };
+  assert.equal(t(changeFinished('p', D)), 'Projeto "p": a mudança de nome do dispositivo basys2 para main, parada a meio, foi terminada.');
+  assert.equal(t(changeFinished('p', { ...D, from: 'basys2, two', to: 'main, other' })), 'Projeto "p": a mudança de nome dos dispositivos basys2, two para main, other, parada a meio, foi terminada.');
+  assert.equal(t(changeTakenBack('p', D, why)), 'WARNING: Projeto "p": a mudança de nome do dispositivo basys2 para main, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
+  assert.equal(t(changeUnsettled('p', D, why)), 'WARNING: Projeto "p": a mudança de nome do dispositivo basys2 para main, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure os dois nomes nos seus ficheiros.');
   const I = { op: 'implement', from: 'inv', to: 'two', moves: [] };
   assert.equal(t(changeFinished('p', I)), 'Projeto "p": a implementação do módulo inv em two, parada a meio, foi terminada.');
   assert.equal(t(changeTakenBack('p', I, why)), 'WARNING: Projeto "p": a implementação do módulo inv em two, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');

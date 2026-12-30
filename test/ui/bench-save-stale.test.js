@@ -166,8 +166,10 @@ uiTest('#10857 a node renamed while the save of a board just placed is made agai
   const moves = await page.eval(async (f) => {
     const { api } = await import('/js/api.js');
     const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
-    const rename = api.renameFile, asked = [];
+    const { renameFile: rename, commitChange: commit } = api, asked = [];
     api.renameFile = async (pj, from, to, ...a) => { asked.push(`${from} -> ${to}`); await wait(1500); return rename(pj, from, to, ...a); };
+    // (the folder moved in the rename's one request, #11712)
+    api.commitChange = async (pj, c, ...a) => { for (const [from, to] of c.folders ?? []) asked.push(`${from} -> ${to}`); await wait(1500); return commit(pj, c, ...a); };
     const doc = window.SilinxApp.findDoc(`circ:${f}`), ed = window.Silinx.active.circuitEditor, m = ed.getModel(), a1 = m.parts.find((p) => p.id === 'A1');
     ed.applyModel({ ...m, parts: [...m.parts, { ...a1, id: 'A2', label: 'uno2', x: a1.x + 40 }] }, { mine: true });
     clearTimeout(doc._autosave);
@@ -178,7 +180,7 @@ uiTest('#10857 a node renamed while the save of a board just placed is made agai
     ed.applyModel({ ...now, parts: now.parts.map((p) => (p.id === 'A1' ? { ...p, label: 'board' } : p)) }, { mine: true });
     await window.SilinxApp.saveAll();
     await wait(4000);   // (the save made again, had it asked for the folder too)
-    api.renameFile = rename;
+    Object.assign(api, { renameFile: rename, commitChange: commit });
     return asked;
   }, BENCH);
   await page.waitFor((f) => !window.SilinxApp.findDoc(`circ:${f}`)?.dirty, [BENCH], { what: 'the bench saved', timeout: 20000 });

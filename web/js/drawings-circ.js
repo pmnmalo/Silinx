@@ -160,14 +160,14 @@ export async function openCircuit(path) {
       });
       const benchChanged = inTurn(isChanged), putBench = inTurn(async (text, opts) => {
         if (await isChanged(opts)) return { written: false };
-        try { await api.writeFile(S.project.name, path, text, { ifMatch: tag }); } catch (e) {
+        try { await (opts?.by ? opts.by(text, tag) : api.writeFile(S.project.name, path, text, { ifMatch: tag })); } catch (e) {
           if (e.status !== 412) throw e;
           said = e.tag ?? null; logError(e.message); return { written: false };
         }
         tag = textTag(d.had = text);
         // (a Zynq node's PS program named and not in the project: its starter, as the System editor's save wrote it, #6674:
         // core/zynq-ps.js, loaded when a bench is saved)
-        const sys = readBenchModel(text, { path, project: S.project.name }).system, starters = sys ? (await import('/core/zynq-ps.js')).psWrites(sys, filesState.fileTree || []) : [];
+        const sys = readBenchModel(text, { path, project: S.project.name }).system, starters = sys ? (await import('/core/zynq-ps.js')).psWrites(sys, (opts?.by ? (await api.project(S.project.name, { asIs: true })).fileTree : filesState.fileTree) || []) : [];   // (by: its folders just moved)
         for (const w of starters) { await api.writeFile(S.project.name, w.path, w.text); uiLog(`${path}: ${w.path}: the PS's starter program written`, 'info'); }
         return { written: true, reload: starters.length > 0 };
       });
@@ -185,7 +185,7 @@ export async function openCircuit(path) {
         // (a bench-only project's bench: once known unchanged meanwhile, #6655, its renamed nodes' folders moved first,
         // #6683; one that cannot be, not written)
         let written = true;
-        const put = async () => (written = await writeBench(text, opts));
+        const put = async (by) => (written = await writeBench(text, { ...opts, by }));   // (by: devices renamed, their folders with it, #11712)
         if (!ownBench()) { if (stale()) return 'stale'; await put(); }
         else {
           // (the whole save in its turn, #10857: a device placed is saved after its document's save, and again when the bench
