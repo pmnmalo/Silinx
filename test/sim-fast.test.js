@@ -195,6 +195,20 @@ test('#10578 an elsif chain of 3000, and loops of more turns than a run on numbe
   assert.deepEqual(b.log, []);
 });
 
+test('#10578 functions that call functions, their closures grown by powers: past a number of them the process is the interpreter\'s', { timeout: 60000 }, () => {
+  // (levels of functions, each with so many calls of the one below, which only an x > 1000 makes)
+  const nested = (levels, calls) => bench(`signal n, q, m : integer := 0;
+${Array.from({ length: levels }, (_, i) => `function f${i}(x : integer) return integer is begin if x > 1000 then return ${i ? Array(calls).fill(`f${i - 1}(x)`).join(' + ') : 'x + 1'}; end if; return x + ${i}; end;`).join('\n')}`,
+  `${clocked(`n <= n + 1; q <= f${levels - 1}(n);`)}\n${clocked('m <= m + 2;')}`);
+  const processes = (sim) => sim.rts.filter((r) => r.fast?.made).length;
+  // (3 levels of 6 calls: some hundreds of closures, on numbers; 8 levels of 10: hundreds of millions, never made)
+  for (const [levels, calls, onNumbers] of [[3, 6, 2], [8, 6, 1], [8, 10, 1]]) {
+    const sim = both(nested(levels, calls), 't', 'whole', `${levels} levels of ${calls}`);
+    assert.deepEqual([levels, calls, processes(sim), sim.log.filter((e) => !/^simulation finished/.test(e.text))], [levels, calls, onNumbers, []]);
+    assert.equal(V.toNum(sim.design.signals.find((s) => s.name === 'q').val), 39 + levels - 1);
+  }
+});
+
 test('#10578 a field of a statement or an expression that sim-fast.js does not know leaves it to the interpreter', () => {
   const procOf = () => designOf(bench('signal a, b : integer := 0;', '  process(a) begin if a > 3 then b <= a + 1; end if; end process;'), 't').procs.find((p) => p.body?.k === 'if' || p.body?.stmts?.[0]?.k === 'if');
   const ifOf = (p) => (p.body.k === 'if' ? p.body : p.body.stmts[0]);
