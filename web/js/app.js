@@ -367,8 +367,18 @@ setActionRunner((label, fn, opts) => {
 // when it is newer than the last edit of the active document, else the document's own undo
 // (a read-only document, the HDL generated from a drawing (#1176): none, its Undo / Redo greyed out, #1192)
 export const docEditor = d => d && (d.editor ? (d.editor.readOnly?.() ? null : { undo: () => d.editor.exec('undo'), redo: () => d.editor.exec('redo') }) : d.schEditor || d.asmEditor || d.fsmEditor || d.ttEditor || d.petriEditor || d.circuitEditor || d.regsEditor || d.partEditor || d.symEditor || d.pinPlanner || null);
-export const undoesProject = () => history.canUndo() && !(docsState.active?._editedAt > history.lastAt() && docEditor(docsState.active));
-export const redoesProject = () => history.canRedo() && !(docsState.active?._editedAt > history.redoAt() && docEditor(docsState.active));
+// (a circuit's, the bench's: each of its steps knows when it was made, and they are given back when it opens again, #11787: Undo takes
+// back the later of its step and the command, Redo makes again the earlier one, the command when the circuit has none left)
+const circuitSteps = () => docsState.active?.circuitEditor?.stepTimes() ?? null;
+export function undoesProject() {
+  const s = circuitSteps();
+  return history.canUndo() && !(s ? s.undo > history.lastMade() : docsState.active?._editedAt > history.lastAt() && docEditor(docsState.active));
+}
+export function redoesProject() {
+  const s = circuitSteps();
+  if (s) return history.canRedo() && !(s.redo !== null && s.redo < history.redoMade()) && !(s.undo > history.redoMade());
+  return history.canRedo() && !(docsState.active?._editedAt > history.redoAt() && docEditor(docsState.active));
+}
 export async function projectUndo() {
   const e = await history.undo();
   if (e) appLog(`Undo: ${e.label}.`, 'ok');   // (in the interface's language, #5254)

@@ -1786,6 +1786,15 @@ never touched by the change, its Undo or its Redo. The bench stays open meanwhil
 it. The MCP's `edit_circuit` makes the same noted change when a device's language is all it sets; beside other operations it is all or nothing, and not noted. In a project shared live the
 language is an edit of the bench, as any other, and the drawings' files are made again after it: neither one step nor noted.
 
+**The bench's own Undo and the project's** (#11787, `web/js/kept-steps.js`). An edit of the bench (a part turned, a wire drawn) is a step of the bench's own Undo; a command (a device changed, deleted
+or placed, a lone device renamed, its top set, a module moved or removed) is a step of the project's. With the bench in front, Undo takes back the latest of the two and Redo makes again the earliest, by
+when each was first made, one at a time: after an edit, a command, an edit and a command, four Undos go back through each state, the files too, and four Redos come back. The bench keeps its own steps
+over a command that closes its editor and opens it again, over that command's Undo and Redo, and when its tab is closed and opened again: they are given back when the file opens on the very circuit they
+left. After a command the circuit is another one, and they come back with the command's Undo. A command cancelled or refused drops none; a new command drops the edits undone, as a new edit does. An
+edit undone back to a text the file had writes that very text. Undo with no step left on the bench goes on to the project's older commands. The steps are dropped when another program, the MCP or another
+tab changes the file, and when the project is closed; a project followed or shared live keeps none, its Undo the shared one. They are in the page's memory alone: the last 20 closings, 16 million
+characters in all. Every digital circuit (`.circ.json`) is the same; the other drawings start with no steps when a command opens them again.
+
 **A file renamed** (#11753, #11754, `core/file-rename.js` `renamePath`), by Rename in the Files view and the Design pane and by the MCP's `rename_file`, takes with it what names
 it: the drawings' links to an HDL file, and the paths the bench's devices hold (`core/bench-paths.js`): a device's constraints file, alone or beside others, a Zynq's PS program and
 register map, and the program a microcontroller runs, whose firmware is named after it (`uno/build/other.hex` is `other.asm`), a Python board's by its path. A program renamed to a

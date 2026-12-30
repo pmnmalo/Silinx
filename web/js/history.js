@@ -285,7 +285,7 @@ export function createHistory(api, hooks) {
     const moves = files.some(f => f.before === null || f.after === null) ? e.moves : [];
     // (the folders renamed: removed when the other side is written, #7411)
     const folders = e.dirs.after.length ? e.dirs : null;
-    undoStack.push({ label: e.label, project: e.project, files, settings, folders, moves, at: e.at });
+    undoStack.push({ label: e.label, project: e.project, files, settings, folders, moves, at: e.at, made: e.at });   // (made: kept over its Undo and Redo, whose own time `at` is then, #11787)
     if (undoStack.length > MAX) undoStack.shift();
     redoStack.length = 0;
     hooks.changed?.();
@@ -434,6 +434,8 @@ export function createHistory(api, hooks) {
     redoLabel: () => (live() ? redoStack.at(-1)?.label ?? null : null),
     lastAt: () => running()?.at || (live() ? undoStack.at(-1)?.at ?? 0 : 0),
     redoAt: () => (live() ? redoStack.at(-1)?.at ?? 0 : 0),
+    /** when the command Undo takes back, or Redo makes again, was made (#11787); restoring: an Undo or a Redo writing, reopening its documents */
+    lastMade: () => running()?.at || (live() ? undoStack.at(-1)?.made ?? 0 : 0), redoMade: () => (live() ? redoStack.at(-1)?.made ?? 0 : 0), restoring: () => applying > 0,
     /** The backend api stands for now (a followed project's, whose functions replaced these: #5760) recorded too: its
      *  functions taken as the ones written through, these put back over them; detach() gives back the ones before. The
      *  steps of before are another backend's: forgotten, either way. */

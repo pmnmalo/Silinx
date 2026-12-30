@@ -81,6 +81,7 @@ export async function closeAllDocs() {
       if (docsState.docs.includes(d) && !await closeDoc(d, { saved })) return false;
     }
   } finally { keepView = false; }
+  dispatchEvent(new CustomEvent('silinx:project-left'));   // (the bench's steps kept, dropped: web/js/kept-steps.js, #11787)
   return true;
 }
 // (what follows a save not done in its time, web/js/state-docs.js: the project not left, its changes neither lost nor

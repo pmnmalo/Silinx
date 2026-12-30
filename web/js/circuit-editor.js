@@ -47,6 +47,7 @@ import { mountCircuitSignals } from './circuit-signals.js';
 import { printDiagram, svgSnapshot } from './print.js';
 import { runPrintView } from './circuit-print-run.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
+import { editorSteps } from './kept-steps.js';
 import { onLayoutToggled } from './layout-fit.js';
 import { onSymbolStandard } from './symbol-standard.js';
 import { onLanguageChange } from './i18n.js';
@@ -69,7 +70,7 @@ export function mountCircuitEditor(container, opts = {}) {
   let comp = null;   // (the component view, #6590: { mod (circuit-components.js), box }, null: the parts and wires)
   const readOnly = !!opts.readOnly;
   const hist = [JSON.stringify(M)];
-  let hi = 0, shared = null;
+  let hi = 0, shared = null, times = [0];   // (times: when the user made each step, opts.onChange's answer, #11787)
 
   container.replaceChildren();
   const root = h('div', { class: 'asm-editor circuit-editor', tabindex: '0' });
@@ -123,8 +124,8 @@ export function mountCircuitEditor(container, opts = {}) {
     if (readOnly) { M = normalizeCircuit(JSON.parse(hist[hi])); render(); return; }
     M = normalizeCircuit(M);
     const s = JSON.stringify(M);
-    if (s !== hist[hi] && shared) { hist.length = 0; hist.push(s); hi = 0; opts.onChange?.(clone(M)); problems(); shared.push(clone(M)); }   // (its merge may change M)
-    else if (s !== hist[hi]) { hist.length = hi + 1; hist.push(s); if (hist.length > 200) hist.shift(); hi = hist.length - 1; opts.onChange?.(clone(M)); problems(); }
+    if (s !== hist[hi] && shared) { hist.length = 0; hist.push(s); times = [0]; hi = 0; opts.onChange?.(clone(M)); problems(); shared.push(clone(M)); }   // (its merge may change M)
+    else if (s !== hist[hi]) { hist.length = times.length = hi + 1; hist.push(s); times.push(0); if (hist.length > 200) { hist.shift(); times.shift(); } hi = hist.length - 1; times[hi] = opts.onChange?.(clone(M)) || 0; problems(); }
     if (tryIt.sim()) startSim();
     render();
   }
@@ -328,12 +329,12 @@ export function mountCircuitEditor(container, opts = {}) {
     getModel: () => clone(M), wireStyle, setWireStyle, ownWireStyle, tryState, setTryState,   // (a shared project's participant's own wires' style, #4239; its Try it shared live, #4244)
     // (its selection, as live sharing's view sends it, #4192: core/collab-select.js)
     sharedSelection: () => (sel ? { items: pick.items().map((x) => `${x.kind}:${x.id}`) } : null),   // (every item, #7518)
-    setModel(m) { M = normalizeCircuit(m); hist.length = 0; hist.push(JSON.stringify(M)); hi = 0; pick.set(null); if (tryIt.sim()) startSim(); render(); },
+    setModel(m) { M = normalizeCircuit(m); hist.length = 0; hist.push(JSON.stringify(M)); times = [0]; hi = 0; pick.set(null); if (tryIt.sim()) startSim(); render(); },
     undo, redo, canUndo: () => !trying() && (shared ? shared.canUndo() : hi > 0), canRedo: () => !trying() && (shared ? shared.canRedo() : hi < hist.length - 1),
-    setShared(s) { shared = s; hist.length = 0; hist.push(JSON.stringify(M)); hi = 0; },
+    setShared(s) { shared = s; hist.length = 0; hist.push(JSON.stringify(M)); times = [0]; hi = 0; },
     // the merged circuit in place: the view, the tool and the selection kept (its part's id renamed by the merge, #4203)
     applyModel(m, { renamed = null, mine = false } = {}) {
-      M = normalizeCircuit(m); hist.length = 0; hist.push(JSON.stringify(M)); hi = 0;
+      M = normalizeCircuit(m); hist.length = 0; hist.push(JSON.stringify(M)); times = [0]; hi = 0;
       pick.keep((id) => !!itemOf(id), renamed);
       problems(); if (tryIt.sim()) startSim();
       render(); if (mine) opts.onChange?.(clone(M));
@@ -343,9 +344,9 @@ export function mountCircuitEditor(container, opts = {}) {
     // (Cut, Copy and Paste, #4066: circuit-clip.js)
     copy: () => clip.copy(), cut: () => clip.copy(true), paste: () => clip.paste(),
     canCopy: copyable, canPaste: () => !readOnly && !trying() && clip.has(), canDelete: () => !readOnly && !trying() && !!sel && deletable().length > 0, deleteSelection: () => deleteSelection(),
-    // its file written again by the page itself (#10155); its HDL file linked (generatedFile, #245): stepsChanged
+    // its steps kept while it is closed (editorSteps, #11787); its file written again by the page itself (#10155); its HDL file linked (generatedFile, #245): stepsChanged
     rewrite(f) { if (destroyed) return; stepsChanged(hist, f); M = normalizeCircuit(f(clone(M))); render(); }, setLink(file) { M.generatedFile = file; stepsChanged(hist, (m) => ({ ...m, generatedFile: file })); },
-    fit, ready, print: () => print(), printView: () => (trying() ? print({}) : null), simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render({ project: true }); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
+    ...editorSteps(() => ({ hist, times, hi, off: readOnly, shared: !!shared, now: JSON.stringify(M) }), (s) => { hist.splice(0, hist.length, ...s.hist); times = [...s.times]; hi = s.hi; }), fit, ready, print: () => print(), printView: () => (trying() ? print({}) : null), simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render({ project: true }); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
     select(ref) { if (!ref?.id || !itemOf(ref.id)) return; pick.set({ kind: ref.kind || 'part', id: ref.id }); render(); },
     // (a part selected and brought to the middle of the view, the parts' or the components', #7569)
     reveal(ref) {
