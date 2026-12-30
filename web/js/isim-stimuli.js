@@ -9,10 +9,13 @@ import { h } from './dom.js';
 import { fmtTime, ROW_H, RULER_H } from './isim.js';
 import { field } from './isim-dialogs.js';
 
-/** { toggleStim, timingDialog, fillStim, stimClick, drawStim, runStim } of an SSim window. */
+// the cycles' lines not drawn when they are closer than this, in pixels (the ruler's minor ticks' limit)
+const CYCLE_MIN = 4;
+
+/** { toggleStim, timingDialog, fillStim, stimClick, drawCycles, drawStim, runStim } of an SSim window. */
 export function mountStimuli(ctx) {
   const { st, sim, design, stimOpt, stimInst, topSig, stimPortOf, stimBar, btns, layout, invalidate, rowAtY, tOf, xOf, selectRow, setFont,
-    flat, width, colors, api, echo, enqueue, runTo, logLine, openDialog } = ctx;
+    flat, width, api, echo, enqueue, runTo, logLine, openDialog } = ctx;
 
   function toggleStim(on = !st.stim.on) {
     st.stim.on = on;
@@ -89,6 +92,22 @@ export function mountStimuli(ctx) {
     } else cellDialog(p, k, isIn);
     return true;
   }
+  /** The cycles' dashed lines of the rows that are edited, drawn before the rows: under their waves and their values. None when the
+   *  cycles are too close (CYCLE_MIN pixels): they would fill the row. `grid` their colour. */
+  function drawCycles(ctx, first, last, grid) {
+    const m = st.stim.m, P = cyclePs(m);
+    if (!st.stim.on || xOf(P) - xOf(0) < CYCLE_MIN) return;
+    const k0 = Math.max(0, Math.floor(st.t0 / P)), k1 = Math.min(m.cycles, Math.ceil(tOf(width()) / P) + 1);
+    ctx.strokeStyle = grid; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.beginPath();
+    for (let i = first; i <= last; i++) {
+      const p = stimLine(flat()[i])?.p;
+      if (!p || p.name === m.clock) continue;
+      const y = RULER_H + i * ROW_H - st.scrollY;
+      for (let k = k0; k <= k1; k++) { const x = Math.round(xOf(k * P)) + 0.5; ctx.moveTo(x, y + 1); ctx.lineTo(x, y + ROW_H - 1); }
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  /** The expected values and the wrong ones' marks, over the waves. */
   function drawStim(ctx, first, last) {
     const m = st.stim.m, P = cyclePs(m);
     const k0 = Math.max(0, Math.floor(st.t0 / P)), k1 = Math.min(m.cycles - 1, Math.ceil(tOf(width()) / P));
@@ -99,12 +118,6 @@ export function mountStimuli(ctx) {
       if (!p) continue;
       const key = (k) => (line.i == null ? `${p.name}:${k}` : `${p.name}:${k}:${line.i}`);
       const y = RULER_H + i * ROW_H - st.scrollY;
-      if (st.stim.on && p.name !== m.clock) {
-        // the cycles of the grid
-        ctx.strokeStyle = colors().grid; ctx.setLineDash([2, 2]); ctx.beginPath();
-        for (let k = k0; k <= k1 + 1; k++) { const x = Math.round(xOf(k * P)) + 0.5; ctx.moveTo(x, y + 1); ctx.lineTo(x, y + ROW_H - 1); }
-        ctx.stroke(); ctx.setLineDash([]);
-      }
       const exp = m.expected[p.name];
       if (!exp) continue;
       for (let k = k0; k <= k1; k++) {
@@ -184,5 +197,5 @@ export function mountStimuli(ctx) {
     });
   }
 
-  return { toggleStim, timingDialog, fillStim, stimClick, drawStim, runStim };
+  return { toggleStim, timingDialog, fillStim, stimClick, drawCycles, drawStim, runStim };
 }

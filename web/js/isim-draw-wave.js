@@ -4,6 +4,10 @@
 import { ROW_H, formatValue, idxAt, isScalarType, lowerBound } from './isim.js';
 import * as V from '/core/values.js';
 
+/** The selected row's shading, and an unknown bus value's. */
+export const SELECTED = 'rgba(80,120,255,0.18)';
+const UNKNOWN = 'rgba(255,0,0,0.22)';
+
 /** { drawItem } of mountDraw (WW(), colors(): its current values). */
 export function mountWaveDraw(ctx) {
   const { WW, colors, fitText, setFont, xOf, tOf, itemWave, itemType, itemRadix } = ctx;
@@ -46,7 +50,7 @@ export function mountWaveDraw(ctx) {
     return (v.x === V.mask(v.w) && v.v === v.x) ? colors().z : colors().x;
   }
 
-  function drawItem(ctx, it, y, tA, tEnd) {
+  function drawItem(ctx, it, y, tA, tEnd, selected = false) {
     const sig = it.row.sig;
     const w = itemWave(it);
     const yT = y + 4, yB = y + ROW_H - 4, yM = y + ROW_H / 2;
@@ -99,7 +103,7 @@ export function mountWaveDraw(ctx) {
       const a = se ? d : 0, b = ee ? d : 0;
       const tY = yT + 0.5, bY = yB + 0.5;
       if (v.x && col === colors().x) {
-        ctx.fillStyle = 'rgba(255,0,0,0.22)';
+        ctx.fillStyle = UNKNOWN;
         ctx.beginPath(); ctx.moveTo(L, yM + 0.5); ctx.lineTo(L + a, tY); ctx.lineTo(R - b, tY); ctx.lineTo(R, yM + 0.5); ctx.lineTo(R - b, bY); ctx.lineTo(L + a, bY); ctx.closePath(); ctx.fill();
       }
       ctx.strokeStyle = col; ctx.lineWidth = 1;
@@ -116,9 +120,11 @@ export function mountWaveDraw(ctx) {
       if (avail > 8) {
         const s = fitText(ctx, formatValue(v, t, radix), avail);
         if (s) {
+          const tw = ctx.measureText(s).width, x = Math.round((vis0 + vis1 - tw) / 2);
+          // (no line of the grid nor of the cycles seen through it: the background as the row and the value have it)
+          for (const c of [colors().bg, selected && SELECTED, v.x && col === colors().x && UNKNOWN]) if (c) { ctx.fillStyle = c; ctx.fillRect(x - 2, yT + 2, Math.ceil(tw) + 4, yB - yT - 3); }
           ctx.fillStyle = col === colors().fg ? colors().text : col;
-          const tw = ctx.measureText(s).width;
-          ctx.fillText(s, Math.round((vis0 + vis1 - tw) / 2), yM + 0.5);
+          ctx.fillText(s, x, yM + 0.5);
         }
       }
     });
