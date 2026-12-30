@@ -88,7 +88,8 @@ export const CONVERT_TOOLS = [
         if (tree.includes(r.schPath)) throw toolError(`${r.schPath} already exists: an earlier drawing of it (delete_file it first)`);
         const doc = withProjectStandard(pj, { ...r.doc });
         delete doc.importDiagnostics;
-        try { await writeConversion(P, name, r, doc); } catch (e) { throw toolError(e.message); }
+        const { noted } = await import('./mcp-library-moves.js');
+        try { await writeConversion(await noted(), name, r, doc); } catch (e) { throw toolError(e.message); }
         const { blocks, drawn } = r.counts;
         const lines = [`'${info.name}' converted to the schematic ${r.schPath} (${drawn} symbol${drawn === 1 ? '' : 's'} drawn, ${blocks} HDL block${blocks === 1 ? '' : 's'} keeping the HDL that is not drawn): it is now the module's base, ${r.hdlPath} generated from it.`,
           ...Object.keys(r.newFiles).map(p => (p === r.hdlPath ? `'${info.name}' taken out of ${r.kept.join(', ')} into ${p}: the other design units of ${r.kept.length === 1 ? 'that file' : 'those files'} stay there.` : `The other design units of ${r.hdlPath} moved to ${p}.`)),
