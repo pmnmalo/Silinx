@@ -6,6 +6,7 @@ import * as V from './values.js';
 import { againstMessage, bitpos, opposed, psliceLo } from './interp.js';
 import { lengthOf } from './elab-sign.js';
 import { overSpan } from './elab-length.js';
+import { ownArguments } from './synth-arguments.js';
 import { leaveFlags, leaves, mountLeave } from './synth-leave.js';
 import { lit, sameExpr, sized, sumWidth, within } from './synth-verilog.js';
 
@@ -326,6 +327,8 @@ export function mountStatements(ctx) {
     const left = leave.procedure(f, ctx, ind);   // (its returns, #10732)
     const sub = { proc: ctx.proc, keeps: ctx.keeps, fn: ctx.fn, locals: new Map(), base: `${ctx.base}_${(f.name || 'proc').replace(/[^\w]/g, '_')}${taskN++}`, flags: ctx.flags, subst: new Map(), parent: ctx, level: f.level, ret: left.ret };
     let pre = left.pre, post = '';
+    // (an argument that is a variable of its own, copied in and out in the order of the arguments, #11893)
+    const own = ownArguments(s, ctx.level ?? 0, { wOf, wired: x => !!wiredDrv.get(x)?.has(ctx.proc) }), outTargets = s.outTargets?.slice();
     f.params.forEach((p, k) => {
       if (p.alias) return;   // (a signal parameter: its actual itself, in the body, #10272)
       const a = s.args[k], out = s.outTargets?.[k];
@@ -340,10 +343,15 @@ export function mountStatements(ctx) {
         if (!T) fail('assignment of an array to a part of an array', s);
         if (p.dir === 'inout') pre += copyWords(O, { ...memWords(out, ctx, false), from: out.t, to: p.t }, p.t.len, '=', ind, wOf);
         post += copyWords(T, { ...O, from: p.t, to: out.t }, p.t.len, '=', ind, wOf);
-      } else if (out) sub.subst.set(p.i, { lv: out, rv: p.dir === 'inout' ? out : null, ctx });
+      } else if (own.has(k) && !isMem(p.t)) {
+        const mine = outTargets[k] = { k: 'loc', i: `${sub.base}_${p.i}`, t: p.t, name: p.name };
+        if (p.dir === 'inout') { const v = e(a, ctx); pre += `${ind}${localName(ctx, mine.i, p.t)} = ${fit(v.x, v.w, v.s, wOf(p.t))};\n`; }
+        sub.subst.set(p.i, { lv: mine, rv: mine, ctx });
+        post += stmt({ k: 'asg', target: out, value: mine, nb: p.sigNb || false, loc: s.loc }, ctx, ind, mode);
+      } else if (out) sub.subst.set(p.i, { lv: out, rv: out, ctx });
     });
     const init0 = f.frameInit ? f.frameInit() : [];
-    pre += leave.starts(s, init0, ctx, ind, mode);
+    pre += leave.starts({ ...s, outTargets }, init0, ctx, ind, mode);
     const body = stmt(f.body, sub, ind, mode);
     // the procedure's own variables start at their declared values on every call
     const params = new Set(f.params.map(p => p.i));
