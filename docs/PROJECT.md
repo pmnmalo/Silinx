@@ -1666,6 +1666,13 @@ deleted. When a step cannot be made, a file that cannot be deleted too, nothing 
 "A": the removal of debounce, with local copies, stopped halfway, was finished." A module's file changed since by another program stays, and the removal is
 taken back.
 
+**Convert to Schematic** of a module (#225, #11711, `core/hdl-to-sch.js` `writeConversion`), and the MCP's `convert_module` to `schematic`, is one noted change in
+the same way: the schematic, the module's HDL file generated from it, and the file of several design units without the module, so that a module's code is
+never in no file. Its note is `{ "op": "convert", "from": <the module>, "to": <the schematic's path>, … }`, with in `roles` the roles its new files take from
+the file they come from. It is settled as above, and the console says "Project "A": the conversion of the module g1 to a schematic, stopped halfway, was
+finished." An HDL file that another program changed since and that still has the module as it was written, or a schematic of that name made meanwhile, has
+the conversion taken back; a file that has the module no more has it finished. Neither is written over.
+
 A file that another program changed is never written over: not at the settling, nor by a rename or a move whose files change while it is worked out, which is
 refused with nothing done. In a project shared live the rename, the move or the copy is made step by step, into the shared document, and is not noted; nor is one of
 more than 8 million characters, its texts of before and after together.

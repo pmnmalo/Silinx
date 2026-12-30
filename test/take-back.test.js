@@ -15,7 +15,7 @@ import { syncDrawing } from '../core/drawing-sync.js';
 import { makeLocalCopy, moveToLibrary } from '../core/library-moves.js';
 import { copyModule, moveModule } from '../core/module-moves.js';
 import { implementIn } from '../core/implement-in-apply.js';
-import { convertModuleToSchematic, writeConversion } from '../core/hdl-to-sch.js';
+import { convert } from './fixtures/module-moves-cases.mjs';
 import { useProjectParts } from '../core/circuit-kicad.js';
 import { addPart, addWire } from '../core/circuit-edit.js';
 import { normalizeCircuit } from '../core/circuit.js';
@@ -82,10 +82,6 @@ const chipOn = (dir) => async (P, p) => {
 };
 // two modules in one file
 const UNITS = (file) => async (P, p) => { await P.writeFile(p, file, `// both\nmodule g1(input a, input b, output y);\n  assign y = a & b;\nendmodule\n\n// the other\nmodule g2(input a, input b, output y);\n  assign y = a | b;\nendmodule\n`); };
-const convert = (module) => async (P, p) => {
-  const tree = await P.fileTree(p), r = await convertModuleToSchematic({ sources: (await P.readSources(p)).filter((s) => /\.v$/.test(s.path)), module, exists: (f) => tree.includes(f) });
-  await writeConversion(P, p, r, r.doc);
-};
 
 const COMMANDS = {
   'Rename Module': [null, (P, p) => renameModule(P, p, 'debounce', 'filtro')],

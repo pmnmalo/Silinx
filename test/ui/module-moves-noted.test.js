@@ -1,4 +1,4 @@
-// UI: a module's moves and copies, Implement in… and Remove with local copies (#11672), as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
+// UI: a module's moves and copies, Implement in…, Remove with local copies (#11672) and Convert to Schematic (#11711), as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
 // drawing moved to the bench and Make Local Copy each ask for their writes in one request, one step of Undo and Redo, the test bench
 // that leaves the project's list back in it; a move that a stop left halfway finished as the project opens, said, in Portuguese
 // too. (Each stop: test/module-moves-noted.test.js, test/change-note.test.js.)
@@ -182,5 +182,44 @@ uiTest('#11672 a removal that a stop left with its copy made and nothing else: f
   assert.deepEqual(await page.eval(() => window.Silinx.fileTree.filter((f) => /debounce/.test(f)).sort()), change.writes.filter((w) => w.was === null).map((w) => w.path).sort());
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [REMOVED.pt], { what: REMOVED.pt });
+  assert.deepEqual(await problems(page), []);
+});
+
+const BOTH = 'basys2/src/both.v', SCH = 'basys2/src/g1.sch.json';
+uiTest('#11711 Convert to Schematic of a module of a file of two: one request, one step of Undo and Redo', E, async (page) => {
+  await CASES['Convert to Schematic, a module of a file of two'].make(P, 'Convert');
+  await page.openProject('Convert');
+  await count(page);
+  const from = (await page.consoleText()).length, was = await readWs(env, 'Convert', BOTH);
+  await pick(page, 'g1', 'Convert to Schematic (editable)…');
+  await page.waitConsole(/^'g1' converted to the schematic basys2\/src\/g1\.sch\.json /m);
+  assert.deepEqual(await sent(page), ['POST /change']);
+  await settled(page, SCH, true);
+  assert.doesNotMatch(await readWs(env, 'Convert', BOTH), /module g1/);
+  await page.eval(() => window.SilinxApp.history.undo());
+  await settled(page, SCH, false);
+  assert.equal(await readWs(env, 'Convert', BOTH), was);
+  await page.eval(() => window.SilinxApp.history.redo());
+  await settled(page, SCH, true);
+  assert.doesNotMatch(await readWs(env, 'Convert', BOTH), /module g1/);
+  assert.deepEqual(await problems(page, from), []);
+});
+
+const CONVERTED = { en: 'Project "HalfSch": the conversion of the module g1 to a schematic, stopped halfway, was finished.', pt: 'Projeto "HalfSch": a conversão do módulo g1 num esquemático, parada a meio, foi terminada.' };
+uiTest('#11711 a conversion that a stop left with the module\'s code in no file: finished as the project opens, said once, in Portuguese too', E, async (page) => {
+  const c = CASES['Convert to Schematic, a module of a file of two'], { noteText } = await import('../../server/change-note.js');
+  await c.make(P, 'HalfSch');
+  let change = null;
+  await c.run({ ...P, commitChange: async (n, x) => { change = x; } }, 'HalfSch');
+  const dir = path.join(env.server.workspace, 'HalfSch');
+  await fs.mkdir(path.join(dir, '.silinx'), { recursive: true });
+  await fs.writeFile(path.join(dir, '.silinx', 'command.json'), await noteText('HalfSch', { change }, '.silinx/command.json'));
+  await fs.writeFile(path.join(dir, BOTH), change.writes.find((w) => w.path === BOTH).text);
+  await page.openProject('HalfSch');
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [CONVERTED.en], { what: CONVERTED.en });
+  assert.equal((await page.consoleText()).split(CONVERTED.en).length, 2, 'said once');
+  assert.deepEqual([JSON.parse(await readWs(env, 'HalfSch', SCH)).generatedFile, /module g1/.test(await readWs(env, 'HalfSch', 'basys2/src/g1.v'))], ['basys2/src/g1.v', true]);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [CONVERTED.pt], { what: CONVERTED.pt });
   assert.deepEqual(await problems(page), []);
 });

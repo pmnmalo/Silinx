@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A command of several writes made as one change (#11544: Rename Module's, core/rename-module.js; #11608, #11619: a module's
 // moves and copies between the project's places, core/library-moves.js, core/module-moves.js; #11672: Implement in…,
-// core/implement-in-apply.js, and Remove with local copies, core/remove-copied.js): worked out first on a copy
+// core/implement-in-apply.js, and Remove with local copies, core/remove-copied.js; #11711: Convert to Schematic, core/hdl-to-sch.js): worked out first on a copy
 // of the project in memory, then written at once by the project's place (the local server, server/change-note.js; the browser
 // edition, web/js/project-store.js), which notes it before its first step and removes the note after its last. A stop in
 // between (the server's, the browser's) leaves the note, and the change is finished, or taken back, the next time the
@@ -9,15 +9,16 @@
 //   A change: { op: 'module', from, to } (a module's rename) or { op: 'move', from, to } (the module `from` moved to the
 //     place `to`, core/module-places.js, a device's id, 'bench' or 'lib'; with no file moved, copied there, named <from>_<to>) or { op: 'implement',
 //     from, to } (a chip of the module `from` on the bench implemented in the device `to`) or { op: 'remove', from, to: 'lib' } (the
-//     Library modules `from`, 'a, b', removed, a local copy at each place that used them), with
+//     Library modules `from`, 'a, b', removed, a local copy at each place that used them) or { op: 'convert', from, to } (the module `from` made the
+//     schematic `to`, its path), with
 //     { moves: [[from, to]], writes: [{ path, was, text }], removes: [{ path, was }], left: [{ path, lang, role }], aside: [path],
-//     settings: { key: { was, now } } }: the files moved, then the texts written at their new paths (`was`: before it, null:
-//     a new file), the files removed, the sources out of the project's list with their files kept, the other files put out of the project (its `excluded`), and the description's fields
+//     roles: { path: role }, settings: { key: { was, now } } }: the files moved, then the texts written at their new paths (`was`: before it, null:
+//     a new file), the files removed, the sources out of the project's list with their files kept, the other files put out of the project (its `excluded`), the new sources' roles that are not their paths' own, and the description's fields
 //     set besides what the moves do to it. Isomorphic.
 import { allOrNothing } from './take-back.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { changeFinished, changeTakenBack, changeUnsettled } from './change-note.js';
-import { deleteEntries, registerWritten, renameEntries } from './project-entries.js';
+import { declares, deleteEntries, registerWritten, renameEntries } from './project-entries.js';
 import { hdlLangOf, isConstraintsFile } from './file-kinds.js';
 import { normalizePath } from './import-gate.js';
 import { foldsToProjectFile } from './fold-name.js';
@@ -82,16 +83,19 @@ export async function plannedChange(P, name, what, fn) {
   const out = new Set(auto.excluded ?? []), aside = (now.excluded ?? []).filter(f => !out.has(f) && tree.has(f));
   if (aside.length) auto.excluded = [...(auto.excluded ?? []), ...aside];
   for (const pj of [auto, now]) if (!pj.excluded?.length) delete pj.excluded;   // (none, said either way)
+  // (a new source's role other than its path's: a simulation's module converted, its files the simulation's too)
+  const roles = {};
+  for (const f of now.files ?? []) { const a = auto.files?.find(x => x.path === f.path); if (a && a.role !== f.role && tree.get(f.path) === null) a.role = roles[f.path] = f.role; }
   const settings = {};
   for (const k of new Set([...Object.keys(auto), ...Object.keys(now)])) if (k !== 'fileTree' && canon(auto[k]) !== canon(now[k])) settings[k] = { was: auto[k], now: now[k] };
-  return { result, change: { ...what, moves, writes, removes, left, aside, settings } };
+  return { result, change: { ...what, moves, writes, removes, left, aside, roles, settings } };
 }
 
 /** `fn(store)` run as one change of the project `name` of the store `P`, which has `commitChange`: worked out first, then noted
  *  and written at once; one too large for a note step by step. `what(result)`: the change's { op, from, to }, null: one not noted. -> fn's result. */
 export async function asOneChange(P, name, what, fn) {
   const { result, change: c } = await plannedChange(P, name, {}, fn), said = what(result), change = { ...said, ...c };
-  if (![change.moves, change.writes, change.removes, change.left, change.aside, Object.keys(change.settings)].some(l => l.length)) return result;
+  if (![change.moves, change.writes, change.removes, change.left, change.aside, Object.keys(change.roles), Object.keys(change.settings)].some(l => l.length)) return result;
   await (said && fitsNote(change) ? P.commitChange(name, change) : applyChange(P, name, change));
   return result;
 }
@@ -107,21 +111,24 @@ const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isN
 const isPlace = v => isText(v) && !v.includes('/') && ownPath(v);
 const isEntry = f => !!f && typeof f === 'object' && ownPath(f.path) && !!hdlLangOf(f.path) && Object.keys(f).every(k => k === 'path' || (k === 'lang' && ['vhdl', 'verilog'].includes(f.lang)) || (k === 'role' && ['design', 'sim'].includes(f.role)));
 const MOST_LEFT = 1000;
+// the roles of the sources the change makes: of its own new files alone
+const areRoles = (r, writes) => r === undefined || (!!r && typeof r === 'object' && !Array.isArray(r) && Object.entries(r).every(([p, role]) => ['design', 'sim'].includes(role) && writes.some(w => w.path === p && w.was === null)));
 /** The change `c`, from a request or a note, or null when it is none. */
 export function readChange(c) {
   if (c?.op === 'library' && c.to === 'lib') c = { ...c, op: 'move' };   // (Move to Library's note as #11608 first wrote it)
-  const ok = c && (c.op === 'module' || (['move', 'implement', 'remove'].includes(c.op) && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to
+  const ok = c && (c.op === 'module' || (c.op === 'convert' && ownPath(c.to)) || (['move', 'implement', 'remove'].includes(c.op) && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to
     && list(c.moves, m => list(m, ownPath) && m.length === 2) && list(c.writes, w => w && ownPath(w.path) && isText(w.text) && (w.was === null || isText(w.was)))
-    && list(c.removes, r => r && ownPath(r.path) && isText(r.was)) && (c.left === undefined || (list(c.left, isEntry) && c.left.length <= MOST_LEFT)) && (c.aside === undefined || (list(c.aside, ownPath) && c.aside.length <= MOST_LEFT)) && c.settings && typeof c.settings === 'object' && !Array.isArray(c.settings)
+    && list(c.removes, r => r && ownPath(r.path) && isText(r.was)) && (c.left === undefined || (list(c.left, isEntry) && c.left.length <= MOST_LEFT)) && (c.aside === undefined || (list(c.aside, ownPath) && c.aside.length <= MOST_LEFT)) && areRoles(c.roles, c.writes) && c.settings && typeof c.settings === 'object' && !Array.isArray(c.settings)
     && Object.entries(c.settings).every(([k, s]) => s && typeof s === 'object' && FIELDS.get(k)?.(s.was) && FIELDS.get(k)(s.now));
   if (!ok) return null;
-  const { op, from, to, moves, writes, removes, left = [], aside = [], settings } = c;
-  return { op, from, to, moves, writes, removes, left, aside, settings };
+  const { op, from, to, moves, writes, removes, left = [], aside = [], roles = {}, settings } = c;
+  return { op, from, to, moves, writes, removes, left, aside, roles, settings };
 }
 
 const setIn = (pj, settings, side) => { for (const [k, s] of Object.entries(settings)) if (canon(pj[k]) === canon(s[side === 'now' ? 'was' : 'now'])) { if (s[side] === undefined) delete pj[k]; else pj[k] = s[side]; } return pj; };
-// the sources that the change takes out of the project's list, and the files it puts out of the project
-const leave = (pj, { left, aside }) => {
+// the sources that the change takes out of the project's list, the files it puts out of the project, and its new sources' roles
+const leave = (pj, { left, aside, roles }) => {
+  for (const f of pj.files ?? []) if (Object.hasOwn(roles, f.path)) f.role = roles[f.path];
   if (left.length) pj.files = (pj.files ?? []).filter(f => !left.some(l => l.path === f.path));
   if (aside.length) pj.excluded = [...new Set([...(pj.excluded ?? []), ...aside])];
   return pj;
@@ -135,7 +142,7 @@ const sameText = (a, b) => (a === null || b === null ? a === b : withoutMark(a) 
 export async function applyChange(P, name, c) {
   const read = reader(P, name), tree = await P.fileTree(name), before = new Map(c.moves.map(([a, b]) => [b, a]));
   for (const f of [...c.writes.map(w => ({ path: before.get(w.path) ?? w.path, was: w.was })), ...c.removes]) {
-    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was ${c.op === 'module' ? 'renamed' : c.op === 'implement' ? 'implemented' : c.op === 'remove' ? 'removed' : c.moves.length ? 'moved' : 'copied'}; try again`), { status: 409 });
+    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was ${c.op === 'module' ? 'renamed' : c.op === 'implement' ? 'implemented' : c.op === 'remove' ? 'removed' : c.op === 'convert' ? 'converted' : c.moves.length ? 'moved' : 'copied'}; try again`), { status: 409 });
   }
   const bench = tree.includes(BENCH_PATH) ? await read(BENCH_PATH) : null, trashed = [];
   await allOrNothing(P, name, async W => {
@@ -144,7 +151,7 @@ export async function applyChange(P, name, c) {
     }
     for (const r of c.removes) await W.deleteFile(name, r.path, { trash: true }).then(x => { if (x?.trashed) trashed.push(x.trashed); });
     for (const w of c.writes) await W.writeFile(name, w.path, w.text);
-    if (c.left.length || c.aside.length || Object.keys(c.settings).length) await W.updateProject(name, pj => setIn(leave(pj, c), c.settings, 'now'));
+    if (c.left.length || c.aside.length || Object.keys(c.roles).length || Object.keys(c.settings).length) await W.updateProject(name, pj => setIn(leave(pj, c), c.settings, 'now'));
   });
   const tags = {};
   for (const w of c.writes) tags[w.path] = textTag(await read(w.path));
@@ -178,9 +185,20 @@ function implementedSide(w, text) {
   const lines = t => (t ?? '').split(/\r?\n/).map(l => l.trim()).filter(Boolean), was = new Set(lines(w.was)), has = new Set(lines(text));
   return lines(w.text).every(l => was.has(l) || has.has(l)) ? 'now' : 'old';
 }
+// Convert to Schematic's files: the schematic, never written over, has it taken back, as an HDL file that still has the module as it was
+// written; one generated from the schematic, or that has the module no more, has it finished
+function convertedSide(w, text, c) {
+  if (w.path === c.to) return 'old';
+  if (w.was === null) return null;
+  if (declares(w.text, c.from)) return text.includes(c.to.split('/').pop()) ? 'now' : 'old';
+  // (an architecture's file, which declares no module: by the module's name)
+  const has = t => declares(t, c.from) || (!declares(w.was, c.from) && names(w.path, t, { from: c.from, to: `${c.from}_` }).old);
+  return has(text) ? 'old' : 'now';
+}
 // which side a file that another program changed since is on: 'old', 'now', or null (it names the module on neither). A text
 // of the change may keep the old name, another device's module of that name: told by the new one then
 function sideOf(w, text, c) {
+  if (c.op === 'convert') return convertedSide(w, text, c);
   if (c.op === 'implement' && (w.path === BENCH_PATH || isConstraintsFile(w.path))) return implementedSide(w, text);
   if (c.op === 'implement' || (c.op === 'move' && c.moves.length)) {
     // (a module moved keeps its name: told by the files' paths the text has, a drawing's link to its HDL file, the one it had
@@ -221,8 +239,8 @@ async function standing(P, name, c) {
     if (text === null && w.was !== null) continue;   // (removed by another program: nothing of it to change)
     if (sameText(text, w.text)) s.writes.done.push(w); else if (sameText(text, w.was)) s.writes.todo.push(w); else { const side = sideOf(w, text, c); if (side) s[side].push(at); }
   }
-  // (a module removed, its file changed since: it stays, the removal taken back)
-  for (const r of c.removes) { if (!tree.has(r.path)) s.removes.done.push(r); else if (sameText(await read(r.path), r.was)) s.removes.todo.push(r); else if (c.op === 'remove') s.old.push(r.path); }
+  // (a module removed, or an architecture's file of one converted, changed since: it stays, the change taken back)
+  for (const r of c.removes) { if (!tree.has(r.path)) s.removes.done.push(r); else if (sameText(await read(r.path), r.was)) s.removes.todo.push(r); else if (['remove', 'convert'].includes(c.op)) s.old.push(r.path); }
   return s;
 }
 // the description as it names the files once they are at `side`, one entry each, and its fields
