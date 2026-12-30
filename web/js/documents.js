@@ -126,14 +126,14 @@ export function saveWhenHidden() {
     if (document.visibilityState === 'hidden') for (const d of docsState.docs) if (d.dirty) flushDoc(d, { auto: true });
   });
 }
-// A source's autosave, or its Ctrl+S, asked while a command, an Undo or a Redo runs, which may write its file: made once that ends, what it
+// A document's autosave, or its Ctrl+S, asked while a command, an Undo or a Redo runs, which may write its file: made once that ends, what it
 // wrote joined first (#11868), the document shown as not saved until then. Only these two are held: a save that a command asks itself, the
 // closing's and the hidden page's are made at once, so nothing waits for itself. One that does not end in HOLD ms (a request with no
 // answer) holds nothing more; in a project shared live the sharing joins the texts, nothing is held.
 const HOLD = 30000;
 let holding = { end: null, since: 0 };
 function heldSave(doc, opts) {
-  if (!doc.dirty || !(opts?.auto || opts?.user) || !doc.editor || sharedLive() || document.visibilityState === 'hidden' || history.settled()) return false;
+  if (!doc.dirty || !(opts?.auto || opts?.user) || !docPath(doc) || sharedLive() || document.visibilityState === 'hidden' || history.settled()) return false;
   const end = history.ended();
   if (holding.end !== end) holding = { end, since: Date.now() };
   if (Date.now() - holding.since >= HOLD) return false;
