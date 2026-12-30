@@ -149,10 +149,12 @@ toolchain receives that, and reads no VHDL itself.
   generated: a run that meets anything else (an unknown or weak value, one out of its range, a report, a failed assertion)
   is undone and made again by the interpreter, whose results, messages and counts it always has. A statement, an expression
   or a field of one that `sim-fast.js` does not know leaves its process to the interpreter: what the interpreter learns to
-  read is added to its `KNOWN` once the closures do the same. While a debugger has a breakpoint or a step, and with coverage,
-  the interpreter runs them all. The closures are made when a simulation starts, which takes up to about 1 ms in the first one
-  of a page, more than a very short one (1 µs) gains; it is accepted for the long ones, two to four times faster. Making them
-  later, after some runs of each process, was tried and only moves that cost to a longer simulation.
+  read is added to its `KNOWN` once the closures do the same. A function's closures are made again for each call of it, so a
+  process whose functions, calling others, would need more than 5000 of them is the interpreter's too. While a debugger has a
+  breakpoint or a step, and with coverage, the interpreter runs them all. The closures are made when a simulation starts, which
+  takes up to about 1 ms in the first one of a page, more than a very short one (1 µs) gains; it is accepted for the long ones,
+  two to four times faster (measured on a busy Mac). Making them later, after some runs of each process, was tried and only moves
+  that cost to a longer simulation.
   `SILINX_SIM_INTERPRET=1` (in the browser's console, `globalThis.SILINX_SIM_INTERPRET = true` before the
   simulation starts) runs everything by the interpreter, to tell whether a problem is theirs; in code, `new Simulator(design,
   { numbers: false })` leaves out the plain numbers alone.

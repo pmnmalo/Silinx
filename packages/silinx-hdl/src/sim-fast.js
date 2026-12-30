@@ -11,8 +11,13 @@
 import * as V from './values.js';
 
 class Unfit extends Error {}
+class TooBig extends Unfit {}   // (of the whole process, not of a statement alone)
 const no = why => { throw new Unfit(why); };
 const RET = 1, EXIT = 2, NEXT = 3;
+// The closures of the functions a process calls: a function's are made again for each call in it, so that those of functions that call
+// functions grow by powers. More than this and the process is the interpreter's. (The largest process of the examples and the test designs
+// has 447 closures in all, its own statements' too, which only grow with its text; one takes about 1 us to make.)
+const CLOSURES = 5000;
 const LOOPS = 100_000;   // (a run with more turns of its loops than this: the interpreter's, with its limit and its deadline)
 
 // What a bound node of each kind may have for its closure to be the whole of it. Any other field that is set is one this module does not
@@ -27,6 +32,8 @@ const KNOWN = new Map(Object.entries({
   case: 'sel items def variant exact q ss loc', forrange: 'var varT from to body loc file down label', exit: 'c label loc', next: 'c label loc',
   ret: 'value loc', assert: 'c msg sev loc',
 }).map(([k, f]) => [k, new Set(['k', ...f.split(' ')])]));
+// one more closure (C.size: one count for the process, shared by all its functions)
+function count(C) { if (C.fn && ++C.size.n > CLOSURES) throw new TooBig('functions'); }
 function plain(n) {
   const fields = KNOWN.get(n.k) ?? no(n.k);
   for (const f in n) if (!fields.has(f) && n[f] != null && n[f] !== false) no(`${n.k} with ${f}`);
@@ -79,6 +86,7 @@ function maker(w, s) {
 const inScope = (n, C) => { if (n.fk || n.up != null) no('outer variable'); return C; };
 // an array: { f: () => its elements }
 function exA(n, C) {
+  count(C);
   plain(n);
   switch (n.k) {
     case 'c': if (!Array.isArray(n.val)) no('array'); return { f: () => n.val, of: n.val };
@@ -94,6 +102,7 @@ function exA(n, C) {
 function place(t, i) { const r = t.right; return t.desc ? k => i(k) - r : k => r - i(k); }
 
 function ex(n, C) {
+  count(C);
   plain(n);
   switch (n.k) {
     case 'c': {
@@ -147,14 +156,14 @@ function ex(n, C) {
       return { f: () => (c() ? a() : b()), w, s };
     }
     case 'cat': {
-      const parts = n.parts.map(p => bits(fit(ex(p, C), p.t.w, ex(p, C).s))), w = parts.reduce((a, p) => a + p.w, 0);
+      const parts = n.parts.map(p => { const e = ex(p, C); return bits(fit(e, p.t.w, e.s)); }), w = parts.reduce((a, p) => a + p.w, 0);
       if (w > 32 || !w) no('wide');
       const F = parts.map(p => p.f), K = parts.map(p => 2 ** p.w), N = F.length;
       const f = N === 2 ? () => F[0]() * K[1] + F[1]() : () => { let v = 0; for (let i = 0; i < N; i++) v = v * K[i] + F[i](); return v; };
       return as({ f, w, s: false }, !!n.t.s);
     }
     case 'repl': {
-      const c = ex(n.count, C).v, a = bits(fit(ex(n.a, C), n.a.t.w, ex(n.a, C).s)), K = 2 ** a.w, f = a.f;
+      const c = ex(n.count, C).v, e = ex(n.a, C), a = bits(fit(e, n.a.t.w, e.s)), K = 2 ** a.w, f = a.f;
       if (!(c > 0) || c * a.w > 32) no('repeat');
       return as({ f: () => { const x = f(); let v = 0; for (let i = 0; i < c; i++) v = v * K + x; return v; }, w: c * a.w, s: false }, !!n.t.s);
     }
@@ -263,7 +272,7 @@ function call(n, C) {
   if (n.outTargets || fn.static || fn.level || fn.retSlot != null || C.calls.includes(fn) || C.calls.length > 8) no('function');
   if (!scalar(fn.retT)) no('function');
   const inits = fn.frameInit(), S = { v: [] }, I = inits.map(v => (v?.w === undefined ? NaN : numOf(v)));
-  const D = { inits: inits.slice(), S, calls: [...C.calls, fn], fn };
+  const D = { inits: inits.slice(), S, calls: [...C.calls, fn], fn, size: C.size };
   const args = n.args.map((a, k) => { const p = fn.params[k]; if (!p || !scalar(p.t)) no('argument'); D.inits[p.i] = V.mk(p.t.w, 0n, 0n, p.t.s); return [p.i, fit(ex(a, C), p.t.w, !!p.t.s).f]; });
   const body = stmt(fn.body, D, true), N = I.length;
   return { f: () => {
@@ -280,12 +289,13 @@ function call(n, C) {
 // strict: a statement not covered makes the whole unfit (a function's); else the run that comes to it is the interpreter's
 function stmt(s, C, strict = false) {
   try { return stmt1(s, C, strict); } catch (e) {
-    if (!(e instanceof Unfit) || strict) throw e;
+    if (!(e instanceof Unfit) || strict || e instanceof TooBig) throw e;
     C.lost.push(`${s.k}: ${e.message}`);
     return () => { bad = true; return RET; };
   }
 }
 function stmt1(s, C, strict) {
+  count(C);
   plain(s);
   const sub = x => stmt(x, C, strict);
   switch (s.k) {
@@ -500,10 +510,11 @@ function queue(g, wr, make, C) {
 }
 
 /** The process p's run on plain numbers (its simulator's signals at their start): { run(sim, rt), lost } (lost: the statements
- *  left to the interpreter), or null when p is not a VHDL process that waits on its signals, or nothing of it would gain. */
+ *  left to the interpreter), or null when p is not a VHDL process that waits on its signals, nothing of it would gain, or the
+ *  functions it calls are more closures than CLOSURES. */
 export function fastOf(p) {
   if (p.lang !== 'vhdl' || (p.mode !== 'sens' && p.mode !== 'comb') || !p.triggers?.length || !p.body) return null;
-  const C = { inits: p.frameInit ? p.frameInit() : [], S: { v: [] }, calls: [], fn: null, at: { loc: null }, lost: [], drivers: new Map() };
+  const C = { inits: p.frameInit ? p.frameInit() : [], S: { v: [] }, calls: [], fn: null, at: { loc: null }, lost: [], drivers: new Map(), size: { n: 0 } };
   let body;
   try { body = stmt(p.body, C); } catch (e) { if (e instanceof Unfit) return null; throw e; }
   if (C.lost.length && p.body.k === 'asg') return null;
