@@ -134,7 +134,7 @@ export function fieldOf(t, name) {
   return f ? { sub: f.sub, at: t.def.at } : null;
 }
 /** What a name is declared with: { sub, at }, an index's and a field's the element's; { bounds } of a slice, or null. */
-function declared(pass, e, scope) {
+export function declared(pass, e, scope) {
   if (e.k === 'paren') return declared(pass, e.e, scope);
   if (e.k === 'id' || e.k === 'sel') {
     const d = declaration(pass, e, scope);
