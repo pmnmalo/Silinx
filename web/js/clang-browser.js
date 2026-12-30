@@ -8,7 +8,7 @@ import { ice40FromTarball } from './nextpnr-ice40-browser.js';
 
 /** What a clang package holds and each one's download's size (MB, compressed: server/clang-arm.js's, server/clang-riscv.js's), the log's. */
 const CLANG_TOOLS = 'clang and lld';
-const CLANG_MB = { 'clang-arm': 30, 'clang-riscv': 24 };
+const CLANG_MB = { 'clang-arm': 30, 'clang-riscv': 25 };
 
 let loaded = null;
 const load = (where, log, pkg) => {

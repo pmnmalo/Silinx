@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A Zynq board's PS program compiled in the browser edition (#5904): by clang and lld in WebAssembly, the ARM back end
-// only (@silinx/clang-arm, pmnmalo/clang-arm: LLVM 22.1, its sysroot compiler-rt's builtins and picolibc), as the local
+// only (@silinx/clang-arm, pmnmalo/clang-arm: LLVM 23.1, its sysroot compiler-rt's builtins and picolibc), as the local
 // server's arm-none-eabi-gcc compiles it (core/zynq-ps-compile.js): the same sources in src/, Silinx's startup code and
 // linker script in silinx/ (when the user has none), the same options for the Cortex-A9 (the ARM state, no floating-point
 // unit, freestanding C, -O2), clang compiling each file and ld.lld linking them to out/<id>.elf, the ELF checked by psElf. The
@@ -8,12 +8,12 @@
 // module, no DOM: the command, its file tree, its messages; the browser's worker runs it (web/js/zynq-ps-browser.js).
 import { PS_CFLAGS, psLinkerScript, psMessages, psStartup } from './zynq-ps-compile.js';
 
-/** The LLVM and the picolibc @silinx/clang-arm is built of (pmnmalo/clang-arm's build.sh: YoWASP's llvm-project at this
- *  tag with its WASI patch). */
-export const CLANG_LLVM = 'llvmorg-22.1.0';
+/** The LLVM and the picolibc @silinx/clang-arm is built of (pmnmalo/clang-arm's build.sh: LLVM's own source at this
+ *  tag with YoWASP's WASI patch ported to it). */
+export const CLANG_LLVM = 'llvmorg-23.1.8';
 const CLANG_PICOLIBC = '1.8.12';
 // (followed by the monthly Pins workflow, scripts/check-pins.mjs, #5649: the package is built in a repository of its own)
-const UPDATE = 'pmnmalo/clang-arm\'s build.sh (LLVM_REF: YoWASP\'s llvm-project at the new tag with its WASI patch; PICOLIBC_TAG and its commit), '
+const UPDATE = 'pmnmalo/clang-arm\'s build.sh (LLVM_REF: LLVM\'s source at the new tag, patches/llvm-wasi.patch ported to it; PICOLIBC_TAG and its commit), '
   + 'a v* tag there (its CI publishes @silinx/clang-arm), then its version in package.json and these constants';
 export const PINNED = [
   { kind: 'tag', name: 'LLVM (@silinx/clang-arm\'s clang and lld, a Zynq\'s PS programs in the browser)', repo: 'llvm/llvm-project', tag: CLANG_LLVM, update: UPDATE },

@@ -343,14 +343,14 @@ export const THIRD_PARTY = [
   },
   {
     "name": "clang-arm",
-    "version": "22.1.0-6",
+    "version": "23.1.8-1",
     "license": "Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND ISC AND BSD-3-Clause",
     "url": "https://github.com/pmnmalo/clang-arm",
     "ported": true
   },
   {
     "name": "clang-riscv",
-    "version": "22.1.0-1",
+    "version": "23.1.8-1",
     "license": "Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND ISC AND BSD-3-Clause AND BSD-2-Clause AND MIT",
     "url": "https://github.com/pmnmalo/clang-riscv",
     "ported": true
