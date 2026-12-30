@@ -177,7 +177,7 @@ const tagged = async (page) => (await page.consoleText()).split('\n').filter((l)
 // (SSim's Restart, then so many ps of it)
 const restart = (page, ps) => page.eval(async (t) => { const { view } = window.SilinxApp.findDoc('isim:tb'); view.restart(); await view.runFor(t); }, ps);
 
-uiTest('a Coverage Report left open, its test bench simulated again: the new run\'s, by itself, by Refresh and by its row; one not run leaves it', E, async (page) => {
+uiTest('#11735 a Coverage Report left open, its test bench simulated again: the new run\'s, by itself, by Refresh and by its row; one not run leaves it', E, async (page) => {
   await invProject(page, 'CovAgain', '#10;');
   const write = async (text) => { await env.server.api('PUT', `/api/projects/CovAgain/file?path=${encodeURIComponent(TB)}`, text); await page.eval(() => window.SilinxApp.reloadProject()); };
   await simulate(page);
@@ -205,7 +205,7 @@ uiTest('a Coverage Report left open, its test bench simulated again: the new run
   assert.equal(await toggles(page), '2/4 (50%)');
 }, { timeout: 180000 });
 
-uiTest('a Coverage Report left open, its SSim restarted in place: counted again from time 0, made again after its next run', E, async (page) => {
+uiTest('#11735 a Coverage Report left open, its SSim restarted in place: counted again from time 0, made again after its next run', E, async (page) => {
   await invProject(page, 'CovRestart', '#10 a = 1; #10 a = 0;');
   await simulate(page);
   await report(page);
