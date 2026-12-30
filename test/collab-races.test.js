@@ -43,3 +43,29 @@ test('the search finds a fault: the save of a drawing that took off what it did 
   patched.set('collab-share.js', src.replace(line, ''));
   try { assert.match(told(await found(FOUND[2])).join('\n'), /^lost: /m); } finally { patched.clear(); }
 });
+
+test('an editor bound again after a while: only what was typed in it since its file was last read is put into the shared text, never what the others wrote, nor what they took off (#11983)', async () => {
+  const { EditorState } = await import('@codemirror/state'), { EditorView } = await import('@codemirror/view');
+  const Y = await import('yjs'), { keepBound } = await import('../web/js/collab-bind.js');
+  for (const typed of ['', 'mine ']) {
+    const doc = new Y.Doc(), files = doc.getMap('files'), yt = new Y.Text();
+    files.set('n.txt', yt); yt.insert(0, 'notes\nend\n');
+    const view = new EditorView({ state: EditorState.create({ doc: 'notes\nend\n' }) });
+    let clean = view.state.doc.toString(), editable = true;
+    const value = () => view.state.doc.toString(), set = t => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: t } });
+    const d = { path: 'n.txt', editor: { view, getValue: value, cleanText: () => clean, isClean: () => clean === value(), markClean: () => { clean = value(); } } };
+    const bound = new Map(), look = () => keepBound(bound, [d], files, () => editable);
+    look();
+    view.dispatch({ changes: { from: 0, insert: 'first ' } });
+    assert.equal(yt.toString(), 'first notes\nend\n');
+    editable = false; look();
+    // (not bound: the others' text read into it, then changed again before it is bound)
+    yt.insert(0, 'one two '); yt.insert(yt.length, 'last\n');
+    set(yt.toString()); clean = value();
+    yt.delete(0, 4); yt.insert(4, 'three ');
+    if (typed) view.dispatch({ changes: { from: value().indexOf('end'), insert: typed } });
+    editable = true; look();
+    assert.equal(yt.toString(), `two three first notes\n${typed}end\nlast\n`);
+    assert.equal(value(), yt.toString());
+  }
+});
