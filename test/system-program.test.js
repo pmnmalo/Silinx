@@ -5,7 +5,7 @@
 // node's board by its USB id, over its raw REPL (#8945).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { programSteps, stepLine, toolBoard, firstFoundRefusal, deviceByKey, programRefusal, summaryLines } from '../core/bench-program.js';
+import { boardsOffered, programSteps, stepLine, toolBoard, firstFoundRefusal, deviceByKey, programRefusal, summaryLines } from '../core/bench-program.js';
 import { matchBoards } from '../core/bench-usb.js';
 
 const FPGA = { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { tx: 'A3' }, interfaces: [] };
@@ -72,6 +72,20 @@ test('#5489 a board chosen by hand: by its serial number or its port, in place o
   assert.equal(deviceByKey([UNO_A, UNO_B], 'B2'), UNO_B);
   assert.equal(deviceByKey([UNO_A], '/dev/cu.usbmodem101'), UNO_A);
   assert.equal(deviceByKey([UNO_A], 'constructor'), null);
+});
+
+test('#11768 Choose the Board offers the boards of the device\'s kind first, in their order; none taken; one with no key left out', () => {
+  const digilent = { vendor: '1443', product: '0007', serial: 'D1', name: 'Digilent USB Device', port: null };
+  const uno = (serial, port) => ({ vendor: '2341', product: '0043', serial, name: null, port }), a = uno('A1', 'COM3'), b = uno('B2', 'COM4');
+  const devices = [digilent, a, b, { vendor: '1443', product: '0007', serial: null, name: null, port: null }];
+  const nodes = [{ id: 'ua', kind: 'mcu', board: 'arduino-uno' }, { id: 'f', kind: 'fpga', board: 'basys2' }];
+  const m = matchBoards({ nodes }, devices), of = (id) => m.nodes.find((n) => n.id === id);
+  assert.deepEqual(boardsOffered(structuredClone(of('ua')), devices), [a, b, digilent]);
+  assert.deepEqual(boardsOffered(of('ua'), devices, new Set(['A1'])), [b, digilent]);
+  // (none of its kind connected, or not known: the computer's order)
+  assert.deepEqual(boardsOffered({ candidates: [] }, devices), [digilent, a, b]);
+  assert.deepEqual(boardsOffered({}, devices), [digilent, a, b]);
+  assert.deepEqual(boardsOffered({ candidates: [digilent] }, [a, digilent, b]), [digilent, a, b]);
 });
 
 test('#5489 the programmer\'s option that picks a board by its serial number', () => {

@@ -23,6 +23,14 @@ export { programRefusal } from './bench-plan.js';   // (its module's: what the p
 /** The connected board `key` names (a serial number, or a serial port's address) among `devices`, or null. */
 export const deviceByKey = (devices, key) => devices.find(d => boardKey(d, devices) === key) || devices.find(d => d.port === key) || null;
 
+/** The boards Choose the Board offers for the plan's step `s` among the connected `devices`, those of the device's kind (its
+ *  candidates) first (#11768), each in its order; none another device of the run has (`taken`: their keys, boardKey's), nor one with no key. */
+export function boardsOffered(s, devices, taken = new Set()) {
+  const own = d => !!s.candidates?.some(c => ['vendor', 'product', 'serial', 'port'].every(k => d[k] === c[k]));
+  const free = devices.filter(d => boardKey(d, devices) && !taken.has(boardKey(d, devices)));
+  return [...free.filter(own), ...free.filter(d => !own(d))];
+}
+
 /** Why the board `text` (deviceText's, or a serial port's) is not another device's in the same run: it is `who`'s (#11752). */
 const takenText = (who, text, moved) => (moved ? `its programmer (${text}) is ${who}'s in this run: move it to this device's board and program it alone` : `its board (${text}) is ${who}'s already: a board holds one device's program`);
 

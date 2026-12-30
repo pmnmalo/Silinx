@@ -5383,7 +5383,8 @@ configured as the Spartan-3E is; neither board has been tried yet.
   this has the Basys2's on every board: with any board but a Basys2, Silinx warns and goes on (`WARNING: the adepttool
   installed uses the Basys2's USB endpoints on every board, and another board may not answer: install it again with
   scripts/install-adepttool.sh`). Not tried on a Nexys2 yet.
-  A device whose board is missing or not told apart asks which connected board it is (**Choose the Board**: the user's
+  A device whose board is missing or not told apart asks which connected board it is (**Choose the Board**: the connected
+  boards of the device's kind first, the first of them chosen, then the others, #11768; the user's
   pick an override of the match; Skip: not programmed). A device not built is not
   programmed, said; one out of date is programmed, warned. One line a device in the
   console, each programmer's own lines as it says them (arduino-cli's too, #6651), then the summary (#6651,

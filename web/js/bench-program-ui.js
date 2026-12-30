@@ -21,7 +21,7 @@ import { procState } from './state-proc.js';
 import { dialog, h, downloadText } from './ui.js';
 import { deviceText, boardKey, movedProgrammer, sameBoardText } from '/core/bench-usb.js';
 import { mcuBoard } from '/core/bench-doc.js';
-import { programRefusal, summaryLines, uf2Path, uf2Lines, givenCount, ownProgramLines, runBoards } from '/core/bench-program.js';
+import { boardsOffered, programRefusal, summaryLines, uf2Path, uf2Lines, givenCount, ownProgramLines, runBoards } from '/core/bench-program.js';
 import { shownSystem } from './design-bench.js';
 import { hasWebSerial, programOverWebSerial } from './bench-serial-program.js';
 import { isTrusted, untrustedMessage } from '/core/trust.js';
@@ -92,7 +92,7 @@ async function pickBoard(s, devices, webSerial = false, taken = new Set()) {
     if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) != null ? STORED : null;
     return null;
   }
-  const keyed = devices.filter(d => boardKey(d, devices) && free(d));
+  const keyed = boardsOffered(s, devices, taken);   // (those of its kind first, #11768)
   if (!keyed.length && !webSerial) return null;
   const sel = keyed.length ? h('select', { class: 'sys-pick-board' }, ...keyed.map(d => h('option', { value: boardKey(d, devices) }, deviceText(d)))) : null;
   const v = await dialog({

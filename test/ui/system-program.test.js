@@ -283,9 +283,11 @@ uiTest('#11752 Program All of two Unos: the board picked for the first is not of
   await page.treeRow('#procs', 'Program All', { exact: true, dbl: true });
   const A = 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', B = 'USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)';
   const D = 'USB 1443:0007, serial D1 (Digilent USB Device)';
-  for (const [id, offered, pick] of [['ua', [D, A, B], 'A1'], ['ub', [D, B], 'B2']]) {
+  // (an Uno's boards first, the Digilent one after, #11768)
+  for (const [id, offered, pick] of [['ua', [A, B, D], 'A1'], ['ub', [B, D], 'B2']]) {
     await page.waitFor((id) => [...document.querySelectorAll('.dlg p')].some((p) => p.textContent === `The board to program ${id} on:`), [id], { what: `${id}'s Choose the Board`, timeout: 30000 });
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .sys-pick-board option')].map((o) => o.textContent)), offered, id);
+    assert.equal(await page.eval(() => document.querySelector('.dlg .sys-pick-board').value), pick, `${id}: the first of its kind chosen`);
     await page.eval((v) => { document.querySelector('.dlg .sys-pick-board').value = v; }, pick);
     await press(page, 'Program');
   }
