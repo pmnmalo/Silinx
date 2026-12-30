@@ -68,12 +68,14 @@ function inoutOf(fn, q, consts, depth) {
 
 /** { kept, latched } of the process p: the nodes of the variables, and of the signals assigned at once (Verilog's =), that some path
  *  leaves unassigned (latched), and those of them that are read after an assignment (kept). None where it cannot tell.
- *  A procedure's body is gone through at each call (#11841). later: the signals assigned with <= too; unread: the latched ones whose value of before nothing reads (a loop's variable); partly: those with a part that some path assigns and another does not.
- *  of(q): of a procedure's body, what its parameter q gets (inoutOf). env, depth: the constants known at its start, the calls around it. */
+ *  A procedure's body is gone through at each call (#11841). later: the signals assigned with <= too; unread: the latched ones whose value of before nothing reads (a loop's variable);
+ *  partly: those with a part that some path assigns and another does not.
+ *  of(q): of a procedure's body, what its parameter q gets (inoutOf). env, depth: the constants known at its start, the calls around it.
+ *  early: those read before every path has assigned them; through: those given whole, from what they were. */
 function keptValues(p, { later = false, env: known = new Map(), depth = 0 } = {}) {
-  const none = { kept: [], latched: [], unread: [], blocking: [], partly: [], of: null };
+  const none = { kept: [], latched: [], unread: [], blocking: [], partly: [], early: [], through: [], of: null };
   const parts = n => (n.t.kind === 'array' ? n.t.len : n.t.kind === 'int' ? 32 : n.t.w);   // (an array's words, a vector's bits)
-  const objects = new Map(), risky = new Set(), early = new Set(), some = new Map();   // (some: the parts of each that some path assigns; early: read before any is on every path)
+  const objects = new Map(), risky = new Set(), early = new Set(), fed = new Set(), some = new Map();   // (some: the parts of each that some path assigns; early: read before any is on every path)
   let steps = 0, lost = false, call = null, calls = 0, nested = 0;   // (call: the procedure's call whose body is gone through, its variables apart)
   const slot = i => (call === null ? i : `${call}:${i}`);
   const keyIn = n => (n.k === 'sig' || call === null ? keyOf(n) : n.up == null ? slot(n.i) : n.up === 0 ? n.i : null);
@@ -170,6 +172,12 @@ function keptValues(p, { later = false, env: known = new Map(), depth = 0 } = {}
     write(L, st, full && !of.read ? null : of ?? { n: 0, some: null, def: 0n, read: true });
   });
 
+  // (a value that reads its target before every path has assigned it: some of its bits may keep theirs, q = c ? d : {q[1], a};)
+  const fedBack = (v, L, st) => {
+    const root = rootOf(L), key = root && track(root);
+    if (key != null && st.def.get(key) !== objects.get(key).full) walk(v, x => { if (isVar(x) && keyIn(x) === key) fed.add(key); return true; });
+  };
+
   const run = (s, st) => {
     if (!s || lost) return;
     if (++steps > MAX_STEPS) { lost = true; return; }
@@ -198,6 +206,7 @@ function keptValues(p, { later = false, env: known = new Map(), depth = 0 } = {}
           run({ ...s, value: sameExpr(v.b, L) ? v.a : v.b }, way);
           return join(st, [copy(st), way]);
         }
+        fedBack(v, L, st);
         read(v, st);
         return write(L, st);
       }
@@ -294,7 +303,7 @@ function keptValues(p, { later = false, env: known = new Map(), depth = 0 } = {}
     own = k => early.has(k) && whole(k) && objects.get(k).node.k === 'loc',   // (a variable given whole, but from what it was: w := v; v := w;)
     latched = set.filter(k => own(k) || !whole(k)), nodes = ks => ks.map(k => objects.get(k).node);   // (not a call's own variables)
   return { kept: nodes(latched.filter(k => own(k) || risky.has(k))), latched: nodes(latched), unread: nodes(latched.filter(k => !early.has(k) && !risky.has(k))), blocking: nodes(set.filter(k => objects.get(k).node.k === 'sig')),
-    partly: nodes(set.filter(k => (some.get(k) ?? 0n) & ~end.def.get(k))),
+    partly: nodes(set.filter(k => (some.get(k) ?? 0n) & ~end.def.get(k))), early: nodes(set.filter(k => fed.has(k) || early.has(k))), through: nodes(set.filter(own)),
     of: q => ({ n: parts({ t: q.t }), some: some.get(q.i) ?? 0n, def: end.def.get(q.i) ?? 0n, read: risky.has(q.i) || early.has(q.i) }) };
 }
 
@@ -309,8 +318,13 @@ export function latchedOf(p) {
  *  read after it is assigned, the process works on a copy of it that starts at the kept value, which a block of its own
  *  writes (ctx.keptBlocks): the same statements, what else they assign in names nothing reads. */
 export const mountKept = ({ blockOf, isMem, localName, sigName, stmt, uniq, wiredDrv }) => function comb(p, ctx) {
-  const { kept, latched, unread, blocking } = keptValues(p);
-  if (!kept.length || blocking.some(n => wiredDrv.has(n.sig))) return stmt(p.body, ctx, '    ', 'proc');
+  const { kept, latched, unread, blocking, through } = keptValues(p);
+  const behind = text => {   // (its latches': those that may be, one bit too)
+    const { partly, early } = keptValues(p, { later: true });
+    const name = n => (n.k !== 'sig' ? ctx.locals.get(n.i)?.name : wiredDrv.has(n.sig) ? null : sigName.get(n.sig));
+    return shielded(text, [...new Set([...partly, ...early].map(name))].filter(Boolean));
+  };
+  if (!kept.length || blocking.some(n => wiredDrv.has(n.sig))) return behind(stmt(p.body, ctx, '    ', 'proc'));
   const own = n => (n.k === 'sig' ? sigName.get(n.sig) : localName(ctx, n.i, n.t));
   const names = new Map(latched.map(n => [n, own(n)]));
   const starts = (to, from, t) => {
@@ -335,12 +349,39 @@ export const mountKept = ({ blockOf, isMem, localName, sigName, stmt, uniq, wire
       as.set(n, declare(c, n, uniq(`${c.base}_${plain(own(n))}`)));
       if (names.has(n)) pre += starts(as.get(n), unread.includes(n) ? null : names.get(n), n.t);   // (at 0: Yosys would see a latch of one whose value is read)
     }
-    const text = pre + write(c, as);
+    const text = pre + shielded(write(c, as), through.includes(r) ? [] : [names.get(r)]);   // (what goes through a copy comes back as it is, for the latch to be seen)
     for (const n of as.keys()) if (n.k === 'loc') c.locals.delete(n.i);
     return blockOf(p, c, 'always @*', text, `: the value ${names.get(r).trim()} keeps`);
   });
   const as = new Map(kept.map(n => [n, declare(ctx, n, uniq(`${plain(names.get(n))}_now`))]));
-  const text = [...as].map(([n, x]) => starts(x, names.get(n), n.t)).join('') + write(ctx, as);
+  const text = [...as].map(([n, x]) => starts(x, names.get(n), n.t)).join('') + behind(write(ctx, as));
   for (const n of kept) if (n.k === 'loc') ctx.locals.set(n.i, { name: names.get(n), t: n.t });   // (declared with its initial value)
   return text;
 };
+
+const NAMES = /(?<![\w$'\\.])(?:\\\S+|[A-Za-z_][\w$]*)(?!\s*[('])/g, ASSIGNED = /^( *)([^=;\n]+?)( <?= )([^;]+);$/gm;
+const NAMED = /(?<![\w$'\\.])(?:\\\S|[A-Za-z_])/;   // (a value with a name in it: not a constant, cast or not)
+// a name of an expression with its indexes: not a call, a cast, nor a literal's digits
+const OPERAND = /(?<![\w$'\\.])(?:\\\S+ |[A-Za-z_][\w$]*)(?:\[(?:[^[\]]|\[(?:[^[\]]|\[[^[\]]*\])*\])*\])*(?![\w$]|\s*[('])/g;
+/** The text of a combinational block, what its latches (names, as written there) are given behind a double inversion. Yosys's
+ *  proc_dlatch takes a constant among the multiplexers of a latch's data for its set or reset, and takes it away from them: also from
+ *  what else reads them (#11855). It goes through multiplexers alone, and its later passes take the inversions away. A variable that
+ *  carries a latch's value and gives it back is part of the latch: what it is given is hidden, its own name never, for Yosys to see the
+ *  latch. (A constant given to such a variable is not hidden: what else reads the variable may lose it.) */
+function shielded(text, names) {
+  if (!names.length) return text;
+  const named = x => [...x.matchAll(NAMES)].map(m => m[0].trim()), whole = x => x.split('(').length === x.split(')').length;   // (not an if's a <= b)
+  const lines = [...text.matchAll(ASSIGNED)].filter(m => whole(m[2])).map(([, , target, , value]) => ({ to: named(target), reads: named(value) }));
+  const from = new Map(), into = new Map(), link = (m, a, b) => (m.get(a) ?? m.set(a, new Set()).get(a)).add(b);
+  for (const { to, reads } of lines) for (const t of to) for (const r of reads) { link(from, t, r); link(into, r, t); }
+  const reach = (m, x) => { const seen = new Set([x]); for (const y of seen) for (const z of m.get(y) ?? []) seen.add(z); return seen; };
+  // (each latch, and what carries its value and comes back to it, a copy that a call works on too, #11893: o = {1'b0, z}; … z = o[0];)
+  const same = new Set();
+  for (const n of names.map(x => x.trim())) { const back = reach(from, n); for (const x of reach(into, n)) if (back.has(x)) same.add(x); }
+  return text.replace(ASSIGNED, (all, ind, target, op, value) => {
+    if (!whole(target) || !named(target).some(x => same.has(x)) || !NAMED.test(value)) return all;
+    // (a value that names the latch itself, z <= v when c else z: its other operands one by one, for the latch to be seen)
+    const own = x => named(x).some(y => same.has(y));
+    return `${ind}${target}${op}${own(value) ? value.replace(OPERAND, x => (own(x) ? x : `~(~${x})`)) : `~(~(${value}))`};`;
+  });
+}
