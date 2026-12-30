@@ -10,14 +10,19 @@ import { icon, icons } from './icons.js';
 import { throughGate } from './project-gate.js';
 
 /** The badges `badges` ([{ text, title, base?, warn?, open(), context(e)? }]) of a row, in their span (null: none).
- *  `pick()`: the row selected first; `context(e, b)`: a badge's right-click (its own `b.context(e)` by default). */
+ *  `pick()`: the row selected first; `context(e, b)`: a badge's right-click (its own `b.context(e)` by default; with neither,
+ *  the row's own menu, #11775). */
 function rowBadges(badges = [], { pick = () => {}, context = null } = {}) {
   if (!badges.length) return null;
   return h('span', { class: 'badges' }, badges.map((b) => {
     const el = h('button', { type: 'button', class: `badge${b.base ? ' base' : ''}${b.warn ? ' warn' : ''}`, tabindex: '-1', title: b.title }, b.text);
     el.addEventListener('click', (e) => { e.stopPropagation(); pick(); b.open?.(); });
     el.addEventListener('dblclick', (e) => e.stopPropagation());
-    el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (context) context(e, b); else { pick(); b.context?.(e); } });
+    el.addEventListener('contextmenu', (e) => {
+      if (!context && !b.context) return;   // (the row's, which the event goes on to)
+      e.preventDefault(); e.stopPropagation();
+      if (context) context(e, b); else { pick(); b.context(e); }
+    });
     return el;
   }));
 }
