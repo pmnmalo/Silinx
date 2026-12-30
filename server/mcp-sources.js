@@ -13,6 +13,7 @@ import { renamePath } from '../core/file-rename.js';
 import { noted } from './mcp-library-moves.js';
 import { inBench, inLibrary } from '../core/bench-layout.js';
 import { NODE_UNSET_REFUSAL } from '../core/bench-top.js';
+import { deletingFiles } from '../core/file-delete.js';
 import { addToProject, addsToProject, addedMessage, declares, drawnHdlOf, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
 import { VIEW_RE } from '../core/drawing-kinds.js';
 
@@ -149,9 +150,12 @@ export const SOURCE_TOOLS = [
       const done = used.length ? await LR.removeWithCopies(name, used, list, { del, pins }) : null, copies = done?.copies ?? [];
       if (done) { uses.push({ warning: done.warning, lines: done.uses }); trashed.push(...done.trashed); } else await P.updateProject(name, pj => removeFromProject(pj, all));
       if (del && !done) {
-        for (const f of [...all, ...pins]) {
-          try { trashed.push((await P.deleteFile(name, f, { trash: true, mustExist: true })).trashed); } catch (e) { throw toolError(e.message); }
-        }
+        const { lines: unset } = await deletingFiles(P, name, async () => {
+          for (const f of [...all, ...pins]) {
+            try { trashed.push((await P.deleteFile(name, f, { trash: true, mustExist: true })).trashed); } catch (e) { throw toolError(e.message); }
+          }
+        });
+        uses.push({ warning: null, lines: unset });   // (a device's program set as its top deleted, #11753)
       }
       const lines = await fixMissingTops(name);
       const text = [...copies, ...uses.flatMap(u => [u.warning, ...u.lines]).filter(Boolean), ...lines, ...list.map(e => removedMessage({ file: e.file, hdl: e.hdl, deleted: del })), ...(pins.length ? [TC.constraintsDeletedMessage(pins)] : [])];
@@ -258,9 +262,10 @@ export const SOURCE_TOOLS = [
       const done = copied.length ? await LR.removeWithCopies(name, copied, [{ file, hdl: null }], { del: true }) : null, copies = done?.copies ?? [];
       const used = done ? { warning: done.warning, lines: done.uses } : !folder && inLibrary(file) ? await LR.removeLibraryUses(name, file) : null;
       let r = done && { trashed: done.trashed[0] };
-      if (!done) try { r = await P.deleteFile(name, file, { trash: true, mustExist: true }); } catch (e) { throw toolError(e.message); }
+      let unset = [];   // (a device's program set as its top deleted, alone or in its folder, #11753)
+      if (!done) try { ({ result: r, lines: unset } = await deletingFiles(P, name, () => P.deleteFile(name, file, { trash: true, mustExist: true }))); } catch (e) { throw toolError(e.message); }
       const lines = await fixMissingTops(name);
-      return { text: [...copies, ...(used ? [used.warning, ...used.lines].filter(Boolean) : []), ...lines, `${file} deleted (${folder ? `a folder: ${count} file(s); ` : ''}moved to the workspace's .trash folder: ${r.trashed}).`].join('\n'), data: { project: name, deleted: file, folder, files: count, trashed: r.trashed, ...await tops(name), messages: lines } };
+      return { text: [...copies, ...(used ? [used.warning, ...used.lines].filter(Boolean) : []), ...unset, ...lines, `${file} deleted (${folder ? `a folder: ${count} file(s); ` : ''}moved to the workspace's .trash folder: ${r.trashed}).`].join('\n'), data: { project: name, deleted: file, folder, files: count, trashed: r.trashed, ...await tops(name), messages: lines } };
     },
   },
   {

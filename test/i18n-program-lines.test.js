@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
 import { ownProgramLines, programSteps, stepLine, summaryLines } from '../core/bench-program.js';
+import { programUnsetLine } from '../core/file-delete.js';
 import { boardLines, matchBoards } from '../core/bench-usb.js';
 import { PROGRAMMERS, USB_WAYS } from '../core/device-classes.js';
 
@@ -84,4 +85,9 @@ test('#10298 Program\'s own lines told from its programmers\' output', () => {
     ['Building fpga\'s bitstream first (not built)', 1], ['avrdude: programmed.', 0], ['Program summary (each board in turn):', 1], ['  fpga: programmed, x.bit by djtgcfg', 1], ['Program: 1 device(s) programmed (fpga), 1 failed (uno), 0 not programmed.', 1],
     ['ERROR: the device(s) uno not programmed', 1]];
   assert.deepEqual(said.map(([l]) => [l, own(l) ? 1 : 0]), said);
+});
+
+test('#11753 a program deleted, no longer its device\'s top: said in Portuguese, the bench not written too', () => {
+  assert.equal(t(programUnsetLine({ id: 'uno', file: 'uno/blink.asm' })), 'uno: o seu programa uno/blink.asm foi apagado: agora nenhum programa está definido como o seu topo.');
+  assert.equal(t("ERROR: bench.circ.json is not written, a program deleted is still set as its device's top: disk"), 'ERROR: bench.circ.json não foi escrito, um programa apagado continua definido como o topo do seu dispositivo: disk');
 });

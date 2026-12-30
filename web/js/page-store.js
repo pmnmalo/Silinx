@@ -22,6 +22,18 @@ export const pageStore = () => ({
   updateProject: async (n, fn) => { const pj = await api.project(n, { asIs: true }); delete pj.fileTree; return api.saveProject(n, fn(pj) || pj); },
 });
 
+/** `fn()` run, which deletes files of the open project; a device whose program set as its top is among them has none set then, said
+ *  (core/file-delete.js, #11753; a followed project's: its owner's page does it), the open bench read again: fn's result. */
+export async function deletingFiles(name, fn) {
+  if (api.following) return fn();
+  const { result, lines } = await (await import('/core/file-delete.js')).deletingFiles(pageStore(), name, fn);
+  if (!lines.length) return result;
+  await (await import('./bench-doc-open.js')).reopenSystemDoc((await import('/core/bench-doc.js')).BENCH_PATH);
+  const { appLog } = await import('./console.js');
+  for (const l of lines) appLog(l, /^ERROR/.test(l) ? 'err' : 'info');
+  return result;
+}
+
 let queue = Promise.resolve();
 /** `fn` run once what was queued before it has run (failed or not): its result. Never called from inside another `fn`
  *  (it would wait for itself). */

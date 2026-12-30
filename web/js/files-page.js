@@ -8,7 +8,7 @@ import { commandError, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { fileContextMenu, filesPageItems } from './design.js';
-import { pageStore } from './page-store.js';
+import { deletingFiles, pageStore } from './page-store.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { S, openFile, flushDoc, closeDoc } from './app.js';   // (read inside the functions only: no cycle at load time)
@@ -119,17 +119,19 @@ async function deleteFolder(dir) {
   const files = filesUnder(dir);
   const trash = !api.standalone || api.keepsTrash;   // (into the workspace's .trash, #3364; a browser's storage has none)
   if (!await confirmDlg('Delete Folder', `Delete the folder '${dir}' and the ${files.length} file(s) in it from the project?${trash ? '\n(They are moved to the workspace\'s .trash folder, from where you can move them back.)' : ''}\n\n${files.slice(0, 12).join('\n')}${files.length > 12 ? '\n…' : ''}`)) return;
-  await dropFolder(dir);
+  if (!await saveAll()) return;   // (as Rename Folder: the bench open with changes would write its old program back, #11753)
+  await dropFolder(dir, { programs: true });
 }
 
 /** A project's folder deleted (Delete Folder's once asked; a removed System node's, #5488): its documents closed, into
- *  the workspace's .trash where there is one, said in the console. */
-export async function dropFolder(dir) {
+ *  the workspace's .trash where there is one, said in the console. `programs`: a device whose program is in it has none set then (#11753). */
+export async function dropFolder(dir, { programs = false } = {}) {
   const files = filesUnder(dir);
   const trash = !api.standalone || api.keepsTrash;   // (into the workspace's .trash, #3364; a browser's storage has none)
   for (const d of [...docsState.docs]) if (d.path && d.path.startsWith(`${dir}/`)) { d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
   try {
-    const r = await api.deleteFile(S.project.name, dir, { trash });
+    const name = S.project.name, go = () => api.deleteFile(name, dir, { trash });
+    const r = await (programs ? deletingFiles(name, go) : go());
     uiLog(`Folder ${dir} deleted (${files.length} file(s)${r?.trashed ? `; moved to the workspace's .trash folder: ${r.trashed}` : ''}).`, 'ok');
   } catch (e) { uiLog(`ERROR: cannot delete folder ${dir}: ${e.message}`, 'err'); }
   await reloadProject();

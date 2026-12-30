@@ -173,12 +173,11 @@ export async function removeSources(sources, how = null, inUse = null) {
       await saveProjectJson();
     }
     if (del && !copied) {
-      for (const p of paths) {
-        try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); if (e.status === 404) missing.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
-      }
-      for (const p of pins) {
-        try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); if (e.status === 404) missing.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
-      }
+      await (await import('./page-store.js')).deletingFiles(pj.name, async () => {
+        for (const p of [...paths, ...pins]) {
+          try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); if (e.status === 404) missing.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
+        }
+      });
     }
     await reloadProject();
     await fixMissingTops();   // (the top module removed, #253)
