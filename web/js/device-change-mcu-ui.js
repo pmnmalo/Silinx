@@ -6,7 +6,6 @@
 // default: the new board's, its folder with it), a single device project's board its silinx.json's too. The MCP's
 // change_device the same (server/mcp-device-change.js). Loaded when used, by web/js/device-change-ui.js.
 import { S } from './app.js';
-import { pageStore } from './page-store.js';
 import { h, dialog } from './ui.js';
 import { commandError } from './console.js';
 import { t } from './i18n.js';
@@ -69,14 +68,13 @@ export async function changeProcessorPart(ed, p) {
   await loadMcuChips();   // (its bare chips' pins, #7675: a target, or itself)
   const c = await choose(ed.getModel(), p);
   if (!c) return;
-  const { changeWhole, uiHooks } = await import('./device-change-ui.js');
+  const { changeWhole, changeOnPage } = await import('./device-change-ui.js');
   await changeWhole(named(p), async () => {
     const m = (await benchNow([p])).model, own = m.parts.find((x) => x.id === p.id);
     const r = M.changedProcessorPart(m, p.id, c.board, { runtime: c.runtime, taken: taken(m, own) });
     if (r.error) { commandError('Change Device', r.error); return; }
     // (its steps core/device-change-apply.js's, the MCP's change_device's too, #7731)
-    const A = await import('/core/device-change-apply.js');
-    await A.changeProcessor(pageStore(), S.project.name, m, own, r, uiHooks());
+    await changeOnPage('changeProcessor', m, own, r);
     await (await import('./project.js')).reloadProject();
   });
 }

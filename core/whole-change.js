@@ -11,7 +11,8 @@
 //     from, to } (a chip of the module `from` on the bench implemented in the device `to`) or { op: 'remove', from, to: 'lib' } (the
 //     Library modules `from`, 'a, b', removed, a local copy at each place that used them) or { op: 'convert', from, to } (the module `from` made the
 //     schematic `to`, its path) or { op: 'device', from, to } (the devices `from`, 'a, b', named `to`, 'c, d') or { op: 'file', from, to } (a file's
-//     rename, core/file-rename.js: that file alone moved, no other made nor removed), with
+//     rename, core/file-rename.js: that file alone moved, no other made nor removed) or { op: 'change', from, to } (the device `from` made another
+//     board or chip, core/device-change-apply.js, named `to` now, its own name or its new board's), with
 //     { folders: [[from, to]], moves: [[from, to]], writes: [{ path, was, text }], removes: [{ path, was }], left: [{ path, lang, role }], aside: [path],
 //     roles: { path: role }, settings: { key: { was, now } } }: the files moved, then the texts written at their new paths (`was`: before it, null:
 //     a new file), the files removed, the sources out of the project's list with their files kept, the other files put out of the project (its `excluded`), the new sources' roles that are not their paths' own, and the description's fields
@@ -115,7 +116,7 @@ const list = (v, ok) => Array.isArray(v) && v.every(ok);
 const isText = v => typeof v === 'string';
 // the description's fields a command's change may set, with what each may hold: Rename Module's (any other is the moves' own)
 const isName = v => v === undefined || v === null || isText(v);
-const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isName], ['stimuli', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))], ['system', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))]]);
+const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isName], ['board', isName], ['stimuli', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))], ['system', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))]]);
 // a place's id (core/module-places.js), and a source's entry in the project's list (core/project-entries.js fileEntry), no other field
 const isPlace = v => isText(v) && !v.includes('/') && ownPath(v);
 const isEntry = f => !!f && typeof f === 'object' && ownPath(f.path) && !!hdlLangOf(f.path) && Object.keys(f).every(k => k === 'path' || (k === 'lang' && ['vhdl', 'verilog'].includes(f.lang)) || (k === 'role' && ['design', 'sim'].includes(f.role)));
@@ -125,7 +126,9 @@ const MOST_LEFT = 1000;
 const renamesOf = c => { const [a, b] = [c.from, c.to].map(x => (isText(x) ? x.split(', ') : [])); return a.length === b.length && [...a, ...b].every(isPlace) ? a.map((x, i) => [x, b[i]]) : null; };
 const namedOnce = c => { const l = (renamesOf(c) ?? []).flatMap(m => [...new Set(m.map(x => x.toLowerCase()))]); return new Set(l).size === l.length; };
 const areFolders = c => c.folders === undefined || (list(c.folders, m => list(m, ownPath) && m.length === 2)
-  && (!c.folders.length || (c.op === 'device' && namedOnce(c) && !c.moves?.length && !c.removes?.length && !c.left?.length && !c.aside?.length && c.folders.every(([a, b]) => renamesOf(c)?.some(([x, y]) => x.toLowerCase() === a.toLowerCase() && y === b)))));
+  && (!c.folders.length || (['device', 'change'].includes(c.op) && namedOnce(c) && !c.moves?.length && (c.op === 'change' || !c.removes?.length) && !c.left?.length && !c.aside?.length && c.folders.every(([a, b]) => renamesOf(c)?.some(([x, y]) => x.toLowerCase() === a.toLowerCase() && y === b)))));
+// a device's change: of one device, its folder whole or not moved, its board (a lone processor board's, the project's) a name
+const isDeviceChange = c => renamesOf(c)?.length === 1 && !c.moves?.length && !c.left?.length && !c.aside?.length;
 // a file's rename: that file alone moved, the files that name it written
 const isFileRename = c => c.moves?.length === 1 && c.moves[0][0] === c.from && c.moves[0][1] === c.to && !c.removes?.length && !c.left?.length && !c.aside?.length && list(c.writes, w => isText(w?.was));
 // the roles of the sources the change makes: of its own new files alone
@@ -133,7 +136,7 @@ const areRoles = (r, writes) => r === undefined || (!!r && typeof r === 'object'
 /** The change `c`, from a request or a note, or null when it is none. */
 export function readChange(c) {
   if (c?.op === 'library' && c.to === 'lib') c = { ...c, op: 'move' };   // (Move to Library's note as #11608 first wrote it)
-  const ok = c && (c.op === 'module' || (c.op === 'convert' && ownPath(c.to)) || (c.op === 'device' && renamesOf(c)) || (c.op === 'file' && isFileRename(c)) || (['move', 'implement', 'remove'].includes(c.op) && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to && areFolders(c)
+  const ok = c && (c.op === 'module' || (c.op === 'convert' && ownPath(c.to)) || (c.op === 'device' && renamesOf(c)) || (c.op === 'file' && isFileRename(c)) || (c.op === 'change' && isDeviceChange(c)) || (['move', 'implement', 'remove'].includes(c.op) && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to && areFolders(c)
     && list(c.moves, m => list(m, ownPath) && m.length === 2) && list(c.writes, w => w && ownPath(w.path) && isText(w.text) && (w.was === null || isText(w.was)))
     && list(c.removes, r => r && ownPath(r.path) && isText(r.was)) && (c.left === undefined || (list(c.left, isEntry) && c.left.length <= MOST_LEFT)) && (c.aside === undefined || (list(c.aside, ownPath) && c.aside.length <= MOST_LEFT)) && areRoles(c.roles, c.writes) && c.settings && typeof c.settings === 'object' && !Array.isArray(c.settings)
     && Object.entries(c.settings).every(([k, s]) => s && typeof s === 'object' && FIELDS.get(k)?.(s.was) && FIELDS.get(k)(s.now));
@@ -159,7 +162,7 @@ const sameText = (a, b) => (a === null || b === null ? a === b : withoutMark(a) 
 export async function applyChange(P, name, c) {
   const read = reader(P, name), tree = await P.fileTree(name), before = new Map(c.moves.map(([a, b]) => [b, a])), folders = c.folders ?? [];
   for (const f of [...c.writes.map(w => ({ path: before.get(w.path) ?? w.path, was: w.was })), ...c.removes].map(x => ({ ...x, path: unfolded(folders, x.path) }))) {
-    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was ${['module', 'device', 'file'].includes(c.op) ? 'renamed' : c.op === 'implement' ? 'implemented' : c.op === 'remove' ? 'removed' : c.op === 'convert' ? 'converted' : c.moves.length ? 'moved' : 'copied'}; try again`), { status: 409 });
+    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was ${['module', 'device', 'file'].includes(c.op) ? 'renamed' : c.op === 'change' ? 'changed' : c.op === 'implement' ? 'implemented' : c.op === 'remove' ? 'removed' : c.op === 'convert' ? 'converted' : c.moves.length ? 'moved' : 'copied'}; try again`), { status: 409 });
   }
   const bench = tree.includes(BENCH_PATH) ? await read(BENCH_PATH) : null, trashed = [];
   await allOrNothing(P, name, async W => {
@@ -213,9 +216,11 @@ function convertedSide(w, text, c) {
   const has = t => declares(t, c.from) || (!declares(w.was, c.from) && names(w.path, t, { from: c.from, to: `${c.from}_` }).old);
   return has(text) ? 'old' : 'now';
 }
-// A device's rename, or a file's: by what the change says otherwise in the file, each text with its field's name (a label, a path of its folder)
+// A device's rename or change, or a file's rename: by what the change says otherwise in the file, each text with its field's name (a label, a
+// path of its folder); a file that is no JSON, a constraints file or a source, by its lines
 function renamedSide(w, text) {
-  const said = t => {
+  const lines = !/\.json$/i.test(w.path), said = t => {
+    if (lines) return new Set((t ?? '').split(/\r?\n/).map(l => l.trim()).filter(Boolean));
     const out = new Set(), walk = (v, k) => { if (isText(v)) out.add(`${k}=${v}`); else if (v && typeof v === 'object') for (const [n, x] of Object.entries(v)) { if (!Array.isArray(v)) out.add(n); walk(x, Array.isArray(v) ? k : n); } };
     try { walk(JSON.parse(t ?? ''), ''); } catch { return null; }
     return out;
@@ -234,7 +239,7 @@ const movedOnly = (c, was, text) => {
 // of the change may keep the old name, another device's module of that name: told by the new one then
 function sideOf(w, text, c) {
   if (c.op === 'convert') return convertedSide(w, text, c);
-  if (c.op === 'device' || c.op === 'file') return renamedSide(w, text);
+  if (['device', 'file', 'change'].includes(c.op)) return renamedSide(w, text);
   if (c.op === 'implement' && (w.path === BENCH_PATH || isConstraintsFile(w.path))) return implementedSide(w, text);
   if (c.op === 'implement' || (c.op === 'move' && c.moves.length)) {
     // (a module moved keeps its name: told by the files' paths the text has, a drawing's link to its HDL file, the one it had
@@ -288,7 +293,10 @@ async function standing(P, name, c) {
     if (sameText(text, w.text)) s.writes.done.push(w); else if (sameText(text, w.was) || movedOnly(c, w.was, text)) s.writes.todo.push(w); else { const side = sideOf(w, text, c); if (side) s[side].push(at); }
   }
   // (a module removed, or an architecture's file of one converted, changed since: it stays, the change taken back)
-  for (const r of c.removes) { if (!tree.has(r.path)) s.removes.done.push(r); else if (sameText(await read(r.path), r.was)) s.removes.todo.push(r); else if (['remove', 'convert'].includes(c.op)) s.old.push(r.path); }
+  for (const r of c.removes) {
+    const at = [r.path, unfolded(c.folders ?? [], r.path)].find(p => tree.has(p));   // (its folder not moved yet: where it was)
+    if (!at) s.removes.done.push(r); else if (sameText(await read(at), r.was)) s.removes.todo.push(r); else if (['remove', 'convert'].includes(c.op)) s.old.push(at);
+  }
   return s;
 }
 // the description as it names the files once they are at `side`, one entry each, and its fields

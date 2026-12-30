@@ -18,10 +18,45 @@ import { nodeConstraintsPath } from './bench-constraints.js';
 import { renameNode } from './bench-node.js';
 import { renameSettingsIn } from './project-entries.js';
 import { deviceDir, deviceSub } from './import-source.js';
+import { asOneChange } from './whole-change.js';
+import { allOrNothing } from './take-back.js';
+import { drawingsInLanguage } from './drawing-sync.js';
+import { VIEW_RE } from './drawing-kinds.js';
+import { relinked } from './file-moves.js';
+import { relInNode } from './bench-layout.js';
+import { deviceLanguage } from './preferred-language.js';
 import { handWrittenLines, topForBoard, topForBoardText } from './board-generics.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 const named = (p) => String(p.label || p.id);
+
+/** The steps a change makes the same way in every store `P`: the device's folder moved, its drawings' links with it, and an FPGA's
+ *  drawings' HDL made again in its new language (the page's, noted; the MCP's say their own lines). */
+export const storeHooks = (P, name) => ({
+  async moveFolder(from, to) {
+    if (!(await P.fileTree(name)).some((f) => f.startsWith(`${from}/`))) return [];
+    await P.renameFile(name, from, to);
+    for (const f of (await P.fileTree(name)).filter((x) => VIEW_RE.test(x))) {
+      const t = relinked(f, await P.readFile(name, f).catch(() => ''), [{ from, to }]);
+      if (t !== null) await P.writeFile(name, f, t);
+    }
+    return [];
+  },
+  async afterLanguage(model, id) {
+    const p = model.parts.find((x) => x.id === id), node = named(p);
+    return (await drawingsInLanguage(P, name, deviceLanguage(p, await P.readProject(name)), { only: (f) => relInNode(f, node) != null })).messages;
+  },
+});
+
+/** The change `op` (changeNode, changeProcessor) of the part `p` of the bench `m` as `r`, one noted change (core/whole-change.js, #11713), in a store
+ *  with `commitChange`: worked out whole, then written at once; in another step by step, all or nothing; its lines said (`hooks(store).say`) only once it is. `hooks(store)`: the side's
+ *  hooks, their writes on that store alone. -> { device, … } of `op`. */
+export async function changeNoted(op, P, name, m, p, r, hooks) {
+  const lines = [], run = (W) => op(W, name, m, p, r, { ...hooks(W), say: (...l) => lines.push(...l) });
+  const out = P.commitChange ? await asOneChange(P, name, (x) => ({ op: 'change', from: named(p), to: x.device }), run) : await allOrNothing(P, name, run);
+  hooks(P).say(...lines);
+  return out;
+}
 // the board a part is on now, resolved (null: a device's own chip)
 const boardOf = (p) => (C.partBoard(p) ? C.resolveTarget({ board: C.partBoard(p), variant: p.variant ?? null }).board : null);
 

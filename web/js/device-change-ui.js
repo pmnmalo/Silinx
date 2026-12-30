@@ -11,6 +11,7 @@
 // (server/mcp-device-change.js). Loaded when used.
 import { topGenerics } from '/core/board-constraints.js';
 import { S, app, findDoc, flushDoc, moveFolder } from './app.js';
+import { aroundFolders } from './files-page.js';
 import { pageStore } from './page-store.js';
 import { saveProjectJson } from './design.js';
 import { api } from './api.js';
@@ -48,7 +49,7 @@ function portsOf(top) {
 /** What the interface does its own way of a change (core/device-change-apply.js, #7731): its lines in the console as they
  *  come, its module's ports the open project's, a folder moved with its documents, a single device's target as Design
  *  Properties sets it, its drawings' HDL made again where the user works; its own chip's pins said by the change. */
-export const uiHooks = () => ({
+const uiHooks = () => ({
   say: (...l) => l.forEach(log),
   ports(top, label) {
     const q = portsOf(top);
@@ -58,6 +59,18 @@ export const uiHooks = () => ({
   async afterLanguage(model, id) { await (await import('./project.js')).reloadProject(); await (await import('./device-language-ui.js')).afterLanguage(model, id, false); return []; },
   setSingle, chipLine: true,
 });
+
+/** The change `op` (core/device-change-apply.js's changeNode, changeProcessor) of the part `p` of the bench `m` as `r`, in the page: one noted change
+ *  (#11713), its device's folder's open documents saved and closed before and opened again where they are; in a project shared live, step by step. */
+export async function changeOnPage(op, m, p, r) {
+  const A = await import('/core/device-change-apply.js'), name = S.project.name, P = pageStore();
+  if (!P.commitChange) return A[op](P, name, m, p, r, uiHooks());
+  const ui = uiHooks(), dir = named(p), moves = [[dir, dir]];   // (where its folder goes, known once the change is worked out)
+  return aroundFolders(moves, async () => {
+    const out = await A.changeNoted(A[op], P, name, m, p, r, (W) => ({ say: ui.say, ports: ui.ports, ...A.storeHooks(W, name) }));
+    moves[0][1] = out.device;
+  }, { asIs: true });
+}
 
 // a single device's target and language as Design Properties sets them (`r` changedBenchPart's): its board or device,
 // toolchain and language, its drawings' HDL, its folder with its board, its top's generics; said as it goes
@@ -147,8 +160,9 @@ export async function changeDevicePart(ed, id) {
     const now = (await benchNow([p])).model, r = C.changedBenchPart(now, id, chosen.target, { lang: chosen.lang, wasLang: wasLang() });
     if (r.error) { commandError('Change Device', r.error); return; }
     // (its steps core/device-change-apply.js's, the MCP's change_device's too, #7731)
-    const A = await import('/core/device-change-apply.js');
-    await (systemOnBench(S.project) ? A.changeNode : A.changeSingle)(pageStore(), S.project.name, now, now.parts.find((x) => x.id === id), r, uiHooks());
+    const part = now.parts.find((x) => x.id === id);
+    if (systemOnBench(S.project)) await changeOnPage('changeNode', now, part, r);
+    else await (await import('/core/device-change-apply.js')).changeSingle(pageStore(), S.project.name, now, part, r, uiHooks());
     await (await import('./project.js')).reloadProject();
   });
 }
