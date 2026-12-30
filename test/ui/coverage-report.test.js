@@ -158,36 +158,61 @@ uiTest('#9181 the coverage summary in the console after the run\'s own lines: wr
   assert.equal(text.filter((l) => l.startsWith('Coverage of')).length, 1);
 });
 
-uiTest('a Coverage Report left open follows its test bench simulated again: by itself, by Refresh and by its row; a simulation not run leaves it', E, async (page) => {
-  const NAME = 'CovAgain', TOP = 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n';
-  // (the bench's `run`: `a` as its device sees it)
-  const tb = (run, extra = '') => `\`timescale 1ns/1ps\nmodule tb;\n  reg a = 0; wire y;\n  inv u (.a(a), .y(y));\n${extra}  initial begin ${run} #10 $finish; end\nendmodule\n`;
-  await makeProject(env, { name: NAME, files: { 'xc3s250e/src/inv.v': TOP, 'xc3s250e/sim/tb.v': tb('#10;') }, top: 'inv' });
-  await page.openProject(NAME);
-  const write = async (text) => { await env.server.api('PUT', `/api/projects/${NAME}/file?path=${encodeURIComponent('xc3s250e/sim/tb.v')}`, text); await page.eval(() => window.SilinxApp.reloadProject()); };
-  const ran = () => page.waitFor(() => { const d = window.SilinxApp.findDoc('isim:tb'); return d?.view && !d.was && !d.view.state.running && d.view.now > 0; }, [], { what: 'SSim', timeout: 30000 });
-  const simulate = async () => { await page.eval(() => { const d = window.SilinxApp.findDoc('isim:tb'); if (d) d.was = true; return window.SilinxApp.runSimulation('tb'); }); await ran(); };
-  const toggles = () => page.eval(() => window.SilinxApp.findDoc('coverage:tb').el.querySelector('.cov-totals').children[3].textContent);
-  const report = () => page.eval(async () => (await import('/js/coverage-ui.js')).openCoverage('tb', () => { throw new Error('simulated again'); }));
-  await simulate();
-  await report();
-  assert.equal(await toggles(), '0/4 (0%)');
-  // its input changed twice: every edge seen, the report made again by the run itself
-  await write(tb('#10 a = 1; #10 a = 0;'));
-  await simulate();
-  assert.equal(await toggles(), '4/4 (100%)');
-  assert.match((await page.consoleText()).trim().split('\n').filter((l) => /Coverage of tb/.test(l)).pop(), /toggles 4\/4 \(100%\)/);
-  await page.eval(() => window.SilinxApp.findDoc('coverage:tb').el.querySelector('[data-cmd="coverage-refresh"]').click());
-  assert.equal(await toggles(), '4/4 (100%)');
-  await report();
-  assert.equal(await toggles(), '4/4 (100%)');
-  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
+// an inverter and its test bench, whose `run` drives `a`; its simulation and its report's toggles
+const INV = 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n', TB = 'xc3s250e/sim/tb.v';
+const benchOf = (run, extra = '') => `\`timescale 1ns/1ps\nmodule tb;\n  reg a = 0; wire y;\n  inv u (.a(a), .y(y));\n${extra}  initial begin ${run} #10 $finish; end\nendmodule\n`;
+async function invProject(page, name, run) {
+  await makeProject(env, { name, files: { 'xc3s250e/src/inv.v': INV, [TB]: benchOf(run) }, top: 'inv' });
+  await page.openProject(name);
+}
+const simulate = async (page) => {
+  await page.eval(() => { const d = window.SilinxApp.findDoc('isim:tb'); if (d) d.was = true; return window.SilinxApp.runSimulation('tb'); });
+  await page.waitFor(() => { const d = window.SilinxApp.findDoc('isim:tb'); return d?.view && !d.was && !d.view.state.running && d.view.now > 0; }, [], { what: 'SSim', timeout: 30000 });
+};
+const report = (page) => page.eval(async () => { await (await import('/js/coverage-ui.js')).openCoverage('tb', () => { throw new Error('simulated again'); }); });
+const toggles = (page) => page.eval(() => window.SilinxApp.findDoc('coverage:tb').el.querySelector('.cov-totals').children[3].textContent);
+const said = async (page) => /toggles (\S+ \(\d+%\))/.exec((await page.consoleText()).split('\n').filter((l) => /Coverage of tb/.test(l)).pop())?.[1];
+const refresh = (page) => page.eval(() => window.SilinxApp.findDoc('coverage:tb').el.querySelector('[data-cmd="coverage-refresh"]').click());
+const tagged = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));
+// (SSim's Restart, then so many ps of it)
+const restart = (page, ps) => page.eval(async (t) => { const { view } = window.SilinxApp.findDoc('isim:tb'); view.restart(); await view.runFor(t); }, ps);
+
+uiTest('a Coverage Report left open, its test bench simulated again: the new run\'s, by itself, by Refresh and by its row; one not run leaves it', E, async (page) => {
+  await invProject(page, 'CovAgain', '#10;');
+  const write = async (text) => { await env.server.api('PUT', `/api/projects/CovAgain/file?path=${encodeURIComponent(TB)}`, text); await page.eval(() => window.SilinxApp.reloadProject()); };
+  await simulate(page);
+  await report(page);
+  assert.equal(await toggles(page), '0/4 (0%)');
+  // `a` changed twice: every edge seen
+  await write(benchOf('#10 a = 1; #10 a = 0;'));
+  await simulate(page);
+  assert.deepEqual([await toggles(page), await said(page)], ['4/4 (100%)', '4/4 (100%)']);
+  await refresh(page);
+  assert.equal(await toggles(page), '4/4 (100%)');
+  await report(page);
+  assert.equal(await toggles(page), '4/4 (100%)');
+  // the new one restarted in place: its report still
+  await restart(page, 15000);
+  assert.equal(await toggles(page), '2/4 (50%)');
+  assert.deepEqual(await tagged(page), []);
   // one that is not run, its errors refused: the last one's still
-  await write(tb('#10;', '  nowhere n (.a(a));\n'));
-  await page.eval(() => { window.SilinxApp.runSimulation('tb'); });
+  await write(benchOf('#10;', '  nowhere n (.a(a));\n'));
+  await page.eval(() => { window.refused = window.SilinxApp.runSimulation('tb').then(() => 'ended'); });
   await page.waitConsole(/ERROR.*nowhere/);
-  if (await page.eval(() => !!document.querySelector('.dlg-overlay'))) await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].pop().click());
-  await page.waitNoDialog();
-  await report();
-  assert.equal(await toggles(), '4/4 (100%)');
+  await page.eval(() => Promise.race([window.refused, new Promise((r) => { const t = setInterval(() => { const b = [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].pop(); if (b) { clearInterval(t); b.click(); r(); } }, 20); })]));
+  assert.equal(await page.eval(() => window.refused), 'ended');
+  await refresh(page);
+  assert.equal(await toggles(page), '2/4 (50%)');
 }, { timeout: 180000 });
+
+uiTest('a Coverage Report left open, its SSim restarted in place: counted again from time 0, made again after its next run', E, async (page) => {
+  await invProject(page, 'CovRestart', '#10 a = 1; #10 a = 0;');
+  await simulate(page);
+  await report(page);
+  assert.equal(await toggles(page), '4/4 (100%)');
+  await restart(page, 15000);
+  assert.deepEqual([await toggles(page), await said(page)], ['2/4 (50%)', '2/4 (50%)']);
+  await page.eval(() => window.SilinxApp.findDoc('isim:tb').view.runAll());
+  assert.deepEqual([await toggles(page), await said(page)], ['4/4 (100%)', '4/4 (100%)']);
+  assert.deepEqual(await tagged(page), []);
+}, { timeout: 120000 });

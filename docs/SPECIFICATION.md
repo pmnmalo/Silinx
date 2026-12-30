@@ -3150,7 +3150,9 @@ test bench's row muted, the totals' row `Design under test`; below it, what the 
 design's at first) left uncovered (Lines never run, Branches never taken, Toggles never seen, States never reached,
 Transitions never taken, Cover points never reached, or Everything covered), a line or a branch a link to its source; its
 status line the totals (`Statements 61%` …). It is made again after each run of its SSim and by Refresh, each time its
-summary and its warnings said in the console. While it is open, the lines no instance ran are marked in their HDL
+summary and its warnings said in the console. Left open, it is always of the test bench's last simulation: simulated again, of the
+new one; one refused for its errors leaves the last one's. SSim's Restart counts again from time 0, and the report is made again
+after the next run. While it is open, the lines no instance ran are marked in their HDL
 editors (`xl-uncovered-line`, its tip "Never run in the simulation (its Coverage report)"), and a state diagram's states
 never reached and transitions never taken, and an ASM chart's states never reached, drawn dashed (`uncovered`), an
 editor opened meanwhile too; closed, the marks are taken off.
