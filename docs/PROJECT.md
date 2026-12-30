@@ -1694,6 +1694,14 @@ device basys2 to main, stopped halfway, was finished." A bench or a drawing that
 paths has the rename taken back; with the new ones, it is finished. Neither is written over. Two renames in one save where a device takes a name another had just before, and an
 `edit_circuit` that also places, copies or removes a part or changes a device's language, are made step by step, all or nothing, and not noted.
 
+**A file renamed** (#11753, #11754, `core/file-rename.js` `renamePath`), by Rename in the Files view and the Design pane and by the MCP's `rename_file`, takes with it what names
+it: the drawings' links to an HDL file, and the paths the bench's devices hold (`core/bench-paths.js`): a device's constraints file, alone or beside others, a Zynq's PS program and
+register map, and the program a microcontroller runs, whose firmware is named after it (`uno/build/other.hex` is `other.asm`), a Python board's by its path. A program renamed to a
+file of another kind, moved out of its device's folder, or of whose name the folder has two sources, leaves the firmware as it was; so is a `.hex` kept outside `build/`, the user's own. A file that nothing names is renamed alone; else it is
+one noted change in the same way, `{ "op": "file", "from": <the path>, "to": <the new one>, … }`, and the console says "Project "A": the rename of uno/src/other.asm to
+uno/src/prog.asm, stopped halfway, was finished." A bench or a drawing that another program changed since and that still has the old path has the rename taken back. A folder's rename
+takes the same with it, step by step, all or nothing, not noted. In a project shared live the owner's page does it for an editor's rename (`core/collab-files.js`).
+
 A file that another program changed is never written over: not at the settling, nor by a rename or a move whose files change while it is worked out, which is
 refused with nothing done. In a project shared live the rename, the move or the copy is made step by step, into the shared document, and is not noted; nor is one of
 more than 8 million characters, its texts of before and after together.

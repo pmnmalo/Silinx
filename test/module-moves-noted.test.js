@@ -260,6 +260,28 @@ test('#11712 a device\'s rename stopped, a file changed since by another program
   }
 });
 
+test('#11753 a file\'s rename stopped, the bench changed since by another program: never written over, finished or taken back', async () => {
+  const c = CASES['Rename of the program a microcontroller runs'], BENCH = 'bench.circ.json', [A, B] = ['uno/src/other.asm', 'uno/src/prog.asm'];
+  for (const [title, moved, fw, end] of [
+    ['with the old program', true, null, A], ['with the old program, the file not moved', false, null, A], ['with the new one', true, 'uno/build/prog.hex', B],
+  ]) {
+    const n = await project(c.make), files = Object.keys((await all(P, n)).files).length;
+    let x = null;
+    await c.run({ ...P, commitChange: async (m, y) => { x = y; } }, n);
+    if (moved) await P.renameFile(n, A, B);
+    const d = JSON.parse(await P.readFile(n, BENCH));
+    d.note = 'theirs';
+    if (fw) d.parts.find(p => p.label === 'uno').firmware = fw;
+    await P.writeFile(n, BENCH, JSON.stringify(d, null, 2));
+    await leaveNote(n, x);
+    // (the new one: nothing was left to do, nothing said)
+    assert.equal(await open(n), end === B ? null : `WARNING: Project "${n}": ${c.what}, stopped halfway, could not be finished (${BENCH} changed since by another program): taken back.`, title);
+    const tree = await P.fileTree(n), kept = JSON.parse(await P.readFile(n, BENCH));
+    assert.deepEqual([tree.filter(f => f === A || f === B), kept.note, kept.parts.find(p => p.label === 'uno').firmware, tree.length], [[end], 'theirs', `uno/build/${end === B ? 'prog' : 'other'}.hex`, files], title);
+    assert.deepEqual([fs.existsSync(noteAt(n)), await open(n)], [false, null], title);
+  }
+});
+
 test('#11712 what a device\'s rename may say in a note: its own folders alone, each name once, no file moved besides', async () => {
   const n = await project(CASES['Rename of a device alone'].make), C = { op: 'device', from: 'basys2, two', to: 'main, other', folders: [['basys2', 'main']], moves: [], writes: [], removes: [], left: [], aside: [], roles: {}, settings: {} };
   assert.deepEqual(readChange(C), C);
@@ -323,6 +345,20 @@ test('#11712 one step of Undo and Redo: a device renamed, its folder with it', a
   await h.run('Rename', () => c.run(pageOf(api), 'p'));
   const now = await all(X, 'p');
   assert.deepEqual([Object.keys(now.files).some(f => f.startsWith('basys2/')), now.files['main/src/top.vhd'], now.pj.system.emulate], [false, was.files['basys2/src/top.vhd'], { nodes: ['main', 'uno'], models: { main: 'fast' } }]);
+  await h.undo();
+  assert.deepEqual(await all(X, 'p'), was);
+  await h.redo();
+  assert.deepEqual(await all(X, 'p'), now);
+});
+
+test('#11753 one step of Undo and Redo: a program renamed, its device\'s firmware with it', async () => {
+  const c = CASES['Rename of the program a microcontroller runs'], m = await inBrowser('browser', await project(c.make)), api = { ...m.ops, commitChange: m.ops.commitChange };
+  const X = pageOf(api), was = await all(X, 'p'), firmware = x => JSON.parse(x.files['bench.circ.json']).parts.find(p => p.label === 'uno').firmware;
+  let files = (await m.ops.project('p')).fileTree;
+  const h = createHistory(api, { project: () => 'p', files: () => files, flush: async () => {}, restored: async () => { files = (await m.ops.project('p')).fileTree; } });
+  await h.run('Rename', () => c.run(pageOf(api), 'p'));
+  const now = await all(X, 'p');
+  assert.deepEqual([firmware(was), firmware(now)], ['uno/build/other.hex', 'uno/build/prog.hex']);
   await h.undo();
   assert.deepEqual(await all(X, 'p'), was);
   await h.redo();
