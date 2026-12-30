@@ -345,7 +345,7 @@ async function reopenFiles(paths, between = async () => {}, of = S.project?.name
   }
   await between();
   for (const p of reopen.reverse()) if (!left() && (filesState.diskTree || []).includes(p)) await openFile(p).catch(() => {});
-  if (edited.length && !left()) (await import('./project-watch.js')).commandWrote(of, edited.map(path => ({ path, kind: (filesState.diskTree || []).includes(path) ? 'changed' : 'deleted' })), history.busy() && !history.recording() ? 'by Undo / Redo' : 'by the command');
+  if (edited.length && !left()) await (await import('./docs-written.js')).writtenUnder(edited, history.busy() && !history.recording() ? 'by Undo / Redo' : 'by the command');
 }
 // the messages of ui.js's menus and of the editors (#3591): lines of the console
 setMessageSink((text, level) => (level === 'error' ? logError : level === 'warning' ? logWarning : logInfo)(text));

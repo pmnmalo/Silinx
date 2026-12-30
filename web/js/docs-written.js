@@ -11,6 +11,9 @@ import { docsState } from './state-docs.js';
 import { saveOver, textTag } from '/core/text-tag.js';
 import { isStimulusFile } from '/core/bench-stimulus-file.js';
 import { commandWrote, noticed } from './project-watch.js';
+import { sharedLive } from './collab-state.js';
+import { filesState } from './state-files.js';
+import { appLog as log } from './console.js';
 
 // (a document's file: its path, or a drawing's in its id, as app.js's docPath)
 const docPath = d => d.path || (/^(file|sch|asm|tt|fsm|pn|circ|regs):/.test(String(d.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
@@ -50,19 +53,41 @@ export async function languageFollowed(d, path) {
   return true;
 }
 
+// what was `made` ('by the command'…) in the file `path` (`text`; null: deleted) of the document `d`, edited since: joined with a source's
+// text where the two are apart (#11868); else which to keep asked (#11863)
+async function underEdit(d, path, text, made) {
+  if (typeof text === 'string' && isSource(d)) {
+    const { joinWritten } = await import('./join-written.js');
+    if (d.closed || S.project?.name !== d.project) return;
+    const r = joinWritten(d.editor, text);
+    if (r === 'joined') log(`${path}: what was changed ${made} was joined with the text being typed, not saved yet.`, 'info');
+    if (r) return;
+  } else if (typeof text === 'string' && (d.editor ? [d.editor.getValue(), d.editor.cleanText()].includes(text) : d.diskTag?.() === textTag(text))) return;
+  commandWrote(d.project, [{ path, kind: text === null ? 'deleted' : 'changed' }], made);
+}
+// (a project shared live: its sharing joins the texts itself)
+const isSource = d => !!d.editor && !d.editor.readOnly?.() && !sharedLive();
+
+/** The files `paths` that an Undo, a Redo or a command wrote while their open documents were edited: underEdit, each. */
+export async function writtenUnder(paths, made) {
+  for (const d of docsState.docs.filter(x => paths.includes(docPath(x)) && x.dirty)) {
+    const p = docPath(d), there = (filesState.diskTree || []).includes(p), text = there ? await api.readFile(d.project, p).catch(() => undefined) : null;
+    if (text !== undefined && !d.closed && d.dirty) await underEdit(d, p, text, made);
+  }
+}
+
 /** The open documents of `paths` (a command's files) shown what is on disk now, those with no changes of their own; one edited meanwhile
- *  kept, File Changed on Disk asked. */
+ *  kept (underEdit), a source edited since before the command ended too. */
 export async function followWritten(paths) {
   const front = docsState.active;
   for (const d of [...docsState.docs]) {
     const p = docPath(d);
-    if (!p || !paths.includes(p) || d.dirty || d._saving || !S.project) continue;
+    if (!p || !paths.includes(p) || (d.dirty && !isSource(d)) || d._saving || !S.project) continue;
     const edits = d._edits;
     let text;
     try { text = await api.readFile(S.project.name, p); } catch { continue; }
     if (d.closed || S.project?.name !== d.project) continue;   // (its project left meanwhile, #9391)
-    // (edited while its file was read: the user's edit kept, the command's change told and which to keep asked, #11863)
-    if (d.dirty || d._edits !== edits) { if (d.dirty && (d.editor ? ![d.editor.getValue(), d.editor.cleanText()].includes(text) : d.diskTag?.() !== textTag(text))) commandWrote(d.project, [{ path: p, kind: 'changed' }], 'by the command'); continue; }
+    if (d.dirty || d._edits !== edits) { if (d.dirty) await underEdit(d, p, text, 'by the command'); continue; }
     if (d.editor && !d.editor.readOnly?.()) {
       if (d.editor.getValue() !== text) { d.editor.setValue(text); d.editor.markClean(); setDirty(d, false); }
     } else if (d.diskTag && d.diskTag() !== textTag(text)) {

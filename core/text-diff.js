@@ -72,3 +72,18 @@ export function unifiedDiff(aText, bText, { from = 'a', to = 'b', context = 3 } 
   }
   return `${out.join('\n')}\n`;
 }
+
+const pieces = (text) => text.match(/[^\n]*\n|[^\n]+$/g) || [];
+
+/** The changes that make `from` into `to`, by whole lines (LF): [{ from, to, insert }], an editor's (positions in `from`, in order, #11868). */
+export function lineChanges(from, to) {
+  const a = pieces(from), b = pieces(to), out = [];
+  let at = 0, cur = null;
+  const put = (take, insert) => { cur ||= { from: at, to: at, insert: '' }; at += take; cur.to = at; cur.insert += insert; };
+  for (const o of diffLines(from, to)) {
+    // (the last line, its newline alone changed)
+    if (o.op === '=' && a[o.a - 1] === b[o.b - 1]) { if (cur) out.push(cur); cur = null; at += a[o.a - 1].length; } else put(o.op === '+' ? 0 : a[o.a - 1].length, o.op === '-' ? '' : b[o.b - 1]);
+  }
+  if (cur) out.push(cur);
+  return out;
+}

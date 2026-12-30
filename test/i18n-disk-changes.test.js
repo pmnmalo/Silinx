@@ -30,6 +30,7 @@ test('#9255 the changed files\' lines and the restore\'s question in Portuguese'
     ['This file was changed by Merge Branch, and it has changes in the editor not saved yet.', 'Este ficheiro foi alterado pelo comando Juntar Ramo, e tem alterações no editor ainda não guardadas.'],
     ['This file was deleted by Pull from GitHub, and it has changes in the editor not saved yet.', 'Este ficheiro foi apagado pelo comando Receber do GitHub (Pull), e tem alterações no editor ainda não guardadas.'],
     ['Changed by the command: src/a.vhd.', 'Alterado pelo comando: src/a.vhd.'],
+    ['src/a.vhd: what was changed by the command was joined with the text being typed, not saved yet.', 'src/a.vhd: o que foi alterado pelo comando foi junto ao texto que está a ser escrito, ainda não guardado.'],   // (#11868)
     ['Changed by Undo / Redo: src/a.vhd.', 'Alterado por Anular / Refazer: src/a.vhd.'],
     ['This file was changed by the command, and it has changes in the editor not saved yet.', 'Este ficheiro foi alterado pelo comando, e tem alterações no editor ainda não guardadas.'],
     ['This file was deleted by Undo / Redo, and it has changes in the editor not saved yet.', 'Este ficheiro foi apagado por Anular / Refazer, e tem alterações no editor ainda não guardadas.'],

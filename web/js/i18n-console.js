@@ -474,6 +474,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(.+) was changed in (\S+) by another program meanwhile: nothing done$/, '$1 foi entretanto alterado em $2 por outro programa: nada foi feito'],
   // (the project's files changed on the disk, #2843, #9255: web/js/project-watch.js)
   [/^Changed (outside Silinx|in another tab|by .+?): (.+)\.$/, (m, w, l) => `Alterado ${changedWhere(w)}: ${l.replace(/ \(created\)(?=, |$)/g, ' (criado)').replace(/ \(deleted\)(?=, |$)/g, ' (apagado)')}.`],
+  [/^(.+): what was changed (by .+) was joined with the text being typed, not saved yet\.$/, (m, p, w) => `${p}: o que foi alterado ${changedWhere(w)} foi junto ao texto que está a ser escrito, ainda não guardado.`],
   [/^(.+) reloaded: changed (outside Silinx|in another tab|by .+)\.$/, (m, p, w) => `${p} recarregado: alterado ${changedWhere(w)}.`],
   [/^(.+) was deleted (outside Silinx|in another tab|by .+): closed\.$/, (m, p, w) => `${p} foi apagado ${changedWhere(w)}: fechado.`],
   [/^(\S+): the editor's version kept, (written again|written over the disk's)\.$/, (m, p, w) => `${p}: a versão do editor mantida, ${w === 'written again' ? 'escrita de novo' : 'escrita por cima da do disco'}.`],

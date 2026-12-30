@@ -91,7 +91,7 @@ uiTest('#7541 Move to Library with the bench open: its editor shows the device\'
 const FILES = {
   'the bench': ['bench.circ.json', (text) => { const m = JSON.parse(text); m.parts[0].y += 40; return JSON.stringify(m, null, 2); }, () => { const ed = window.Silinx.active.circuitEditor, m = ed.getModel(); m.parts[0].x += 1; ed.applyModel(m, { mine: true }); },
     (text) => { const p = JSON.parse(text).parts[0]; return [p.x, p.y]; }],
-  'a source': ['basys2/src/pong.v', (text) => `// the command's\n${text}`, () => { const e = window.Silinx.active.editor; e.setValue(`${e.getValue()}// mine\n`); }, (text) => [/\/\/ mine\n$/.test(text), /^\/\/ the command's\n/.test(text)]],
+  'a source': ['basys2/src/pong.v', (text) => `// the command's\n${text}`, () => { const e = window.Silinx.active.editor; e.setValue(`// mine\n${e.getValue()}`); }, (text) => [/^\/\/ mine\n/.test(text), /^\/\/ the command's\n/.test(text)]],   // (at the same place: apart, they are joined, #11868)
 };
 // (`when`: held once the file is read at the command's end, or once the Undo writes it)
 const WHEN = {
