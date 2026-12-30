@@ -242,7 +242,7 @@ function packSlices(nl, combine) {
   const sameClock = s => !s.mem;
   const fits = (s, key, latch) => (s.ctrl === null || s.ctrl === key) && sameClock(s, key) && !(latch && POS.some(p => s.pos[p].ff5 !== null));
   const fitsFf5 = (s, key) => (s.ctrl === null || s.ctrl === key) && sameClock(s, key) && !(s.ctrl && s.ctrl.endsWith(':L'));
-  const { usedOutside, muxNeeded } = muxUses(cells, ix, where, slices);
+  const { usedOutside, muxNeeded, back } = muxUses(cells, ix, where, slices);
   const placeFf = (si, p, ci, five, x = null) => {
     const s = slices[si];
     s.pos[p][five ? 'ff5' : 'ff'] = ci; put(ci, si);
@@ -319,7 +319,9 @@ function packSlices(nl, combine) {
         const pos = s.pos[p], di = constDi(s, p);
         if (pos.x !== null && pos.x !== dnet) { held ||= pos.x === di && pos.ff === null; continue; }
         if (pos.ff === null) { placeFf(si, p, ci, false, dnet); done = true; break; }
-        if (!latch && pos.ff5 === null && pos.mux === null && fitsFf5(s, key) && o5Thru(pos, dnet) && !muxNeeded(si, p, ci)) {
+        if (!latch && pos.ff5 === null && pos.mux === null && fitsFf5(s, key) && o5Thru(pos, dnet)) {
+          // (nextpnr's packer gives the position the 5FF here, its output on the logic's wire: #11934)
+          if (muxNeeded(si, p)) { held ||= !muxNeeded(si, p, ci, false); continue; }
           if (di !== null && pos.x !== null && pos.x !== di) { held = true; continue; }
           placeFf(si, p, ci, true, di); pos.o5 = `thru:${dnet}`; done = true; break;
         }
@@ -377,7 +379,7 @@ function packSlices(nl, combine) {
         const o = c.pins[`O<${i}>`], co = c.pins[`CO<${i}>`];
         const xorOut = o > 1 && usedOutside(o, si);
         // (CO<3> goes up the column; out of the slice by DMUX when it has other loads)
-        const cyOut = co > 1 && ix.loads(co).some(l => !(cells[l.cell].type === 'CARRY4' && l.pin === 'CI') && (where.get(l.cell) !== si || l.pin !== 'D'));
+        const cyOut = co > 1 && ix.loads(co).some(l => !(cells[l.cell].type === 'CARRY4' && l.pin === 'CI') && (where.get(l.cell) !== si || l.pin !== 'D' || back(l, co, si)));
         // (the sum through a gate, AND2L, marked with the carry slices: the carry out by the multiplexed output)
         if (s.pos[p].ff === AND2L) { setMux(s, p, 'cy', warnings, c); return; }
         if (xorOut) setMux(s, p, 'xor', warnings, c);
@@ -419,23 +421,26 @@ function packSlices(nl, combine) {
 function muxUses(cells, ix, where, slices) {
   // a net used outside slice si (inside a slice: a storage element's D, the carry's CI, DI and S, a wide multiplexer's
   // inputs; a LUT's input is outside, its inputs come from the interconnect); `also`: a cell taken as in si already
-  const usedOutside = (net, si, also = -1) => ix.loads(net).some(l => (l.cell === also ? si : where.get(l.cell)) !== si || !/^(D|CI|DI<\d>|S<\d>|I[01])$/.test(l.pin) || isLut(cells[l.cell]));
+  // (nor a storage element of the slice whose D comes by a bypass input or through an O5: the net leaves by the multiplexed
+  // output and comes back, a sum registered twice or beside its select's register, #11934)
+  const back = (l, net, si) => l.pin === 'D' && POS.some(p => { const q = slices[si].pos[p]; return (q.ff === l.cell && q.x === net) || (q.ff5 === l.cell && q.o5 === `thru:${net}`); });
+  const usedOutside = (net, si, also = -1, own = true) => ix.loads(net).some(l => (l.cell === also ? si : where.get(l.cell)) !== si || !/^(D|CI|DI<\d>|S<\d>|I[01])$/.test(l.pin) || isLut(cells[l.cell]) || (own && back(l, net, si)));
   // a position's multiplexed output needed by its logic (the carry's sum or carry out, an F7 / F8, O5 leaving the
   // slice), as packSlices's pass of the multiplexed outputs sets it: a 5FF, which leaves by it too, cannot take the position
   // (the storage elements not placed yet counted outside, but `also`; #3151)
-  const muxNeeded = (si, p, also = -1) => {
+  const muxNeeded = (si, p, also = -1, own = true) => {
     const s = slices[si], q = s.pos[p], i = POS.indexOf(p);
     if (s.carry !== null) {
       const c = cells[s.carry], o = c.pins[`O<${i}>`], co = c.pins[`CO<${i}>`];
-      if (q.ff === AND2L || (o > 1 && usedOutside(o, si, also))) return true;
-      if (co > 1 && ix.loads(co).some(l => !(cells[l.cell].type === 'CARRY4' && l.pin === 'CI') && ((l.cell === also ? si : where.get(l.cell)) !== si || l.pin !== 'D'))) return true;
+      if (q.ff === AND2L || (o > 1 && usedOutside(o, si, also, own))) return true;
+      if (co > 1 && ix.loads(co).some(l => !(cells[l.cell].type === 'CARRY4' && l.pin === 'CI') && ((l.cell === also ? si : where.get(l.cell)) !== si || l.pin !== 'D' || (own && back(l, co, si))))) return true;
     }
     const f7 = p === 'A' ? s.f7.A : p === 'C' ? s.f7.B : null;
-    if (typeof f7 === 'number' && usedOutside(cells[f7].pins.O, si, also)) return true;
-    if (p === 'B' && typeof s.f8 === 'number' && usedOutside(cells[s.f8].pins.O, si, also)) return true;
-    return typeof q.o5 === 'number' && usedOutside(cells[q.o5].pins.O, si, also);
+    if (typeof f7 === 'number' && usedOutside(cells[f7].pins.O, si, also, own)) return true;
+    if (p === 'B' && typeof s.f8 === 'number' && usedOutside(cells[s.f8].pins.O, si, also, own)) return true;
+    return typeof q.o5 === 'number' && usedOutside(cells[q.o5].pins.O, si, also, own);
   };
-  return { usedOutside, muxNeeded };
+  return { usedOutside, muxNeeded, back };
 }
 
 // the sum and the carry out both out of a position (the sum to anything but a flip-flop, the carry out to anything but
