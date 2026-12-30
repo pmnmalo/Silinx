@@ -61,8 +61,8 @@ process (c) variable k : bit; variable g : bit := '0'; begin if c'event and c = 
   for (const name of ['o', 'ov', 'io', 'b']) assert.match(io, new RegExp(`(output|inout) logic (\\[1:0\\] )?${name},?\\n`), name);
 });
 
-// XST 14.7: a register with an asynchronous preset and no value written: a flip-flop with preset alone, nothing added (on the
-// Spartan-3E it writes INIT 0 on an internal signal's, #11567; none on a port's)
+// XST 14.7: a register with an asynchronous preset and no value written: a flip-flop with preset alone, nothing added (its
+// INIT on the Spartan-3E: 0 on an internal signal's, #11567, none on a port's)
 for (const family of ['spartan3e', 'spartan6']) test(`#10775 ${family}: an asynchronous preset and no value written: one FDPE each, no latch, no warning; a memory of bits`, { timeout: 180000 }, async () => {
   const P = `entity e is port (c, r : in bit; d : in bit_vector(1 downto 0); a : in integer range 0 to 15; o : out bit; v, q : out bit_vector(1 downto 0); y : out bit); end;
 architecture x of e is signal s, p : bit; signal t : bit := '0'; signal w : bit_vector(1 downto 0); type mem is array (0 to 15) of bit_vector(1 downto 0); signal m : mem; begin
@@ -74,7 +74,9 @@ process (c) begin if c'event and c = '1' then p <= d(0) and d(1); t <= d(0) xor 
   assert.ok(Object.keys(r.cells).some(k => /^RAM/.test(k)), JSON.stringify(r.cells));
   const cells = Object.values(Object.values(r.files).filter(f => f.startsWith('{')).map(f => JSON.parse(f)).find(f => f.modules).modules.e.cells);
   const inits = cells.filter(c => /^FD/.test(c.type)).map(c => String(c.parameters.INIT ?? 'x').at(-1)).sort();
-  assert.deepEqual(inits, ['0', ...Array(inits.length - 1).fill('x')], 'INIT on t alone, := \'0\' written');
+  // (s, both bits of w, and p on the Spartan-3E; the ports' o and q none)
+  const zeros = family === 'spartan3e' ? 5 : 1;
+  assert.deepEqual(inits, [...Array(zeros).fill('0'), ...Array(inits.length - zeros).fill('x')], 'INIT on t, := \'0\' written, and on the Spartan-3E\'s internal signals');
 });
 
 test('#10775 a function\'s variable of type bit is \'0\' at each call in the synthesis too', async () => {

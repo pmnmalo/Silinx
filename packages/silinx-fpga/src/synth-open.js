@@ -22,6 +22,7 @@ import { mountDepth } from './synth-open-depth.js';
 import { bddStage, muxf5Result } from './synth-open-resynth.js';
 import { padsResult } from './pad-readers.js';
 import { declaredPorts } from './nextpnr-ports.js';
+import { withBitStarts } from './synth-bit-starts.js';
 import { s6SynthCommands, BRAMS_S6_FILE, BRAMS_S6 } from './synth-brams-s6.js';
 import { DSP_FILES } from './synth-dsp.js';
 import { romsInLuts } from './synth-rom.js';
@@ -445,8 +446,8 @@ export const GOAL_IMPL = { fast: { optMode: 'Speed', optLevel: 1 }, area: { optM
 export const FAST_SYNTH = { effort: 'normal', depth: false, speed: false, abc9: false, fsm: false, resynth: false, bdd: false, csel: false };
 
 /**
- * Synthesize a design's flat Verilog: { text, top, warnings, shiftArrays, gates } (core/synth-front.js synthesisInput, the
- * HDL front end's part, which synthesizeOpen gives it for an elaborated design, #1674). run(args, files, onLine) runs Yosys and
+ * Synthesize a design's flat Verilog: { text, top, warnings, shiftArrays, bitStarts, gates } (core/synth-front.js synthesisInput,
+ * the HDL front end's part, which synthesizeOpen gives it for an elaborated design, #1674). run(args, files, onLine) runs Yosys and
  * resolves with its output files ({ name: text }), or rejects with an error whose `lines` holds
  * Yosys's messages. onLine receives Yosys's output line by line. depth (true): on the
  * 4-input-LUT families the design (mapped onto LUT4s alone) is mapped again with the wider functions
@@ -498,6 +499,7 @@ export const FAST_SYNTH = { effort: 'normal', depth: false, speed: false, abc9: 
  * their cones read through the MUXF5s (#652, muxf5Result): r.depth.muxf5 { rounds, changed, ns, luts, slices, kept }.
  */
 export async function synthesizeVerilog(input, options = {}) {
+  input = withBitStarts(input, options.family);
   if (input.recursive?.length) options = { ...options, run: tellRecursion(options.run, input.recursive) };
   const r = await chosenSynthesis(input, options);
   // the netlist chosen of all, its critical LUTs made shallower through its MUXF5s (#652): last, so that it changes no choice
