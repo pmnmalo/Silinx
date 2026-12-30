@@ -10,7 +10,7 @@ import { appLog as log, logError } from './console.js';   // (the application's 
 import { S, activateDoc, closeDoc, history, openFile, refreshSummary, setDirty, flushDoc } from './app.js';
 import { currentProject, reloadProject } from './project.js';
 import { restoreImplStatus, saveImplStatus } from './processes.js';
-import { collab, editsDrawingHere } from './collab-state.js';
+import { collab, editsDrawingHere, editsHere } from './collab-state.js';
 import { editorOf, modelOf } from './collab-editor.js';
 import { withView, VIEW_RE } from '/core/drawing-kinds.js';
 import { changedUnder, readSettled, textTag } from '/core/text-tag.js';
@@ -256,9 +256,12 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
   if (!gone) {
     try {
       let seen;
-      do { seen = ed?.getValue(); text = await readNow(d, path); } while (ed && !d.dirty && collab.role === 'owner' && ed.getValue() !== seen && !left());
+      do { seen = ed?.getValue(); text = await readNow(d, path); } while (ed && !d.dirty && collab.role && ed.getValue() !== seen && !left());
     } catch { return; }
   }
+  // (a text an editor of the project edits: bound to the shared one, or bound in a moment, what was typed in it kept, which brings the
+  // others' changes itself; the text read here may be older, and would take what was typed since off, for everyone: #11983)
+  if (by && ed && !gone && (d.liveBound || (editsHere(path) && d.editor && !d.editor.readOnly?.() && !d.editor.isClean()))) return;
   // its own save on its way (two tabs saving at once, #4859: the server told this one the other's write first): waited
   // for, and the disk read again; its write the later one, nothing left to reload or ask
   if (d._saving && !gone && !(ed && ed.getValue() === text)) {
@@ -270,6 +273,13 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
   // (a drawing whose file on disk is the text it last read or wrote: a change told late, its own or one it opened with;
   // not opened again from it, its edits since kept, #6707)
   if (!ed && !gone && (d.had === text || (d.diskTag && d.diskTag() === textTag(text)))) return;
+  // (a drawing the owner shares live: what is on the disk comes into its editor with the shared one, never opened again from it, which
+  // would take off what was drawn a moment ago, not told as a change yet, #11985)
+  if (!ed && !gone && !by && !d.dirty && !d._saving && d.liveBound && !d.diskTag && collab.role === 'owner' && !notJson(path, text)) {
+    await collab.settled?.();
+    if (left()) return;
+    if (!d.dirty) { d.had = text; if (!own) log(`${path} reloaded: changed ${where || 'outside Silinx'}.`, 'info'); return; }
+  }
   const mine = d.dirty;
   if (d.dirty || d._saving) {
     // (the version on the disk the user kept the editor's over already, told again by the watch: not asked twice, #9328)
@@ -301,6 +311,8 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
     if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text; letGo(d); await keepEditors(d); return; }
     d.dirty = false;
     if (d._asking) collab.took?.(path, text);
+    // (a drawing shared live: the version loaded is everyone's, never the one not chosen given back to its editor, #11986)
+    else if (!by && !ed && !gone && !notJson(path, text)) collab.took?.(path, text);
     // (a project shared live, #9491: what its editors wrote while the user chose is in this editor too, and written on the
     // disk: put into the version loaded, and saved with it)
     if (ed && !gone && ed.getValue() !== asked) {

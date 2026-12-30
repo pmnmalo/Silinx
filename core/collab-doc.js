@@ -17,7 +17,7 @@ import { syncDrawings, drawingObjects, DRAWING_OBJECTS_MAX } from './collab-mode
 import { updateRoots } from './collab-roots.js';
 import { sharedPath, editablePath } from './collab-shared-paths.js';
 import { withoutSerials } from './usb-id.js';
-import { textSpans } from './text-spans.js';
+import { textSpans, spansOver } from './text-spans.js';
 
 export { sharedPath, editablePath } from './collab-shared-paths.js';
 
@@ -29,8 +29,11 @@ export const projectDoc = () => new Y.Doc();
 
 /** A Y.Text set to `text`, only the parts that differ replaced (core/text-spans.js: a pair of surrogates never split,
  *  #9378: Yjs makes half of an emoji a replacement character). */
-export function setText(yt, text) {
-  const parts = textSpans(yt.toString(), text);
+export const setText = (yt, text) => putSpans(yt, textSpans(yt.toString(), text));
+/** What `text` changed in `base`, made in a Y.Text the others changed since `base` too (core/text-spans.js spansOver): what they put
+ *  there stays (#11983). */
+export const mergeInto = (yt, base, text) => putSpans(yt, spansOver(base, text, yt.toString()));
+function putSpans(yt, parts) {
   if (!parts.length) return false;
   yt.doc.transact(() => {
     for (const { at, del, ins } of parts.reverse()) { if (del) yt.delete(at, del); if (ins) yt.insert(at, ins); }
@@ -95,14 +98,14 @@ export const noteDisk = (doc, path, text) => { if (!disks.has(doc)) disks.set(do
 
 /** A file's text in the document (a new path added; one that may not be shared, or too large, left out: false). shared
  *  false: an editor's text, not the owner's disk's: the file no more shared than it was (core/collab-late.js). */
-export function putFile(doc, path, text, { shared: own = true } = {}) {
+export function putFile(doc, path, text, { shared: own = true, base = null } = {}) {
   text = withoutSerials(path, text);   // (a bench's boards with no serial number: this computer's, never a share's, #8232)
   if (!shareable(path, text)) { dropFile(doc, path); return false; }
   const files = doc.getMap('files');
   doc.transact(() => {
     let yt = files.get(path);
     if (!(yt instanceof Y.Text)) { yt = new Y.Text(); files.set(path, yt); }
-    setText(yt, text);
+    if (base === null || !yt.length) setText(yt, text); else mergeInto(yt, base, text);
   });
   if (own) noteShared(doc, path);
   return true;
@@ -134,10 +137,11 @@ export function descriptionText(doc) {
 /** The whole project into the document: { project, files: { path: text } }; the files no longer in it removed; the
  *  drawings edited live (#3183) from their files, each one's change since `bases` (path -> text, kept up to date: the
  *  owner's, core/collab-model.js syncDrawings). `unsaved`: the files whose text here has the owner's typing, not on the
- *  disk yet (#9491): their text here kept. What the editors proposed of the description is answered by it: each one
+ *  disk yet (#9491): their text here kept. `merged(path)`: a file whose text here may have an editor's change not written yet: what
+ *  changed on the disk is put into it (#11985). What the editors proposed of the description is answered by it: each one
  *  received was written, or refused, before the disk was read: with one received since, that read is not published
  *  (core/collab-files.js editQueue's fresh()). */
-export function publishProject(doc, { project, files, owner = '', bases = new Map(), unsaved = new Set() }) {
+export function publishProject(doc, { project, files, owner = '', bases = new Map(), unsaved = new Set(), merged = () => false }) {
   files = Object.fromEntries(Object.entries(files).map(([p, t]) => [p, withoutSerials(p, t)]));   // (#8232)
   doc.transact(() => {
     const meta = doc.getMap('meta');
@@ -147,7 +151,7 @@ export function publishProject(doc, { project, files, owner = '', bases = new Ma
     putProject(doc, project);
     const pj = doc.getMap('project');
     for (const k of [...pj.keys()]) if (k.startsWith(EDIT_KEY)) pj.delete(k);
-    for (const [p, t] of Object.entries(files)) if ((!unsaved.has(p) || docFile(doc, p) === null) && putFile(doc, p, t)) noteDisk(doc, p, t);
+    for (const [p, t] of Object.entries(files)) if ((!unsaved.has(p) || docFile(doc, p) === null) && putFile(doc, p, t, { base: merged(p) ? diskText(doc, p) ?? null : null })) noteDisk(doc, p, t);
     for (const p of [...doc.getMap('files').keys()]) if (!Object.hasOwn(files, p) || !shareable(p, files[p])) dropFile(doc, p);
     syncDrawings(doc, Object.fromEntries(Object.entries(files).filter(([p, t]) => shareable(p, t))), bases);
   });

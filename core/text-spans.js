@@ -2,6 +2,7 @@
 // each cut to the characters that differ, so that a shared text (core/collab-doc.js) keeps what lies between two changes,
 // where others may be typing. Isomorphic.
 //   textSpans(old, text) -> [{ at (in old), del (characters), ins (text) }], in their order, none overlapping
+//   spansOver(base, mine, theirs) -> what `mine` changed in `base`, as spans of `theirs`, another text made from it
 import { diffLines } from './text-diff.js';
 
 const CELLS = 5e6;   // (the most the search by lines keeps: past it, one part)
@@ -40,4 +41,29 @@ export function textSpans(old, text) {
     out.push(middle(old.slice(A[i0], A[i]), text.slice(B[j0], B[j]), A[i0]));
   }
   return out.filter(s => s.del || s.ins);
+}
+
+/** What `mine` changed in the text `base`, to be made in `theirs`, which was made from `base` too: its spans in `theirs`. Neither's
+ *  text is taken off for the other's: what each put stays, `theirs` first where both put some in one place; what either deleted is
+ *  deleted. What `theirs` has of it already (the same part put or deleted in the same place) is not made again (#11983). */
+export function spansOver(base, mine, theirs) {
+  const T = textSpans(base, theirs), out = [];
+  // (where the character `p` of the base, one `theirs` kept, is in `theirs`; for what is put there: after what `theirs` put)
+  const to = p => { let d = 0; for (const t of T) { if (t.at + t.del > p && t.at + t.del !== t.at) { if (t.at <= p) return t.at + d + t.ins.length; break; } if (t.at > p) break; d += t.ins.length - t.del; } return p + d; };
+  for (const { at, del, ins } of textSpans(base, mine)) {
+    if (T.some(t => t.at === at && t.del >= del && t.ins.includes(ins))) continue;
+    // (the parts of what it deletes that `theirs` kept: cut where `theirs` changed something)
+    const cuts = [];
+    let from = at;
+    for (const t of T) {
+      if (t.at + t.del <= at && !(t.del === 0 && t.at === at)) continue;
+      if (t.at >= at + del) break;
+      if (t.at > from) cuts.push([from, t.at]);
+      from = Math.max(from, t.at + t.del);
+    }
+    if (from < at + del) cuts.push([from, at + del]);
+    if (ins) out.push({ at: to(at), del: 0, ins });
+    for (const [a, b] of cuts) out.push({ at: to(a), del: b - a, ins: '' });
+  }
+  return out;
 }

@@ -24,7 +24,9 @@ import { copyText } from './clipboard.js';
 import { prefKey } from './prefs.js';
 import { collab } from './collab-state.js';
 import { renderPresence, setPresenceCommands, setPresenceRoles } from './collab-presence.js';
-import { projectDoc, publishProject, putFile, docFile, putProject, sharedPath, watchDoc, editablePath, gateEdit, noteDisk, isShared } from '/core/collab-doc.js';
+import { shown, textTag } from '/core/text-tag.js';
+import { withoutSerials } from '/core/usb-id.js';
+import { projectDoc, publishProject, putFile, docFile, putProject, sharedPath, watchDoc, editablePath, gateEdit, noteDisk, diskText, isShared } from '/core/collab-doc.js';
 import { whyNotWritten } from '/core/collab-shared.js';
 import { applyEdits, editQueue, ownSaves } from '/core/collab-files.js';
 import { lateEdits } from '/core/collab-late.js';
@@ -199,7 +201,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   // (#4643: the way chosen; a relay of the browser edition's is the Cloudflare one: hosted, Live's choice, or a Worker's)
   const mode = shareMode({ hosted: !!host, relay: other, cloudflare: !!other && (!!host || workersRelay(other)) });
   share = { name, project, session, doc, made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late };
-  Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), took: (path, text) => noteDisk(doc, path, text) });
+  Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
   share.saves = ownSaves();   // (#11389)
   ({ restore: share.restore, orig: share.orig } = hookApi(project, doc, share));
   const s0 = share;
@@ -333,13 +335,30 @@ function onEvent(ev) {
   else if (ev.type === 'error') collabLog(`WARNING: Share Project: ${ev.message}.`, 'warn');
 }
 
+// whether an open document may be bound to the shared one: once that has the file as the document read it. A change of another program's
+// read when it was opened and not shared yet would leave the editor, and its next save the file (#11985): the disk's is shared first
+function ready(d) {
+  const s = share, path = d.path, base = () => (liveDrawing(path) ? s.bases.get(path) : diskText(s.doc, path)), had = d.editor ? d.editor.cleanText() : d.had;
+  if (d.readyFor === s || typeof had !== 'string' || base() === undefined || shown(withoutSerials(path, had)) === shown(base())) return true;
+  if (d.lookedFor !== s) {
+    d.lookedFor = s;
+    (async () => {
+      const now = await diskOf(s).text(path).catch(() => null);
+      if (share !== s) return;
+      if (now === null || shown(withoutSerials(path, now)) === shown(base())) { d.readyFor = s; return; }
+      await resync();   // (looked at again after it: a save on its way leaves the disk's not published, #9489)
+    })().catch(() => {}).finally(() => { d.lookedFor = null; s.soon.poke(); });
+  }
+  return false;
+}
+
 // the editor in front and its cursor, and the owner's activity (#4002), for the followers; another project opened:
 // sharing stops
 function track() {
   if (!share) return;
   if (S.project?.name !== share.project) { stopSharing(`Stopped sharing "${share.project}": another project was opened.`); return; }
-  keepBound(share.bound, docsState.docs, share.doc.getMap('files'), editableHere, { mine: true });   // (its text editors, live, #3182)
-  keepDrawingsBound(share.drawn, docsState.docs, share.doc, drawingHere, { mine: true, say: sayLine });   // (its drawings, #3183)
+  keepBound(share.bound, docsState.docs, share.doc.getMap('files'), editableHere, { mine: true, ready });   // (its text editors, live, #3182)
+  keepDrawingsBound(share.drawn, docsState.docs, share.doc, drawingHere, { mine: true, say: sayLine, ready });   // (its drawings, #3183)
   const d = docsState.active, path = d?.path || (/^(sch|asm|tt|fsm|pn):/.test(String(d?.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
   const c = path && d.editor?.getCursor ? d.editor.getCursor() : null;
   share.session.setView(path ? { path, line: c?.line ?? null, ch: c?.ch ?? null, sel: selectionOfDoc(d) } : null);   // (its selection, #4192)
@@ -364,10 +383,10 @@ async function resync() {
 }
 async function publishDisk(s, fresh = () => true) {
   // (#9491: a file whose bound editor has text not saved yet: the document's, which has it, kept; what another program
-  // wrote in that file is asked about, project-watch.js reloadDoc, as in a project not shared; but one with an editor's
+  // wrote in that file is asked about, project-watch.js reloadDoc, as in a project not shared, an editor's change kept until then; but one with an editor's
   // change refused, s.refused, always the disk's: it leaves that text not saved in the owner's editor too, whose save has no gate)
-  const unsaved = () => new Set([...s.bound.keys()].filter(d => (d.dirty || d._saving) && !s.refused?.has(d.path)).map(d => d.path));
-  try { const all = await readAll(s.project); if (share === s && fresh()) { publishProject(s.doc, { ...all, owner: s.name, bases: s.bases, unsaved: unsaved() }); s.refused = null; s.late.synced(); } } catch { /* the next change reads it */ }
+  const unsaved = () => new Set(docsState.docs.filter(d => d.path && ((s.bound.has(d) && (d.dirty || d._saving)) || d._asking) && !s.refused?.has(d.path)).map(d => d.path));
+  try { const all = await readAll(s.project); if (share === s && fresh()) { publishProject(s.doc, { ...all, owner: s.name, bases: s.bases, unsaved: unsaved(), merged: p => editableHere(p) && !s.refused?.has(p) }); s.refused = null; s.late.synced(); } } catch { /* the next change reads it */ }
 }
 
 // the page's own changes of the project, into the document as they are made (the functions of api.js wrapped while
@@ -384,15 +403,19 @@ function hookApi(project, doc, s) {
     const done = s.queue.own();
     try {
       const r = await orig.writeFile(name, path, text, opts);
+      const was = diskText(doc, path) ?? null;
       noteDisk(doc, path, text);   // (#11389: the disk's from now on, also when the write below fails)
       // (#5739: a bound text editor's save, its text read before an editor's change arrived: the document's text, which
       // has both, kept and written, never the save's over it)
       const now = [...s.bound.keys()].some(d => d.path === path && d._saving) ? docFile(doc, path) : null;
-      if (now === null) putFile(doc, path, text);
-      else if (now !== text) await orig.writeFile(name, path, now);
+      // (any other write of a text, a command's: what it changed in the file, what an editor typed since kept, its own change writes it, #11983)
+      if (now === null) putFile(doc, path, text, { base: editableHere(path) ? was : null });
+      // (over that save only: another program's write since is merged, as under an editor's change, #11985)
+      else if (now !== text && !await orig.writeFile(name, path, now, { ifMatch: textTag(text) }).then(() => true, e => { if (e.status !== 412) throw e; return false; })) { s.queue.push({ changes: [{ path, kind: 'changed' }], project: false }); return r; }
       noteDisk(doc, path, now ?? text);   // (#9516)
-      // (a bound drawing's save may have been made before the others' last change: the merge written after it)
-      if (liveDrawing(path)) syncDrawing(doc, path, text, s.bases);
+      // (a bound drawing's save may have been made before the others' last change: the merge written after it; what its editor
+      // drew is in the structure already, and what the save lacks is the others', never taken off for it, #11984)
+      if (liveDrawing(path)) { if ([...s.drawn.keys()].some(d => d.path === path && d._saving)) s.bases.set(path, text); else syncDrawing(doc, path, text, s.bases); }
       if (liveDrawing(path) && drawn(path)) s.drawing = s.drawing.then(() => writeMerged(s, path)).catch(e => collabLog(`ERROR: ${path}: the drawing merged with the others' changes was not written: ${e.message}.`, 'err'));   // (#4759)
       if (!doc.getMap('files').has(path)) resync();
       return r;

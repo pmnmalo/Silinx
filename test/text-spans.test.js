@@ -2,7 +2,7 @@
 // what lies between two changes is in none; no pair of surrogates cut; two large texts with nothing in common, one part.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { textSpans } from '../core/text-spans.js';
+import { textSpans, spansOver } from '../core/text-spans.js';
 import { diffLines } from '../core/text-diff.js';
 
 const applied = (old, text) => textSpans(old, text).reverse().reduce((t, s) => t.slice(0, s.at) + s.ins + t.slice(s.at + s.del), old);
@@ -37,4 +37,20 @@ test('#9374 two large texts with nothing in common: one part, the search ended e
   assert.equal(textSpans(a, b).length, 1);
   assert.equal(applied(a, b), b);
   assert.equal(diffLines('a\nb\n', 'a\nc\n', { cells: 1e6 }).length, 3, 'small ones: as with no limit');
+});
+
+test('spansOver: two changes of one text made apart are both in the result, whatever they are (#11983)', () => {
+  const made = (t, spans) => { let end = t.length; for (const { at, del, ins } of [...spans].reverse()) { assert.ok(at + del <= end); end = at; t = t.slice(0, at) + ins + t.slice(at + del); } return t; };
+  assert.equal(made('one Xtwo', spansOver('one two', 'one twoY', 'one Xtwo')), 'one XtwoY');
+  assert.equal(made('', spansOver('gone', 'goXne', '')), 'X');                    // (put in what the other deleted)
+  assert.equal(made('aXbc', spansOver('abc', 'aXbc', 'aXbc')), 'aXbc');            // (the same change: once)
+  assert.equal(made('aXd', spansOver('abcd', 'ad', 'aXd')), 'aXd');
+  let seed = 7, next = 0x4e00;
+  const r = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+  const edited = t => { for (let k = r(3) + 1; k > 0; k--) { const a = r(t.length + 1), b = Math.min(t.length, a + (r(3) ? 0 : r(4))); t = t.slice(0, a) + (r(4) ? String.fromCharCode(next++) + (r(5) ? '' : '\n') : '') + t.slice(b); } return t; };
+  const marks = t => [...t].filter(c => c >= '\u4e00');
+  for (let i = 0; i < 1500; i++) {
+    const base = ['aa', 'bb b', '', 'cc', 'dd'].slice(0, 1 + r(5)).join('\n'), mine = edited(base), theirs = edited(base), out = made(theirs, spansOver(base, mine, theirs));
+    assert.deepEqual(marks(out).sort(), [...marks(mine), ...marks(theirs)].sort(), JSON.stringify({ base, mine, theirs, out }));
+  }
 });

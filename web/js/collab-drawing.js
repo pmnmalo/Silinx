@@ -19,19 +19,25 @@ const RETRY_MS = 120, MERGE_MS = 1500;
 // (a drawing's editor and its model: a module of their own, without Yjs, read at start-up, #8442)
 export { editorOf, modelOf };
 const same = sameModel;
+// (the drawing of a document's file, as last read or saved)
+const fileModel = d => { try { return JSON.parse(d.had); } catch { return null; } };
 
-/** A drawing's editor (d: its document, its editor editorOf(d)) bound to its structure; first made the same, the
- *  editor's into the structure (mine: the owner's, its unsaved changes kept) or the structure's into the editor. say(text):
+/** A drawing's editor (d: its document, its editor editorOf(d)) bound to its structure; first made the same, what
+ *  was drawn and is not saved into the structure, then the structure's into the editor (mine: the owner's). say(text):
  *  a line of the console (a connection removed with what it connected); accept(model): whether a merged model is shown
  *  (an editor's page: through the import gate). Returns unbind() (null: nothing to bind, no structure yet). */
 function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () => true } = {}) {
   const ed = editorOf(d);
   if (!ed) return null;
-  if (mine && (d.dirty || !drawingMap(doc, path))) putDrawing(doc, path, modelOf(ed));   // (the disk's is the structure's)
+  if (mine && !drawingMap(doc, path)) putDrawing(doc, path, modelOf(ed));
   const ymap = drawingMap(doc, path);
   if (!ymap) return null;
   const origin = { path }, prune = { prune: path };
   const um = new Y.UndoManager(ymap, { trackedOrigins: new Set([origin]), captureTimeout: MERGE_MS });
+  // (drawn in the editor since its file was read or saved, before it was bound: put into the structure, what the others changed in
+  // it since kept, #11983; nothing drawn: the disk's is the structure's)
+  const base = d.dirty || ed.canUndo?.() ? fileModel(d) : null;   // (dirty: said a while after the change)
+  const drawn = base && !same(base, modelOf(ed)) ? putDrawing(doc, path, modelOf(ed), { base, client: doc.clientID, origin, apart: true }).renamed : null;
   let last = null, lastKey = null, timer = null, closed = false;
   const told = new Set();
   // the structure's model into the editor (a connection left out pruned and said)
@@ -72,7 +78,7 @@ function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () =
     canUndo: () => um.canUndo(),
     canRedo: () => um.canRedo(),
   });
-  apply();
+  apply({ renamed: drawn });
   return () => {
     if (closed) return;
     closed = true;
@@ -89,7 +95,7 @@ function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () =
 export function keepDrawingsBound(bound, docs, doc, editable, opts = {}) {
   for (const [d, b] of bound) if (!docs.includes(d) || drawingMap(doc, d.path) !== b.ymap || !editable(d.path) || !editorOf(d)) { b.unbind(); bound.delete(d); d.liveBound = false; }
   for (const d of docs) {
-    if (bound.has(d) || !d.path || !editorOf(d) || !editable(d.path)) continue;
+    if (bound.has(d) || !d.path || !editorOf(d) || !editable(d.path) || !(opts.ready?.(d) ?? true)) continue;
     const unbind = bindDrawing(d, doc, d.path, opts);
     // (d.liveBound: its editor bound now, what it draws shared; the UI tests wait for it, as a text editor's, #6284)
     if (unbind) { bound.set(d, { ymap: drawingMap(doc, d.path), unbind }); d.liveBound = true; }

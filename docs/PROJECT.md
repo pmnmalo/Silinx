@@ -2167,6 +2167,16 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   other changed, or two new parts of one id, the disk's drawing stays and the editors' is kept whole in `<name>.late.<ext>`, said.
 - **An edit of a text** replaces each part that differs on its own (`core/text-spans.js`): what another participant is
   typing between two of them stays.
+- **What is typed or drawn before its editor is live** (#11983): an editor of a document just opened joins the shared text or drawing a
+  moment later. What was typed or drawn in it by then is put into the shared one, and what the others changed there since comes into the
+  editor: both stay. A save of the owner's, or a command that writes a text, changes in the shared one what it changed in the file, never
+  the rest.
+- **The owner's save of a drawing** (#11984) made before an editor's change arrived takes nothing off the shared drawing: the two together are
+  written after it.
+- **Another program's change of a file the owner is opening or saving** (#11985): an editor of the owner's joins the shared file once that
+  has what the disk had when it was opened; the write that follows a save, with the editors' changes, is made over that save only, else merged
+  with the disk's as above; and a drawing the owner has open takes the change in place, what they are drawing kept.
+- **Load from Disk of a drawing** (#11986): the disk's drawing is everyone's, in the shared project and in every editor.
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
   restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*
   opened then has it (#11426).

@@ -18,7 +18,7 @@ const STAND_IN = {
   console: 'export const appLog = t => __at.said.push(t), logError = appLog;',
   project: 'export const currentProject = async () => {}, reloadProject = async (render, opts) => { __at.reloads.push(opts); __at.read(); };',
   processes: 'export const restoreImplStatus = async () => {}, saveImplStatus = async () => {};',
-  'collab-state': 'export const collab = {}, editsDrawingHere = () => false;',
+  'collab-state': 'export const collab = {}, editsDrawingHere = () => false, editsHere = () => false;',
   'collab-editor': 'export const editorOf = () => null, modelOf = () => null;',
   'state-run': 'export const runState = {};',
   'state-design': 'export const designState = { sources: __at.sources, viewTexts: {}, symbolFiles: {} };',
