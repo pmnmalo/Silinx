@@ -873,12 +873,14 @@ export function ownVector(E, items, signed, loc) {
   const ch = items.flatMap(i => i.choices ?? [null]);
   if (!ch.length || ch.includes('others')) return null;
   if (ch.includes(null) && ch.some(c => c)) throw new ElabError('an aggregate mixes positional and named elements', loc);
+  let empty = null;   // (an empty range, 3 downto 4: of no element, 4 to 3, #11696)
   const at = ch.flatMap((c, k) => {
     if (!c) return [[k, k]];
     const r = c.range ? evalRange(E, c.range) : null, i = r ? 0 : V.toNum(constOf(E, bindExpr(E, c, null, loc), loc));
+    if (r?.isNull) empty ??= { left: Math.max(r.left, r.right), right: Math.min(r.left, r.right), desc: false };
     return r ? (r.isNull ? [] : [[Math.min(r.left, r.right), Math.max(r.left, r.right)]]) : [[i, i]];
   }).sort((a, b) => a[0] - b[0]);
-  if (!at.length) return vecT(0, signed);
+  if (!at.length) return { ...vecT(0, signed), ...empty };
   const left = at[0][0];
   let right = left - 1;
   for (const [lo, hi] of at) {

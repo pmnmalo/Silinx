@@ -156,7 +156,7 @@ test('#3555 a vector aggregate by runs: its bits as before (positions, ranges, o
   const cases = [
     ['(others => \'1\')', '11111111'], ['(0 => \'1\', others => \'0\')', '00000001'], ["('1', '0', '1', '1', others => 'Z')", '1011ZZZZ'],
     ["(7 downto 4 => '1', 2 => 'X', others => '0')", '11110X00'], ["(1 to 2 => '1', 6 => 'H', others => 'L')", 'LHLLL11L'],
-    ["(3 downto 0 => '1', 2 => '0', others => '0')", '00001011'], ["(9 downto 6 => '1', others => '0')", '11000000'],
+    ["(3 downto 0 => '1', 5 => 'X', others => '0')", '00X01111'], ["(9 downto 6 => '1', others => '0')", '11000000'],
     ["(0 => '1', 1 => '0', 2 => '1', 3 => '0', 4 => '1', 5 => '0', 6 => '1', 7 => '0')", '01010101'],
   ];
   const text = `${LIB}entity t is end t;\narchitecture x of t is\n${cases.map(([e], k) => `  constant C${k} : std_logic_vector(7 downto 0) := ${e};\n`).join('')}  constant N : std_logic_vector(0 downto 1) := (others => '1');\nbegin\n  process begin\n${cases.map((_, k) => `    report to_string(C${k});\n`).join('')}    report integer'image(N'length); wait;\n  end process;\nend x;\n`;

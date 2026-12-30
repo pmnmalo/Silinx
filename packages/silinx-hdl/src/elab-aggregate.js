@@ -8,6 +8,17 @@ import { BIT, CHAR, ElabError, INT, STR, constOf, defaultValue, evalRange, fold,
 import { ownVector } from './elab-call.js';
 import { bindExpr, bindTo } from './elab-expr.js';
 
+// A VHDL aggregate gives each element once (IEEE 1076-1993, 7.3.2; #11696), as ISE and GHDL have it: chosen, the indexes that its choices give,
+// [least, greatest] for each. (In the time of the choices, not of the indexes: #3555.)
+function onceEach(E, chosen, loc) {
+  if (E.lang !== 'vhdl') return;
+  chosen.sort((a, b) => a[0] - b[0]);
+  for (let k = 1, last = chosen[0]?.[1]; k < chosen.length; last = Math.max(last, chosen[k++][1])) {
+    if (chosen[k][0] <= last) throw new ElabError(`aggregate has two elements for index ${chosen[k][0]}`, loc);
+  }
+}
+const spanOf = r => [Math.min(r.left, r.right), Math.max(r.left, r.right)];
+
 // An aggregate of an unconstrained array type takes its bounds (IEEE 1076-2008 9.3.3.3, #2548): a positional one
 // from the index subtype's left bound in its direction (`natural range <>`: 0 to n - 1), a named one from its
 // choices, in the index subtype's direction. (Elements are stored from the low index up.)
@@ -19,7 +30,7 @@ function unconstrainedAggregate(E, e, expect, loc) {
     const elems = e.items.map(i => bindExpr(E, i.value, expect.elem, loc)), lb = expect.ileft ?? 0;
     return mk(desc ? lb - elems.length + 1 : lb, elems.length, desc ? elems.reverse() : elems);
   }
-  const at = new Map();
+  const at = new Map(), chosen = [];
   for (const it of e.items) {
     if (!it.choices) throw new ElabError('an aggregate mixes positional and named elements', loc);
     const val = bindExpr(E, it.value, expect.elem, loc);
@@ -28,10 +39,13 @@ function unconstrainedAggregate(E, e, expect, loc) {
       if (ch.range) {
         const r = evalRange(E, ch.range);
         if (!r.isNull && Math.abs(r.left - r.right) >= MAX_ELEMENTS) throw new ElabError(`array too large (${Math.abs(r.left - r.right) + 1} elements)`, loc);
-        if (!r.isNull) for (let i = Math.min(r.left, r.right); i <= Math.max(r.left, r.right); i++) at.set(i, val);
-      } else at.set(V.toNum(constOf(E, bindExpr(E, ch, null, loc), loc)), val);
+        if (r.isNull) continue;
+        chosen.push(spanOf(r));
+        for (let i = Math.min(r.left, r.right); i <= Math.max(r.left, r.right); i++) at.set(i, val);
+      } else { const i = V.toNum(constOf(E, bindExpr(E, ch, null, loc), loc)); chosen.push([i, i]); at.set(i, val); }
     }
   }
+  onceEach(E, chosen, loc);
   if (!at.size) return mk(expect.ileft ?? 0, 0, []);
   const [lo, hi] = [...at.keys()].reduce(([a, b], i) => [Math.min(a, i), Math.max(b, i)], [Infinity, -Infinity]), len = hi - lo + 1;
   // (its elements within MAX_ELEMENTS, #3555)
@@ -54,7 +68,7 @@ export function bindAggregate(E, e, expect, loc) {
   if (expect.kind === 'str') {
     // a string aggregate ((others => ' '), ('a', 'b'), (1 => 'x', others => '.')) of constant
     // characters: its declared length, or as many characters as it lists (strings index from 1 here)
-    const chars = [];
+    const chars = [], chosen = [];
     let pos = 0, other = null;
     const ch = it => String.fromCharCode(V.toNum(constOf(E, bindExpr(E, it.value, CHAR, loc), loc)) & 255);
     for (const it of e.items) {
@@ -67,12 +81,16 @@ export function bindAggregate(E, e, expect, loc) {
           // (a string past MAX_BITS, 8 bits a character: #3555)
           if (8 * hi > MAX_BITS) throw new ElabError(widthMessage('the expression', 8 * hi), loc);
           const x = ch(it);
+          chosen.push(spanOf(r));
           for (let i = Math.min(r.left, r.right); i <= hi; i++) chars[i - 1] = x;
           continue;
         }
-        chars[V.toNum(constOf(E, bindExpr(E, c, null, loc), loc)) - 1] = ch(it);
+        const i = V.toNum(constOf(E, bindExpr(E, c, null, loc), loc));
+        chosen.push([i, i]);
+        chars[i - 1] = ch(it);
       }
     }
+    onceEach(E, chosen, loc);
     const n = expect.slen ?? chars.length;
     let str = '';
     for (let i = 0; i < n; i++) {
@@ -91,6 +109,7 @@ export function bindAggregate(E, e, expect, loc) {
         if (ch === 'others') { F.forEach((f, k) => { if (!slots[k]) slots[k] = bindTo(E, it.value, f.t, loc); }); continue; }
         const k = ch.op === 'ref' ? F.findIndex(f => f.name === ch.name) : -1;
         if (k < 0) throw new ElabError(`record has no field '${ch.name ?? '?'}'`, loc);
+        if (slots[k] && E.lang === 'vhdl') throw new ElabError(`aggregate has two elements for field '${ch.name}'`, loc);
         slots[k] = bindTo(E, it.value, F[k].t, loc);
       }
     }
@@ -103,7 +122,7 @@ export function bindAggregate(E, e, expect, loc) {
   }
   if (expect.kind === 'array') {
     if (expect.unconstrained) return unconstrainedAggregate(E, e, expect, loc);
-    const slots = new Array(expect.len).fill(null);
+    const slots = new Array(expect.len).fill(null), chosen = [];
     let pos = 0;
     for (const it of e.items) {
       const val = bindTo(E, it.value, expect.elem, loc);
@@ -117,15 +136,18 @@ export function bindAggregate(E, e, expect, loc) {
         if (ch === 'others') { for (let k = 0; k < slots.length; k++) if (!slots[k]) slots[k] = val; }
         else if (ch.range) {
           const r = evalRange(E, ch.range);
+          if (!r.isNull) chosen.push(spanOf(r));
           // (the array's elements only, #3555: a range past them is not walked)
           const hi = Math.min(Math.max(r.left, r.right), expect.lo + expect.len - 1);
           if (!r.isNull) for (let i = Math.max(Math.min(r.left, r.right), expect.lo); i <= hi; i++) slots[i - expect.lo] = val;
         } else {
-          const k = V.toNum(constOf(E, bindExpr(E, ch, null, loc), loc)) - expect.lo;
+          const i = V.toNum(constOf(E, bindExpr(E, ch, null, loc), loc)), k = i - expect.lo;
+          chosen.push([i, i]);
           if (k >= 0 && k < expect.len) slots[k] = val;
         }
       }
     }
+    onceEach(E, chosen, loc);
     const def = { k: 'c', val: defaultValue(expect.elem, E.lang), t: expect.elem };
     return fold({ k: 'arr', elems: slots.map(s => s || def), t: expect });
   }
@@ -139,12 +161,12 @@ export function bindAggregate(E, e, expect, loc) {
     const own = ownVector(E, e.items, !!expect.s, loc);   // (its choices' range, #11617)
     if (!own) throw new ElabError('aggregate with others needs a constrained target', loc);
     const n = bindAggregate(E, e, own, loc);
-    return own.w ? { ...n, t: { ...n.t, left: own.left, right: own.right, desc: false } } : n;
+    return { ...n, t: { ...n.t, left: own.left, right: own.right, desc: false } };
   }
   const w = t.w;
   // the bits each element gives, by bit position, [lo, hi, value] (a range of them one entry: #3555, no list of the
   // vector's bits), and the first others' value (the bits no element gives)
-  const given = [];
+  const given = [], chosen = [];
   let others = null, pos = 0;
   for (const it of e.items) {
     const val = bindExpr(E, it.value, BIT, loc);
@@ -158,10 +180,11 @@ export function bindAggregate(E, e, expect, loc) {
       if (ch === 'others') others ??= val;
       else if (ch.range) {
         const r = evalRange(E, ch.range);
-        if (!r.isNull) { const a = bitpos(t, r.left), b = bitpos(t, r.right); given.push([Math.min(a, b), Math.max(a, b), val]); }
-      } else { const p = bitpos(t, V.toNum(constOf(E, bindExpr(E, ch, null, loc), loc))); given.push([p, p, val]); }
+        if (!r.isNull) { chosen.push(spanOf(r)); const a = bitpos(t, r.left), b = bitpos(t, r.right); given.push([Math.min(a, b), Math.max(a, b), val]); }
+      } else { const i = V.toNum(constOf(E, bindExpr(E, ch, null, loc), loc)), p = bitpos(t, i); chosen.push([i, i]); given.push([p, p, val]); }
     }
   }
+  onceEach(E, chosen, loc);
   // (a null array: no element; its choices are still bound, for their diagnostics)
   if (w === 0) return { k: 'c', val: V.mk(0, 0n, 0n, !!t.s), t: vecT(0, t.s) };
   const runs = bitRuns(given, w, others || { k: 'c', val: V.ZERO, t: BIT });
