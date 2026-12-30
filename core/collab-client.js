@@ -46,10 +46,11 @@ import { newKey, keyOf, seal, unseal } from './collab-crypto.js';
 import { newSigner, signerOf, verifierOf, signFrame, verifyFrame, SIGN_RE, PUB_RE, editIvs, pubOf } from './collab-sign.js';
 import { ownerSigned, ownerFrames } from './collab-owner-sign.js';
 import { keyId, signList, checkList, editorKeys, signEdit, verifyEdit, signEnrol, checkEnrol, MAX_EDITORS } from './collab-editors.js';
-import { docTooLarge, docMeter, editOutside, updateOutside, FOLLOW_LIMITS } from './collab-doc.js';
+import { docTooLarge, docMeter, editOutside, updateOutside, MISSING, FOLLOW_LIMITS } from './collab-doc.js';
 import { activityBytes, activityStore } from './collab-activity.js';
 import { activityOut, activityIn, addedFollowers } from './collab-added.js';
 import { keepBoth } from './collab-both.js';
+import { heldEdits } from './collab-held.js';
 import { selectionValue, selectionPacer } from './collab-select.js';
 import { PROTOCOL, SUBPROTOCOL, KIND, NOT_SHARED, fromFrame, toFrame, senderOf, roomUrl } from './collab-wire.js';
 import { VIEW_MS, OWNER_VIEW_MS } from './collab-pace.js';
@@ -258,9 +259,19 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   const kept = (bytes, apply) => (both ? both.take(bytes, apply) : apply()), take = (bytes, apply) => (late ? late.take(bytes, () => kept(bytes, apply)) : kept(bytes, apply));
   // (an edit that writes as the owner, or as another editor, refused: core/collab-authors.js)
   const authors = editAuthors(() => doc.clientID);
+  // (one that builds on another's not come yet, kept until it comes: core/collab-held.js, #11996; not one of an editor no
+  // longer listed, a viewer now)
+  const refused = why => { onEvent({ type: 'error', message: `an editor's change was refused: ${why}` }); return false; }, out = new Set();   // (out: the editors with a change refused: what they build on it never comes)
+  const wholeTo = which => { if (p && lostAt === null) for (const x of p.peers()) if (x.role !== 'owner' && which(x)) answers.join(x.client, cur); };
+  const held = heldEdits({
+    apply: ({ bytes, editor }) => { if (!keys.has(editor)) return true; if (editOutside(doc, bytes) === MISSING) return false; if (admit(bytes, editor)) take(bytes, () => Y.applyUpdate(doc, bytes, 'remote')); return true; },
+    ask: () => wholeTo(x => x.role === 'editor'),
+    refuse: () => refused(MISSING),
+  });
   const admit = (bytes, editor) => {
     const why = editOutside(doc, bytes) || meter.over(limits.total, bytes.length) || authors(bytes, editor);
-    if (why) { onEvent({ type: 'error', message: `an editor's change was refused: ${why}` }); return false; }
+    if (why === MISSING && ownerKey && !out.has(editor) && held.keep({ bytes, editor })) return false;
+    if (why) { out.add(editor); return refused(why); }
     meter.add(bytes.length);
     return true;
   };
@@ -314,7 +325,8 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     else if (msg.type === 'error') onEvent({ type: 'error', message: String(msg.message || '') });
   };
   const frameIn = async frame => {
-    if (frame[0] === KIND.edit) { await applyEdit(doc, key, room, ownerKey ? byList(room, () => keys) : byKey(room, () => verifier), frame, admit, take).catch(() => false); return; }
+    if (frame[0] === KIND.edit) { await applyEdit(doc, key, room, ownerKey ? byList(room, () => keys) : byKey(room, () => verifier), frame, admit, take).then(ok => { if (ok && held.retry()) wholeTo(() => true); })   // (the others left it out too)
+     .catch(() => false); return; }
     // (a follower's awareness, marked by the room with who sent it: that follower's own state only, #3360; a follower's
     // update: never applied)
     const from = senderOf(frame);
@@ -358,6 +370,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     doc.off('update', onUpdate);
     meter.stop();
     both?.off();
+    held.close();
     answers.stop();
     proofs.stop();
     awareness.destroy();

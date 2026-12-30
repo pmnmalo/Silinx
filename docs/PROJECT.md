@@ -2178,6 +2178,11 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   with the disk's as above; and a drawing the owner has open takes the change in place, what they are drawing kept.
   *Keep the Editor's* writes the editor's text over the disk's also when it was taken back meanwhile to what it was.
 - **Load from Disk of a drawing** (#11986): the disk's drawing is everyone's, in the shared project and in every editor.
+- **A change that arrives before the one it builds on** (#11996), a connection lost between them: the owner's side keeps it, for at most two
+  minutes, asks the editors for what is missing, and applies it once that has come; every participant then has both. Not that of an editor
+  made a viewer meanwhile. What is missing not come by then: refused, and it is said.
+- **A page loaded again after its network went with no word** (#11997) waits for the relay to let its old connection go (a minute at most), says
+  so, and comes back in.
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
   restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*
   opened then has it (#11426).

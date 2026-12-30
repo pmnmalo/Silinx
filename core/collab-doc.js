@@ -217,12 +217,15 @@ export function updateOutside(doc, bytes) {
   return r === null ? 'an update of the shared project that does not decode' : r === undefined ? null : `the shared project holds a part that no shared project has (${rootName(r)})`;
 }
 
+/** editOutside's answer for an edit that builds on another's not come yet (core/collab-held.js). */
+export const MISSING = 'it builds on changes the owner does not have';
+
 /** Why an editor's edit (a Yjs update) is refused before it is applied (#3527): it changes a part of the document that
  *  an editor does not, or builds on changes the owner does not have (null: it does not). */
 export function editOutside(doc, bytes) {
   const r = rootOutside(doc, bytes, EDIT_ROOTS, true);
   if (r === null) return 'it is not an update of the document';
-  if (r === '') return 'it builds on changes the owner does not have';
+  if (r === '') return MISSING;
   return r === undefined ? null : `it changes a part of the document that an editor does not (${rootName(r)})`;
 }
 

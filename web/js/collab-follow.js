@@ -134,11 +134,12 @@ export async function resumeFollowing(rec) {
   let WS;
   if (link.via === 'host') { try { WS = await (await import('./collab-meet.js')).ownerFound(link, RESUME_MS); } catch (e) { return no(e.message); } }
   // (the relay may not have seen the page's old connection end yet: its client id still in the room, tried again)
-  let session = null, last = null;
-  for (const t0 = Date.now(); !session && Date.now() - t0 < 5000;) {
+  let session = null, last = null, told = false;
+  for (const t0 = Date.now(); !session && Date.now() - t0 < GONE_MS;) {
     try { session = await joined(link, WS, rec.name, rec.session.sign, { ...rec.session, doc: restoredDoc(rec.session) }, RESUME_MS); } catch (e) {
       last = e;
       if (!/has this client id/.test(e.message)) break;
+      if (Date.now() - t0 > 3000 && !told) { told = true; collabLog('The shared project resumes once its relay sees that the connection of the page before was lost (a minute at most)…', 'info'); }
       await new Promise(r => setTimeout(r, 500));
     }
   }
@@ -147,6 +148,8 @@ export async function resumeFollowing(rec) {
 }
 // (a follow resumed waits for the owner as long as the relay keeps its room for it: its page may be loading again too)
 const RESUME_MS = 150_000;
+// (a connection lost with no word, the network gone, is seen by the relay at its second ping with no answer: server/collab-relay.js, #11997)
+const GONE_MS = 65_000;
 
 // the project followed, its session joined: the page follows it
 function followed(session, { hash, link, name, resumed = null }) {
