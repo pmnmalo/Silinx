@@ -11,6 +11,7 @@ export const collab = {
   project: null,   // the project shared or followed
   session: null,   // core/collab-client.js's room
   settled: null,   // (an owner's: () => the editors' changes received so far written, web/js/collab-share.js, #9516)
+  pulled: null,    // (an owner's: path => a drawing's file as it is on the disk now, in the shared one: its text, #11985)
   took: null,      // (an owner's: (path, text) => its editor has the file's text of the disk now, #9516)
   editor: false,   // (a follower whose link edits the project's text files, #3182)
 };

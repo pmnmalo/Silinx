@@ -277,6 +277,8 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
   // would take off what was drawn a moment ago, not told as a change yet, #11985)
   if (!ed && !gone && !by && !d.dirty && !d._saving && d.liveBound && !d.diskTag && collab.role === 'owner' && !notJson(path, text)) {
     await collab.settled?.();
+    // (what the shared one still has not of it: a change of an editor's being written puts that off, and the next save would take it off)
+    text = await collab.pulled?.(path) ?? text;
     if (left()) return;
     if (!d.dirty) { d.had = text; if (!own) log(`${path} reloaded: changed ${where || 'outside Silinx'}.`, 'info'); return; }
   }
@@ -308,7 +310,10 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
       if (!keep && !gone && !left()) text = await readNow(d, path).catch(() => text);
     } finally { d.save = save; }
     if (left()) return;
-    if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text; letGo(d); await keepEditors(d); return; }
+    if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text;
+      // (taken back to what it was while it was asked: kept all the same, over the disk's)
+      if (ed && !d.dirty && ed.getValue() !== text) setDirty(d, true, { user: false });
+      letGo(d); await keepEditors(d); return; }
     d.dirty = false;
     if (d._asking) collab.took?.(path, text);
     // (a drawing shared live: the version loaded is everyone's, never the one not chosen given back to its editor, #11986)
