@@ -7,7 +7,7 @@
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
 import { appLog as log, logError } from './console.js';   // (the application's lines, under every filter, #4729)
-import { S, activateDoc, closeDoc, openFile, refreshSummary, setDirty, flushDoc } from './app.js';
+import { S, activateDoc, closeDoc, history, openFile, refreshSummary, setDirty, flushDoc } from './app.js';
 import { currentProject, reloadProject } from './project.js';
 import { restoreImplStatus, saveImplStatus } from './processes.js';
 import { collab, editsDrawingHere } from './collab-state.js';
@@ -183,7 +183,8 @@ export async function applyChanges({ project, changes = [], by = null, tab = fal
   if (files.length) {
     if (!own) log(`${by ? `Changed by ${by}` : where ? `Changed ${where}` : 'Changed outside Silinx'}: ${files.map(c => `${c.path}${c.kind === 'changed' ? '' : ` (${c.kind})`}`).join(', ')}.`, 'info');
     for (const c of files) for (const d of left() ? [] : docsState.docs.filter(o => showsFile(o, c.path))) { try { await reloadDoc(d, c, by, where, own); } finally { d._asking = false; } letGo(d); }   // (shown: its own edits from here on saved, not held while the project is read again)
-    await reloadProject();
+    // (while a command runs, or is taken back: the project as it is, never an opening, which would write its bench, #11854)
+    await reloadProject(true, { asIs: !history.settled() });
     // (a drawing, its symbol or an HDL file changed on disk: the drawings' HDL files and symbols checked once the folder
     // is quiet, the drawing winning, #5872; after the open editors were reloaded or the user chose theirs)
     if (!by && files.some(c => c.kind !== 'deleted' && (VIEW_RE.test(c.path) || /\.sym\.json$|\.(vhdl?|s?v)$/i.test(c.path)))) (await import('./drawing-check.js')).checkWhenQuiet();

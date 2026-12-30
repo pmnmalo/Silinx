@@ -94,3 +94,16 @@ test('silinx.json: the command\'s field reverted, a field changed since kept (an
   // unchanged since: the field back, nothing else
   assert.deepEqual((await mergeStep(s, 'before', { json: after, files: {} })).json, before);
 });
+
+test('#11854 silinx.json put back as it was is the same text, its keys and its files\' in their order; with another participant\'s change, theirs after', async () => {
+  const was = { ...PJ, device: { ...PJ.device }, files: PJ.files.map(({ path: p, lang, ...f }) => ({ path: p, lang, ...f })) };
+  const shuffled = o => (Array.isArray(o) ? o.map(shuffled) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).reverse().map(([k, v]) => [k, shuffled(v)])) : o);
+  const after = { ...was, synthTool: 'another' }, s = step({}, [was, after]);
+  const m = await mergeStep(s, 'before', { json: shuffled(after), files: {} });
+  assert.deepEqual(m.conflicts, []);
+  assert.equal(JSON.stringify(m.json), JSON.stringify(was));
+  const added = { path: 'src/theirs.vhd', lang: 'vhdl' };
+  const t = await mergeStep(s, 'before', { json: { ...shuffled(after), files: [...after.files, added], theirs: 1 }, files: {} });
+  assert.deepEqual(t.json, { ...was, files: [...was.files, added], theirs: 1 });
+  assert.deepEqual([Object.keys(t.json), t.json.files.slice(0, -1).map(f => JSON.stringify(f))], [[...Object.keys(was), 'theirs'], was.files.map(f => JSON.stringify(f))]);
+});

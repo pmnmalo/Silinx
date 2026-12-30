@@ -1777,7 +1777,9 @@ settled as above, and the console says "Project "A": the change of the device ba
 another program changed since and that still has what the change takes out of it has the change taken back; it is not written over. Of an FPGA alone on its bench the change also sets
 what Design Properties does (`core/design-target.js` `setTarget`): the project's board, device, toolchain and language, its device's folder, gates-fpga's inverters and stimuli, vga-fpga's
 pixels' clock, and an example's bench made again. The documents open in the project's folders are saved and closed before, and opened again after. Design Properties itself (the dialog, and the MCP's
-`set_design_properties`) is made step by step, and not noted; so is a change in a project shared live.
+`set_design_properties`) is made step by step, and not noted; so is a change in a project shared live. There too, one that fails halfway is taken back
+whole and leaves no Undo step: while it is shared, or a command
+of the page's runs, the project is read again as it is on the disk, never as an opening, which would write its bench (#11854).
 
 **A device's language** (#7192, #11714, `core/device-language.js`), changed in its Properties on the project's bench, is a command of the project, **Change Language**, and one noted
 change in the same way, `{ "op": "change", "from": <the device's name>, "to": <the same>, … }`: the bench with the new language and its drawings' files made again in it. The bench's

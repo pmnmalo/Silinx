@@ -7,16 +7,16 @@ import { registerHooks } from 'node:module';
 import { textTag } from '../core/text-tag.js';
 
 const at = {
-  said: [], sources: [], disk: {}, tree: [], held: null, refuse: false, stream: null,
+  command: false, reloads: [], said: [], sources: [], disk: {}, tree: [], held: null, refuse: false, stream: null,
   read() { at.sources.splice(0, at.sources.length, ...Object.entries(at.disk).map(([path, text]) => ({ path, text }))); at.tree.splice(0, at.tree.length, ...Object.keys(at.disk)); },
 };
 globalThis.__at = at;
 // (the application around the module: what it reads and says only)
 const STAND_IN = {
-  app: 'export const S = { project: { name: "P" } }, activateDoc = () => {}, closeDoc = () => {}, openFile = () => {}, refreshSummary = () => {}, setDirty = () => {}, flushDoc = () => {};',
+  app: 'export const S = { project: { name: "P" } }, activateDoc = () => {}, closeDoc = () => {}, history = { settled: () => !__at.command }, openFile = () => {}, refreshSummary = () => {}, setDirty = () => {}, flushDoc = () => {};',
   ui: 'export const h = () => {}, dialog = () => {};',
   console: 'export const appLog = t => __at.said.push(t), logError = appLog;',
-  project: 'export const currentProject = async () => {}, reloadProject = async () => { __at.read(); };',
+  project: 'export const currentProject = async () => {}, reloadProject = async (render, opts) => { __at.reloads.push(opts); __at.read(); };',
   processes: 'export const restoreImplStatus = async () => {}, saveImplStatus = async () => {};',
   'collab-state': 'export const collab = {}, editsDrawingHere = () => false;',
   'collab-editor': 'export const editorOf = () => null, modelOf = () => null;',
@@ -43,7 +43,7 @@ globalThis.fetch = async (url, { method = 'GET', body } = {}) => {
   await at.held;
   return json({ ok: true, tag: textTag(body) });
 };
-const { watchProject, stopWatching } = await import('../web/js/project-watch.js');
+const { watchProject, stopWatching, applyChanges } = await import('../web/js/project-watch.js');
 const { api } = await import('../web/js/api.js');
 
 const turn = () => new Promise(r => setTimeout(r, 20));
@@ -80,4 +80,14 @@ test('#10226 another program\'s change meanwhile: said, once; one after a save r
   at.refuse = true;
   assert.deepEqual(await lookBack(async () => { at.disk['src/counter.v'] = '// another\n'; await assert.rejects(api.writeFile('P', 'src/counter.v', '// mine\n'), { status: 412 }); }, answer), SAID);
   at.refuse = false;
+});
+
+test('#11854 a file changed on the disk while a command runs: the project read again as it is, never an opening; with none, as before', async () => {
+  at.said.length = 0; at.reloads.length = 0;
+  const changed = () => applyChanges({ project: 'P', changes: [{ path: 'src/counter.v', kind: 'changed' }] });
+  at.command = true;
+  try { await changed(); } finally { at.command = false; }
+  await changed();
+  assert.deepEqual(at.reloads, [{ asIs: true }, { asIs: false }]);
+  assert.deepEqual(at.said, Array(2).fill('Changed outside Silinx: src/counter.v.'));
 });

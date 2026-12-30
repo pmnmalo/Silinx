@@ -14,6 +14,14 @@ import { renameEntries } from './project-entries.js';
 const VOLATILE = ['id', 'origin', 'trusted', 'madeBy', 'name'];
 const filesOf = (files, side) => Object.fromEntries(files.filter(f => typeof f[side] === 'string').map(f => [f.path, f[side]]));
 
+// `v` with its keys in the order `like` has them, its own others after; a list's entries by their path, else their place
+// (#11854: silinx.json put back as it was is the same text)
+function inOrderOf(v, like) {
+  if (!v || !like || typeof v !== 'object' || typeof like !== 'object' || Array.isArray(v) !== Array.isArray(like)) return v;
+  if (Array.isArray(v)) return v.map((x, i) => inOrderOf(x, (x?.path && like.find(y => y?.path === x.path)) || like[i]));
+  return Object.fromEntries([...new Set([...Object.keys(like), ...Object.keys(v)])].filter(k => Object.hasOwn(v, k)).map(k => [k, inOrderOf(v[k], like[k])]));
+}
+
 /** step: a step of web/js/history.js ({ files: [{ path, before, after }] (null: no file), settings: { before, after }
  *  (silinx.json's texts) | null }); side: 'before' (an Undo) or 'after' (a Redo); now: { json (silinx.json now, without
  *  its fileTree), files: { path: text | null } (the step's paths now) }. Returns what to write: { write ({ path: text }),
@@ -39,7 +47,7 @@ export async function mergeStep(step, side, now) {
   // (the step's renames of the case alone, which the history makes before it writes: everything by the names after them, #9290)
   const paths = Object.keys(mine.files), moves = caseMoves(m.renames, paths), plan = afterMoves(moves, paths, m);
   if (saved) for (const r of moves) renameEntries(saved, r.from, r.to);
-  return { write: plan.write, remove: plan.remove, json: saved, regenerate: m.regenerate.map(p => moves.reduce((x, r) => movedPath(x, r.from, r.to), p)), conflicts: [] };
+  return { write: plan.write, remove: plan.remove, json: saved && inOrderOf(saved, json(side)), regenerate: m.regenerate.map(p => moves.reduce((x, r) => movedPath(x, r.from, r.to), p)), conflicts: [] };
 }
 
 /** The conflicts said in a line: the files, with their objects or lines where the merge names them. */

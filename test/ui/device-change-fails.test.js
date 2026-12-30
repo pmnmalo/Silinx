@@ -1,7 +1,7 @@
 // UI (#9369, #11713): Change… a device alone on its bench, its one request refused, as on a full disk: the project's files byte
 // for byte as they were, its bench's document open on the old board, the console saying the error, no Undo step left; tried
 // again, the device is changed, one step. In Portuguese too. The same with a file that cannot be written inside the request, its
-// folder renamed before. (A stop before each of the change's writes: test/module-moves-noted.test.js)
+// folder renamed before, and in a project shared live, whose page writes step by step (#11854). (A stop before each of the change's writes: test/module-moves-noted.test.js)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -110,3 +110,45 @@ uiTest('#11713 Change… a device alone, its constraints file not writable: its 
   await change(page, 'Change…', 'Change');
   await until(() => !!files('ChgLocked')['nexys2/constraints/top.ucf'], 'the device changed');
 }, { timeout: 120000 });
+
+// a project shared live: the change written step by step, a write refused once the folder is renamed (#9369); what is read
+// again meanwhile, by its sharing and as its files change, is the project as it is, never an opening, which would write its bench between the command and its Undo (#11854)
+uiTest('#11854 Change… a device alone of a project shared live, a write refused once its folder is renamed: taken back, said, no Undo step; tried again, changed', E, async (page) => {
+  page.allowErrors.push(/507/);
+  await makeProject(env, { name: 'ChgLive', template: 'traffic-fpga' });
+  await page.openProject('ChgLive');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => window.SilinxApp.history.settled() && !window.Silinx.actions, [], { what: 'the project open' });
+  await page.eval(async () => { await (await import('/js/collab-share.js')).startSharing('Ana'); });
+  try {
+    assert.equal(await page.eval(async () => (await import('/js/api.js')).api.commitChange === undefined), true, 'step by step');
+    const was = files('ChgLive'), undo = await page.eval(() => window.SilinxApp.history.undoLabel());
+    await page.eval(() => {
+      const real = window.fetch;
+      let renamed = false, refused = false, back = false;
+      window.__refused = 0;
+      window.__opened = [];
+      window.fetch = (u, o) => {
+        const change = o?.method && o.method !== 'GET';
+        if (!change && /\/projects\/ChgLive$/.test(String(u)) && !back && !window.SilinxApp.history.settled()) window.__opened.push(renamed);   // (while the command runs, till its Undo has put the bench back)
+        if (change && refused && /\/file\?path=bench/.test(String(u))) back = true;
+        if (change && /\/rename\b/.test(String(u))) renamed = true;
+        else if (change && renamed && !refused && /\/file\b/.test(String(u))) {
+          refused = true;
+          window.__refused++;
+          return Promise.resolve(new Response(JSON.stringify({ error: 'no space left on the disk' }), { status: 507, headers: { 'content-type': 'application/json' } }));
+        }
+        return real(u, o);
+      };
+    });
+    await change(page, 'Change…', 'Change');
+    await page.waitConsole(/^ERROR: Change Device: Nothing was changed: what was done before the error was taken back\.$/m);
+    await page.waitFor(() => window.SilinxApp.history.settled() && !window.Silinx.actions, [], { what: 'the command ended' });
+    assert.equal(await page.eval(() => window.__refused), 1);
+    await until(() => JSON.stringify(files('ChgLive')) === JSON.stringify(was), 'the project as it was');
+    assert.equal(await page.eval(() => window.SilinxApp.history.undoLabel()), undo, 'no step left');
+    assert.deepEqual(await page.eval(() => window.__opened), [], 'never opened again before the bench was put back');
+    await change(page, 'Change…', 'Change');
+    await until(() => !!files('ChgLive')['nexys2/constraints/top.ucf'] && !fs.existsSync(path.join(env.server.workspace, 'ChgLive/basys2')), 'the device changed');
+  } finally { await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
+}, { timeout: 180000 });

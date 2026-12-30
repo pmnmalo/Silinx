@@ -281,6 +281,51 @@ for (const kind of Object.keys(STORES)) {
     for (const f of ['src/a.vhd', 'src/theirs.vhd', 'src/late.vhd']) assert.ok((await listed()).includes(f), f);
   });
 
+  test(`#11854 ${kind}: shared with editors, a whole command that fails inside another is taken back: silinx.json the same text, no step left`, async () => {
+    const s = await STORES[kind](), raw = { ...s.api };
+    const { mergeStep } = await import('../core/history-merge.js');
+    await raw.writeFile(s.name, 'src/a.vhd', 'a\n');
+    const pj = async () => { const { fileTree, modified, ...j } = await raw.project(s.name); return JSON.stringify(j); };   // eslint-disable-line no-unused-vars
+    const was = await pj(), p = page(s.name, s.api, { shared: () => true, merge: mergeStep, settings: () => was });
+    const reversed = o => Object.fromEntries(Object.entries(o).reverse());
+    await p.run('Change Device', async () => {
+      await assert.rejects(p.h.run('Change Device', async () => {
+        const { fileTree, ...j } = await raw.project(s.name);   // eslint-disable-line no-unused-vars
+        await s.api.saveProject(s.name, reversed({ ...j, simTop: 'tb_other', files: j.files.map(reversed) }));
+        throw new Error('no space');
+      }, { whole: true }), /^Error: no space\nNothing was changed/);
+    });
+    assert.equal(await pj(), was);
+    assert.equal(p.h.undoLabel(), null, 'no step left');
+  });
+
+  test(`#11854 ${kind}: shared with editors, silinx.json in another order with another person's change: theirs kept by the Undo; of the command's own field, refused`, async () => {
+    const s = await STORES[kind](), raw = { ...s.api }, refused = [];
+    const { mergeStep } = await import('../core/history-merge.js');
+    for (const f of ['a', 'b', 'c']) await raw.writeFile(s.name, `src/${f}.vhd`, `${f}\n`);
+    const pj = async () => { const { fileTree, modified, ...j } = await raw.project(s.name); return j; };   // eslint-disable-line no-unused-vars
+    const reversed = o => Object.fromEntries(Object.entries(o).reverse());
+    const p = page(s.name, s.api, { shared: () => true, merge: mergeStep, conflict: (e, side, c) => { refused.push(c.map(x => [x.path, x.field])); } });
+    const was = await pj(), change = simTop => p.run('Change', async () => s.api.saveProject(s.name, { ...await pj(), simTop }));
+    await change('tb_mine');
+    await raw.saveProject(s.name, reversed({ ...await pj(), notes: 'theirs' }));
+    assert.ok(await p.undo());
+    assert.deepEqual(await pj(), { ...was, notes: 'theirs' });
+    await change('tb_mine');
+    await raw.saveProject(s.name, reversed({ ...await pj(), simTop: 'tb_theirs' }));
+    await p.undo();
+    assert.deepEqual([refused, (await pj()).simTop], [[[['silinx.json', 'simTop']]], 'tb_theirs']);
+  });
+
+  test(`#11854 ${kind}: a command that leaves silinx.json with its keys in another order alone is no step`, async () => {
+    const s = await STORES[kind]();
+    await s.api.writeFile(s.name, 'src/a.vhd', 'a\n');
+    const { fileTree, ...j } = await s.api.project(s.name), other = JSON.stringify(Object.fromEntries(Object.entries(j).reverse()));   // eslint-disable-line no-unused-vars
+    const p = page(s.name, s.api, { settings: () => other });
+    await p.run('Nothing', async () => {});
+    assert.equal(p.h.canUndo(), false);
+  });
+
   test(`#10532 ${kind}: a folder renamed that a listed file is missing from: its entry goes and comes with the rename`, async () => {
     const s = await STORES[kind](), raw = { ...s.api }, p = page(s.name, s.api);
     const pj = async () => { const { fileTree, ...j } = await raw.project(s.name); return j; };   // eslint-disable-line no-unused-vars
