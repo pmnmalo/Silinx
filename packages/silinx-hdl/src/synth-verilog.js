@@ -467,7 +467,7 @@ export function sameExpr(a, b) {
   switch (a.k) {
     case 'c': return sameDeep(a.val, b.val);
     case 'sig': return a.sig === b.sig;
-    case 'loc': return a.i === b.i && a.up == null && b.up == null;
+    case 'loc': return a.i === b.i && (a.up ?? null) === (b.up ?? null);   // (up: a variable of the process, in its procedure)
     case 'bit': case 'elem': return sameExpr(a.base, b.base) && sameExpr(a.index, b.index);
     case 'slice': return a.lo === b.lo && sameExpr(a.base, b.base);
     case 'dslice': return sameExpr(a.base, b.base) && sameExpr(a.left, b.left) && sameExpr(a.right, b.right);
