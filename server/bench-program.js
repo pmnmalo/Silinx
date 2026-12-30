@@ -23,7 +23,7 @@ import { planOf, projectSystemOf } from './bench-plan.js';
 import { listUsbDevices } from './usb-devices.js';
 import { adapterNote, fitsUsbId, matchBoards, nodeUsbIds } from '../core/bench-usb.js';
 import { withStoredBoards } from './board-serials.js';
-import { programSteps, stepLine, toolBoard, firstFoundRefusal, summaryLines, uf2Lines, givenCount } from '../core/bench-program.js';
+import { programSteps, runBoards, stepLine, toolBoard, firstFoundRefusal, summaryLines, uf2Lines, givenCount } from '../core/bench-program.js';
 import { nodeBoard } from '../core/bench-fpga-project.js';
 import { PROGRAMMERS } from '../core/device-classes.js';
 import { AVR_FQBN } from '../core/avr-compile.js';
@@ -44,7 +44,7 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
   if (!plan.nodes.length) throw new P.HttpError(400, `the bench of '${name}' has no FPGA or microcontroller to program`);
   const devices = await listUsbDevices();
   // (this computer's serial numbers of its devices in place of the project's, #8232)
-  const steps = programSteps(plan, matchBoards(await withStoredBoards(sys.model, pj, name), devices), devices, { node, chosen });
+  const steps = programSteps(plan, matchBoards(await withStoredBoards(sys.model, pj, name), devices, { node }), devices, { node, chosen });
   // (an STM32's: whether this computer's OpenOCD programs it, `tool`; else the page offers the browser, #6647)
   if (steps.some(x => x.programmer === 'stlink' && !x.refused)) {
     const t = await (await import('./zynq-ps-run.js')).detectOpenocd();
@@ -87,7 +87,7 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
  *  its USB id says, as Program finds it; refused, said why, when it is not found or not told apart. */
 export async function adeptBoardOf(name, node) {
   const { model } = await projectSystemOf(name), n = model.nodes.find(x => x.id === node), devices = await listUsbDevices();
-  const m = matchBoards(await withStoredBoards(model, await P.readProject(name), name), devices).nodes.find(x => x.id === node);
+  const m = matchBoards(await withStoredBoards(model, await P.readProject(name), name), devices, { node }).nodes.find(x => x.id === node);
   if (!m?.device) throw new P.HttpError(400, m?.message || `${node}: no board for it`);
   const pick = toolBoard('adepttool', m.device), why = pick ? null : firstFoundRefusal('adepttool', nodeUsbIds(n), devices);
   if (why) throw new P.HttpError(400, `${node}: ${why}`);
@@ -156,13 +156,15 @@ async function programStlink(j, name, n, s) {
 }
 
 // a CircuitPython node's program as code.py, and its folder's other .py files, onto the Pico's CIRCUITPY drive (#5697)
-async function copyCircuitpy(j, name, n, s) {
+async function copyCircuitpy(j, name, n, s, drivesOf) {
   const { circuitpyDrives, copyToDrive, copyHint } = await import('./circuitpy-copy.js');
   const { relInNode } = await import('../core/bench-layout.js');
   // (another code.py of its folder not written over its program)
   const others = (s.sources || []).filter(f => f !== s.image && relInNode(f, n.id) !== 'code.py');
   const drives = circuitpyDrives();
   if (drives.length !== 1) throw new Error(`${drives.length ? `${drives.length} CIRCUITPY drives mounted (${drives.join(', ')}): connect only the device's Pico` : 'no CIRCUITPY drive mounted'}: ${copyHint(s.image, others)}`);
+  const taken = drivesOf.take(s.id, drives[0], drives[0]);   // (another device's of the run, #11752)
+  if (taken) throw new Error(taken);
   const files = [];
   for (const f of others) files.push({ name: relInNode(f, n.id), data: await P.readFileBytes(name, f) });
   const wrote = copyToDrive(drives[0], { program: { data: await P.readFileBytes(name, s.image) }, files });
@@ -171,10 +173,12 @@ async function copyCircuitpy(j, name, n, s) {
 }
 
 // a micro:bit node's .hex onto its MICROBIT drive (#6646): DAPLink flashes it and the micro:bit starts its program
-async function copyMicrobit(j, name, n, s) {
+async function copyMicrobit(j, name, n, s, drivesOf) {
   const { microbitDrives, copyHexToDrive, microbitHint } = await import('./microbit-drive.js');
   const drives = microbitDrives();
   if (drives.length !== 1) throw new Error(`${drives.length ? `${drives.length} MICROBIT drives mounted (${drives.join(', ')}): connect only the device's micro:bit` : 'no MICROBIT drive mounted'}: ${microbitHint(s.image)}`);
+  const taken = drivesOf.take(s.id, drives[0], drives[0]);   // (another device's of the run, #11752)
+  if (taken) throw new Error(taken);
   const to = copyHexToDrive(drives[0], s.image.split('/').pop(), await P.readFileBytes(name, s.image));
   j.log(`${s.id}: ${s.image} written on ${drives[0]} (${to.split(/[\\/]/).pop()}): the micro:bit writes it into its flash and starts its program again.`);
   return 'a copy to MICROBIT';
@@ -211,7 +215,7 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
     if (first.lines.length) ({ sys, steps } = await programPlan(name, { node, chosen }));
     j.log('Program plan (the FPGA devices first, then the microcontrollers):');
     for (const s of steps) j.log(`  ${stepLine(s)}`);
-    const programmed = [], failed = [], refused = [], given = [], nodes = [];
+    const programmed = [], failed = [], refused = [], given = [], nodes = [], drives = runBoards();
     for (const s of steps) {
       // (each node's outcome, its board and what its programmer said, #6651: the summary's, the result's `nodes`)
       const r = { id: s.id, status: null, image: s.image ?? null, programmer: null, board: s.device ? deviceText(s.device) : null, said: [], error: null };
@@ -223,8 +227,8 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
       try {
         const t = teed(j, r.said);
         if (s.programmer === 'uf2') { await makeUf2(t, name, s); given.push(s.id); Object.assign(r, { status: 'given', image: s.uf2 }); continue; }
-        r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s)
-          : s.programmer === 'microbit' ? await copyMicrobit(t, name, n, s) : s.programmer === 'stlink' ? await programStlink(t, name, n, s)
+        r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s, drives)
+          : s.programmer === 'microbit' ? await copyMicrobit(t, name, n, s, drives) : s.programmer === 'stlink' ? await programStlink(t, name, n, s)
             : s.programmer === 'mspdebug' ? await (await import('./msp430-program.js')).programMsp430(t, name, n, s)
               : s.programmer === 'pickit' ? await (await import('./pic24-program.js')).programPic24(t, name, n, s)
                 : s.programmer === 'repl' ? await (await import('./repl-program.js')).programRepl(t, name, n, s) : await uploadMcu(t, name, n, s);

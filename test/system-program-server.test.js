@@ -10,6 +10,7 @@
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv, makeFakes, isolatedPath, writeConfig, makeBit, waitJob, ROOT, POSIX_ONLY } from './server-helpers.js';
 import { fpgaSources } from '../core/bench-plan.js';
@@ -336,4 +337,75 @@ test('#9212 a CrossLink-NX Evaluation Board on the bench: with two connected, th
   assert.equal(cut.status, 'error');
   assert.ok(cut.lines.some(l => /^ERROR: .*the bitstream is cut short \(400 bytes\): generate it again$/.test(l)), cut.lines.join('\n'));
   assert.equal(progLog().trim().split('\n').length, 1, 'not run again');
+});
+
+test('#11752 two Unos on the bench never both on one board: picked for both, stored for both; each on its own', { skip: POSIX_ONLY }, async () => {
+  await P.createProject({ name: 'twins', start: 'multi' });
+  const part = (id, label, x) => ({ id, type: 'arduino-uno', x, y: 0, label });
+  await P.writeFile('twins', 'bench.circ.json', JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [part('A1', 'ua', 0), part('A2', 'ub', 300)], wires: [] }));
+  for (const [d, k] of [['ua', 1], ['ub', 2]]) await P.writeFile('twins', `${d}/main.asm`, `ldi r16, ${k}\nl: rjmp l\n`);
+  boards([], [port('A1', '/dev/a'), port('B2', '/dev/b')]);
+  const at = () => uploads().map(a => [a[4], path.relative(P.projectDir('twins'), a[6])]), A = 'USB 2341:0043, serial A1 (port /dev/a)';
+  let j = await run('twins', { chosen: { ua: 'A1', ub: 'A1' } });
+  assert.equal(j.error, 'the device(s) ub not programmed');
+  assert.deepEqual(at(), [['/dev/a', 'ua/build/main.hex']]);
+  assert.deepEqual(j.lines.filter(l => /^(WARNING|ERROR)/.test(l)), [`WARNING: ua: its board chosen by hand: ${A}`,
+    `ERROR: ub: not programmed: its board (${A}) is ua's already: a board holds one device's program`, 'ERROR: the device(s) ub not programmed']);
+  assert.ok(j.lines.includes('Program: 1 device(s) programmed (ua), 0 failed, 1 not programmed (ub).'), j.lines.join('\n'));
+  fs.rmSync(cfgFile('uploads.json'), { force: true });
+  const { rememberBoard } = await import('../server/board-identify.js');
+  await rememberBoard('twins', { node: 'ua', serial: 'A1' });
+  await assert.rejects(rememberBoard('twins', { node: 'ub', serial: 'A1' }), { status: 400, message: "ub: the board A1 is ua's already: a board is one device's (forget it in ua first)" });
+  // (both as an earlier version stored them)
+  await (await import('../server/board-serials.js')).setLocalSerial(await P.readProject('twins'), 'twins', 'ub', 'A1', null);
+  j = await run('twins');
+  const same = `ua, ub: the same board is given to each (${A}): identify each one's board, or give each its own serial number`;
+  assert.deepEqual(j.lines.filter(l => /^(WARNING|ERROR)/.test(l)), [`ERROR: ua: not programmed: ${same}`, `ERROR: ub: not programmed: ${same}`, 'ERROR: the device(s) ua, ub not programmed']);
+  assert.deepEqual(at(), []);
+  await rememberBoard('twins', { node: 'ub', serial: 'B2' });
+  j = await run('twins');
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(at(), [['/dev/a', 'ua/build/main.hex'], ['/dev/b', 'ub/build/main.hex']]);
+  assert.deepEqual(j.lines.filter(l => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
+});
+
+test('#11752 two CircuitPython boards on the bench and one CIRCUITPY drive: the first\'s program on it, the second refused, never written over it', { skip: POSIX_ONLY }, async () => {
+  await P.createProject({ name: 'cpy2', template: 'uart-fpga-pico' });
+  const doc = JSON.parse(await P.readFile('cpy2', 'bench.circ.json')), pico = doc.parts.find(p => p.label === 'pico');
+  doc.parts.push({ ...pico, id: 'P9', label: 'pico2', x: pico.x + 600 });
+  await P.writeFile('cpy2', 'bench.circ.json', JSON.stringify(doc));
+  await P.writeFile('cpy2', 'pico2/code.py', 'print("the second")\n');
+  const drive = path.join(tmp, 'CIRCUITPY2');
+  fs.mkdirSync(drive, { recursive: true });
+  fs.writeFileSync(path.join(drive, 'boot_out.txt'), 'Adafruit CircuitPython 11.0.1 on 2026-12-21; Raspberry Pi Pico with rp2040\r\n');
+  boards([], []);
+  process.env.SILINX_CIRCUITPY = drive;
+  try {
+    const j = await run('cpy2', {});
+    assert.ok(j.lines.includes(`ERROR: pico2: its board (${drive}) is pico's already: a board holds one device's program`), j.lines.join('\n'));
+    assert.equal(fs.readFileSync(path.join(drive, 'code.py'), 'utf8'), await P.readFile('cpy2', 'pico/code.py'));
+    assert.match(j.lines.find(l => /^Program: /.test(l)), /^Program: 1 device\(s\) programmed \(pico\), 1 failed \(pico2\), /);
+  } finally { delete process.env.SILINX_CIRCUITPY; }
+});
+
+test('#11752 two micro:bits on the bench and one MICROBIT drive: the first\'s .hex on it, the second refused with the first\'s name', { skip: POSIX_ONLY }, async () => {
+  await P.createProject({ name: 'mb2', start: 'multi' });
+  const part = (id, label, x) => ({ id, type: 'microbit-v2', x, y: 0, label });
+  await P.writeFile('mb2', 'bench.circ.json', JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [part('M1', 'ma', 0), part('M2', 'mb', 400)], wires: [] }));
+  // (each built first; MicroPython's firmware kept where the micro:bit's other tests keep it)
+  process.env.SILINX_MICROBIT_CACHE ??= path.join(os.tmpdir(), 'silinx-microbit');
+  for (const d of ['ma', 'mb']) await P.writeFile('mb2', `${d}/main.py`, `from microbit import *\ndisplay.show('${d}')\n`);
+  await P.trustProject('mb2');
+  for (const d of ['ma', 'mb']) { const b = await TOOLS.find(x => x.name === 'run_process').run({ project: 'mb2', process: 'firmware', node: d }); assert.equal(b.isError, false, b.text); }
+  const drive = path.join(tmp, 'MICROBIT2');
+  fs.mkdirSync(drive, { recursive: true });
+  fs.writeFileSync(path.join(drive, 'DETAILS.TXT'), '# DAPLink Firmware - see https://daplink.io\r\nUnique ID: 9904\r\n');
+  boards([], []);
+  process.env.SILINX_MICROBIT = drive;
+  try {
+    const j = await run('mb2', {});
+    assert.deepEqual(j.lines.filter(l => /^(WARNING|ERROR)/.test(l)), [`ERROR: mb: its board (${drive}) is ma's already: a board holds one device's program`, 'ERROR: the device(s) mb not programmed'], j.lines.join('\n'));
+    assert.deepEqual(fs.readdirSync(drive).sort(), ['DETAILS.TXT', 'ma.hex'], j.lines.join('\n'));
+    assert.match(j.lines.find(l => /^Program: /.test(l)), /^Program: 1 device\(s\) programmed \(ma\), 1 failed \(mb\), 0 not programmed\.$/);
+  } finally { delete process.env.SILINX_MICROBIT; }
 });

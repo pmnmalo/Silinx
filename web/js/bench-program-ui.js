@@ -19,9 +19,9 @@ import { appText, logError, startRun } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { dialog, h, downloadText } from './ui.js';
-import { deviceText, boardKey } from '/core/bench-usb.js';
+import { deviceText, boardKey, movedProgrammer, sameBoardText } from '/core/bench-usb.js';
 import { mcuBoard } from '/core/bench-doc.js';
-import { programRefusal, summaryLines, uf2Path, uf2Lines, givenCount, ownProgramLines } from '/core/bench-program.js';
+import { programRefusal, summaryLines, uf2Path, uf2Lines, givenCount, ownProgramLines, runBoards } from '/core/bench-program.js';
 import { shownSystem } from './design-bench.js';
 import { hasWebSerial, programOverWebSerial } from './bench-serial-program.js';
 import { isTrusted, untrustedMessage } from '/core/trust.js';
@@ -74,12 +74,14 @@ async function makeUf2Here(id, image, log) {
 // Web Serial in the browser, `webSerial`), BROWSER (an STM32's, from this browser), STORED (its board stored on this
 // computer by Identify or Use This Board, #8232: the plan's match takes it), or null (skipped)
 const WEB_SERIAL = Symbol('Web Serial'), BROWSER = Symbol('this browser'), STORED = Symbol('stored');
-async function pickBoard(s, devices, webSerial = false) {
+// (`taken`: the keys of the boards other devices of the run have, #11752, not offered)
+async function pickBoard(s, devices, webSerial = false, taken = new Set()) {
   // (its stored board not connected, one other of its kind there: never taken silently, #8232)
   // (its key: its serial number, or its port when it has none of its own, #8487)
   const other = s.stale && s.candidates?.length === 1 ? s.candidates[0] : null;
+  const free = d => !taken.has(boardKey(d, devices));
   const same = other && (devices.find(d => ['vendor', 'product', 'serial', 'port'].every(k => d[k] === other[k])) ?? other), otherKey = same && boardKey(same, devices);
-  if (otherKey) {
+  if (otherKey && free(same)) {
     const v = await dialog({
       title: 'Use Another Board',
       body: h('div', {}, h('p', {}, `${s.id}: its board (serial ${s.stale}) is not connected; another of its kind is:`), h('p', { 'data-no-i18n': 'true' }, deviceText(other)),
@@ -90,7 +92,7 @@ async function pickBoard(s, devices, webSerial = false) {
     if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) != null ? STORED : null;
     return null;
   }
-  const keyed = devices.filter(d => boardKey(d, devices));
+  const keyed = devices.filter(d => boardKey(d, devices) && free(d));
   if (!keyed.length && !webSerial) return null;
   const sel = keyed.length ? h('select', { class: 'sys-pick-board' }, ...keyed.map(d => h('option', { value: boardKey(d, devices) }, deviceText(d)))) : null;
   const v = await dialog({
@@ -113,6 +115,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
   procState.busy = true;
   const R = startRun({ process: name, source: 'impl' });
   try {
+    const boards = runBoards();   // (a board one device's of the run, #11752)
     const done = [], failed = [], given = [], own = ownProgramLines([...ids, ...Object.keys(refused)]);
     const log = (l, c) => R.log(l, c ?? cls(l), own(l) ? { draw: appText } : {});   // (Silinx's own lines in the interface's language, #10298)
     // (each node's outcome, the summary's, #6651: core/bench-program.js summaryLines)
@@ -121,11 +124,22 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
     const { serials: stored, ask = [] } = await api.boardSerials(S.project.name).catch(() => ({ serials: {} }));
     const serialOf = n => (n && Object.hasOwn(stored, n.id) ? stored[n.id] : ask.includes(n?.id) ? null : n?.usb?.serial ?? null);
     for (const [id, why] of Object.entries(refused)) log(`ERROR: ${id}: not programmed: ${why}`);
+    // (one board stored for several of them, #11752: whose it is not known, on none)
+    const givenOf = id => (entries[id]?.programmer === 'jtag' || mcuBoard(sys?.nodes.find(n => n.id === id)?.board)?.programmer === 'stlink' ? serialOf(sys?.nodes.find(n => n.id === id)) : null);
+    // (said before anything is written)
+    const shared = new Map();
+    for (const id of ids) {
+      const same = givenOf(id) ? ids.filter(x => givenOf(x) === givenOf(id)) : [];
+      if (same.length < 2) continue;
+      shared.set(id, sameBoardText(same, `serial ${givenOf(id)}`, same.every(x => movedProgrammer(sys.nodes.find(n => n.id === x)))));
+      log(`ERROR: ${id}: not programmed: ${shared.get(id)}`);
+    }
     for (const id of ids) {
       const node = sys?.nodes.find(n => n.id === id), r = { id, status: 'failed', image: images[id], programmer: 'Web Serial (its bootloader)', board: null, error: 'no such device' };
       nodes.push(r);
       // (its error, as it said it)
       const said = (l, c) => { const m = new RegExp(`^ERROR: ${id}: (.*)$`).exec(l); if (m) r.error = m[1]; log(l, c); };
+      if (shared.has(id)) { Object.assign(r, { status: 'refused', programmer: null, error: shared.get(id) }); failed.push(id); continue; }
       // (a Raspberry Pi Pico's C program: its .uf2, #9231)
       if (entries[id]?.programmer === 'uf2') {
         try {
@@ -138,14 +152,14 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
       if (entries[id]?.programmer === 'repl') {
         const { programReplHere, REPL_WEB_PROGRAMMER } = await import('./bench-repl-program.js');
         Object.assign(r, { programmer: REPL_WEB_PROGRAMMER, error: null });
-        if (await programReplHere({ project: S.project.name, node, e: entries[id], log: said })) { done.push(id); r.status = 'programmed'; } else failed.push(id);
+        if (await programReplHere({ project: S.project.name, node, e: entries[id], log: said, boards })) { done.push(id); r.status = 'programmed'; } else failed.push(id);
         continue;
       }
       // (an FPGA device over its board's USB, #7984)
       if (entries[id]) {
         const { programFpgaHere, WEBUSB_PROGRAMMER } = await import('./bench-fpga-program.js');
         Object.assign(r, { programmer: WEBUSB_PROGRAMMER, error: null });
-        const f = await programFpgaHere({ project: S.project.name, node, e: entries[id], log: said, serial: serialOf(node), ask: ask.includes(id) });
+        const f = await programFpgaHere({ project: S.project.name, node, e: entries[id], log: said, serial: serialOf(node), ask: ask.includes(id), boards });
         if (f.ok) { done.push(id); r.status = 'programmed'; } else { failed.push(id); r.error ??= f.error; if (f.skipped) Object.assign(r, { status: 'refused', programmer: null, error: 'skipped' }); }
         continue;
       }
@@ -153,8 +167,8 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
       const way = stm32 ? await chooseWay({ id, board: node.board }) : null;
       if (stm32 && !way) { Object.assign(r, { status: 'refused', error: 'skipped', programmer: null }); log(`ERROR: ${id}: not programmed: skipped`); failed.push(id); continue; }
       if (stm32) r.programmer = (await import('./bench-stm32-program.js')).STM32_WAYS[way];
-      const ok = !node ? false : stm32 ? await (await import('./bench-stm32-program.js')).programStm32Node({ project: S.project.name, node, image: images[id], via: way, log: said, serial: way === 'stlink' ? serialOf(node) : null })
-        : await programOverWebSerial({ project: S.project.name, node, image: images[id], log: said });
+      const ok = !node ? false : stm32 ? await (await import('./bench-stm32-program.js')).programStm32Node({ project: S.project.name, node, image: images[id], via: way, log: said, serial: way === 'stlink' ? serialOf(node) : null, boards })
+        : await programOverWebSerial({ project: S.project.name, node, image: images[id], log: said, boards });
       if (ok) { done.push(id); r.status = 'programmed'; } else failed.push(id);
     }
     for (const l of summaryLines(nodes)) log(l);
@@ -230,11 +244,12 @@ export async function runProgramNodes(node = '*', label = 'Program Device') {
     if (await pickBoard(lone, [], true) === WEB_SERIAL) return overWebSerial(name, [lone.id], { [lone.id]: lone.image }, {}, replEntry(lone));
     return false;
   }
-  const chosen = {};
+  // (the boards the other devices of the run have, matched or picked before, #11752)
+  const chosen = {}, taken = new Set(plan.steps.filter(x => x.device && !x.refused).map(x => boardKey(plan.devices.find(d => deviceText(d) === deviceText(x.device)) ?? x.device, plan.devices)).filter(Boolean));
   for (const s of plan.steps.filter(x => x.choose)) {
-    const key = await pickBoard(s, plan.devices, web);
+    const key = await pickBoard(s, plan.devices, web, taken);
     if (key === WEB_SERIAL || key === BROWSER) return overWebSerial(name, [s.id], { [s.id]: s.image }, {}, replEntry(s));
-    if (key != null && key !== STORED) chosen[s.id] = key;
+    if (key != null && key !== STORED) { chosen[s.id] = key; taken.add(key); }
   }
   procState.busy = true;
   const R = startRun({ process: name, source: 'impl' });

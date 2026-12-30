@@ -5330,6 +5330,22 @@ configured as the Spartan-3E is; neither board has been tried yet.
   (`web/js/bench-repl-program.js`): in the browser edition, and from the local server's Program when it does not see
   the board (**Choose the Board**'s **Web Serial…**, as an Arduino's); its programmer `its raw REPL (Web Serial)`. Its
   tests run on a simulated MicroPython board (`core/raw-repl-sim.js`), never a real one.
+  In a run, a board is one device's alone (#11752): one picked for a second device, or given to it by its serial number, is
+  not written again: that device is refused with the name of the one that has it (`its board (…) is ua's already: a board
+  holds one device's program`), and **Choose the Board** offers no board another device of the run has. One with
+  no board left is refused with who has each (`no board left for it: ua has USB …`). A `CIRCUITPY` or `MICROBIT` drive is one
+  device's in a run too. A board is told by the connected device itself, so two boards that share a serial number, or have
+  none, are two, each by its port. A board stored for one device is not stored for another (Identify…, Use This Board,
+  Properties, `program_board`'s `use`): refused, naming the first, until it is forgotten there. One an earlier version stored
+  for several is none's in Program All, said before anything is written: they are refused until each has its own (`ua, ub:
+  the same board is given to each (…): identify each one's board, or give each its own serial number`). A device programmed
+  alone takes the board it is given, whatever another was programmed on. A programmer moved from board to board (an ST-Link
+  dongle, a Blue Pill's or a Black Pill's; an Arduino Pro Mini's USB-serial adapter; an FPGA board's external cable) may be
+  stored for several devices: it does not say which board is on it, so Program All writes one of them at most and says to
+  move it and program the others alone. Two FPGAs of the bench in one JTAG chain are not told apart either: a device of the
+  bench has no position in a chain. In
+  the browser edition too, over Web Serial and WebUSB: a board this browser may use that another device of the run has is
+  not taken for the next one, which is asked for its own.
   With several boards of a device's kind connected and a programmer that picks none by its serial number (mspdebug,
   MSP430Flasher; xc3sprog, iMPACT, openFPGALoader with a cable that is not FTDI's), the device is refused and no board is
   asked for (#9287, `firstFoundRefusal`): `2 boards of its kind are connected (…) and mspdebug cannot pick one by its serial

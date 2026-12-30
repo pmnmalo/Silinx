@@ -156,7 +156,7 @@ export async function serialPortOf({ project, node, port, baud, frame } = {}) {
     const devices = await listUsbDevices();
     const own = nodeSerialIds(n);
     if (own?.length) return { port: usbUartPort(n, own, model, devices), link, node: n.id };
-    const m = matchBoards(model, devices).nodes.find(x => x.id === n.id);
+    const m = matchBoards(model, devices, { node: n.id }).nodes.find(x => x.id === n.id);
     if (!m?.device) throw new Error(`${(m?.message || `${n.id}: no board for it`)}; or give its port`);
     if (!m.device.port) throw new Error(`${n.id}: its board (${deviceText(m.device)}) has no serial port Silinx sees: give its port (an FPGA board's, its USB-UART adapter's)`);
     port = m.device.port;

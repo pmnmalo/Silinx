@@ -81,7 +81,8 @@ uiTest('#5489 Program All and Program Device: the FPGA, then the Uno on the boar
   await page.treeRow('#procs', 'Program All', { exact: true, dbl: true });
   await dlg(page);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .sys-pick-board option')].map((o) => o.textContent)),
-    ['USB 1443:0007, serial D1 (Digilent USB Device)', 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', 'USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)']);
+    // (the FPGA's own board not offered, #11752)
+    ['USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', 'USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)']);
   await page.eval(() => { const s = document.querySelector('.dlg .sys-pick-board'); s.value = 'B2'; });
   await press(page, 'Program');
   await page.waitConsole(/^Process "Program All" completed successfully$/m, { timeout: 60000 });
@@ -266,4 +267,29 @@ uiTest('#7925 Program with no device chosen on a bench of two: asked which (each
     ['Dispositivo:', 'Todos os dispositivos (Programar Tudo)', ['Programar', 'Cancelar']]);
   await press(page, 'Cancelar');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+});
+
+uiTest('#11752 Program All of two Unos: the board picked for the first is not offered for the second, each programmed on its own', E, async (page) => {
+  if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)
+  await makeProject(env, { name: 'TwoUnos', start: 'multi' });
+  const root = path.join(env.server.workspace, 'TwoUnos'), part = (id, label, x) => ({ id, type: 'arduino-uno', x, y: 0, label });
+  fs.writeFileSync(path.join(root, 'bench.circ.json'), JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [part('A1', 'ua', 0), part('A2', 'ub', 300)], wires: [] }));
+  for (const [d, k] of [['ua', 1], ['ub', 2]]) { fs.mkdirSync(path.join(root, d), { recursive: true }); fs.writeFileSync(path.join(root, d, 'main.asm'), `ldi r16, ${k}\nl: rjmp l\n`); }
+  fs.rmSync(path.join(dir, 'uploads.json'), { force: true });
+  await page.openProject('TwoUnos');
+  await page.leftTab('design');
+  await page.treeRow('#hier', 'TwoUnos', { exact: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program All'), [], { what: 'Program All' });
+  await page.treeRow('#procs', 'Program All', { exact: true, dbl: true });
+  const A = 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', B = 'USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)';
+  const D = 'USB 1443:0007, serial D1 (Digilent USB Device)';
+  for (const [id, offered, pick] of [['ua', [D, A, B], 'A1'], ['ub', [D, B], 'B2']]) {
+    await page.waitFor((id) => [...document.querySelectorAll('.dlg p')].some((p) => p.textContent === `The board to program ${id} on:`), [id], { what: `${id}'s Choose the Board`, timeout: 30000 });
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .sys-pick-board option')].map((o) => o.textContent)), offered, id);
+    await page.eval((v) => { document.querySelector('.dlg .sys-pick-board').value = v; }, pick);
+    await press(page, 'Program');
+  }
+  await page.waitConsole(/^Process "Program All" completed successfully$/m, { timeout: 60000 });
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), [`WARNING: ua: its board chosen by hand: ${A}`, `WARNING: ub: its board chosen by hand: ${B}`]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'uploads.json'), 'utf8')).map((a) => [a[4], path.relative(fs.realpathSync(root), fs.realpathSync(a[6]))]), [['/dev/cu.usbmodem101', 'ua/build/main.hex'], ['/dev/cu.usbmodem102', 'ub/build/main.hex']]);
 });

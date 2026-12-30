@@ -10,6 +10,7 @@
 //   const ok = await programStm32Node({ project, node, image, via: 'stlink' | 'bootloader', log });
 import { api } from './api.js';
 import { mcuBoard } from '/core/bench-doc.js';
+import { movedProgrammer } from '/core/bench-usb.js';
 import { readHex, readElf } from '/packages/silinx-cortexm/src/image.js';
 import { STLINK_FILTERS, openStLink } from '/core/stlink.js';
 import { programStm32 } from '/core/stm32-program.js';
@@ -35,7 +36,7 @@ async function imageOf(project, image) {
  * serial bootloader ('bootloader'), `serial` its ST-Link's stored by Identify (#8232); `log(line, cls)` the run's. Whether it ended well; its errors logged (`ERROR:
  * <id>: …`).
  */
-export async function programStm32Node({ project, node, image, via = 'stlink', log, nav = globalThis.navigator, serial = null }) {
+export async function programStm32Node({ project, node, image, via = 'stlink', log, nav = globalThis.navigator, serial = null, boards = null }) {
   const fail = why => { log(`ERROR: ${node.id}: ${why}`, 'err'); return false; };
   const b = mcuBoard(node.board), say = l => log(`${node.id}: ${l}`);   // (core/stm32-program.js's and core/stm32-uart-boot.js's lines)
   if (b?.build !== 'stm32') return fail(`Silinx programs an STM32 board here, not ${node.board}`);
@@ -55,6 +56,8 @@ export async function programStm32Node({ project, node, image, via = 'stlink', l
       if (serial && !usb) log(`${node.id}: its board (serial ${serial}) is not among the boards this browser may use: the ST-Link chosen in the browser's list is programmed.`);
       usb ||= await nav.usb.requestDevice({ filters: STLINK_FILTERS });   // (else the browser's list, every time: none taken silently)
     } catch (e) { return fail(usbError(e)); }
+    const taken = boards?.take(node.id, usb, `serial ${usb.serialNumber || '?'}`, movedProgrammer(node));   // (another device's of the run, #11752)
+    if (taken) return fail(taken);
     log(`${node.id}: programming ${image} on the ${b.name}'s ${b.mcu} through its ST-Link (WebUSB).`);
     try {
       const link = await openStLink(usb);
@@ -65,6 +68,8 @@ export async function programStm32Node({ project, node, image, via = 'stlink', l
   }
   let port;
   try { port = await nav.serial.requestPort(); } catch (e) { return fail(e?.name === 'NotFoundError' ? 'no serial port chosen' : e.message); }
+  const taken = boards?.take(node.id, port, serialPortText(port.getInfo?.()), true);
+  if (taken) return fail(taken);
   log(`${node.id}: programming ${image} on the ${b.name}'s ${b.mcu} through its bootloader on ${b.bootloader} (${serialPortText(port.getInfo?.())}, 115200 baud 8E1, Web Serial): its BOOT0 at 1, its reset pressed.`);
   let t;
   try { t = await serialTransport(port, 115200, { parity: 'even' }); } catch (e) { return fail(`${serialPortText(port.getInfo?.())} did not open: ${e.message}`); }

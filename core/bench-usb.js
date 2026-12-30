@@ -82,6 +82,22 @@ const noBoardMore = (n, devices) => (adapterNote(n) ? `; ${adapterNote(n)}` : ''
 const fits = fitsUsbId;
 const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : nodeBoard(n)?.name) || n.board || n.kind;
 
+/** Why none of the devices `ids` has the board `text` that each of them is given (#11752). */
+export const sameBoardText = (ids, text, moved = false) => (moved ? `${ids.join(', ')}: the same programmer is given to each (${text}), which does not say whose board is on it: move it to each one's board and program each alone` : `${ids.join(', ')}: the same board is given to each (${text}): identify each one's board, or give each its own serial number`);
+
+/** Whether what a node's USB id says is a programmer moved from board to board, not its board (#11752): a USB-serial adapter, an
+ *  ST-Link dongle, an FPGA board's external cable. */
+export const movedProgrammer = n => { const b = mcuBoard(n?.board), f = b ? null : nodeBoard(n); return b ? !!(b.adapter || b.dongle) : !!f && !fpgaUsbIds(f).length; };
+
+/** Why the board `serial` (boardKey's) is not stored for the node `id` of `nodes` (their boards as stored now): it is another
+ *  one's (#11752), or null; a programmer moved from board to board is several's. */
+export function storedElsewhere(nodes, id, serial) {
+  const n = nodes.find(x => x.id === id), ids = nodeUsbIds(n);
+  const alike = o => { const own = nodeUsbIds(o); return !ids.length || !own.length || own.some(a => ids.some(b => a.vendor === b.vendor && (!a.product || !b.product || a.product === b.product))); };
+  const o = nodes.find(x => x.id !== id && x.usb?.serial === serial && alike(x) && !(movedProgrammer(x) && movedProgrammer(n)));
+  return o ? `the board ${serial} is ${o.id}'s already: a board is one device's (forget it in ${o.id} first)` : null;
+}
+
 /** A device as the console says it: `USB vvvv:pppp, serial S (name, port P)`. */
 export function deviceText(d) {
   const more = [d.name, d.port && `port ${d.port}`].filter(Boolean);
@@ -108,10 +124,11 @@ export function boardKey(d, devices = []) {
  * that no node took (Identify's, #8232); one whose serial number is not connected, `stale` (that serial number): another
  * board of its kind is never taken in its place, its message says it is there (use it, or identify it). A node's serial
  * number is its board's key (boardKey: a port for a board whose serial number another connected board shares, or that has
- * none, #8487); one that several connected boards share takes none of them, said. A Raspberry Pi board waiting in BOOTSEL
+ * none, #8487); one that several connected boards share takes none of them, said; nor do
+ * several nodes given one board (#11752). A Raspberry Pi board waiting in BOOTSEL
  * mode is matched to no node, said in the message of a node with no board that it could be (#8486).
  */
-export function matchBoards(sys, devices = []) {
+export function matchBoards(sys, devices = [], { node = '*' } = {}) {
   const all = (sys?.nodes || []).filter(n => n.kind === 'fpga' || n.kind === 'mcu');
   const nodes = [...all.filter(n => n.kind === 'fpga'), ...all.filter(n => n.kind === 'mcu')];
   const out = new Map(nodes.map(n => [n.id, { id: n.id, device: null, message: null }]));
@@ -119,10 +136,14 @@ export function matchBoards(sys, devices = []) {
   const want = n => `${viaAdapter(n) ? '' : `${boardName(n)}, `}USB ${nodeUsbIds(n).map(usbIdText).join(' or ') || '?'}`;
   const none = n => (viaAdapter(n) ? 'no USB-serial adapter connected for it' : 'no board connected for it');
   // (a serial number first: its own device)
-  for (const n of nodes.filter(x => x.usb?.serial)) {
-    const ids = nodeUsbIds(n);
-    const mine = x => !ids.length || ids.some(id => fits(x, id));
-    const d = devices.find(x => boardKey(x, devices) === n.usb.serial && mine(x));
+  const kindOf = n => { const ids = nodeUsbIds(n); return x => !ids.length || ids.some(id => fits(x, id)); };
+  const named = nodes.filter(x => x.usb?.serial).map(n => ({ n, d: devices.find(x => boardKey(x, devices) === n.usb.serial && kindOf(n)(x)) }));
+  for (const { n, d } of named) {
+    const mine = kindOf(n);
+    // (one board given to several nodes, #11752: whose it is not known, none has it, nor does another node take it)
+    const same = d ? named.filter(x => x.d === d).map(x => x.n.id) : [];
+    // (`node` programmed alone: its stored board is its own, a programmer moved from board to board too)
+    if (same.length > 1 && n.id !== node) { out.get(n.id).message = sameBoardText(same, deviceText(d), named.every(x => x.d !== d || movedProgrammer(x.n))); taken.add(d); continue; }
     const shared = d ? [] : devices.filter(x => x.serial === n.usb.serial && mine(x));
     if (d) { out.get(n.id).device = d; taken.add(d); } else if (shared.length > 1) out.get(n.id).message = `${n.id}: ${shared.length} connected boards share the serial number ${n.usb.serial} (${shared.map(deviceText).join('; ')}): identify the one to use (by its port)`;
     else Object.assign(out.get(n.id), { stale: n.usb.serial, message: `${n.id}: ${none(n)} (${want(n)}, serial ${n.usb.serial})${noBoardMore(n, devices)}` });
@@ -175,6 +196,7 @@ export function matchBoards(sys, devices = []) {
     r.message = `${n.id}: its board (serial ${r.stale}) is not connected; ${one ? `another ${boardName(n)} is (${deviceText(r.candidates[0])}): use it, or identify it` : `${r.candidates.length} other boards of its kind are (${r.candidates.map(deviceText).join('; ')}): identify the one to use`}`;
   }
   for (const n of nodes.filter(viaAdapter)) out.get(n.id).adapter = true;
+  for (const n of nodes.filter(movedProgrammer)) out.get(n.id).moved = true;
   return { nodes: [...out.values()] };
 }
 

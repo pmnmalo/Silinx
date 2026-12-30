@@ -88,7 +88,7 @@ const PROGRAM_LINES = [
   // Connected Boards, and a device with no board (core/bench-usb.js matchBoards)
   [/^Connected USB devices \((\d+)\):$/, 'Dispositivos USB ligados ($1):'],
   [/^(?:([A-Za-z]\w*): )?(USB \w{4}:\w{4}, (?:serial \S+|no serial number)(?: \(.+\))?)$/, (m, id, d) => `${id ? `${id}: ` : ''}${usb(d)}`],
-  [/^([A-Za-z]\w*(?:, \w+)*): ((?:no board connected for it|\d+ connected boards|one connected board|its board \(serial|no USB-serial adapter connected for it|\d+ connected USB-serial adapters|its adapter \(serial|Silinx knows no USB id|the bench's devices were renamed) [\s\S]+)$/, (m, id, r) => `${id}: ${t(r)}`],
+  [/^([A-Za-z]\w*(?:, \w+)*): ((?:no board connected for it|\d+ connected boards|one connected board|the same board is given|the same programmer is given|the board \S+ is|its board \(serial|no USB-serial adapter connected for it|\d+ connected USB-serial adapters|its adapter \(serial|Silinx knows no USB id|the bench's devices were renamed) [\s\S]+)$/, (m, id, r) => `${id}: ${t(r)}`],
   [/^no board connected for it \((.+?)\)(; in BOOTSEL mode: .+)?$/, (m, w, b) => `nenhuma placa ligada para ele (${usb(w)})${boot(b)}`],
   // (an Arduino Pro Mini, #10121: its adapter, never its board; core/bench-usb.js adapterNote)
   [/^no USB-serial adapter connected for it \((.+?)\); (the .+ has no USB: .+)$/, (m, w, a) => `nenhum adaptador USB-série ligado para ele (${usb(w)}); ${t(a)}`],
@@ -100,6 +100,12 @@ const PROGRAM_LINES = [
   [/^(\d+) connected boards share the serial number (\S+) \((.+)\): identify the one to use \(by its port\)$/, (m, n, s, l) => `${n} placas ligadas têm o mesmo número de série ${s} (${usb(l)}): identifique a que quer usar (pela sua porta)`],
   [/^(\d+) connected boards could be it \((.+)\): give it its board's serial number$/, (m, n, l) => `${n} placas ligadas podem ser a sua (${usb(l)}): dê-lhe o número de série da sua placa`],
   [/^one connected board could be any of them \((.+)\): give each its board's serial number$/, (m, d) => `uma placa ligada pode ser a de qualquer deles (${usb(d)}): dê a cada um o número de série da sua placa`],
+  [/^the same board is given to each \((.+)\): identify each one's board, or give each its own serial number$/, (m, d) => `a mesma placa está dada a cada um (${usb(d)}): identifique a placa de cada um, ou dê a cada um o seu número de série`],
+  [/^the same programmer is given to each \((.+)\), which does not say whose board is on it: move it to each one's board and program each alone$/, (m, d) => `o mesmo programador está dado a cada um (${usb(d)}), e não diz de quem é a placa ligada a ele: mude-o para a placa de cada um e programe cada um sozinho`],
+  [/^its programmer \((.+)\) is (\w+)'s in this run: move it to this device's board and program it alone$/, (m, d, w) => `o seu programador (${usb(d)}) é o de ${w} nesta execução: mude-o para a placa deste dispositivo e programe-o sozinho`],
+  [/^no board left for it: (.+)$/, (m, l) => `nenhuma placa sobra para ele: ${usb(l).replace(/(^|; )(\w+) has USB /g, '$1$2 tem USB ')}`],
+  [/^the board (\S+) is (\w+)'s already: a board is one device's \(forget it in \w+ first\)$/, (m, s, w) => `a placa ${s} já é a de ${w}: uma placa é de um só dispositivo (esqueça-a primeiro em ${w})`],
+  [/^its board \((.+)\) is (\w+)'s already: a board holds one device's program$/, (m, d, w) => `a sua placa (${usb(d)}) já é a de ${w}: uma placa tem o programa de um só dispositivo`],
   [/^its board \(serial (\S+)\) is not connected; another (.+?) is \((.+)\): use it, or identify it$/, (m, s, b, d) => `a sua placa (número de série ${s}) não está ligada; está outra ${b} (${usb(d)}): use-a, ou identifique-a`],
   [/^its board \(serial (\S+)\) is not connected; (\d+) other boards of its kind are \((.+)\): identify the one to use$/, (m, s, n, l) => `a sua placa (número de série ${s}) não está ligada; estão ${n} outras do seu tipo (${usb(l)}): identifique a que quer usar`],
   [/^the bench's devices were renamed since its board was stored \(connected: (.+)\): identify it, or give its board's serial number again$/, (m, l) => `os dispositivos da bancada mudaram de nome desde que a sua placa foi guardada (ligadas: ${usb(l)}): identifique-a, ou dê de novo o número de série da sua placa`],
