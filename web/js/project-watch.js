@@ -12,7 +12,7 @@ import { currentProject, reloadProject } from './project.js';
 import { restoreImplStatus, saveImplStatus } from './processes.js';
 import { collab, editsDrawingHere, editsHere } from './collab-state.js';
 import { editorOf, modelOf } from './collab-editor.js';
-import { withView, VIEW_RE } from '/core/drawing-kinds.js';
+import { withView, drawingText, VIEW_RE } from '/core/drawing-kinds.js';
 import { changedUnder, readSettled, textTag } from '/core/text-tag.js';
 import { runState } from './state-run.js';
 import { designState } from './state-design.js';
@@ -250,6 +250,9 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
   let text = null;
   const left = () => d.closed || (d.project && S.project?.name !== d.project);   // (its project left meanwhile, #9391)
   if (left()) return;
+  // (#12001: the owner's document of a file an editor renamed or deleted: what is typed or drawn in it and not in the shared one is put
+  // where the file is now, or in a .late one, and said, core/collab-late.js; nothing left to ask)
+  if (gone && by && d._went) { const e = !ed && editorOf(d); if (ed || e) collab.typed?.(path, ed ? ed.getValue() : drawingText(path, modelOf(e))); d.dirty = false; }
   // (a project shared live, #9516: a line of an editor's that comes while the file is read is in this editor, and may be
   // on the disk already: `before` is this editor's text without it; saved meanwhile, the file read again)
   const before = ed?.getValue();
@@ -283,7 +286,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
     if (!d.dirty) { d.had = text; if (!own) log(`${path} reloaded: changed ${where || 'outside Silinx'}.`, 'info'); return; }
   }
   const mine = d.dirty;
-  if (d.dirty || d._saving) {
+  if (d.dirty || (d._saving && !(gone && d._went))) {
     // (the version on the disk the user kept the editor's over already, told again by the watch: not asked twice, #9328)
     if (d._keptOver === text) { letGo(d); await keepEditors(d); return; }
     // (not saved over the disk's while the user chooses)
