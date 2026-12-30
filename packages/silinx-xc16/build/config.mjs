@@ -6,7 +6,8 @@
 // word a program's #pragma config sets (.config_<setting>, at its address), the others left erased. The single
 // partition's words (the board's: FBTSEQ, the dual partition's, not there). Checked against XC16's own builds: every
 // value of every setting (build/oracle-config/, build/oracle-config.json).
-// The dsPIC33EP512MU810's bytes (#11044): mu810.mjs's CONFIG, from its data sheet, not checked against XC16's builds.
+// The dsPIC33EP512MU810's bytes (#11044): mu810.mjs's CONFIG, checked against XC16's own builds too (#11730,
+// test/fixtures/dspic33-config-xc16.json).
 //   usage: node config.mjs <dist folder>
 import fs from 'node:fs';
 import path from 'node:path';

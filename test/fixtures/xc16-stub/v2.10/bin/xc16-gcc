@@ -55,7 +55,7 @@ const text = fs.readFileSync(hex, 'utf8');
 fs.writeFileSync(opt('-o'), jtagOn ? text.replace(/^:047E5000[0-9A-F]+\n/m, '') : text);
 // (the linker's map: its memory usage's totals, as xc16-ld writes them)
 const map = /-Map=([^,]+)/.exec(a.find(x => /-Map=/.test(x)) || '')?.[1];
-if (map) fs.writeFileSync(map, 'Total program memory used (bytes):          0x5a3 (1443) <1%\n\nTotal data memory used (bytes):           0x210 (528) 1%\n');
+if (map) fs.writeFileSync(map, 'Total "program" memory used (bytes):          0x5a3 (1443) <1%\n\nTotal "data" memory used (bytes):           0x210 (528) 1%\n');
 // (a `//stub-fixture <name>` line, #7069: XC16's real ELF of test/fixtures/<name> (its vars.elf, built with -g), its .hex
 // beside it for xc16-bin2hex)
 if (fixture) {

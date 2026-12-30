@@ -39,10 +39,11 @@ tool and no Microchip library.
   (`build/oracle-xc.json`: every field written and read). The C that Silinx's drawings generate (the reactive model's,
   with the node's `main.c`) is the same `.hex` XC16 builds (`build/oracle-reactive.json`).
 - **The dsPIC33EP512MU810** (`device: '33EP512MU810'`, #11044) has the same: its header (969 registers), linker script,
-  `#pragma config` and libraries of its own, `__delay32` there `max(cycles, 21)` cycles. **It is not compared with XC16:** no
-  `.hex` of XC16's for this chip is at hand. Its programs are checked by what they compute on Silinx's dsPIC33 emulator, at every
-  level; the names of its configuration settings' values follow the data sheet (DS70616G) and XC16's usual ones.
-  **Its stack differs from XC16's:** it ends at 0x7FF0, where XC16's linker lets it grow to the RAM's end. Above 0x7FFF a plain
+  `#pragma config` and libraries of its own, `__delay32` there `max(cycles, 21)` cycles. **Compared with XC16 v2.10 (#11171):** its `#pragma config` gives the bytes
+  XC16 gives, every value of every setting and each setting alone (`test/fixtures/dspic33-config-xc16.json`), and the programs of
+  Silinx's drawings and examples do the same as XC16's builds of them on Silinx's dsPIC33 emulator. Their `.hex` files differ: XC16's
+  have its own start-up code and a shorter vector table, 52 words fewer. The rest is checked by what programs compute there, at every level.
+  **Its stack differs from XC16's:** it ends at 0x7FF0, where XC16's grows to the RAM's end (0xDFF0). Above 0x7FFF a plain
   pointer to a local variable would read another page. So the variables, the heap and the stack share about 28 KB, a deeper stack is
   a Stack error, and the compiler's warning on a local's address ("may require an extended pointer"), untrue here, is off. A large
   array goes above, in the other 24 KB: `__eds__ int samples[10000] __attribute__((eds, space(eds)));`, used by its name or through an

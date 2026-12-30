@@ -23,9 +23,9 @@ void lcd_str(const char *s) { while (*s) lcd_chr(*s++); }
 void lcd_at(uint8_t row) { lcd_cmd(row ? 0xc0 : 0x80); }
 void lcd_spaces(uint8_t n) { while (n--) lcd_chr(' '); }
 void lcd_digits(uint16_t n, uint8_t width) {
-    char d[5];
-    for (uint8_t i = width; i--; n /= 10) d[i] = '0' + n % 10;
-    for (uint8_t i = 0; i < width; i++) lcd_chr(d[i]);
+    uint16_t unit = 1;                                  /* the first digit's: 1, 10, 100... */
+    while (--width) unit *= 10;
+    for (; unit; unit /= 10) lcd_chr('0' + n / unit % 10);
 }
 
 void explorer_init(uint16_t trisa) {

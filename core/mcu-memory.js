@@ -101,5 +101,5 @@ export const memoryReportPath = id => `build/nodes/${id}/memory.txt`;
 /** The static data's bytes arduino-cli's compile says ("Global variables use 9 bytes …"), or null. */
 export const arduinoRam = text => { const m = /Global variables use (\d+) bytes/.exec(String(text || '')); return m ? Number(m[1]) : null; };
 
-/** The data memory's bytes XC16's linker map says ("Total data memory used (bytes): 0x… (1234)"), or null. */
-export const xc16Ram = map => { const m = /Total data memory used \(bytes\):\s*(?:0x[0-9a-f]+\s*)?\(?(\d+)\)?/i.exec(String(map || '')); return m ? Number(m[1]) : null; };
+/** The data memory's bytes XC16's linker map says (`Total "data" memory used (bytes): 0x… (1234) 1%`, #11729), or null. */
+export const xc16Ram = map => { const m = /Total "?data"? memory used \(bytes\):\s*(?:0x[0-9a-f]+\s*)?\(?(\d+)\)?/i.exec(String(map || '')); return m ? Number(m[1]) : null; };

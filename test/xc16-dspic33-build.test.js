@@ -62,6 +62,8 @@ test('#11044 the board\'s starter built by the server\'s Build, no warning, the 
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(told(j.lines), []);
   assert.ok(j.lines.some((l) => l.startsWith(`dspic: its program (1 C and assembly file(s) of dspic/) for the ${NAME}, by ${XC16_OPEN_NAME}, -O1`)), j.lines.join('\n'));
+  // (#11729: its RAM, as its linker's map says: its heap's 512 bytes and its data)
+  assert.match(j.lines.find((l) => /^ *RAM:/.test(l)), /^  RAM: 5\d\d of 53248 bytes \(1%\), its static data \(its global variables\)$/);
   const hex = fs.readFileSync(path.join(P.projectDir('start'), 'dspic/build/dspic.hex'), 'utf8');
   // (the page's: its worker's run, here in this process)
   const { serverXc16 } = await import('../server/xc16-open.js');

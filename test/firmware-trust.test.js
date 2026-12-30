@@ -42,29 +42,29 @@ test('#7946 nativeRefusal: arduino-cli and Microchip\'s XC16 refused for an untr
   assert.equal(nativeRefusal('p', mine, { sketch: { kind: 'arduino-cli' }, xc16: { via: 'local' } }), null);
 });
 
-// each PIC24 example: its program's name and its .hex's size in program words (Silinx's XC16 at -O1)
-const PIC24 = [['blinky-pic24', 'blinky', 476], ['traffic-pic24', 'traffic', 565], ['stopwatch-pic24', 'stopwatch', 501],
-  ['clock-pic24', 'clock', 477], ['lock-pic24', 'lock', 563], ['uart-fpga-pic24', 'lcd_uart', 438]];
-const built = (prog, words) => [
+// each PIC24 example: its program's name, its .hex's size in program words and its RAM's bytes, the heap's 512 among them (Silinx's XC16 at -O1)
+const PIC24 = [['blinky-pic24', 'blinky', 476, 522], ['traffic-pic24', 'traffic', 565, 522], ['stopwatch-pic24', 'stopwatch', 501, 718],
+  ['clock-pic24', 'clock', 477, 520], ['lock-pic24', 'lock', 563, 528], ['uart-fpga-pic24', 'lcd_uart', 438, 516]];
+const built = (prog, words, ram) => [
   `pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`,
   `pic: its firmware pic/build/${prog}.hex, ${words} program word(s).`,
   'Memory of pic (PIC24FJ1024GB610, Explorer 16/32):',
   `  Flash: ${words} of 352256 program words (0%)`,
-  '  RAM: not known (32768 bytes): not reported by its build',
+  `  RAM: ${ram} of 32768 bytes (2%), its static data (its global variables)`,
 ];
 
-for (const [ex, prog, words] of PIC24) {
+for (const [ex, prog, words, ram] of PIC24) {
   test(`#7946 ${ex} made by an assistant (untrusted): Try it on its bench builds its C first, then runs; its Build, Build`, async () => {
     const name = ex.replace(/-/g, '_');
     await ok('new_project_from_example', { example: ex, name });
     assert.equal((await P.readProject(name)).trusted, false);
     // (Try it on the bench: its firmware built first, by Silinx's XC16, then run)
     const s = await ok('try_it', { project: name, bench: true, time_ns: 10e6, controls: [] });
-    assert.deepEqual(lines(s.text).slice(0, 7), [`Building pic's firmware first (no pic/build/${prog}.hex yet)`, ...built(prog, words), 'Try it: bench: 10 ms simulated.']);
+    assert.deepEqual(lines(s.text).slice(0, 7), [`Building pic's firmware first (no pic/build/${prog}.hex yet)`, ...built(prog, words, ram), 'Try it: bench: 10 ms simulated.']);
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
     // (the node's Build, as the interface's: the request the run's firmware first goes through)
     const f = await ok('run_process', { project: name, process: 'firmware', node: 'pic' });
-    assert.deepEqual([f.data.ok, f.data.toolchain, f.data.errors, f.data.warnings, f.data.log], [true, 'xc16', [], [], built(prog, words)]);
+    assert.deepEqual([f.data.ok, f.data.toolchain, f.data.errors, f.data.warnings, f.data.log], [true, 'xc16', [], [], built(prog, words, ram)]);
     // (Build, the node's own: built whatever its state)
     const b = await ok('run_process', { project: name, process: 'build', node: 'pic' });
     assert.deepEqual([b.data.ok, b.data.errors, b.data.warnings], [true, [], []]);

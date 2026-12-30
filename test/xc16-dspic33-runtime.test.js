@@ -14,6 +14,8 @@ import { xc16OpenFolder } from '../server/xc16-open.js';
 import { TARGETS } from '../packages/silinx-xc16/build/targets.mjs';
 import { createXc16, DEVICES } from '../packages/silinx-xc16/src/index.js';
 import { readDatabase } from '../packages/silinx-xc16/build/devices.mjs';
+import { CONFIG } from '../packages/silinx-xc16/build/mu810.mjs';
+import { configurationData } from '../packages/silinx-xc16/build/config.mjs';
 import { DspicNode } from '../packages/silinx-pic24/src/dspic/index.js';
 import { readMu810Config } from '../packages/silinx-pic24/src/dspic/config.js';
 
@@ -56,6 +58,18 @@ const toolchain = () => tools ??= (async () => {
   assert.deepEqual([as.code, as.log], [0, ''], 'crt0 assembled, no warning');
   return { xc16, crt0: as.work['crt0.o'] };
 })();
+
+/** An Intel HEX's program words by their address, in its order. */
+function hexWords(hex) {
+  const words = new Map();
+  let base = 0;
+  for (const l of hex.trim().split(/\r?\n/)) {
+    const n = parseInt(l.slice(1, 3), 16), a = parseInt(l.slice(3, 7), 16), t = l.slice(7, 9), byte = (i) => parseInt(l.slice(9 + 2 * i, 11 + 2 * i), 16);
+    if (t === '04') base = parseInt(l.slice(9, 13), 16) * 0x10000;
+    if (t === '00') for (let i = 0; i < n; i += 4) words.set((base + a + i) / 2, byte(i) | byte(i + 1) << 8 | byte(i + 2) << 16);
+  }
+  return words;
+}
 
 /** A C program built at a level: { hex, sym(name) }; the compiler's messages exactly `said`. */
 async function build(c, level, said) {
@@ -167,6 +181,23 @@ test('#11044 a program\'s arithmetic, pointers above 0x7FFF, structures by value
   for (const level of LEVELS) {
     const p = await build(program, level, NO_NAMES), { at } = runs(p, 200000), out = p.sym('out');
     assert.deepEqual(want.map((_, n) => at(out + 4 * n) + 65536 * at(out + 4 * n + 2)), want, level);
+  }
+});
+
+test('#11730 the configuration bytes of every value of every setting, and of each setting alone: those Microchip\'s XC16 v2.10 gives (test/fixtures/dspic33-config-xc16.json, the bytes alone)', async () => {
+  const programs = JSON.parse(fs.readFileSync(path.join(ROOT, 'test/fixtures/dspic33-config-xc16.json'), 'utf8')), all = programs.map(([p]) => `${p},`).join(' ');
+  for (const [word, [, , settings]] of Object.entries(CONFIG)) for (const [name, , , values] of settings) {
+    for (const v of Object.keys(values)) assert.ok(all.includes(`${name} = ${v},`), `${word}: ${name} = ${v}`);
+  }
+  const nameOf = Object.fromEntries(Object.entries(CONFIG).map(([word, [a, , settings]]) => [a, word === 'FUID0' ? settings[0][0] : word]));
+  // (the pinned package with this table in its own's place: its database names the chip, whose tools clear an unprotected segment's key in FGS)
+  const dist = await xc16OpenFolder(), table = `xc16/bin/config/${NAME}/configuration.data`;
+  const xc16 = await createXc16({ read: (p) => (p === table ? Buffer.from(configurationData(CONFIG)) : fs.readFileSync(path.join(dist, p))) });
+  for (const [pragmas, want] of programs) {
+    const { ok, log, hex } = await xc16.build({ device: NAME, optimize: '-O1', files: { 'main.c': `#include <xc.h>\n#pragma config ${pragmas}\nint main(void) { while (1) ; }\n` } });
+    assert.ok(ok && /^Program: .*\n$/.test(log), `${pragmas}: ${log}`);
+    const got = [...hexWords(hex)].filter(([a]) => a >= 0xf80000).map(([a, w]) => `${nameOf[a]} ${(w & 0xff).toString(16).padStart(2, '0')}`).join(' ');
+    assert.equal(got, want, pragmas);
   }
 });
 
