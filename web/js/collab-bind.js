@@ -9,10 +9,11 @@
 //   colours, their names as text): y-codemirror.next's remote selections are not used, since they put a participant's
 //   colour, as it says it, into a style attribute.
 //   bindEditor(editor, ytext) -> unbind()      keepBound(bound, docs, files, editable)      unbindAll(bound)
-import { Compartment, EditorState, StateEffect, Transaction, Annotation } from '@codemirror/state';
+import { ChangeSet, Compartment, EditorState, StateEffect, Transaction, Annotation } from '@codemirror/state';
 import { ViewPlugin } from '@codemirror/view';
 import * as Y from 'yjs';
-import { setText } from '/core/collab-doc.js';
+import { mergeInto } from '/core/collab-doc.js';
+import { textSpans } from '/core/text-spans.js';
 import { yCollab, ySyncAnnotation } from 'y-codemirror.next';
 
 const PIECE = 8192;
@@ -51,31 +52,36 @@ function largeChanges() {
   return [plugin, filter];
 }
 
-/** An editor (web/js/editor.js) bound to a Y.Text: their texts first made the same, the editor's into the Y.Text (the
- *  owner's: their unsaved changes kept, `mine`) or the Y.Text's into the editor (an editor's page); unbind() ends it. */
-function bindEditor(editor, ytext, { mine = false } = {}) {
+const changesOf = (from, spans) => ChangeSet.of(spans.map(({ at, del, ins }) => ({ from: at, to: at + del, insert: ins })), from.length);
+
+/** An editor (web/js/editor.js) bound to a Y.Text: their texts first made the same, what was typed in the editor and not saved
+ *  put into the Y.Text, then the Y.Text's into the editor (`was`: its text when an earlier binding ended, all of it shared then);
+ *  unbind() ends it. */
+function bindEditor(editor, ytext, was = null) {
   const view = editor.view;
   if (!view) return () => {};
   const slot = new Compartment();
-  const text = ytext.toString(), here = view.state.doc.toString();
-  if (here !== text && mine) setText(ytext, here);
-  else if (here !== text) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, annotations: Transaction.addToHistory.of(false) });
+  const here = view.state.doc.toString();
+  if (here !== ytext.toString()) {
+    if (was != null || !editor.isClean()) mergeInto(ytext, was ?? editor.cleanText(), here);
+    view.dispatch({ changes: changesOf(here, textSpans(here, ytext.toString())), annotations: Transaction.addToHistory.of(false) });
+  }
   view.dispatch({ effects: StateEffect.appendConfig.of(slot.of([yCollab(ytext, null, { undoManager: false }), ownHistory, largeChanges()])) });
   return () => { if (view.dom.isConnected) view.dispatch({ effects: slot.reconfigure([]) }); };
 }
 
 /** The open text editors kept bound, those `editable(path)` says, each to its file's Y.Text (`bound`: d -> { yt,
  *  unbind }); one whose document closed, whose file's Y.Text changed (a rename, the project published again) or that
- *  may no longer be edited, unbound. */
-export function keepBound(bound, docs, files, editable, { mine = false } = {}) {
-  for (const [d, b] of bound) if (!docs.includes(d) || files.get(d.path) !== b.yt || !editable(d.path)) { b.unbind(); bound.delete(d); d.liveBound = false; }
+ *  may no longer be edited, unbound (mine: the owner's page, whose text not saved is kept; ready(d): whether it may be bound now). */
+export function keepBound(bound, docs, files, editable, { mine = false, ready = () => true } = {}) {
+  for (const [d, b] of bound) if (!docs.includes(d) || files.get(d.path) !== b.yt || !editable(d.path)) { b.unbind(); bound.delete(d); d.liveBound = false; if (!mine) d.sharedText = d.editor?.getValue() ?? null; }
   for (const d of docs) {
-    if (bound.has(d) || !d.editor?.view || !d.path || !editable(d.path)) continue;
+    if (bound.has(d) || !d.editor?.view || !d.path || !editable(d.path) || !ready(d)) continue;
     const yt = files.get(d.path);
     // (d.liveBound: its editor bound now, what it types shared; the UI tests wait for it, #5790)
-    // (the owner's text put into the shared one only when it holds changes not saved; else it is the disk's as it was
-    // read, which may not have an editor's latest change yet: the shared text taken, #5792, as a drawing's is)
-    if (yt instanceof Y.Text) { bound.set(d, { yt, unbind: bindEditor(d.editor, yt, { mine: mine && !!d.dirty }) }); d.liveBound = true; }
+    // (only what was typed since its file's text is put into the shared one: an owner's text with nothing typed is the disk's as
+    // it was read, which may not have an editor's latest change yet, #5792; an editor's may have been typed in already, #11983)
+    if (yt instanceof Y.Text) { bound.set(d, { yt, unbind: bindEditor(d.editor, yt, d.sharedText) }); d.liveBound = true; }
   }
 }
 /** Every editor unbound. */

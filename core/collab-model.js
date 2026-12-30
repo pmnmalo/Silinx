@@ -22,6 +22,7 @@
 //   syncDrawing(doc, path, text, bases)                 one of them
 //   revertDrawing(doc, path, bases)                     one made its file's again (a participant's change refused)
 //   drawingPathsOf(tr)                                  the drawings a transaction changed
+import { mergeList } from './collab-both.js';
 import * as Y from 'yjs';
 import { normalizeFsm } from './fsm.js';
 import { MAX_INPUTS, normalizeTable, valuesError } from './logic.js';
@@ -179,8 +180,9 @@ export function sameDrawing(a, b) {
 /** A new model of the drawing applied to its structure: what changed from `base` (the model this participant last had;
  *  none: the structure's own) is set, field by field, so that what others changed since is kept; an object deleted by
  *  another while this one changed it stays deleted. `client` (a participant's edit): its new objects' ids made its own
- *  (two participants adding "s4" at once keep both), their references with them. Returns { renamed }. */
-export function putDrawing(doc, path, model, { base = null, client = null, origin = null } = {}) {
+ *  (two participants adding "s4" at once keep both), their references with them.
+ *  `apart`: made without seeing what the structure has since `base`: a list both changed (a state diagram's inputs) keeps both's. Returns { renamed }. */
+export function putDrawing(doc, path, model, { base = null, client = null, origin = null, apart = false } = {}) {
   const kind = drawingKind(path), K = DRAWING_KINDS[kind];
   if (!K) throw new Error(`${path}: not a drawing that is edited live`);
   const drawings = doc.getMap('drawings');
@@ -199,6 +201,10 @@ export function putDrawing(doc, path, model, { base = null, client = null, origi
     for (const c of ['settings', ...K.collections]) if (!(ymap.get(c) instanceof Y.Map)) ymap.set(c, new Y.Map());
     const b = base ? K.shape(base) : rawModel(ymap, K);
     for (const k of K.view || []) delete b[k];
+    if (apart && base) {
+      const now = rawModel(ymap, K), list = k => [b, next, now].some(m => Array.isArray(m[k])) && ![...K.collections, K.rows, ...(K.view || [])].includes(k);
+      for (const k of new Set([...Object.keys(now), ...Object.keys(next)])) if (list(k) && !same(next[k], b[k]) && !same(now[k], b[k])) next[k] = mergeList(arr(b[k]), arr(next[k]), arr(now[k]));
+    }
     // (the new objects' ids: a participant's own, unique in the structure)
     if (client !== null && K.ownIds) {
       const tag = Number(client).toString(36);
@@ -352,7 +358,7 @@ export function syncDrawing(doc, path, text, bases) {
   try { model = JSON.parse(text); } catch { model = null; }
   if (!isObj(model)) { dropDrawing(doc, path); bases.delete(path); return; }
   try { if (bases.has(path) && drawingMap(doc, path)) base = JSON.parse(bases.get(path)); } catch { base = null; }
-  putDrawing(doc, path, model, { base: isObj(base) ? base : null });
+  putDrawing(doc, path, model, { base: isObj(base) ? base : null, apart: true });
   bases.set(path, text);
 }
 
