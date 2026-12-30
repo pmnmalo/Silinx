@@ -13,7 +13,7 @@ set -euo pipefail
 # pinned: {"kind": "tag", "name": "MicroPython (the ESP32 node's JSPI build)", "repo": "micropython/micropython", "match": "^MICROPYTHON_TAG=\"(?<tag>v[0-9.]+)\" +MICROPYTHON_COMMIT=\"(?<commit>[0-9a-f]{40})\"", "update": "the tag and its commit here, the workflow micropython-wasm run on the pull request (its smoke test), then a release and its SHA-256s where the build is downloaded"}
 MICROPYTHON_TAG="v1.29.0" MICROPYTHON_COMMIT="0fd6c573ea815774668bbb16b8e197c8822368b2"
 # pinned: {"kind": "tag", "name": "emsdk (the ESP32 node's MicroPython build)", "repo": "emscripten-core/emsdk", "match": "^EMSDK_TAG=\"(?<tag>[0-9.]+)\" +EMSDK_COMMIT=\"(?<commit>[0-9a-f]{40})\"", "update": "the tag and its commit here, the workflow micropython-wasm run on the pull request (its smoke test), then a release and its SHA-256s where the build is downloaded"}
-EMSDK_TAG="6.0.13" EMSDK_COMMIT="35659964bc2762fffec0d257997fb61475f765b7"
+EMSDK_TAG="7.0.5" EMSDK_COMMIT="5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd"
 
 [ $# -eq 2 ] || { echo "usage: $0 <work folder> <output folder>"; exit 2; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
