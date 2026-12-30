@@ -23,7 +23,7 @@ export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
 import { noteBounds } from './elab-bounds.js';
 import { positionAttr } from './elab-position.js';
-import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, openSigned, orderedArrays, toArray, withLength } from './elab-sign.js';
+import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, openSigned, orderedArrays, toArray, toRecord, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
 import { packedElem, packedSlice, partNode } from './elab-packed.js';
 export { packedElem, partNode } from './elab-packed.js';
@@ -818,7 +818,7 @@ function bindApply(E, e, expect, loc) {
   if (entry && entry.kind === 'type') {
     const a = bindExpr(E, positional(args)[0], null, loc);
     const t = entry.t ?? (entry.unconstrained && elabType(E, { kind: 'named', name: e.name, pkg: e.pkg }, true));
-    if (t.kind === 'array' && !t.fields) return toArray(a, t, name, loc);   // (#11320)
+    if (t.kind === 'array') return (t.fields ? toRecord : toArray)(a, t, name, loc);   // (#11852, #11320)
     return fold({ k: 'conv', a, ext: a.t.s, t: t.unconstrained ? { ...a.t } : t });
   }
   if (e.pkg) throw notDeclared(name, loc);

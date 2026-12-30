@@ -662,6 +662,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   A block whose such name may be a record's field or a port's in the same text is refused, with its line.
 * **A VHDL conversion between arrays** (#11320; IEEE 1076-1993, 7.3.5): to an array type the design declares, from another array of the same elements or, of bits, from a vector, and `std_logic_vector(m)`, `unsigned(m)`… of
   such an array. The elements correspond left to right; a type with no bounds takes the operand's. Elements of another type, or another length than the type's, are an error; `bit` and `std_logic` count as one type here, a `'Z'` kept (#11332).
+* **A VHDL conversion of a record** (#11852; IEEE 1076-1993, 7.3.5), `rec(x)`, is of a record of that type, or of a subtype of it, and gives it as it is; of another
+  record type, though its fields are the same, it is an error.
 * **VHDL's `<`, `<=`, `>` and `>=` of two arrays the design declares** (#11321; IEEE 1076-1993, 7.2.2): the first elements that differ, from the left, in the order of their type, a shorter array first; of elements that are not of one
   discrete type, an error. The synthesis refuses a whole array compared, with its message.
 * **A process that waits for a part of a signal** (#11318; IEEE 1076-1993, 8.1; IEEE 1800-2017, 9.4.2), a record's field, an array's element, a memory's word, a bit, a slice, in its sensitivity list, a `wait on`, a `wait until`, an `@( )`, a concurrent assertion or a concurrent procedure call, runs
