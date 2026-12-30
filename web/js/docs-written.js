@@ -10,7 +10,7 @@ import { projectSaved } from './design.js';
 import { docsState } from './state-docs.js';
 import { saveOver, textTag } from '/core/text-tag.js';
 import { isStimulusFile } from '/core/bench-stimulus-file.js';
-import { noticed } from './project-watch.js';
+import { commandWrote, noticed } from './project-watch.js';
 
 // (a document's file: its path, or a drawing's in its id, as app.js's docPath)
 const docPath = d => d.path || (/^(file|sch|asm|tt|fsm|pn|circ|regs):/.test(String(d.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
@@ -50,15 +50,19 @@ export async function languageFollowed(d, path) {
   return true;
 }
 
-/** The open documents of `paths` (a command's files) shown what is on disk now, those with no changes of their own. */
+/** The open documents of `paths` (a command's files) shown what is on disk now, those with no changes of their own; one edited meanwhile
+ *  kept, File Changed on Disk asked. */
 export async function followWritten(paths) {
   const front = docsState.active;
   for (const d of [...docsState.docs]) {
     const p = docPath(d);
     if (!p || !paths.includes(p) || d.dirty || d._saving || !S.project) continue;
+    const edits = d._edits;
     let text;
     try { text = await api.readFile(S.project.name, p); } catch { continue; }
     if (d.closed || S.project?.name !== d.project) continue;   // (its project left meanwhile, #9391)
+    // (edited while its file was read: the user's edit kept, the command's change told and which to keep asked, #11863)
+    if (d.dirty || d._edits !== edits) { if (d.dirty && (d.editor ? ![d.editor.getValue(), d.editor.cleanText()].includes(text) : d.diskTag?.() !== textTag(text))) commandWrote(d.project, [{ path: p, kind: 'changed' }], 'by the command'); continue; }
     if (d.editor && !d.editor.readOnly?.()) {
       if (d.editor.getValue() !== text) { d.editor.setValue(text); d.editor.markClean(); setDirty(d, false); }
     } else if (d.diskTag && d.diskTag() !== textTag(text)) {

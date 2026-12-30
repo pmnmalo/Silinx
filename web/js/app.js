@@ -332,16 +332,18 @@ export const history = createHistory(api, {
 // the open documents of the files `paths` a command wrote: closed (without saving), `between` run (the project read
 // again), opened again from the files, the active one in front (Undo / Redo; Design Properties' bench, #6896)
 async function reopenFiles(paths, between = async () => {}, of = S.project?.name) {
-  const reopen = [], left = () => S.project?.name !== of;   // (another project opened meanwhile: its documents not touched, #9391)
+  const reopen = [], edited = [], left = () => S.project?.name !== of;   // (another project opened meanwhile: its documents not touched, #9391)
   if (left()) return;
   for (const d of [...docsState.docs]) {
     const p = docPath(d);
     // (a bench whose devices' languages alone changed: it stays open, with its own Undo, #11714)
     if (d.rewritten && paths.includes(p) && await (await import('./docs-written.js')).languageFollowed(d, p)) continue;
+    if (p && paths.includes(p) && d.dirty) { edited.push(p); continue; }   // (typed in while the files were written: kept, and asked about, #11863)
     if (p && paths.includes(p)) { if (docsState.active === d) reopen.unshift(p); else reopen.push(p); d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
   }
   await between();
   for (const p of reopen.reverse()) if (!left() && (filesState.diskTree || []).includes(p)) await openFile(p).catch(() => {});
+  if (edited.length && !left()) (await import('./project-watch.js')).commandWrote(of, edited.map(path => ({ path, kind: (filesState.diskTree || []).includes(path) ? 'changed' : 'deleted' })), history.busy() && !history.recording() ? 'by Undo / Redo' : 'by the command');
 }
 // the messages of ui.js's menus and of the editors (#3591): lines of the console
 setMessageSink((text, level) => (level === 'error' ? logError : level === 'warning' ? logWarning : logInfo)(text));

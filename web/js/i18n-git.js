@@ -86,6 +86,8 @@ export const GIT_PT = {
   'New Branch': 'Novo Ramo', 'Switch Branch': 'Mudar de Ramo', 'Merge Branch': 'Juntar Ramo', 'Merge Branch (merge)': 'Juntar Ramo (junção)',
   // (the files a Git command changed, #9544: web/js/project-watch.js)
   'by Pull from GitHub': 'pelo comando Receber do GitHub (Pull)', 'by Switch Branch': 'pelo comando Mudar de Ramo', 'by Merge Branch': 'pelo comando Juntar Ramo',
+  // (a command of the page's, or its Undo or Redo, in a document edited meanwhile, #11863: the same place)
+  'by the command': 'pelo comando', 'by Undo / Redo': 'por Anular / Refazer',
   'Create': 'Criar', 'Switch': 'Mudar', 'Name of the new branch:': 'Nome do novo ramo:', 'Branch of the project:': 'Ramo do projeto:',
   'Switch to:': 'Mudar para:', 'Merge in:': 'Juntar este:', '(no branch)': '(sem ramo)',
   'Each person of a group works on a branch of their own, made from the last commit: the project goes on it, its changes kept.':

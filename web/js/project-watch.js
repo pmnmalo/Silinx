@@ -50,6 +50,10 @@ function told(ev) {
     .then(() => { for (const d of [...held]) letGo(d); });
 }
 
+/** What a command, an Undo or a Redo of this page's wrote (`made`: 'by the command'…) in the files of documents edited while it ended: told
+ *  as another program's change is, those documents kept as they are until the user chooses (#11863). */
+export const commandWrote = (project, changes, made) => told({ project, changes, made });
+
 /** A change of `path` a save found before it was told (#9328, web/js/docs-written.js): its documents held, and told
  *  here if the watch does not tell it within `after` ms (its stream broken), once either way: the watch knows who made it. */
 const found = new Set();
@@ -156,14 +160,14 @@ const missing = e => e.status === 404 || /^file '.*' not found$/.test(e.message)
 // the page's own Git commands, as their changes are said (#9544)
 const COMMANDS = { pull: 'by Pull from GitHub', switch: 'by Switch Branch', merge: 'by Merge Branch' };
 
-const whereOf = ({ by = null, tab = false, own = false, command = null }) => (own ? 'by the restore' : COMMANDS[command] && !by ? COMMANDS[command] : tab && !by ? 'in another tab' : null);
+const whereOf = ({ by = null, tab = false, own = false, command = null, made = null }) => (made ? made : own ? 'by the restore' : COMMANDS[command] && !by ? COMMANDS[command] : tab && !by ? 'in another tab' : null);
 
 /** The changes another process made in the open project, shown: { project, changes: [{ path, kind }] } (by: the
  *  owner of a project followed, #3181, whose changes they are; tab: another page's of this server, #3972; command: this
  *  page's Git command that made them, 'pull', 'switch' or 'merge', #9544; own: the page's own restore's, #9255: the
  *  documents read again, nothing said, its line having said it). */
-export async function applyChanges({ project, changes = [], by = null, tab = false, own = false, command = null }) {
-  const where = whereOf({ by, tab, own, command }), left = () => S.project?.name !== project;   // (another project opened meanwhile: its documents not touched, #9391)
+export async function applyChanges({ project, changes = [], by = null, tab = false, own = false, command = null, made = null }) {
+  const where = whereOf({ by, tab, own, command, made }), left = () => S.project?.name !== project;   // (another project opened meanwhile: its documents not touched, #9391)
   if (!S.project || S.project.name !== project || !changes.length) return;
   if (!by) dispatchEvent(new CustomEvent('silinx:disk-changes', { detail: { project, changes } }));   // (a project shared: read again, #3181)
   let files = changes.filter(c => !c.path.startsWith('build/'));
