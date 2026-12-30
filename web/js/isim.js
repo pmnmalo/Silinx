@@ -360,7 +360,7 @@ export function mountISim(container, opts = {}) {
   }
 
   const drawArgs = { st, sim, flat, dragRow: () => dragRow(), xOf, tOf, itemWave, valueOf, itemType, itemRadix, isForced: (...a) => isForced(...a),
-    drawStim: (...a) => drawStim(...a) };   // (also its print's, isim-print.js, #1511)
+    drawCycles: (...a) => drawCycles(...a), drawStim: (...a) => drawStim(...a) };   // (also its print's, isim-print.js, #1511)
   const { drawNames, drawWaves, setFont } = mountDraw({ ...drawArgs, cn, cw, sizes: () => ({ dpr, NW, NH, WW, WH }), colors: () => colors });
 
   // ---------------------------------------------------------------- status (isim-status.js)
@@ -419,8 +419,8 @@ export function mountISim(container, opts = {}) {
 
   // ---------------------------------------------------------------- drawn stimuli (isim-stimuli.js, #336)
   // (made here, in mount order; what is made below, the dialogs, the console, the runs and api, is called when it is used)
-  const { toggleStim, timingDialog, fillStim, stimClick, drawStim, runStim } = mountStimuli({ st, sim, design, stimOpt, stimInst, topSig, stimPortOf,
-    stimBar, btns, layout, invalidate, rowAtY, tOf, xOf, selectRow, setFont, flat, width: () => WW, colors: () => colors,
+  const { toggleStim, timingDialog, fillStim, stimClick, drawCycles, drawStim, runStim } = mountStimuli({ st, sim, design, stimOpt, stimInst, topSig, stimPortOf,
+    stimBar, btns, layout, invalidate, rowAtY, tOf, xOf, selectRow, setFont, flat, width: () => WW,
     api: () => api, echo: (...a) => echo(...a), enqueue: (...a) => enqueue(...a), runTo: (...a) => runTo(...a), logLine: (...a) => logLine(...a),
     openDialog: (spec) => openDialog(spec), closeDialog: () => closeDialog() });
 

@@ -40,7 +40,7 @@ const MOUNT = async () => {
     valueOf: (it, t) => { calls.push(['valueOf', it.row.name, t]); return sim.valueAt(it.row.sig, t); },
     itemType: (it) => it.row.sig.t, itemRadix: (it) => it.row.radix,
     isForced: (s) => { calls.push(['isForced', s.name]); return s === q; },
-    drawStim: (ctx, first, last) => { calls.push(['drawStim', first, last]); } });
+    drawCycles: (ctx, first, last, grid) => { calls.push(['drawCycles', first, last, grid, px(cw, 60, 54)[1]]); }, drawStim: (ctx, first, last) => { calls.push(['drawStim', first, last, px(cw, 60, 54)[1]]); } });
   const px = (c, x, y) => [...c.getContext('2d').getImageData(x, y, 1, 1).data.slice(0, 3)];
   window.__draw = { draw, st, calls, cn, cw, px, setDrag: (d) => { dragRow = d; } };
   return true;
@@ -83,11 +83,11 @@ uiTest('#405 ISim rendering: the wave window (a scalar\'s levels, a bus, the cur
     r.bus = px(cw, 60, 54);
     r.cursor = px(cw, 150, 95);
     r.marker = px(cw, 300, 95);
-    r.noStim = calls.filter((c) => c[0] === 'drawStim');
-    // the drawn stimuli, over the rows shown
+    r.noStim = calls.filter((c) => /^draw/.test(c[0]));
+    // the drawn stimuli's cycles under the rows (the bus's top line not drawn yet), its marks over them
     st.stim.m = {};
     draw.drawWaves();
-    r.stim = calls.filter((c) => c[0] === 'drawStim');
+    r.stim = calls.filter((c) => /^draw/.test(c[0]));
     const ctx = cw.getContext('2d');
     draw.setFont(ctx, 11, true);
     r.font = ctx.font;
@@ -100,7 +100,7 @@ uiTest('#405 ISim rendering: the wave window (a scalar\'s levels, a bus, the cur
   assert.deepEqual(out.cursor, [255, 255, 0]);
   assert.deepEqual(out.marker, [0, 0xc0, 255]);
   assert.deepEqual(out.noStim, []);
-  assert.deepEqual(out.stim, [['drawStim', 0, 3]]);
+  assert.deepEqual(out.stim, [['drawCycles', 0, 3, '#303030', 0], ['drawStim', 0, 3, 255]]);
   assert.equal(out.font, 'bold 11px Arial');
   assert.deepEqual(out.fit, ['abc', true, '']);
 });

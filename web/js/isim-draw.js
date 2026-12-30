@@ -3,13 +3,13 @@
 // cursor and their delta), drawn on their canvases. mountDraw(ctx) is called by mountISim where this code was; the
 // scheduling of a frame (invalidate) stays there.
 import { ROW_H, RULER_H, fmtTime, trimNum, formatValue, clamp, isBitsType } from './isim.js';
-import { mountWaveDraw } from './isim-draw-wave.js';
+import { mountWaveDraw, SELECTED } from './isim-draw-wave.js';
 import { t } from './i18n.js';
 
 /** { drawNames, drawWaves, setFont, fitText } of an SSim window. */
 export function mountDraw(ctx) {
   const { st, sim, cn, cw, sizes, colors: getColors, flat: getFlat, dragRow: getDragRow, xOf, tOf, itemWave, valueOf, itemType, itemRadix,
-    isForced, drawStim } = ctx;
+    isForced, drawCycles, drawStim } = ctx;
   // the canvases' sizes, the colours of the theme and the rows shown, read from the window at every frame
   let dpr = 1, NW = 0, NH = 0, WW = 0, WH = 0, colors = {}, flat = [];
   function sync() { ({ dpr, NW, NH, WW, WH } = sizes()); colors = getColors(); flat = getFlat(); }
@@ -193,19 +193,21 @@ export function mountDraw(ctx) {
     // end-of-sim shading
     const xe = xOf(sim.now);
     if (xe < WW) { ctx.fillStyle = 'rgba(255,255,255,0.045)'; ctx.fillRect(Math.max(0, xe), RULER_H, WW, WH); }
-    // rows
+    // rows (the drawn stimuli's cycles under them all)
     const first = Math.max(0, Math.floor(st.scrollY / ROW_H)), last = Math.min(flat.length - 1, Math.ceil((st.scrollY + WH) / ROW_H));
+    if (st.stim.m) drawCycles(ctx, first, last, colors.grid);
     setFont(ctx, 11);
     ctx.textBaseline = 'middle';
     for (let i = first; i <= last; i++) {
       const it = flat[i], y = RULER_H + i * ROW_H - st.scrollY;
-      if (st.sel.has(it.key)) { ctx.fillStyle = 'rgba(80,120,255,0.18)'; ctx.fillRect(0, y, WW, ROW_H); }
+      const sel = st.sel.has(it.key);
+      if (sel) { ctx.fillStyle = SELECTED; ctx.fillRect(0, y, WW, ROW_H); }
       if (it.row.kind === 'div') {
         ctx.strokeStyle = '#3a3a3a'; ctx.beginPath(); ctx.moveTo(0, y + ROW_H / 2 + 0.5); ctx.lineTo(WW, y + ROW_H / 2 + 0.5); ctx.stroke();
         continue;
       }
       if (it.row.kind === 'group') continue;
-      drawItem(ctx, it, y, tA, Math.min(tB, sim.now));
+      drawItem(ctx, it, y, tA, Math.min(tB, sim.now), sel);
     }
     if (st.stim.m) drawStim(ctx, first, last);
     ctx.restore();
