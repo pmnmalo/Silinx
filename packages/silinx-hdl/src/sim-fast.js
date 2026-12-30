@@ -18,6 +18,11 @@ const RET = 1, EXIT = 2, NEXT = 3;
 // functions grow by powers. More than this and the process is the interpreter's. (The largest process of the examples and the test designs
 // has 447 closures in all, its own statements' too, which only grow with its text; one takes about 1 us to make.)
 const CLOSURES = 5000;
+// How deep expressions and statements may nest, a function's in its call's too: a chain a + a + a … nests once a term, so that one of
+// thousands would overflow the stack, here and in its run (#11920). Past it the statement is the interpreter's (the process, in a
+// function), which goes along a chain in a loop. (The stack it needs is under 150 KB, less than the parser takes for 100 nested
+// statements; the examples nest 16 levels.)
+const DEEP = 100;
 const LOOPS = 100_000;   // (a run with more turns of its loops than this: the interpreter's, with its limit and its deadline)
 
 // What a bound node of each kind may have for its closure to be the whole of it. Any other field that is set is one this module does not
@@ -34,6 +39,12 @@ const KNOWN = new Map(Object.entries({
 }).map(([k, f]) => [k, new Set(['k', ...f.split(' ')])]));
 // one more closure (C.size: one count for the process, shared by all its functions)
 function count(C) { if (C.fn && ++C.size.n > CLOSURES) throw new TooBig('functions'); }
+// f(n, C, x) one level deeper
+function deeper(f, n, C, x) {
+  if (C.size.deep >= DEEP) throw new (C.fn ? TooBig : Unfit)('nested too deep');
+  C.size.deep++;
+  try { return f(n, C, x); } finally { C.size.deep--; }
+}
 function plain(n) {
   const fields = KNOWN.get(n.k) ?? no(n.k);
   for (const f in n) if (!fields.has(f) && n[f] != null && n[f] !== false) no(`${n.k} with ${f}`);
@@ -85,7 +96,8 @@ function maker(w, s) {
 // ---- expressions
 const inScope = (n, C) => { if (n.fk || n.up != null) no('outer variable'); return C; };
 // an array: { f: () => its elements }
-function exA(n, C) {
+const exA = (n, C) => deeper(array, n, C);
+function array(n, C) {
   count(C);
   plain(n);
   switch (n.k) {
@@ -101,7 +113,8 @@ function exA(n, C) {
 }
 function place(t, i) { const r = t.right; return t.desc ? k => i(k) - r : k => r - i(k); }
 
-function ex(n, C) {
+const ex = (n, C) => deeper(value, n, C);
+function value(n, C) {
   count(C);
   plain(n);
   switch (n.k) {
@@ -288,7 +301,7 @@ function call(n, C) {
 // ---- statements: a closure that returns 0, or how it left (RET, EXIT, NEXT)
 // strict: a statement not covered makes the whole unfit (a function's); else the run that comes to it is the interpreter's
 function stmt(s, C, strict = false) {
-  try { return stmt1(s, C, strict); } catch (e) {
+  try { return deeper(stmt1, s, C, strict); } catch (e) {
     if (!(e instanceof Unfit) || strict || e instanceof TooBig) throw e;
     C.lost.push(`${s.k}: ${e.message}`);
     return () => { bad = true; return RET; };
@@ -514,7 +527,7 @@ function queue(g, wr, make, C) {
  *  functions it calls are more closures than CLOSURES. */
 export function fastOf(p) {
   if (p.lang !== 'vhdl' || (p.mode !== 'sens' && p.mode !== 'comb') || !p.triggers?.length || !p.body) return null;
-  const C = { inits: p.frameInit ? p.frameInit() : [], S: { v: [] }, calls: [], fn: null, at: { loc: null }, lost: [], drivers: new Map(), size: { n: 0 } };
+  const C = { inits: p.frameInit ? p.frameInit() : [], S: { v: [] }, calls: [], fn: null, at: { loc: null }, lost: [], drivers: new Map(), size: { n: 0, deep: 0 } };
   let body;
   try { body = stmt(p.body, C); } catch (e) { if (e instanceof Unfit) return null; throw e; }
   if (C.lost.length && p.body.k === 'asg') return null;
