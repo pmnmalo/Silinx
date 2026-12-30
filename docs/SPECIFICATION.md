@@ -4261,7 +4261,10 @@ memory's lost contents keeps its own message, unless the counter reaches that me
 comparison in VHDL, a `case`'s `others` or `default`, or a ROM's word gives a known value for it, so the simulation may show an output at
 one value where a chip's depends on its power-up. With no register to report, the outputs are compared too, from the same power-ups,
 at each clock edge of 40 cycles more with the reset still held, then of 40 with it released (#11230), since an output that the reset holds at
-one value shows the register only then: one that the simulation knows and another power-up changes refuses the design. The other inputs stay
+one value shows the register only then: one that the simulation knows and another power-up changes refuses the design.
+A comparison that few values of a wide register meet is not left to chance (`core/chip-aim.js`): more power-ups start those registers at each value
+the design compares them with, by a comparison or a `case`, and at one below and one above it for an order (`<`, `>=`), so that a register that holds its
+value has it, and a counter comes to it while the outputs are compared. The other inputs stay
 at the same values throughout, so a design that decides on data it has not been given yet can be refused too. The reset looked for is then the input that sets the registers the simulation does not know, so a design whose reset
 sets them is accepted.
 
@@ -4290,7 +4293,8 @@ An accepted design is one where nothing was found, not a proof. The power-ups do
 
 - a wrong state that few power-ups lead to (one value of a wide register where it stays): a few are drawn, always the same;
 - a register with neither an initial value nor a reset, when the outputs are unknown in the simulation too, or when none of those
-  power-ups shows it at an output in those cycles (a wide counter compared with one value, #11230); and the value a latch keeps;
+  power-ups shows it at an output in those cycles (a comparison of what is computed from a wide register, of two registers with each other, or
+  with one of more than 64 values, #11230); and the value a latch keeps;
 - a reset held for fewer than 40 clock cycles, and inputs that change while it is held (they stay at fixed values);
 - the instant the reset ends: its setup to the clock, a metastable value, clocks not in step (all get the same edges);
 - what the design does later than 40 cycles after its reset, or with other inputs, nor whether the values its reset sets are the right ones.

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../core/c-hdl-ready.js';
 import { chipCheck, chipResult, MEMORY_LIMIT } from '../core/chip-checks.js';
+import { aimed, aimsOf, back } from '../core/chip-aim.js';
 import { reach } from '../core/chip-reach.js';
 import { resetCheck } from '../core/chip-reset.js';
 import { compile, elaborate } from '../core/compile.js';
@@ -119,6 +120,52 @@ const gated = reset => [vhdl('clk, rst : in std_logic; q : out std_logic', "  si
 both('#11230 an output that the reset holds at one value and that shows an unknown register once it is released: refused, the register named', ...gated(false),
   l => [hides('q', l === 'vhdl' ? 2 : 1, ['a'], 'the reset rst does not set it.'), HIGH]);
 both('#11230 the same design, its reset setting the register too: accepted', ...gated(true), () => [HIGH]);
+
+// a 16-bit register with no initial value, and an output that shows it for few of its values only (#11230)
+const A16 = '  signal a : unsigned(15 downto 0);', UP = 'a <= a + 1;';
+const wide = (q, next = UP, decl = A16) => vhdl('clk, rst : in std_logic; q : out std_logic', decl, `  process (clk) begin if rising_edge(clk) then ${next} end if; end process;\n${q}`);
+const wideV = (q, next = "a <= a + 1'b1;") => verilog('input clk, input rst, output reg q', `  reg [15:0] a;\n  always @(posedge clk) ${next}\n  always @* ${q}`);
+const RESET_A = "if rst = '1' then a <= x\"0000\"; else a <= a + 1; end if;";
+for (const [name, q, next] of [
+  ['a counter', "  q <= '1' when a = 50000 else '0';"], ['one that counts down by 3', "  q <= '1' when a = 50000 else '0';", 'a <= a - 3;'],
+  ['a register that holds its value', "  q <= '1' when a = 50000 else '0';", "if rst = '1' and a = 7 then a <= a; end if;"],
+  ['the value on the left', "  q <= '1' when 50000 = a else '0';"], ['different from', "  q <= '0' when a /= 50000 else '1';"],
+  ['greater than', "  q <= '1' when a > 65533 else '0';", 'a <= a;'], ['less than', "  q <= '1' when a < 2 else '0';", 'a <= a;'],
+  ['a part of the register', "  q <= '1' when a(15 downto 4) = x\"C35\" else '0';", 'a <= a;'],
+  ['a case', "  process (a) begin case to_integer(a) is when 50000 => q <= '1'; when others => q <= '0'; end case; end process;"],
+  ['only once the reset is released', "  q <= '1' when a = 50000 and rst = '0' else '0';"],
+]) {
+  test(`#11230 an output that few values of a wide register show, ${name}: refused, the register named; accepted when the reset sets it`, () => {
+    assert.deepEqual(check(wide(q, next)), [hides('q', 2, ['a'])]);
+    assert.deepEqual(check(wide(q, RESET_A)), [HIGH]);
+  });
+}
+
+test('#11230 the same in Verilog, by an if, a case and a casez', () => {
+  for (const q of ["if (a == 16'd50000) q = 1; else q = 0;", 'case (a) 50000: q = 1; default: q = 0; endcase', "casez (a) 16'b1100_0011_0101_????: q = 1; default: q = 0; endcase"]) {
+    assert.deepEqual(check(wideV(q)), [hides('q', 1, ['a'])], q);
+    assert.deepEqual(check(wideV(q, "if (rst) a <= 0; else a <= a + 1'b1;")), [HIGH], q);
+  }
+});
+
+test('#11230 the register compared in a child, through its port, as a variable, and two registers at once', () => {
+  const child = { path: 'c.vhd', lang: 'vhdl', text: "library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;\nentity c is port (x : in unsigned(15 downto 0); o : out std_logic); end c;\narchitecture a of c is begin o <= '1' when x = 50000 else '0'; end a;\n" };
+  assert.deepEqual(check([child, wide('  c1 : entity work.c port map (x => a, o => q);')]), [hides('q', 2, ['a'])]);
+  assert.deepEqual(check(vhdl('clk : in std_logic; q : out std_logic', '', "  process (clk) variable a : unsigned(15 downto 0); begin if rising_edge(clk) then a := a + 1; if a = 50000 then q <= '1'; else q <= '0'; end if; end if; end process;")).slice(0, 1), [hides('q', 2, ['a'])]);
+  assert.deepEqual(check(wide("  q <= '1' when a = 50000 and b = 1234 else '0';", 'a <= a + 1; b <= b - 1;', `${A16}\n  signal b : unsigned(15 downto 0);`)), [hides('q', 2, ['a', 'b'])]);
+});
+
+test('#11230 the values a design compares its registers with: of its type alone, each once, 64 at most; a counter\'s start', () => {
+  const T = { w: 16, kind: 'logic' }, R = { t: { w: 32, kind: 'int', rlo: 0, rhi: 99 } };
+  const aims = (q, decl) => { const d = elaborate(compile([wide(q, 'a <= a;', decl)]), 'm'), sig = [...new Set(d.procs.flatMap(p => [...p.writes || []]))].find(s => s.name === 'a'); return aimsOf(d, [{ sig, t: sig.t }])[0].map(x => Number(x.v)); };
+  assert.deepEqual(aims("  q <= '1' when a = 5 or a = 5 or a = 70000 else '0';"), [5]);
+  assert.deepEqual(aims("  q <= '1' when a < 5 else '0';"), [5, 4, 6]);
+  assert.deepEqual(aims("  q <= '1' when a >= 99 else '0';", '  signal a : integer range 0 to 99;'), [99, 98]);
+  assert.equal(aims(`  process (a) begin case to_integer(a) is ${Array.from({ length: 80 }, (_, i) => `when ${i * 9} => q <= '1';`).join(' ')} when others => q <= '0'; end case; end process;`).length, 64);
+  assert.equal(aimed({ t: T }, 0xffffn, { v: 0x120n, mask: 0xff0n }), 0xf12fn);
+  assert.equal(aimed(R, 5n, { v: 100n, mask: 0xffffffffn }), 5n, 'no value of its range: as it was drawn');
+  assert.deepEqual([back({ t: T }, 50n, 150n), back({ t: T }, 50n, 20n), back(R, 50n, 10n), back(R, 50n, 50n)], [65486n, 80n, 90n, 50n]);
+});
 
 test('#11230 a memory read before it is written, its word shown as it is and beside a valid bit: accepted, nothing said of an output', () => {
   const src = vhdl('clk, rst, wr : in std_logic; d : in std_logic_vector(7 downto 0); full : out std_logic; q : out std_logic_vector(7 downto 0)', '  type t is array (0 to 3) of std_logic_vector(7 downto 0);\n  signal mem : t;\n  signal n : unsigned(2 downto 0);',
@@ -319,8 +366,8 @@ test('#11127 the answer a Worker posts: chipCheck\'s as plain data, the flat des
 
 test('#11127 what the check cannot see (the specification says it): a register with no initial value and no reset, a power-up state too rare to be drawn', () => {
   assert.deepEqual(check(verilog('input clk, output reg q', '  always @(posedge clk) q <= ~q;')), [NONE]);
-  // (an output that compares a wide register with one value, which no power-up gets to: #11230)
-  assert.deepEqual(check(vhdl('clk : in std_logic; q : out std_logic', '  signal a : unsigned(15 downto 0);', "  process (clk) begin if rising_edge(clk) then a <= a + 1; end if; end process;\n  q <= '1' when a = 50000 else '0';")), [NONE]);
+  // (an output that compares what is computed from a wide register with one value: no power-up is aimed at it, #11230)
+  assert.deepEqual(check(vhdl('clk : in std_logic; q : out std_logic', '  signal a : unsigned(15 downto 0);', "  process (clk) begin if rising_edge(clk) then a <= a + 1; end if; end process;\n  q <= '1' when (a xor x\"5A5A\") = 50000 else '0';")), [NONE]);
   // (c stops for good at one of its 2^32 values)
   assert.deepEqual(check(verilog('input clk, output reg [31:0] c = 0', "  always @(posedge clk) c <= c == 32'hdeadbeef ? c : 0;")), [NONE]);
 });
