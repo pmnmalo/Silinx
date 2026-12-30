@@ -29,8 +29,12 @@ uiTest('#11872 the processes tree drawn again keeps its scroll; reveal shows the
     r.revealed = [box.scrollTop > 0, visible('t11872-35'), box.querySelector('.row.sel')?.textContent.trim()];
     renderProcessTree(box, defs, { selected: 't11872-35' });   // without reveal: as it was
     r.again = visible('t11872-35');
+    box.scrollTop = 0;
+    renderProcessTree(box, defs, { selected: 't11872-35', reveal: 't11872-20' });   // an id: its row at the top (#11888)
+    const b = box.getBoundingClientRect(), t = box.querySelector('[data-proc="t11872-20"] .row').getBoundingClientRect();
+    r.atTop = Math.round(t.top - b.top);
     box.remove();
     return r;
   });
-  assert.deepEqual(out, { kept: 300, revealed: [true, true, 'row 35'], again: true });
+  assert.deepEqual(out, { kept: 300, revealed: [true, true, 'row 35'], again: true, atTop: 0 });
 });

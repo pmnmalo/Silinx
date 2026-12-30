@@ -139,6 +139,8 @@ html[data-layout="tasks"] #workspace .isim :is(.isim-left, .isim-split-main) { d
 #task-sim-host { flex: 1; min-height: 0; height: auto; background: var(--m-surface); }
 #task-sim-host:empty { display: none; }
 #task-sim-host > .isim-left { flex: 1 1 auto; width: auto !important; min-width: 0; }
+/* (its hierarchy the most of the height, its Objects the rest, #11888) */
+#task-sim-host .isim-inst-panel { flex-basis: 65%; }
 #task-sim-panel { display: none; }
 html[data-layout="tasks"] #task-sim-panel:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 0; background: var(--m-surface); }
 #task-sim-panel > .task-sim-trees { flex: 1; min-height: 0; overflow: auto; }
