@@ -62,9 +62,11 @@ async function underEdit(d, path, text, made) {
     const r = joinWritten(d.editor, text);
     if (r === 'joined') log(`${path}: what was changed ${made} was joined with the text being typed, not saved yet.`, 'info');
     if (r) return;
-  } else if (typeof text === 'string' && (d.editor ? [d.editor.getValue(), d.editor.cleanText()].includes(text) : d.diskTag?.() === textTag(text))) return;
+  } else if (typeof text === 'string' && (d.editor ? [d.editor.getValue(), d.editor.cleanText()].includes(text) : seenTag(d) === textTag(text))) return;
   commandWrote(d.project, [{ path, kind: text === null ? 'deleted' : 'changed' }], made);
 }
+// a drawing's file, as its editor last read or wrote it
+const seenTag = d => d.diskTag?.() ?? (typeof d.had === 'string' ? textTag(d.had) : null);
 // (a project shared live: its sharing joins the texts itself)
 const isSource = d => !!d.editor && !d.editor.readOnly?.() && !sharedLive();
 
@@ -77,12 +79,12 @@ export async function writtenUnder(paths, made) {
 }
 
 /** The open documents of `paths` (a command's files) shown what is on disk now, those with no changes of their own; one edited meanwhile
- *  kept (underEdit), a source edited since before the command ended too. */
+ *  kept (underEdit), one edited since before the command ended too; in a project shared live, left to its sharing. */
 export async function followWritten(paths) {
   const front = docsState.active;
   for (const d of [...docsState.docs]) {
     const p = docPath(d);
-    if (!p || !paths.includes(p) || (d.dirty && !isSource(d)) || d._saving || !S.project) continue;
+    if (!p || !paths.includes(p) || (d.dirty && sharedLive()) || d._saving || !S.project) continue;
     const edits = d._edits;
     let text;
     try { text = await api.readFile(S.project.name, p); } catch { continue; }
