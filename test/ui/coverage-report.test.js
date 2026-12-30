@@ -157,3 +157,37 @@ uiTest('#9181 the coverage summary in the console after the run\'s own lines: wr
     ['SSim (Silinx behavioural simulator)', 'SSim> run 1 us', 'at 160 ns: Note: Simulation finished OK (tb_gates.vhd:49)', cov]);
   assert.equal(text.filter((l) => l.startsWith('Coverage of')).length, 1);
 });
+
+uiTest('a Coverage Report left open follows its test bench simulated again: by itself, by Refresh and by its row; a simulation not run leaves it', E, async (page) => {
+  const NAME = 'CovAgain', TOP = 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n';
+  // (the bench's `run`: `a` as its device sees it)
+  const tb = (run, extra = '') => `\`timescale 1ns/1ps\nmodule tb;\n  reg a = 0; wire y;\n  inv u (.a(a), .y(y));\n${extra}  initial begin ${run} #10 $finish; end\nendmodule\n`;
+  await makeProject(env, { name: NAME, files: { 'xc3s250e/src/inv.v': TOP, 'xc3s250e/sim/tb.v': tb('#10;') }, top: 'inv' });
+  await page.openProject(NAME);
+  const write = async (text) => { await env.server.api('PUT', `/api/projects/${NAME}/file?path=${encodeURIComponent('xc3s250e/sim/tb.v')}`, text); await page.eval(() => window.SilinxApp.reloadProject()); };
+  const ran = () => page.waitFor(() => { const d = window.SilinxApp.findDoc('isim:tb'); return d?.view && !d.was && !d.view.state.running && d.view.now > 0; }, [], { what: 'SSim', timeout: 30000 });
+  const simulate = async () => { await page.eval(() => { const d = window.SilinxApp.findDoc('isim:tb'); if (d) d.was = true; return window.SilinxApp.runSimulation('tb'); }); await ran(); };
+  const toggles = () => page.eval(() => window.SilinxApp.findDoc('coverage:tb').el.querySelector('.cov-totals').children[3].textContent);
+  const report = () => page.eval(async () => (await import('/js/coverage-ui.js')).openCoverage('tb', () => { throw new Error('simulated again'); }));
+  await simulate();
+  await report();
+  assert.equal(await toggles(), '0/4 (0%)');
+  // its input changed twice: every edge seen, the report made again by the run itself
+  await write(tb('#10 a = 1; #10 a = 0;'));
+  await simulate();
+  assert.equal(await toggles(), '4/4 (100%)');
+  assert.match((await page.consoleText()).trim().split('\n').filter((l) => /Coverage of tb/.test(l)).pop(), /toggles 4\/4 \(100%\)/);
+  await page.eval(() => window.SilinxApp.findDoc('coverage:tb').el.querySelector('[data-cmd="coverage-refresh"]').click());
+  assert.equal(await toggles(), '4/4 (100%)');
+  await report();
+  assert.equal(await toggles(), '4/4 (100%)');
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
+  // one that is not run, its errors refused: the last one's still
+  await write(tb('#10;', '  nowhere n (.a(a));\n'));
+  await page.eval(() => { window.SilinxApp.runSimulation('tb'); });
+  await page.waitConsole(/ERROR.*nowhere/);
+  if (await page.eval(() => !!document.querySelector('.dlg-overlay'))) await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].pop().click());
+  await page.waitNoDialog();
+  await report();
+  assert.equal(await toggles(), '4/4 (100%)');
+}, { timeout: 180000 });
