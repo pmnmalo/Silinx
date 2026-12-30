@@ -24,7 +24,7 @@ import { divisionByInteger } from './elab-division.js';
 import { noteBounds } from './elab-bounds.js';
 import { positionAttr } from './elab-position.js';
 import { boundType, elementType, enumOf, literalAlias, literalNode, pairType, sharedLiteral } from './elab-literal.js';
-import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, openSigned, orderedArrays, toArray, toRecord, withLength } from './elab-sign.js';
+import { besideEach, besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, openSigned, orderedArrays, toArray, toRecord, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
 import { packedElem, packedSlice, partNode } from './elab-packed.js';
 export { packedElem, partNode } from './elab-packed.js';
@@ -651,6 +651,10 @@ function bindBinary1(E, e, expect, loc, a) {
   if (E.lang === 'verilog') { a = strVec(E, a); b = strVec(E, b); }
   if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o))) { const l = a; a = slvNum(E, a, b); b = slvNum(E, b, l); }
   if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o) || BITWISE.has(o))) { a = besideSigned(a, b); b = besideSigned(b, a); }
+  if (E.lang === 'vhdl' && BITWISE.has(o)) {   // (v and en, v and '1': each element with the single one, #11964)
+    const single = (x, n, other) => (x.op === 'lit' && x.scalar && !other.t.scalar && other.t.kind === 'logic' ? bindExpr(E, x, null, loc) : n);
+    [a, b] = besideEach(o, single(e.a, a, b), single(e.b, b, a), loc);
+  }
   // REAL operands: floating point (time * real, real / real, comparisons...)
   const fp = a.t.kind === 'real' || b.t.kind === 'real';
   if (fp && CMP.has(o)) return { k: 'bin', o, a, b, t: E.lang === 'vhdl' ? BOOL : BIT, fp };

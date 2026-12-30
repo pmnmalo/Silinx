@@ -3530,6 +3530,8 @@ including file's messages name the including file.
   A number of elements other than the array's, or an unpacked array in a concatenation of bits, is an error at its line.
 - **An overloaded VHDL subprogram given an aggregate** (#10468) is the one whose parameter the aggregate fits: its elements' types, their number, a record's fields.
 - **An overloaded VHDL subprogram given an expression** (#10477), `f(x and y)`, `f(not x)`, `f(x & y)` or a function's result, is the one of the operands' type (`std_logic_vector`, `bit_vector`, `unsigned`, `signed`), or of the function's declared one.
+- **VHDL-2008's logical operators of a vector and a single `std_logic`** (#11964; IEEE 1076-2008, 9.2.2), `v and en`, `en xor v`: each element of the vector with the single one, in the simulation and the circuit, for
+  `and`, `or`, `xor`, `nand`, `nor` and `xnor` of a `std_logic_vector`, an `unsigned`, a `signed` or a `bit_vector` (with a `bit`). The result is of the vector's type and length. In VHDL-93 they do not exist: an error, which says that VHDL-2008 has them.
 - **A VHDL subtype of an enumeration, of boolean or of character** (#10472) keeps its range: the value its signals and variables start with (its left bound), its attributes,
   the loops over it and the arrays it indexes.
 - **A literal that two VHDL enumeration types have** (#11944; IEEE 1076-1993, 3.1.1 and 10.5), `idle` of two state machines, is the one of the type that its place asks for: a first value, an assignment,
