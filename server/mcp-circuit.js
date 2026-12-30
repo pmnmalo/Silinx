@@ -279,7 +279,7 @@ async function findParts(all, query) {
 
 // edit_circuit's operations `fn(store, did)` on the project `name`, all of them or nothing (#9369); those that rename a device and
 // change nothing else but the bench, one noted change (core/whole-change.js, #11712: `did(renames)` says which), settled when a stop
-// leaves it halfway, as one device's language alone (#11714: `language(node)` says whose); with a device placed, copied or removed, or a
+// leaves it halfway, as one device's language alone (#11714: `language(node)` says whose); devices copied alone, #11716 (`ownFiles(copies)`); with a device placed or removed, one copied or a
 // language changed beside other operations, step by step
 const BESIDE = ['add', 'copy', 'delete', 'template'];
 async function editWhole(name, rel, operations, fn) {
@@ -290,6 +290,13 @@ async function editWhole(name, rel, operations, fn) {
     const [{ asOneChange }, { languageNote }, { commitChange }] = await Promise.all([import('../core/whole-change.js'), import('../core/device-language.js'), import('./change-note.js')]);
     let node = null;
     return asOneChange({ ...SERVER, untrash, commitChange }, name, () => (node ? languageNote(node) : null), (P) => fn(P, () => {}, (n) => { node = n; }));
+  }
+  // (devices copied alone, #11716: their files and the bench one noted change; ordinary parts, the bench alone)
+  if (ops.length && ops.every((op) => op?.op === 'copy')) {
+    const [{ asOneChange }, { copyNote }, { commitChange }] = await Promise.all([import('../core/whole-change.js'), import('../core/device-copy.js'), import('./change-note.js')]);
+    let own = [];
+    return asOneChange({ ...SERVER, untrash, commitChange: async (n, c) => { try { return await commitChange(n, c); } catch (e) { throw toolError(benchNotWritten(e)); } } }, name, () => copyNote(own),
+      (P) => fn(P, () => {}, () => {}, (l) => { own = l; }));
   }
   if (!ops.some((op) => op?.op === 'set' && 'label' in op) || ops.some((op) => BESIDE.includes(op?.op) || (op?.op === 'set' && ['lang', 'vhdlStandard', 'verilogStandard'].some((k) => k in op)))) return wholeCommand(name, fn);
   let renames = null;
@@ -363,7 +370,7 @@ export const CIRCUIT_TOOLS = [
     }, required: ['project', 'path', 'operations'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     // (all of it or nothing, #9369: a device renamed or removed, its folder and silinx.json with it)
-    run: ({ project: name, path: rel, operations, delete_folders: deleteFolders = false }) => editWhole(name, rel, operations, async (P, did = () => {}, language = () => {}) => {
+    run: ({ project: name, path: rel, operations, delete_folders: deleteFolders = false }) => editWhole(name, rel, operations, async (P, did = () => {}, language = () => {}, ownFiles = () => {}) => {
       await readProject(name);
       if (!/\.circ\.json$/i.test(rel)) throw toolError(`${rel}: not a circuit (.circ.json)`);
       if (!Array.isArray(operations) || !operations.length) throw toolError('operations: a list of { op, … }');
@@ -511,6 +518,7 @@ export const CIRCUIT_TOOLS = [
         const now = (id) => { const p = m.parts.find((x) => x.id === id); return p ? String(p.label || p.id) : null; };
         for (const c of copied) c.now = now(c.id);   // (its sources in the project as the original's: not placed back)
         const own = copied.filter((c) => now(c.id)).map((c) => ({ ...c, from: now(c.of) ?? c.from, to: now(c.id), extra: c.extra.map((x) => ({ ...x, to: now(c.id) + x.to.slice(c.to.length) })) }));
+        ownFiles(own);
         try { lines.push(...await (await import('../core/device-copy.js')).copyDeviceFiles(P, name, own, { path: rel, text: JSON.stringify(m, null, 2) })); } catch (e) { throw toolError(`${benchNotWritten(e)}`); }
       } else await P.writeFile(name, rel, JSON.stringify(m, null, 2));
       if (shape) lines.push(...await applyShape(P, name, shape));

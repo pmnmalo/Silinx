@@ -9,6 +9,8 @@ import { partNodeKind, NODE_PROPS } from './bench-doc.js';
 import { RESERVED_NAMES, inLibrary, relInNode } from './bench-layout.js';
 import { relinked } from './file-moves.js';
 import { allOrNothing } from './take-back.js';
+import { asOneChange } from './whole-change.js';
+import { changedMeanwhile, textTag } from './text-tag.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 const nameOf = (p) => String(p.label || p.id);
@@ -72,7 +74,22 @@ export function copiedDevices(m, parts, ids, { files = [], names = [] } = {}) {
 export const copiedFiles = (files, { from, to, extra = [] }) => [
   ...files.map((f) => [f, relInNode(f, from)]).filter(([, r]) => r != null && !/^build\//i.test(r)).map(([f, r]) => ({ from: f, to: `${to}/${r}` })), ...extra];
 
-/** The files of the devices copied (`copies`) written in the project `name` of the store `P` (the server's or the page's), all or none:
+/** What a change that copies the devices `copies` ([{ from, to }]) is, for its note (core/whole-change.js), or null: none is. */
+export const copyNote = (copies) => (copies.length ? { op: 'copy', from: copies.map((c) => c.from).join(', '), to: copies.map((c) => c.to).join(', ') } : null);
+
+// the file `from` as its copy has it: its text, or its bytes when they are no text a note may hold (a program built elsewhere, a text in
+// another encoding), a drawing linked to its own HDL file
+async function copyOf(W, name, from, c) {
+  const text = await W.readFile(name, from), own = typeof text === 'string' ? relinked(from, text, [{ from: c.from, to: c.to }]) : null;
+  if (own !== null) return own;
+  const bytes = await W.readFileBytes?.(name, from).catch(() => null) ?? null;
+  if (bytes === null) return text;
+  const same = typeof text === 'string' ? new TextEncoder().encode(text) : null, b = new Uint8Array(bytes.buffer ?? bytes, bytes.byteOffset ?? 0, bytes.byteLength);
+  return same?.length === b.length && same.every((x, i) => x === b[i]) ? text : bytes;
+}
+
+/** The files of the devices copied (`copies`) written in the project `name` of the store `P` (the server's or the page's), all or none, one
+ *  noted change in a store with `commitChange` (core/whole-change.js, #11716; files that are no text are written step by step, not noted):
  *  each in the project as its original is (its role, its language, one out of the project out of it), a drawing linked to its own HDL
  *  file; the bench that holds them written with them (`bench`: { path, text, ifMatch }), so that a bench not written leaves no files of
  *  no device. The lines said; one names a top module the original has out of its folder (the bench's, a project saved so), which
@@ -80,7 +97,9 @@ export const copiedFiles = (files, { from, to, extra = [] }) => [
 export async function copyDeviceFiles(P, name, copies, bench = null) {
   const lines = [];
   if (!copies.length && !bench) return lines;
-  await allOrNothing(P, name, async (W) => {
+  const run = async (W) => {
+    const had = bench?.ifMatch ? await W.readFile(name, bench.path) : null, changed = bench?.ifMatch ? changedMeanwhile(bench.path, had, bench.ifMatch) : null;
+    if (changed) throw Object.assign(new Error(changed), { status: 412, tag: textTag(had) });
     // (before the first write: a folder of a copy's name on the disk already, its case aside, a device's taken off the bench, or
     // another copy's: its files never written over)
     const there = new Set((await W.fileTree(name)).filter((f) => f.includes('/')).map((f) => lc(f.split('/')[0])));
@@ -89,9 +108,7 @@ export async function copyDeviceFiles(P, name, copies, bench = null) {
     for (const c of copies) {
       const tree = await W.fileTree(name), list = copiedFiles(tree, c).filter((x) => tree.includes(x.from));
       for (const { from, to } of list) {
-        const text = await W.readFile(name, from);
-        const own = typeof text === 'string' ? relinked(from, text, [{ from: c.from, to: c.to }]) : null;
-        await W.writeFile(name, to, own ?? await W.readFileBytes?.(name, from).catch(() => null) ?? text);
+        await W.writeFile(name, to, await copyOf(W, name, from, c));
       }
       all.push(...list);
       lines.push(list.length ? `${c.to}: a copy of ${c.from}, its files its own: ${list.map((x) => x.to).join(', ')}` : `${c.to}: a copy of ${c.from}, which has no files`);
@@ -103,7 +120,8 @@ export async function copyDeviceFiles(P, name, copies, bench = null) {
     }
     if (all.length) await W.updateProject(name, (pj) => entriesCopied(pj, all));
     if (bench) await W.writeFile(name, bench.path, bench.text, ...(bench.ifMatch ? [{ ifMatch: bench.ifMatch }] : []));
-  });
+  };
+  await (P.commitChange ? asOneChange(P, name, () => copyNote(copies), run) : allOrNothing(P, name, run));
   return lines;
 }
 

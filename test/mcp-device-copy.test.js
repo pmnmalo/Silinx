@@ -190,3 +190,25 @@ test('#11299 #11586 a copy never writes over a folder of the disk: in another ca
     assert.deepEqual([folders(name), await P.readFile(name, 'bench.circ.json'), await P.readFile(name, 'silinx.json'), fs.existsSync(`${P.projectDir(name)}/two`), fs.existsSync(`${P.projectDir(name)}/free`)], [...was, false, false]);
   }
 });
+
+test('#11716 a copy is one noted change, no note left; one whose files are no text is made all the same, not noted; what its note may say', async () => {
+  const { readChange, settleWhole } = await import('../core/whole-change.js'), path = await import('node:path');
+  const make = async (name) => { await P.createProject({ name, template: 'traffic-fpga' }); return path.join(P.projectDir(name), '.silinx', 'command.json'); };
+  const noted = async (note, fn) => { const { rename } = fs.promises; let seen = 0; fs.promises.rename = (a, b) => { if (String(b).endsWith(path.join('.silinx', path.basename(note)))) seen++; return rename(a, b); }; try { await fn(); } finally { fs.promises.rename = rename; } return seen > 0; };
+  const copy = (project) => ok('edit_circuit', { project, path: 'bench.circ.json', operations: [{ op: 'copy', id: 'F1' }] });
+  const a = await make('CopyNoted');
+  assert.equal(await noted(a, () => copy('CopyNoted')), true);
+  assert.ok(!fs.existsSync(a) && (await P.fileTree('CopyNoted')).includes('basys2_2/src/top.vhd'));
+  const b = await make('CopyBytes'), bytes = Buffer.from([0, 255, 254, 10, 13]);
+  fs.writeFileSync(path.join(P.projectDir('CopyBytes'), 'basys2/src/logo.bin'), bytes);
+  assert.equal(await noted(b, () => copy('CopyBytes')), false);
+  assert.deepEqual(fs.readFileSync(path.join(P.projectDir('CopyBytes'), 'basys2_2/src/logo.bin')), bytes);
+  // (stopped after its files, the bench then changed by another program: taken back, its files away, that change kept)
+  const c = { op: 'copy', from: 'basys2', to: 'basys2_9', moves: [], writes: [{ path: 'basys2_9/a.txt', was: null, text: 'a' }, { path: 'bench.circ.json', was: '{"parts":[]}', text: '{"parts":[{"id":"F9","label":"basys2_9"}]}' }], removes: [], left: [], aside: [], roles: {}, settings: {} };
+  assert.ok(readChange(c));
+  await P.writeFile('CopyNoted', 'basys2_9/a.txt', 'a');
+  const bench = await P.readFile('CopyNoted', 'bench.circ.json'), r = await settleWhole(P, 'CopyNoted', readChange(c));
+  assert.equal(r.line, 'WARNING: Project "CopyNoted": the copy of the device basys2 to basys2_9, stopped halfway, could not be finished (bench.circ.json changed since by another program): taken back.');
+  assert.deepEqual([(await P.fileTree('CopyNoted')).some((f) => f.startsWith('basys2_9/')), await P.readFile('CopyNoted', 'bench.circ.json')], [false, bench]);
+  for (const bad of [{ to: 'x, y' }, { from: '../b' }, { moves: [['a', 'b']] }, { removes: [{ path: 'a', was: '' }] }, { folders: [['basys2', 'basys2_9']] }, { writes: [{ path: 'other/a.txt', was: null, text: '' }] }, { aside: ['other/a.vhd'] }]) assert.equal(readChange({ ...c, ...bad }), null, JSON.stringify(bad));
+});

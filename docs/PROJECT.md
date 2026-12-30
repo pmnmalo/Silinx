@@ -1304,7 +1304,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   files in its folder: its sources, its test benches, its constraints, its program's. Its name is the original's with the next
   free number (`basys2_2`), one no device nor folder of the project has (one named after a folder the project has, a device's taken off: refused, nothing written), or the one that `edit_circuit`'s `copy` gives it (`label`, #11586; one taken or not valid is refused with the reason); its settings name the files of its folder, its drawings their own HDL files, and
   a constraints file kept outside the original's folder is copied into its own. The files and the bench are written all or
-  none. A top module that is the bench's (#10770, a project saved so) is not copied, said in a warning. No command on the copy writes the
+  none, as one noted change (#11716), `{ "op": "copy", "from": <the originals' names>, "to": <the copies'>, … }`: one that a stop leaves halfway is finished at the project's next opening, or taken
+  back when another program changed the bench since, and the console says so; a file of the copy that another program wrote meanwhile is kept. A device with a file that is no text (or in
+  another encoding than UTF-8) is copied all or none too, but not noted; so is one copied beside other operations of `edit_circuit`, and in a project shared live. A top module that is the bench's (#10770, a project saved so) is not copied, said in a warning. No command on the copy writes the
   original's files, nor the other way round. The Library's modules stay shared, listed in both devices' Modules; what was built is not
   copied, but built again; the original's board's USB serial number is not the copy's. The files are in the project as their
   originals are (one out of it stays out). Paste is one command, its Undo taking the files away with the device. A device cut
@@ -1736,6 +1738,8 @@ one noted change in the same way, `{ "op": "file", "from": <the path>, "to": <th
 uno/src/prog.asm, stopped halfway, was finished." A bench or a drawing that another program changed since and that still has the old path has the rename taken back. A folder's rename
 (Rename Folder…, the MCP's `rename_file`) takes the same with it and is one noted change too (#11715), `{ "op": "folder", "from", "to", "folders": [[from, to]], … }`: that folder alone moved, and
 the drawings and the bench that name its files written. In a project shared live the owner's page does it for an editor's rename (`core/collab-files.js`).
+
+When a change's bench no longer holds one device alone, the settings which that device leaves to the project (its language, its standard) are finished with it (#11716).
 
 A file that another program changed is never written over: not at the settling, nor by a rename or a move whose files change while it is worked out, which is
 refused with nothing done. In a project shared live the rename, the move or the copy is made step by step, into the shared document, and is not noted; nor is one of
