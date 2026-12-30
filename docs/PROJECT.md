@@ -803,6 +803,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   what reads it after its assignments has the latch's output, in the synthesis as in the simulation, in VHDL and in Verilog
   (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
   simulation has the value of the process's run before.
+* **A VHDL `case` complete by its type** (#11890): one with no `others` that chooses every value of its expression (of an
+  enumeration, an integer's range, a `boolean`, a vector's 0 and 1) gives what each choice gives on every path, so it makes no
+  latch, whatever the expression. The codes that are no value of the type (the fourth of three states) take its last choice.
   SystemVerilog's `return` (a task's too), `break` and `continue` the same. The synthesis refuses `while`, `repeat` and
   `forever` loops and Verilog's `disable`, with their line.
 * **The sign of a Verilog operator's result** is IEEE 1364-2005's (5.5), at one bit too: `~`, `&`, `|` and `^` of `signed`
