@@ -4,8 +4,10 @@
 // of a comparison, the other bound of a range, an array's index type, a formal's type. (ctx.sharedLits: some literal has more than one
 // type; a design with none, which is nearly every one, takes none of these ways.)
 import * as V from './values.js';
-import { ElabError, Scope, elabType, packageScope, usesScope } from './elaborate.js';
-import { bindExpr } from './elab-expr.js';
+
+/** What is the elaborator's here, handed in by elaborate.js as it loads: this module imports none of the elaborator's, which import each other. */
+let ElabError, Scope, elabType, packageScope, usesScope, bindExpr;
+export const literalsUse = x => { ({ ElabError, Scope, elabType, packageScope, usesScope, bindExpr } = x); };
 
 const same = (a, b) => a.names === b.names;   // (a type and its subtypes have the one list of names of its declaration)
 /** The enumeration that values of type t are of: t itself, or that of a loop's parameter over one (an integer, as it is kept); or null. */
