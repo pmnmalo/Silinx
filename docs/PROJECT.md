@@ -827,6 +827,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   what reads it after its assignments has the latch's output, in the synthesis as in the simulation, in VHDL and in Verilog
   (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
   simulation has the value of the process's run before.
+  A value that a latch and another output both read is the same for both: Yosys took a constant of it for the latch's set or reset
+  and away from the other output (#11855), so what a latch is given is written to Yosys behind a double inversion, `~(~(v))`,
+  which its passes take away. A block with no latch is written as it is. What a variable is given is written so too, where it
+  carries the latch's value and gives it back (`o = {1'b0, z}; if (c) o = {1'b0, v}; z = o[0];`); a constant given to that variable
+  itself can still be lost for another output that reads the variable.
 * **A VHDL subprogram declared first** (#12068): a function or a procedure declared, and given its body later in the same declarative part (an
   architecture's, an entity's, a process's, a subprogram's, a block's, a generate's), is one subprogram, as in a package: overloads by
   their parameters' names and types, two that call each other, a default written in the declaration alone. One never given its body
