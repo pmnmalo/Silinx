@@ -18,7 +18,10 @@ const HELD = new Set(['logic', 'int', 'bool', 'enum']);   // (the types whose va
 export const holds = (n, w) => {
   if (n.k === 'cond') return holds(n.a, w) && holds(n.b, w);
   if (n.k === 'un' && (n.o === '~' || n.o === '-')) return n.o === '~' && n.es && holds(n.a, w);
+  // (an operation on constants, 2'd2 + 2'd3, is its value at the greater width, 5, beside its own width)
+  if (n.k === 'c' && typeof n.val.v === 'bigint' && !n.val.x) { const v = V.toBig(n.val); return v === (n.val.s ? BigInt.asIntN(w, v) : BigInt.asUintN(w, v)); }
   if (n.k !== 'bin' || n.ew === undefined) return n.t.w <= w;
+  if (n.o === '&' && !n.es) return holds(n.a, w) || holds(n.b, w);
   if (['&', '|', '^'].includes(n.o)) return holds(n.a, w) && holds(n.b, w);
   return (n.o === '>>>' || (!n.es && ['>>', '/', '%'].includes(n.o))) && holds(n.a, w);
 };
