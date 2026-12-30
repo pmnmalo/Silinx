@@ -23,7 +23,7 @@ import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, s
 import { PAD_ATTRS } from './pad-attrs.js';
 import { withBounds } from './elab-bounds.js';
 import { outsideErrors, valueWithin } from './elab-turns.js';
-import { boundType, defLiterals, enumOf, markType, usedBoth } from './elab-literal.js';
+import { boundType, defLiterals, enumOf, literalsUse, markType, usedBoth } from './elab-literal.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 export { architectureOf, instanceModule, usedArchitectures } from './architectures.js';
@@ -996,3 +996,4 @@ export function exprText(e) {
   }
   return '?';
 }
+literalsUse({ ElabError, Scope, elabType, packageScope, usesScope, bindExpr: (...a) => bindExpr(...a) });
