@@ -8,6 +8,7 @@ import { allOrNothing } from './take-back.js';
 import { asOneChange } from './whole-change.js';
 import { localCopies } from './library-moves.js';
 import { libraryModuleOf, missingRemovedLine, removeMissing, removeUses, useRemovedLine } from './module-remove.js';
+import { deletingFiles } from './file-delete.js';
 import { deleteEntries, removeFromProject } from './project-entries.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { projectWithBench, settingsPart } from './device-settings.js';
@@ -62,6 +63,9 @@ async function remove(P, name, { used, items, jobs, del, pins }) {
     if (del) for (const f of paths) deleteEntries(pj, f);
     return pj;
   });
-  for (const f of deleted) { const r = await P.deleteFile(name, f, { trash: true }); if (r?.trashed) trashed.push(r.trashed); }
-  return { copies, uses, deleted, trashed };
+  // (a device's program among them: none set as its top, #11753)
+  const { lines } = await deletingFiles(P, name, async () => {
+    for (const f of deleted) { const r = await P.deleteFile(name, f, { trash: true }); if (r?.trashed) trashed.push(r.trashed); }
+  });
+  return { copies, uses: [...uses, ...lines], deleted, trashed };
 }

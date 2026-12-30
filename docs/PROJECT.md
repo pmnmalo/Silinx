@@ -1749,6 +1749,13 @@ uno/src/prog.asm, stopped halfway, was finished." A bench or a drawing that anot
 (Rename Folder…, the MCP's `rename_file`) takes the same with it and is one noted change too (#11715), `{ "op": "folder", "from", "to", "folders": [[from, to]], … }`: that folder alone moved, and
 the drawings and the bench that name its files written. In a project shared live the owner's page does it for an editor's rename (`core/collab-files.js`).
 
+**A program deleted** (#11753, `core/file-delete.js` `deletingFiles`): when the program set as a microcontroller's top is deleted in Silinx, the device has none set from then on (its part's `firmware`
+taken out of the bench), and its build finds its program as for a device that never had one set. So does every way of deleting it: the Files view's Delete File… and Delete Folder…, Remove with
+its files deleted (alone, or with a Library module's local copies made), the MCP's `delete_file` and `remove_from_project`; the console and the tools say "uno: its program uno/blink.asm is deleted: no
+program is set as its top now." It is one command: one Undo puts back the file and the top. The file goes first, then the bench: a stop between the two leaves a program that its build says is not there.
+A program with another source of its name in the folder, and a `.hex` kept outside `build/`, leave the bench as it was. Removed from the project with its file kept, the program is still the top, and
+is built. In a project shared live the owner's page does it for an editor's deletion. A program gone outside Silinx stays set, and is refused by its name (docs/SPECIFICATION.md).
+
 **A device deleted from the bench** (#7570, #11717, `core/device-remove-apply.js`) is one noted change too, `{ "op": "off", "from": <the devices' names>, "to": "bench", … }`: the bench without
 them and their folders' sources out of the project. With the MCP's `delete_folders`, `"drops": [<their folders>]` go to the workspace's trash last, once the rest is written: a stop before it leaves
 them whole. One left halfway is finished at the project's next opening; when another program changed the bench since and it still has the device, it is taken back, or, when the folder is in the trash already,

@@ -16,6 +16,7 @@ import { gitMenuItems, gitStartItems, hasGit } from './git.js';
 import { noDevice } from '/core/project-devices.js';
 import { editorItem, projectEditorItem } from './open-editor.js';
 import { addedMessage } from '/core/project-entries.js';
+import { deletingFiles } from './page-store.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
@@ -180,7 +181,7 @@ async function deleteFile(file) {
     pj.excluded = (pj.excluded || []).filter(f => f !== file);
     await saveProjectJson();
     try {
-      const r = await api.deleteFile(pj.name, file, { trash });
+      const r = await deletingFiles(pj.name, () => api.deleteFile(pj.name, file, { trash }));
       log(r?.trashed ? `${file} deleted (moved to the workspace's .trash folder: ${r.trashed}).` : `${file} deleted.`, 'ok');
     } catch (e) { uiLog(`ERROR: cannot delete ${file}: ${e.message}`, 'err'); }
     await reloadProject();

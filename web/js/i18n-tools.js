@@ -44,6 +44,9 @@ const done = s => { const [, i, w, d] = /^(\S+)?(?: ?by (.+?))?(?: ?on (USB .+))
 // (the end of a device with no board: one of its kind waiting in BOOTSEL mode)
 const boot = s => (s ? s.replace(/^; in BOOTSEL mode: (.+): copy a \.uf2 to its drive, or plug it in again without BOOTSEL held to run what it has$/, (m, l) => `; em modo BOOTSEL: ${usb(l)}: copie um .uf2 para a sua unidade, ou volte a ligá-la sem premir BOOTSEL para correr o que ela tem`) : '');
 const PROGRAM_LINES = [
+  // (a device's program set as its top deleted in Silinx, #11753: core/file-delete.js)
+  [/^(\w+): its program (\S.*) is deleted: no program is set as its top now\.$/, '$1: o seu programa $2 foi apagado: agora nenhum programa está definido como o seu topo.'],
+  [/^bench\.circ\.json is not written, a program deleted is still set as its device's top: (.+)$/, 'bench.circ.json não foi escrito, um programa apagado continua definido como o topo do seu dispositivo: $1'],
   [/^([A-Za-z]\w*): (\S+) as main\.py on (USB .+), over its raw REPL$/, (m, id, i, d) => `${id}: ${i} como main.py em ${usb(d)}, pelo seu REPL em bruto`],
   [new RegExp(`^([A-Za-z]\\w*): (\\S+) on (USB .+), (${words(HOW)})$`), (m, id, i, d, h) => `${id}: ${i} em ${usb(d)}, ${HOW[h]}`],
   [/^([A-Za-z]\w*): (\S+) as code\.py onto the Pico's CIRCUITPY drive$/, '$1: $2 como code.py na unidade CIRCUITPY do Pico'],

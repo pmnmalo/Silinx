@@ -17,7 +17,7 @@ import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel, putDrawing } from './collab-model.js';
 import { textTag } from './text-tag.js';
 import { BENCH_PATH } from './bench-doc.js';
-import { benchFollows } from './bench-paths.js';
+import { benchFollows, benchWithout } from './bench-paths.js';
 import { foldName } from './fold-name.js';
 import { overDisk, withDisk } from './collab-disk.js';
 import { whyNotWritten } from './collab-shared.js';
@@ -133,6 +133,14 @@ export function generatedFiles(doc) {
   return out;
 }
 
+// the bench on the owner's disk and in the document as `change(text)` makes it (null: as it is), after an editor's change of the files
+// it names (#11753): `disk` its text there once changed
+async function benchChanged(doc, store, change, disk) {
+  const live = drawingModel(doc, BENCH_PATH), now = live && change(JSON.stringify(live.model));
+  if (now) putDrawing(doc, BENCH_PATH, JSON.parse(now), { base: live.model });
+  if (live) await store.drawing(BENCH_PATH); else await store.write(BENCH_PATH, disk);
+}
+
 // an editor's rename made on the owner's disk as the owner's own Rename (#9377): the file moved (its encoding kept, a
 // generated HDL's text its drawing's), what an editor changed in it before written, the drawings linked to it linked to
 // its new path (a drawing's structure, then its file from it)
@@ -161,11 +169,7 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
     if (live) { putDrawing(doc, path, { ...live.model, generatedFile: to }, { base: live.model }); await store.drawing(path); }
     else await store.write(path, drawingText(path, { ...d, generatedFile: to }));
   }
-  if (bench) {
-    const live = drawingModel(doc, BENCH_PATH), now = live && follow(JSON.stringify(live.model));
-    if (now) putDrawing(doc, BENCH_PATH, JSON.parse(now), { base: live.model });
-    if (live) await store.drawing(BENCH_PATH); else await store.write(BENCH_PATH, bench);
-  }
+  if (bench) await benchChanged(doc, store, follow, bench);
   return gated;
 }
 
@@ -246,12 +250,21 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     } catch (e) { warn(`${c.path}: an editor's change not written: ${e.message}`); out.refused = true; }
   }
   // (a write refused: the deletions of the same change undone, a rename's old file kept)
+  const gone = [];
   for (const c of changes.filter(x => x.kind === 'deleted')) {
     if (!onDisk.has(c.path) || docFile(doc, c.path) !== null || kept.has(c.path)) continue;
     // (only a file the owner shares is deleted by an editor: another of the folder stays, and the owner is told)
     if (!isShared(doc, c.path)) { warn(`${c.path}: an editor's deletion undone: the file is not shared`); continue; }
     if (out.refused) { out.undone.push(c.path); continue; }
-    try { await store.remove(c.path); dropFile(doc, c.path); out.removed.push(c.path); } catch (e) { warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
+    try { await store.remove(c.path); dropFile(doc, c.path); out.removed.push(c.path); gone.push(c.path); } catch (e) { warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
+  }
+  // (a device whose program set as its top is among them: none set, as the owner's own deletion, #11753)
+  if (gone.length && store.text && onDisk.has(BENCH_PATH) && !gone.includes(BENCH_PATH)) {
+    const change = text => benchWithout(text, [...onDisk], gone)?.text ?? null;
+    try {
+      const bench = change(await store.text(BENCH_PATH));
+      if (bench) { await (store.alone ?? (fn => fn()))(() => benchChanged(doc, store, change, bench)); if (!out.written.includes(BENCH_PATH)) out.written.push(BENCH_PATH); }
+    } catch (e) { warn(`${BENCH_PATH}: a program deleted by an editor is still set as its device's top: ${e.message}`); out.refused = true; }
   }
   if (project) {
     const next = editorDescription(disk.json, typeof description === 'string' ? description : doc.getMap('project').get('json') ?? '');
