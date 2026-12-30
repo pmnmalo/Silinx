@@ -265,8 +265,9 @@ function markProcess(tree, row) {
 // (`selected`: the id of the row selected when the one last clicked is not in this tree; a def's `select`: what its row
 // selected shows, `deco(row)`: the row drawn, SSim's instances', #11282, web/js/sim-device-tree.js; `click`: run by one click,
 // a single device's test benches, #1378; `li`, `data`: its item's class and attributes)
-export function renderProcessTree(host, defs, { selected: fallback = null } = {}) {
-  const had = host.contains(document.activeElement);
+// (`reveal`: the selected row scrolled into view, the Simulation tab's, #11872; drawn again, the tree keeps its place)
+export function renderProcessTree(host, defs, { selected: fallback = null, reveal = false } = {}) {
+  const had = host.contains(document.activeElement), kept = scrolledAbove(host);
   host.replaceChildren();
   const tree = h('ul', { class: 'tree', role: 'tree', tabindex: '0', 'aria-label': 'Processes', onkeydown: e => processKeys(e, host) });
   const add = (ul, p) => {
@@ -328,8 +329,12 @@ export function renderProcessTree(host, defs, { selected: fallback = null } = {}
   for (const p of defs) add(tree, p);
   if (selected || other) markProcess(tree, selected || other);
   host.append(tree);
+  for (const [el, top] of kept) el.scrollTop = top;
+  if (reveal && (selected || other)) (selected || other).scrollIntoView({ block: 'nearest' });
   if (had) tree.focus({ preventScroll: true });
 }
+// (the scrolled boxes holding `el`, each with its scroll: emptied, a box goes back to its top)
+const scrolledAbove = el => { const out = []; for (let e = el; e; e = e.parentElement) if (e.scrollTop) out.push([e, e.scrollTop]); return out; };
 
 // Only the ISE implementation runs are exclusive (one build directory); simulation, check syntax,
 // schematics, editors and programming run in the browser or independently and stay available.
