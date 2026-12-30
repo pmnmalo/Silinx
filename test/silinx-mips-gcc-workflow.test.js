@@ -71,7 +71,7 @@ test('#11103 the sources: each one declared, its value read from the script, a S
   const sh = read('packages/silinx-mips-gcc/build/sources.sh');
   const pins = [...sh.matchAll(/^# pinned: (\{.*\})$/gm)].map((m) => JSON.parse(m[1]));
   const found = pins.map((p) => { const m = new RegExp(p.match, 'm').exec(sh); assert.ok(m, p.name); return p.kind === 'tag' ? [p.repo, m.groups.tag] : m.groups.url; });
-  assert.deepEqual(found, [['emscripten-core/emsdk', '7.0.1'], 'https://ftp.gnu.org/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz', 'https://ftp.gnu.org/gnu/binutils/binutils-2.45.tar.xz',
+  assert.deepEqual(found, [['emscripten-core/emsdk', '7.0.5'], 'https://ftp.gnu.org/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz', 'https://ftp.gnu.org/gnu/binutils/binutils-2.45.tar.xz',
     'https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz', 'https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.2.tar.xz', 'https://ftp.gnu.org/gnu/mpc/mpc-1.4.1.tar.xz', ['picolibc/picolibc', '1.8.12']]);
   for (const [, name] of sh.matchAll(/^(\w+)_URL="/gm)) assert.match(sh, new RegExp(`^${name}_URL="[^"]+" ${name}_SHA256="[0-9a-f]{64}"$`, 'm'), name);
   // every download of the scripts is checked against one of them
