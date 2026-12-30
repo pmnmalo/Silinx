@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ON_BENCH } from '../core/project-devices.js';
+import { withBenchDevices } from '../core/bench-shape.js';
 import { deviceDir, deviceSub, inDevice, importSourcePath, importSourceFile, newDeviceFolder, inDeviceLocation, renamedPath } from '../core/import-source.js';
 import { newProjectJson, newProjectDirs } from '../core/project-defaults.js';
 
@@ -104,4 +105,14 @@ test('#7733 a rename\'s new path in a multi-device project: a device\'s file typ
   assert.equal(renamedPath(pj, 'u1/sim/tb.vhd', 'sim/tb2.vhd'), 'u1/sim/tb2.vhd');
   // (the Library's, the bench's own, a folder itself: as typed)
   assert.deepEqual([renamedPath(pj, 'lib/c.vhd', 'rtl/c.vhd'), renamedPath(pj, 'src/d.vhd', 'rtl/d.vhd'), renamedPath(pj, 'u1', 'u3')], ['rtl/c.vhd', 'rtl/d.vhd', 'u3']);
+});
+
+test('#11755 a file renamed into the folder of a device of the bench with no file yet goes there; an instrument has no folder', () => {
+  const pj = { onBench: [{ id: 'F1', name: 'fa', kind: 'fpga', board: 'basys2' }, { id: 'fb', kind: 'fpga', board: 'basys2' }, { id: 'scope', kind: 'instrument' }], files: [{ path: 'fb/src/top.v' }] };
+  assert.deepEqual(['fa/src/top.v', './fa/top.v', 'FA/top.v', 'rtl/top.v', 'fab/top.v', 'scope/top.v'].map((t) => renamedPath(pj, 'fb/src/top.v', t)),
+    ['fa/src/top.v', 'fa/top.v', 'FA/top.v', 'fb/rtl/top.v', 'fb/fab/top.v', 'fb/scope/top.v']);
+  // (its folder's name its label's, not its part's id on the bench)
+  assert.equal(renamedPath(pj, 'fb/src/top.v', 'F1/top.v'), 'fb/F1/top.v');
+  const parts = [{ id: 'F1', type: 'fpga-basys2', label: 'fa' }, { id: 'fb', type: 'fpga-basys2', label: 'fb' }, { id: 'F3', type: 'fpga-basys2' }];
+  assert.deepEqual(withBenchDevices({}, JSON.stringify({ parts })).onBench.map((d) => [d.id, d.name]), [['F1', 'fa'], ['fb', undefined], ['F3', undefined]]);
 });

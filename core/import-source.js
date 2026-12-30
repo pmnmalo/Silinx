@@ -10,7 +10,7 @@ import { CONSTRAINTS_FORMATS } from '../packages/silinx-fpga/src/parts.js';
 import { isName } from './ident.js';
 import { inLibrary, relInNode, RESERVED_NAMES } from './bench-layout.js';
 import { nameTaken, takenMessage } from './module-names.js';
-import { devicesOnBench, noDevice, systemOnBench } from './project-devices.js';
+import { deviceName, devicesOnBench, noDevice, systemOnBench } from './project-devices.js';
 import { VIEW_RE as VIEW } from './drawing-kinds.js';
 
 /** The associations of a copy: All, Implementation only, Simulation only (Import Test Bench's). */
@@ -174,8 +174,10 @@ function inFolder(d, loc) {
   return s ? `${d}/${s}` : d;
 }
 
-// a multi-device project's device folders, its files' (#7733): their first folder, neither the Library's nor the bench's
-const nodeDirs = (pj) => [...new Set((pj?.files ?? []).map((f) => String(f.path).split('/')).filter((s) => s.length > 1 && isName(s[0]) && !/^(lib|src|sim|constraints|labs|build)$/i.test(s[0])).map((s) => s[0]))];
+// a multi-device project's device folders, its files' (#7733): their first folder, neither the Library's nor the bench's; and
+// those of its bench's devices with no file yet (#11755)
+const nodeDirs = (pj) => [...new Set((pj?.files ?? []).map((f) => String(f.path).split('/')).filter((s) => s.length > 1 && isName(s[0]) && !/^(lib|src|sim|constraints|labs|build)$/i.test(s[0])).map((s) => s[0])),
+  ...(devicesOnBench(pj) ?? []).filter((d) => d.kind !== 'instrument').map(deviceName).filter(isName)];
 
 /** A file's or a folder's new path, `to` as typed, when `from` is renamed in the project `pj` (#7409, the maintainer's
  *  decision, 2026-12-06): one in its single device's folder (a multi-device project's: its device's, its path's first
