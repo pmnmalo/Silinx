@@ -54,7 +54,7 @@ const setLang = async (page, value) => {
 const settled = (page) => page.waitFor(async (f) => {
   await (await import('/js/design.js')).projectSaved();
   const d = window.SilinxApp.findDoc(`circ:${f}`);
-  return !!d && !d.dirty && !d._saving && !d._diskHeld;
+  return !!d && !d.dirty && !d._saving && !d._diskHeld && !window.Silinx.actions && window.SilinxApp.history.settled();   // (its command ended too, which reads the bench again)
 }, [BENCH_PATH], { what: 'the bench saved' });
 const asked = (page) => page.eval(() => [...document.querySelectorAll('.dlg')].map((d) => d.textContent));
 for (const [name, before, after] of [['DevLangNow', 0, 0], ['DevLangLate', 600, 0], ['DevLangSlow', 0, 600]]) {
