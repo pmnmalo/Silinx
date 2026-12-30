@@ -2905,7 +2905,7 @@ simulation to the front when it is open; the devices and the bench are simulated
 **Every test bench's row has its badges** (#11737, the maintainer's decision, 2026-12-30), whatever its place, selected or not,
 simulated or not, after its state's mark: `[Waveform]`, which brings its simulation to the front, or simulates it when it is
 not open, as its row does; then its HDL's (`[VHDL-93]`, `[Verilog]`…), which opens the file, its own place's when several have a
-test bench of that name.
+test bench of that name. A right click on either opens the row's menu (#11775).
 
 **Each test bench's row shows its last run's state** (#11307, the maintainer's decision, 2026-12-27; `core/sim-status.js`,
 `web/js/sim-status.js`), right after its name, as the Implementation tab's processes do; **Simulate Device** and **Simulate

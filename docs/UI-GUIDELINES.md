@@ -459,7 +459,8 @@ viewer of its own:
 
 - One row per module: its drawing's badge first (the base, which opens it), the views made from it next (`[FSM]` of a
   Petri net, `[ASM]` of a C source), its HDL last (`[VHDL-93]` or `[VHDL-2008]`, the project's VHDL standard, #6147;
-  `[Verilog]`). A badge's right-click opens the module's commands, which also hold every view its badges open. The views
+  `[Verilog]`). A badge's right-click opens the module's commands, which also hold every view its badges open (in
+  any tree a badge's right-click opens its row's menu, #11775). The views
   a row shows depend on its device (#6157, `core/source-types.js` deviceViews): an FPGA's drawing its gate-level
   schematic and its HDL, a design project's its schematic, a microcontroller's and a part that is no device's neither (a
   shield's circuit: `[Circuit]` alone, no Set as Top Module, View RTL Schematic, Verify nor Test Bench). A Library

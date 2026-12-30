@@ -1,7 +1,7 @@
 // UI (#11737): in the Simulation tab every test bench's row has its [Waveform] and its HDL's badge, after its state's mark:
 // selected or not, simulated or not, with a simulation open or none, under each of two devices (two of one name), on the bench
 // and in the Library, and in a single device. The language's opens its own place's file, and simulates nothing; [Waveform]
-// simulates its own place's test bench, or brings its simulation to the front, not run again. Portuguese. No warnings.
+// simulates its own place's test bench, or brings its simulation to the front, not run again. A right click on a badge opens its row's menu (#11775). Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -90,5 +90,33 @@ uiTest('#11737 a single device: both test benches\' badges; the language\'s simu
   await badge(page, up, 'tb_b : fsm', 'Waveform');
   await simulated(page, 'isim:tb_b');
   assert.deepEqual([await isims(page), await of()], [['isim:tb_b'], [['tb_a : fsm', 'Waveform* Verilog*', 'badges'], ['tb_b : fsm', 'Waveform* Verilog*', 'status badges']]]);
+  assert.deepEqual(await problems(page), []);
+}, { timeout: 120000 });
+
+uiTest('#11775 a right click on a badge opens its row\'s menu: a test bench\'s two, the project\'s [Circuit] in both tabs', E, async (page) => {
+  await makeProject(env, { name: 'TagsMenu', board: 'basys2', top: 'fsm', files: { 'basys2/src/fsm.v': DUT('fsm'), 'basys2/sim/tb_a.v': TB('tb_a', 'fsm'), 'basys2/sim/tb_b.v': TB('tb_b', 'fsm') }, roles: { 'basys2/sim/tb_a.v': 'sim', 'basys2/sim/tb_b.v': 'sim' } });
+  await page.openProject('TagsMenu');
+  // the menu a right click on `sel` opens, its entries, closed again
+  const menu = async (sel, opts) => {
+    await page.rightClick(sel, opts);
+    await page.waitForSelector('body > .menu-popup', { what: `the menu of ${sel} ${opts?.text ?? ''}` });   // (the project's: its module loaded first)
+    const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup > .mi > .lbl')].map((x) => x.textContent));
+    await page.key('Escape');
+    await page.waitFor(() => !document.querySelector('body > .menu-popup'), [], { what: 'the menu closed' });
+    return items;
+  };
+  const alike = async (row) => {
+    const name = await menu(`${row} > .lbl`);
+    const texts = await page.eval((r) => [...document.querySelectorAll(`${r} > .badges > .badge`)].map((b) => b.textContent), row);
+    for (const text of texts) assert.deepEqual(await menu(`${row} > .badges > .badge`, { text }), name, `${row} [${text}]`);
+    return texts;
+  };
+  await toSim(page);
+  const tb = (n) => `#task-sim-page li.task-sim-bench[data-bench=${n}] > .row`;
+  for (const n of ['tb_a', 'tb_b']) assert.deepEqual(await alike(tb(n)), ['Waveform', 'Verilog']);
+  assert.deepEqual(await alike('#task-sim-page li.task-sim-top > .row'), ['Circuit']);
+  assert.deepEqual(await isims(page), [], 'nothing simulated');
+  await page.implementation();
+  assert.deepEqual(await alike('#procs li[data-proc="impl-project"] > .row'), ['Circuit']);
   assert.deepEqual(await problems(page), []);
 }, { timeout: 120000 });
