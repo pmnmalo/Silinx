@@ -6972,6 +6972,8 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
 | QSF | the family's, by Quartus's names | – | – | up |
 | PDC | the Nexus's list | – | slow, med, fast | up, down, keeper |
 
+- On a Gowin device an output with no drive gets 8 mA. The drives are each pin's own, by its I/O standard: one the pin does not have
+  (24 mA at LVCMOS33 on some of the Tang Nano 9K's pins, 16 mA at LVCMOS18) stops the implementation, which names those it has (#11472).
 - Every format holds a clock's period: a CST, a CCF and a QSF hold it in a `create_clock` comment; a PCF and an LPF hold it
   as a frequency in MHz.
 - A pin with no I/O standard of its own is written with its board's in an XDC (the pins changed), a QSF, a CST and a PDC. An I/O standard given

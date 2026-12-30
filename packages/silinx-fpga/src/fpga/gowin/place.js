@@ -250,12 +250,13 @@ function iobAttrs(ctx, iob, inBank) {
   return [io, b, lvds];
 }
 
-// a drive asked for that the GW5A has no fuses for at its standard (24 mA at LVCMOS33, a Tang Nano's), refused, never written as none (#11466)
+// a drive asked for that the pin has no fuses for at its standard, refused, never written as none, which is another drive: 24 mA at LVCMOS33 on the
+// GW5A (#11466) and on some of the GW1N's pins (#11472: the drives are each tile type's own). A pin whose table has no drives takes any.
 function knownDrive({ db, device }, name, { IO_TYPE, DRIVE }, ttyp, table) {
-  const codeOf = (k, v) => db.logicinfo.get('IOB').get(`${ATTRIDS.iob.ids[k]},${ATTRIDS.iob.vals[v]}`), std = codeOf('IO_TYPE', IO_TYPE);
+  const codeOf = (k, v) => db.logicinfo.get('IOB').get(`${ATTRIDS.iob.ids[k]},${ATTRIDS.iob.vals[v]}`), std = codeOf('IO_TYPE', iostdAlias(IO_TYPE));
   const records = [...db.longval.get(ttyp).get(table).keys()].map(k => k.split(',').map(Number)).filter(k => k.includes(std));
   const has = ['2', '4', '6', '8', '12', '16', '20', '24'].filter(d => records.some(k => k.includes(codeOf('DRIVE', d))));
-  if (has.length && !has.includes(DRIVE)) throw new Error(`gowin_pack: ${name}: the ${device} has no DRIVE=${DRIVE} at ${IO_TYPE}: ${has.join(', ')} (mA)`);
+  if (has.length && !has.includes(DRIVE)) throw new Error(`gowin_pack: ${name}: the ${device}${GW5A.has(device) ? '' : "'s pin"} has no DRIVE=${DRIVE} at ${IO_TYPE}: ${has.join(', ')} (mA)`);
 }
 
 // A bank's voltage and standard, from its buffers, and its LVDS outputs' standards (#11454, Apicula's 81d10fd, as its developers measured
@@ -315,7 +316,7 @@ function ioBanks(ctx) {
           else if (base === 'IBUF' && iob.flags.HCLK_PAIR) addAttrVal(db, 'IOB', ioAttrs, ATTRIDS.iob.ids.IOB_UNKNOWN67, ATTRIDS.iob.vals.UNKNOWN266);
         }
         const [fr, fc, fttyp, fidx] = iobFuseCell(ctx, row, col, iobIdx);
-        if (gw5 && iob.attrs.DRIVE && ['OBUF', 'IOBUF', 'TBUF'].includes(iob.flags.mode)) knownDrive(ctx, name, atr, fttyp, `IOB${fidx}`);
+        if (iob.attrs.DRIVE && ['OBUF', 'IOBUF', 'TBUF'].includes(iob.flags.mode)) knownDrive(ctx, name, atr, fttyp, `IOB${fidx}`);
         setBits(ctx.tilemap.get(`${fr},${fc}`), longvalFuses(db, fttyp, ioAttrs, `IOB${fidx}`));
         if (idx === 'B' || !lvds) break;
       }
