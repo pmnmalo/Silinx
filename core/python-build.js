@@ -5,7 +5,7 @@
 // (core/mcu-memory.js pythonMemory); its program and files are written on the board by Program. In the browser and on the
 // local server alike. Isomorphic module, no DOM.
 import { mcuBoard } from './bench-doc.js';
-import { relInNode } from './bench-layout.js';
+import { missingProgram, relInNode } from './bench-layout.js';
 import { isNodeFile } from './micropython-files.js';
 import { memoryLines, pythonMemory } from './mcu-memory.js';
 import { listedCode } from './listed-code.js';
@@ -18,6 +18,9 @@ export const isPythonNode = (n) => {
   if (!b || (n.lang === 'c' && b.langs?.includes('c'))) return false;
   return n.runtime === 'circuitpython' || !!b.langs?.includes('micropython');   // (never a board that does not run it, whatever its node's language says, #9619)
 };
+
+/** The .py of the node `id`'s folder (the project's `files`), its programs. */
+export const pythonSources = (files, id) => files.filter(f => /\.py$/i.test(f) && relInNode(f, id) != null);
 
 /** The files of the node `node` (the project's `files`) that go on its board: its program (its firmware) and its folder's
  *  other .py and data files (CircuitPython's drive's, MicroPython's file system's: core/bench-run.js's), sorted. */
@@ -39,6 +42,8 @@ export async function buildPythonNode(node, files, read, check, preferred = null
   const b = mcuBoard(node.board), mine = pythonNodeFiles(node, files);
   const runtime = node.runtime === 'circuitpython' ? 'CircuitPython' : 'MicroPython';
   if (!mine.some(f => /\.py$/i.test(f))) return { ok: false, lines: [`ERROR: ${node.id}: no .py in its folder ${node.id}/ yet`], errors: 1, warnings: 0, error: `${node.id}: no .py in its folder ${node.id}/ yet` };
+  const missing = missingProgram(node, pythonSources(files, node.id));   // (the one set as its top, #11753)
+  if (missing) return { ok: false, lines: [`ERROR: ${missing}`], errors: 1, warnings: 0, error: missing };
   const lines = [`${node.id}: its ${runtime} program (${mine.length} file(s) of ${node.id}/) for the ${b.name}, checked by MicroPython's compiler (a Python program is not compiled: the board runs it as it is).`];
   // (the drawn modules it lists from outside its folder, #7193, #7388: their MicroPython made for its pins, on its board
   // beside its files, checked and measured as theirs)

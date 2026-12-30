@@ -105,6 +105,11 @@ test('#10685 New Source\'s Assembly alone in a node\'s folder: Compile Firmware 
   await P.createProject({ name, template: 'uart-fpga-pic24' });
   for (const f of ['explorer.c', 'explorer.h', 'lcd_uart.c']) fs.rmSync(path.join(P.projectDir(name), 'pic', f));
   await P.writeFile(name, 'pic/blink.s', await sourceText('assembly', { file: 'blink', device: 'pic24' }));
+  // (its program deleted, the new one not taken in its place, #11753: set as its top)
+  const gone = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id);
+  assert.deepEqual(gone.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ["ERROR: pic: its program 'lcd_uart' is not in its folder pic/ (its firmware is pic/build/lcd_uart.hex): put it back, or set another program as its top", 'ERROR: the device(s) pic failed']);
+  const bench = await P.readFile(name, 'bench.circ.json');
+  await P.writeFile(name, 'bench.circ.json', bench.replace('pic/build/lcd_uart.hex', 'pic/build/blink.hex'));
   const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);

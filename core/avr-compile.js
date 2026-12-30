@@ -3,7 +3,7 @@
 // a hand-written sketch or the one a drawing generates, core/drawing-code.js), its board's FQBN, the .hex it makes, and
 // the compiler's messages as the console says them, by the project's file and line. Isomorphic ES module, no DOM.
 import { MCU_BOARDS, boardKind, boardLangError, mcuBoard } from './bench-doc.js';
-import { relInNode, builtFirmwarePath } from './bench-layout.js';
+import { relInNode, builtFirmwarePath, missingProgram } from './bench-layout.js';
 import { compiles } from './device-classes.js';
 import { avrAssemble, avrMessage, avrNames } from './avr-asm.js';
 
@@ -33,15 +33,21 @@ export function firmwareRefusal(node) {
 /** The node's sources (the project's paths in its folder, `files` the project's), sorted; its build folder's left out. */
 export const firmwareSources = (files, id) => files.filter(f => SOURCE.test(f) && relInNode(f, id) != null && !/^build\//.test(relInNode(f, id))).sort();
 
+// the .asm of the node's folder, but its build/'s
+const assemblies = (files, id) => files.filter(f => /\.asm$/i.test(f) && relInNode(f, id) != null && !/^build\//.test(relInNode(f, id))).sort();
+
 /**
  * The node's sketch: { name (its main .ino's, the sketch folder's name), sources, hex (the .hex it makes: its node's
  * firmware when that is a .hex, else <id>/build/<name>.hex, #7787) } or { error }. Its main .ino: the one named as its
- * firmware, else the first; none, an error (arduino-cli compiles a sketch).
+ * firmware, else the first; none, an error (arduino-cli compiles a sketch); the one set not there, an error too (`missing`, #11753).
  */
 export function nodeSketch(node, files) {
   const sources = firmwareSources(files, node.id);
   const inos = sources.filter(f => /\.ino$/.test(f));
   if (!inos.length) return { error: `${node.id}: no sketch in its folder ${node.id}/ (an .ino: write one, its program, calling its drawings' <module>_init() and <module>_tick())` };
+  // (its top an .asm that is there, a new project's starter: the sketch beside it is its program, as below)
+  const missing = missingProgram(node, [...inos, ...assemblies(files, node.id)]);
+  if (missing) return { error: missing, missing: true };
   const base = f => f.split('/').pop().replace(/\.\w+$/, '');
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
   const main = inos.find(f => fw && base(f) === base(fw)) || inos[0];
@@ -92,13 +98,15 @@ export function sketchFileOf(p, dir, id) {
 /**
  * The node's assembly program (#5933): { main (its .asm: the one named as its firmware, else the first), hex (the .hex it
  * makes: its node's firmware when that is a .hex, else <id>/build/<name>.hex, #7787) } when its folder has an .asm and no sketch
- * (an .ino, which arduino-cli compiles), else null.
+ * (an .ino, which arduino-cli compiles), else null; { error, missing } when the one set as its top is not there (#11753).
  */
 export function nodeAssembly(node, files) {
   const mine = files.filter(f => relInNode(f, node.id) != null && !/^build\//.test(relInNode(f, node.id)));
   if (mine.some(f => /\.ino$/.test(f))) return null;
-  const asms = mine.filter(f => /\.asm$/i.test(f)).sort();
+  const asms = assemblies(files, node.id);
   if (!asms.length) return null;
+  const missing = missingProgram(node, asms);
+  if (missing) return { error: missing, missing: true };
   const base = f => f.split('/').pop().replace(/\.\w+$/, '');
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
   const main = asms.find(f => fw && base(f) === base(fw)) || asms[0];

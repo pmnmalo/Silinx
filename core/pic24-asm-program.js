@@ -1,7 +1,7 @@
 // Silinx - which files a PIC24 node's assembly program is (#5932; #6302: a module of its own, no assembler, for the System's
 // build plan and the page's start, core/pic24-asm-device.js assembling it): the node's folder holds assembly (.s, .asm) and no
 // C, so silinx-pic24's assembler builds it, no XC16 (core/xc16-compile.js, #5482).
-import { relInNode, builtFirmwarePath } from './bench-layout.js';
+import { relInNode, builtFirmwarePath, missingProgram } from './bench-layout.js';
 import { XC16_DEVICES } from './xc16-compile.js';
 
 const ASM = /\.(s|asm)$/i, C = /\.(c|S)$/;
@@ -18,6 +18,8 @@ export function nodePic24Assembly(node, files) {
   if (mine.some(f => C.test(f))) return null;
   const sources = mine.filter(f => ASM.test(f)).sort();
   if (!sources.length) return null;
+  const missing = missingProgram(node, sources);   // (the one set not there, #11753)
+  if (missing) return { error: missing, missing: true };
   const base = f => f.split('/').pop().replace(/\.\w+$/, '');
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
   const main = sources.find(f => fw && base(f) === base(fw)) || (sources.length === 1 ? sources[0] : null);

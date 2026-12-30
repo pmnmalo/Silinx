@@ -142,6 +142,7 @@ export async function compileOne(job, name, sys, node, bin) {
   const files = sys.files;
   // (an assembly program, its folder's .asm with no sketch: Silinx's AVR assembler, no arduino-cli, #5933)
   const asm = nodeAssembly(node, files);
+  if (asm?.error) throw new Error(asm.error);
   if (asm) return assembleOne(job, name, node, asm, files);
   const sketch = nodeSketch(node, files);
   if (sketch.error) throw new Error(sketch.error);
@@ -276,7 +277,7 @@ export async function startFirmwareCompile(name, { node } = {}) {
     every.forEach((n, i) => { if (given[i]) j.log(`${n.id}: ${given[i]}, made outside Silinx, is left as it is`); });
     for (const n of chosen) {
       try { made.push(await makeFirmware(j, name, sys, n, buildOf(n), tools)); }
-      catch (e) { if (e?.name === 'JobCancelled') throw e; failed.push(n.id); j.log(`ERROR: ${n.id}: ${e.message}`); }
+      catch (e) { if (e?.name === 'JobCancelled') throw e; failed.push(n.id); j.log(`ERROR: ${n.id}: ${e.message.replace(new RegExp(`^${n.id}: (?=its program ')`), '')}`); }
     }
     await setMadeFirmwares(j, name, sys, made);
     if (failed.length) throw new Error(`the device(s) ${failed.join(', ')} failed`);

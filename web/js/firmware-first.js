@@ -11,7 +11,7 @@ import { uiLog, logError } from './console.js';
 import { showCommandLines } from './messages.js';
 import { filesState } from './state-files.js';
 import { readBenchModel } from '/core/bench-doc.js';
-import { firmwareFirst, firmwareFirstLine } from '/core/bench-plan.js';
+import { firmwareFirst, firmwareFirstLine, runRefusal } from '/core/bench-plan.js';
 import { readPlan } from '/core/bench-plan-read.js';
 
 /** The browser edition's plan of the System `sys` (core/bench-plan-read.js: Program's too, #7787): its sources' hashes and
@@ -24,9 +24,10 @@ export const pagePlan = sys => readPlan(sys, { files: filesState.diskTree || [],
  * Before a run of the System document `file`: its microcontroller nodes `ids` (null: every one) whose firmware is not
  * built or out of date built first, a console line each (`Building uno's firmware first (no uno/blinky.hex yet)`);
  * whether the run goes on (false: a build failed, said). `reopen` false: the open document `file` not opened again (the
- * bench's Try it, its editor trying it, #7785).
+ * bench's Try it, its editor trying it, #7785). `run` false: before Program, which refuses each device whose program is not there
+ * itself and goes on with the others (#11753).
  */
-export async function buildFirmwareFirst(file, ids = null, { reopen = true } = {}) {
+export async function buildFirmwareFirst(file, ids = null, { reopen = true, run = true } = {}) {
   let plan;
   try {
     if (api.standalone) {
@@ -35,6 +36,8 @@ export async function buildFirmwareFirst(file, ids = null, { reopen = true } = {
       plan = await pagePlan(sys);
     } else plan = await api.buildPlan(S.project.name);
   } catch { return true; }   // (no plan to read: the run says what it misses)
+  const refused = run && runRefusal(plan, ids);   // (its program set not there: no earlier .hex run in its place, #11753)
+  if (refused) { logError(refused); return false; }
   const { runNodeFirmware } = await import('./bench-firmware-ui.js');
   for (const e of firmwareFirst(plan, ids)) {
     uiLog(firmwareFirstLine(e));   // (in the interface's language)

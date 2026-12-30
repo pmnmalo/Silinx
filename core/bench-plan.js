@@ -13,7 +13,7 @@
 import { boardKind, mcuBoard, nodeMcuBoard, nodeArch } from './bench-doc.js';
 import { pickitOf } from './boards-mcu.js';
 import { BUILDS, USB_WAYS, archProgrammer, compiles, programmedSaid, runsPython } from './device-classes.js';
-import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
+import { relInNode, builtFirmwarePath, listedDrawings, missingProgram } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { isXc16, nodeProgram, pic24Sources } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
@@ -269,6 +269,10 @@ const withDrawings = (sources, n, files) => [...new Set([...sources, ...listedDr
 /** The programs of the boards of C and assembly alone, by their `build`: (node, files) → { sources, hex, … } or { error }. */
 export const C_PROGRAMS = { stm32: nodeStm32, ra4m1: nodeRa4m1, msp430: nodeMsp430, pic16: nodePic16, pic32: nodePic32 };
 
+// a node's entry whose program set as its top is not there (`why`: core/bench-layout.js missingProgram's, #11753): neither built,
+// run nor programmed, whatever its firmware's file is
+const missingEntry = (e, why) => { const missing = why.replace(new RegExp(`^${e.id}: `), ''); return { ...e, state: 'not buildable', reason: missing, missing }; };
+
 // a microcontroller node's entry
 function mcuEntry(n, { files, hashes, records, exists, sketch: compiler, parts }) {
   const b = mcuBoard(n.board);
@@ -291,7 +295,8 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler, parts }
   // (MicroPython on a board that does not run it, an Arduino's: said, #9619)
   if (n.lang === 'micropython' && !python) return { ...e, state: 'not buildable', reason: firmwareRefusal(n).replace(new RegExp(`^${n.id}: `), '') };
   if (python) {
-    const py = files.filter(f => /\.py$/i.test(f) && relInNode(f, n.id) != null).sort();
+    const py = files.filter(f => /\.py$/i.test(f) && relInNode(f, n.id) != null).sort(), gone = missingProgram(n, py);
+    if (gone) return missingEntry(e, gone);
     // (a micro:bit's, #6646's phase 4: its .hex built, MicroPython's with its files, copied to its MICROBIT drive)
     if (b.port === 'microbit') {
       if (!py.length) return { ...e, state: 'not buildable', reason: `no .py in its folder ${n.id}/ yet` };
@@ -318,6 +323,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler, parts }
     // #11044; else a .hex given, made outside Silinx)
     const by = { programmer: archProgrammer(boardKind(b)), ...(b.pickit ? { pickit: b.pickit } : {}) };
     const asm = nodePic24Assembly(n, files);
+    if (asm?.missing) return missingEntry(e, asm.error);
     if (asm && !asm.error) return withState({ ...e, build: 'pic24-asm', image: asm.hex, ...by, sources: asm.sources }, n, { hashes, records, exists, parts });
     const prog = nodeProgram(n, files);
     if (!prog.error) return withState({ ...e, build: 'xc16', image: prog.hex, ...by, sources: withDrawings(pic24PlanSources(files, n.id), n, files) }, n, { hashes, records, exists, parts });
@@ -329,8 +335,10 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler, parts }
   const refused = firmwareRefusal(n);
   // (an assembly program, its folder's .asm with no sketch: Silinx's AVR assembler, #5933)
   const asm = refused ? null : nodeAssembly(n, files);
+  if (asm?.missing) return missingEntry(e, asm.error);
   if (asm) return withState({ ...e, build: 'avr-asm', image: asm.hex, programmer: 'avrdude', sources: asmSources(files, n.id) }, n, { hashes, records, exists, parts });
   const sketch = refused ? null : nodeSketch(n, files);
+  if (sketch?.missing) return missingEntry(e, sketch.error);
   if (sketch && !sketch.error) {
     return withState({ ...e, build: compiler, image: sketch.hex, programmer: 'avrdude', sources: withDrawings(sketchSources(files, n.id), n, files) }, n, { hashes, records, exists, parts });
   }
@@ -350,7 +358,7 @@ export const listsLibrary = sys => fpgasOf(sys).some(n => n.modules?.length);
  * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'avr-gcc' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | 'stm32' | 'msp430' | 'pic16' | 'pic32' | null),
  * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'ipe' (#5506) | 'repl' (#8945) | 'stlink' | 'mspdebug', or null), sources (the
  * files it is built from), state ('up to date' | 'out of date' | 'not built' | 'given' | 'nothing to build' | 'not
- * buildable'), reason (text, or null) }. `files`: the project's; `hashes`: their hashes; `records`: each node's
+ * buildable'), reason (text, or null), missing (its program set is not there, #11753: the reason too) }. `files`: the project's; `hashes`: their hashes; `records`: each node's
  * buildRecord of its last build (or none); `exists`: the files that are there (the images among them); `sketch`: what
  * compiles an Arduino's sketch here (#6123: server/avr-compile.js sketchCompiler's kind, 'avr-gcc' or 'arduino-cli';
  * the browser's avr-gcc); `modules`: the project's modules (core/rename-module.js projectModules's), for the files of the
@@ -376,6 +384,10 @@ export const needsBuild = (e, force = false) => !!e.build && (force || !['up to 
 export const firmwareFirst = (plan, ids = null) => plan.nodes.filter(e => BUILDS[e.build]?.firmware
   && (!ids || ids.includes(e.id)) && needsBuild(e) && e.reason !== NO_RECORD);
 
+/** Why the plan's nodes that run (`ids`, or null: every one) do not, or null: the first whose program set as its top is not there
+ *  (#11753), its firmware an earlier program's. */
+export const runRefusal = (plan, ids = null) => { const e = plan.nodes.find(x => x.missing && (!ids || ids.includes(x.id))); return e ? `${e.id}: ${e.missing}` : null; };
+
 /** The console's line of a node's firmware built before it runs (#7787): `Building uno's firmware first (no uno/blinky.hex yet)`. */
 export const firmwareFirstLine = e => `Building ${e.id}'s firmware first (${e.reason})`;
 
@@ -392,6 +404,7 @@ export const planLines = plan => (plan.nodes.length ? ['Build plan (the FPGA dev
 
 /** Why a plan's entry is not programmed, or null (Program Device's, the Implement tree's tip of a node Silinx does not program). */
 export function programRefusal(e) {
+  if (e.missing) return `it cannot be programmed: ${e.missing}`;   // (its program set as its top, #11753)
   if (['circuitpy', 'repl'].includes(e.programmer) && !e.image) return 'it has no program (a .py of its folder, its Program)';
   // (a firmware for a board Silinx does not program yet: an Arduino Uno R4's, #10124, an ESP32-C3's C, #9232)
   if (!e.programmer && e.image) return `Silinx does not program its board yet (its firmware is ${e.image})`;

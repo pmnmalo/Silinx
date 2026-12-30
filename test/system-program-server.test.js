@@ -173,6 +173,20 @@ test('#5489 the refusals: an untrusted project, no such node, a node not built; 
   await assert.rejects(tool.run({ project: 'mc', connected: 'A1' }), { message: 'device: which device to program: uno, fpga (or * every one, Program All)' });
 });
 
+test('#11753 a device whose program set as its top is gone from its folder: not programmed with its earlier .hex, the others are', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'gone.log');
+  await built('gone');
+  await P.writeFile('gone', 'uno/other.asm', '  rjmp 0\n');
+  boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
+  const WHY = "it cannot be programmed: its program 'hello' is not in its folder uno/ (its firmware is uno/build/hello.hex): put it back, or set another program as its top";
+  const one = await run('gone', { node: 'uno' });
+  assert.deepEqual(one.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [`ERROR: uno: not programmed: ${WHY}`, 'ERROR: the device(s) uno not programmed']);
+  const all = await run('gone');
+  assert.deepEqual(all.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [`ERROR: uno: not programmed: ${WHY}`, 'ERROR: the device(s) uno not programmed']);
+  assert.ok(all.lines.includes('fpga: programmed.'), all.lines.join('\n'));
+  assert.deepEqual(uploads(), []);
+});
+
 test('#7925 program_board with no device chosen: several on the bench asked for, none programmed on its own; one alone programmed; none refused', { skip: POSIX_ONLY }, async () => {
   process.env.FAKE_PROG_LOG = path.join(tmp, 'ask.log');
   await built('ask');
