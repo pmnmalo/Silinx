@@ -6,7 +6,7 @@ In short:
 
 In detail:
 
-- **Whose module a chip added by its name is (#11308):** from the Circuit editor's Parts panel, by a paste or a template and by the
+- **Whose module a chip added by its name is (#11308):** from the Circuit editor's Parts panel, by a paste and by the
   MCP's `edit_circuit`, the bench's own module, else the Library's, else the one device's that has it; a name of several devices
   alone is refused, as a row dropped on the bench is. The chip's pins, Try it, Check Circuit and the bench's simulation use that
   module (before, the one read last), and what it instantiates is of its own place.
