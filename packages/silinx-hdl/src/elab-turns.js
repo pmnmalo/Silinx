@@ -1,6 +1,7 @@
-// Silinx elaboration - VHDL: an index (or a slice's bounds) made of a loop's variable, outside its vector or array in a turn that is reached
-// (#11614). The simulation stops there; the synthesis unrolls the loop and would build a circuit with nothing said. It warns, as for an
-// index that is a constant.
+// Silinx elaboration - VHDL: an index (or a slice's bounds) outside its vector or array, where it is reached, an error (#11614; as in ISE): a
+// constant, or one made of a loop's variable in one of its turns. The simulation would stop there; the synthesis would build a circuit with
+// nothing said. Looked for when the design is elaborated, from its processes, assignments and port maps into the subprograms that they call. A
+// constant one that is not reached (`if W > 4 then … z(W + 3)`, W = 4) keeps the warning that its place gave (elab-expr.js, markOutside).
 import { walk } from './bound-walk.js';
 import { bitpos } from './interp.js';
 import * as V from './values.js';
@@ -11,7 +12,7 @@ const DEEP = 200;        // (the deepest expression whose value is worked out)
 
 const isLoop = (n, at) => n.k === 'loc' && !n.up && at.has(n.i);
 const parts = n => (n.k === 'dslice' ? [n.left, n.right] : [n.index]);
-const isPart = n => (n.k === 'bit' && n.chk) || (n.k === 'elem' && n.chk) || (n.k === 'dslice' && !!n.dir);
+const isPart = n => !!n.outside || (n.k === 'bit' && n.chk) || (n.k === 'elem' && n.chk) || (n.k === 'dslice' && !!n.dir);
 
 /** [least, greatest] value of an integer or of a condition (0, 1), a loop's variable its turn's (`at`); null: not known. */
 function valueOf(n, at, depth = 0) {
@@ -55,6 +56,8 @@ const subtype = n => (n.t.kind === 'bool' ? [0, 1] : n.t.kind === 'int' && n.t.r
 /** The message of the part n outside what it is of, its index surely such a value; null: inside, or not known. */
 function outsideOf(n, at) {
   const { t } = n.base;
+  if (t.unconstrained) return null;   // (a port with no bounds to take: refused for that, its indices are not known, #10263)
+  if (n.outside) return n.outside;
   if (n.base.own || t.moving || t.dynamic || n.base.dyn || n.base.len || !['logic', 'array'].includes(t.kind)) return null;
   const values = parts(n).map(x => (x?.t.kind === 'int' ? valueOf(x, at) : null));
   if (!values.every(v => v && v[0] === v[1])) return null;
@@ -66,10 +69,32 @@ function outsideOf(n, at) {
   return n.k === 'dslice' ? `slice out of range for ${name}` : `index ${inside(l) ? r : l} out of range for ${name}`;
 }
 
-/** Warns of each index of the body of a process or of a subprogram, in a loop, that is outside its vector in a turn: one that is reached, by
- *  what the loops' variables and the constants tell. Nothing is said where a variable decides it, whose value is not followed. diag: elaborate.js's. */
-export function checkTurns(E, body, diag) {
-  if (E.lang !== 'vhdl' || !suspect(body)) return;
+/** The node n, a part outside its vector by constants: a warning is given here, an error if it is reached (outsideErrors). */
+export function markOutside(E, n, text, loc, diag) {
+  diag(E, text, loc, 'warning');
+  if (E.lang !== 'vhdl') return n;
+  const { file, line, col } = E.ctx.design.diags.at(-1);
+  return { ...n, outside: text, loc: { file, line, col } };
+}
+
+/** The errors of a design: each index outside its vector that is reached. */
+export function outsideErrors(design) {
+  const entered = new Set(), known = new Map();
+  const call = fn => { if (!entered.has(fn)) { entered.add(fn); enter(fn.body, fn.file); } };
+  const enter = (body, file) => { if (suspect(body, known)) follow(body, (text, loc) => say(design, text, loc, file), call); };
+  for (const p of design.procs) if (p.body && (p.lang === 'vhdl' || p.kind === 'glue')) enter(p.body, p.file);
+  return design;
+}
+/** val, the value of the node n of a declaration: the errors of what is outside in it. */
+export function valueWithin(E, n, val) {
+  if (E.lang === 'vhdl' && (!E.fb || E.inProcess) && suspect(n, new Map())) follow(n, (text, loc) => say(E.ctx.design, text, loc, E.file), () => {});
+  return val;
+}
+
+/** Follows the body of a process or of a subprogram: tell(text, loc) for each index outside its vector in it, in a loop's turn too, that is
+ *  reached, by what the loops' variables and the constants tell; call(fn) for each subprogram that is. Nothing is said where a variable decides
+ *  it, whose value is not followed. */
+function follow(body, tell, call) {
   const at = new Map(), said = new Set();
   let visits = 0, doubt = 0, lost = false;   // (doubt: in branches a variable chooses; lost: one of them may have left the loop)
 
@@ -89,9 +114,17 @@ export function checkTurns(E, body, diag) {
         if (a === null || a === n.o.startsWith('&')) stack.push([n.b, d + (a === null && byVariable(n.a) ? 1 : 0)]);
         continue;
       }
+      if (n.k === 'cond') {
+        const c = truth(n.c), unsure = d + (c === null && byVariable(n.c) ? 1 : 0);
+        stack.push([n.c, d]);
+        if (c !== false) stack.push([n.a, unsure]);
+        if (c !== true) stack.push([n.b, unsure]);
+        continue;
+      }
+      if ((n.k === 'call' || n.k === 'task') && n.fn?.body && !d && !lost) call(n.fn);
       if (isPart(n) && !d && !lost && !said.has(n)) {
         const text = outsideOf(n, at);
-        if (text) { said.add(n); warn(E, text, loc, diag); }
+        if (text) { said.add(n); tell(text, n.outside ? n.loc : loc); }
       }
       for (const key in n) if (!NOT_CODE.has(key)) stack.push([n[key], d]);
     }
@@ -172,10 +205,37 @@ export function checkTurns(E, body, diag) {
 const leaves = s => { let is = false; walk(s, x => { if (x.k === 'exit' || x.k === 'next' || x.k === 'ret') is = true; return !is; }); return is; };
 const containsLeave = (s, label) => { let is = false; walk(s, x => { if (x.k === 'ret' || ((x.k === 'exit' || x.k === 'next') && x.label && x.label !== label)) is = true; return !is; }); return is; };
 
-// Whether some index in a loop, by its variables' ranges alone, may be outside: what is run turn by turn (most bodies have none)
-function suspect(body) {
-  const loops = [];
-  walk(body, x => { if (x.k === 'forrange') loops.push(x); });
+// Whether some index in the body, or in a subprogram that it calls at any depth, may be outside: what is followed statement by statement (most
+// bodies have none). known: what each subprogram's own body has
+function suspect(body, known) {
+  const seen = new Set(), stack = [doubtsOf(body)];
+  while (stack.length) {
+    const { own, calls } = stack.pop();
+    if (own) return true;
+    for (const fn of calls) {
+      if (seen.has(fn)) continue;
+      seen.add(fn);
+      if (!known.has(fn)) known.set(fn, doubtsOf(fn.body));
+      stack.push(known.get(fn));
+    }
+  }
+  return false;
+}
+// { own: whether an index of the body itself may be outside, one of constants, or one in a loop by its variables' ranges alone, calls }
+function doubtsOf(body) {
+  const calls = new Set();
+  return { own: ownDoubt(body, calls), calls };
+}
+function ownDoubt(body, calls) {
+  const loops = [], none = new Map();
+  let is = false;
+  walk(body, x => {
+    if (x.k === 'forrange') loops.push(x);
+    if (isPart(x) && outsideOf(x, none)) is = true;
+    if ((x.k === 'call' || x.k === 'task') && x.fn?.body) calls.add(x.fn);
+    return !is;
+  });
+  if (is) return true;
   if (!loops.length) return false;
   const at = new Map();
   for (const s of loops) { const [a, b] = [valueOf(s.from, at), valueOf(s.to, at)]; if (a && b) at.set(s.var, [Math.min(a[0], b[0]), Math.max(a[1], b[1])]); }
@@ -191,8 +251,10 @@ function suspect(body) {
   return found;
 }
 
-// (once a line, whatever the instances and the calls)
-function warn(E, text, loc, diag) {
-  const at = loc?.line ? loc : E.at || loc, file = at?.file || E.file;
-  if (!E.ctx.design.diags.some(d => d.message === text && d.line === (at?.line || 1) && d.file === file)) diag(E, text, at, 'warning');
+// (once a line, whatever the instances and the calls: the warning of its place, made an error)
+function say(design, text, loc, file) {
+  const line = loc?.line || 1, own = loc?.file || file, is = d => d.message === text && d.line === line && d.file === own;
+  const given = design.diags.find(is);
+  for (let i = design.diags.length - 1; i >= 0 && given; i--) if (design.diags[i] !== given && is(design.diags[i])) design.diags.splice(i, 1);
+  if (given) given.severity = 'error'; else design.diags.push({ file: own, line, col: loc?.col || 1, severity: 'error', message: text });
 }

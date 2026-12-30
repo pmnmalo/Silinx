@@ -745,10 +745,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   run-time length does not warn of a width mismatch.
   A slice, read or written, whose run-time bounds are not all in the range of its vector or array stops the simulation with an error, as an index outside it
   (`slice 5 downto 0 out of range 3 downto 0`, #11432); a null one does not, whatever its bounds.
-  An index or a slice's bound made of a loop's variable, outside in a turn that is reached (`for i in 3 downto 0 loop y(i) <= z(i);`, z (1 to 4)), is a
-  warning of the elaboration, so of Check Syntax and of the synthesis, `index 0 out of range for 'z'`, as one that is a constant (#11614). What the
-  loops' variables, the constants and the signals' subtypes decide is followed (`if i > 0`, `next when i = 0`, a `case` of i); where a variable
-  decides it, nothing is said.
+  An index or a slice's bound that is a constant (`z(0)`, z (1 to 4)), or made of a loop's variable (`for i in 3 downto 0 loop y(i) <= z(i);`), outside
+  its vector or array where it is reached, is an error of the elaboration, `index 0 out of range for 'z'`, so of Check Syntax and of the synthesis, and
+  the design is not simulated, as in ISE (#11614, the maintainer's decision of 2026-12-29): in a process, an assignment, a port map, a constant's or a
+  signal's value and the subprograms that they call. What the loops' variables, the generics, the constants and the signals' subtypes decide is
+  followed (`if i > 0`, `next when i = 0`, a `case` of i). One that is a constant and is not reached (`if W > 4 then … z(W + 3)` with W = 4, or in a
+  function that only such a branch calls), or that a variable or a parameter decides, is a warning; one of a loop is then not said. In Verilog a
+  constant one is a warning, and reads x, as the language has it.
   A slice or an index of such a slice (`g(h downto l)(5 downto 3)`, #11434), read or written, keeps the indexes of its prefix, as one of constant bounds does; it is in the bounds of the slice it is of,
   and a parameter's slice in the parameter's own (#11435), or the simulation stops with that error.
   **What is made of a slice whose length is known at run time only** (#9963) has the length VHDL gives it: `not`, `-`,

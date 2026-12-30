@@ -1,8 +1,8 @@
-// An index made of a loop's variable, outside its vector in a turn that is reached (#11614): the elaboration, which the synthesis and Check Syntax
-// share, warns, as for a constant index, where the simulation stops for some input; and says nothing where it never does.
+// An index outside its vector where it is reached (#11614), a constant one or one made of a loop's variable in one of its turns: an error of the
+// elaboration, which the synthesis and Check Syntax share, as in ISE, where the simulation would stop for some input; and nothing where it never does.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { designOf } from './compiled-diff.js';
+import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';
 
@@ -16,7 +16,12 @@ function h(x : ${S}) return ${S} is variable r : ${S}(3 downto 0); begin if x'as
 begin process (z, e, n) variable v : integer; variable m : m_t; begin
 y <= z; v := 0; ${body}
 end process; end;`;
-const design = (body) => designOf([{ path: 't.vhd', lang: 'vhdl', text: unit(body) }], 't');
+const elaborated = (text) => {
+  const lib = compile([{ path: 't.vhd', lang: 'vhdl', text }]);
+  assert.deepEqual(lib.errors, []);
+  return elaborate(lib, 't');
+};
+const design = (body) => elaborated(unit(body));
 // whether the simulation stops at an index or a slice for one of the inputs
 function stops(body) {
   for (let c = 0; c < 128; c++) {
@@ -31,10 +36,10 @@ function stops(body) {
   return false;
 }
 const check = (cases) => {
-  for (const [name, body, ...warnings] of cases) assert.deepEqual([name, design(body).diags.map((d) => `${d.severity} ${d.line}: ${d.message}`), stops(body)], [name, warnings.map((w) => `warning ${w}`), warnings.length > 0]);
+  for (const [name, body, ...warnings] of cases) assert.deepEqual([name, design(body).diags.map((d) => `${d.severity} ${d.line}: ${d.message}`), stops(body)], [name, warnings.map((w) => `error ${w}`), warnings.length > 0]);
 };
 
-test('#11614 an index of a loop outside its vector or array, in a turn that is reached: a warning', () => {
+test('#11614 an index of a loop outside its vector or array, in a turn that is reached: an error', () => {
   check([
     ['read', 'for i in 3 downto 0 loop y(i) <= z(i); end loop;', "8: index 0 out of range for 'z'"],
     ['written', 'for i in 1 to 4 loop y(i) <= z(i); end loop;', "8: index 4 out of range for 'y'"],
@@ -74,5 +79,56 @@ test('#11614 where a variable decides it, nothing is said', () => {
 });
 test('#11614 a long loop and a long chain of elsif are followed in little time', { timeout: 60000 }, () => {
   const chain = Array.from({ length: 1500 }, (_, k) => `${k ? 'elsif' : 'if'} n = ${k} then y(i mod 4) <= z(i mod 4);`).join('\n');
-  assert.deepEqual(design(`for i in 0 to 100000 loop ${chain} end if; end loop;`).diags.map((d) => [d.severity, d.message]).slice(0, 1), [['warning', "index 0 out of range for 'z'"]]);
+  assert.deepEqual(design(`for i in 0 to 100000 loop ${chain} end if; end loop;`).diags.map((d) => [d.severity, d.message]).slice(0, 1), [['error', "index 0 out of range for 'z'"]]);
+});
+
+// ---- constants
+const whole = (body, decls = '') => `library ieee; use ieee.std_logic_1164.all; entity sub is port (d : in ${S}(1 downto 0); q : out ${S}(1 downto 0)); end; architecture a of sub is begin q <= d; end;
+library ieee; use ieee.std_logic_1164.all; entity t is generic (N : integer := 4); port (s : in std_logic; z : in ${S}(3 downto 0); y : out ${S}(3 downto 0)); end;
+architecture a of t is type m_t is array (0 to 3) of ${S}(3 downto 0); signal m : m_t; signal w : ${S}(1 downto 0); constant c : ${S}(3 downto 0) := "1010";
+function f(x : ${S}) return ${S} is begin return x(7 downto 4); end;
+function g(x : ${S}) return ${S} is begin return f(x); end;
+function h(x : ${S}) return ${S} is begin if x'length > 4 then return x(7 downto 4); end if; return x; end;
+function r(x : ${S}; k : natural) return ${S} is begin if k = 9 then return x(7 downto 4); end if; return x; end;
+procedure p(signal x : in ${S}(3 downto 0); signal o : out ${S}(3 downto 0)) is begin o <= x; o(0) <= x(9); end;
+${decls} begin
+${body}
+end;`;
+const said = (body, decls) => elaborated(whole(body, decls)).diags.map((d) => `${d.severity} ${d.line}: ${d.message}`);
+const inProcess = (body) => `process (z, s) variable v : integer := 9; begin y <= z; ${body} end process;`;
+
+test('#11614 a constant index or slice outside its vector or array, where it is reached: an error, once', () => {
+  for (const [body, message, decls] of [
+    [inProcess('y(0) <= z(9);'), "10: index 9 out of range for 'z'"],
+    [inProcess('y(9) <= z(0);'), "10: index 9 out of range for 'y'"],
+    [inProcess("if s = '1' then y(0) <= z(9); end if;"), "10: index 9 out of range for 'z'"],
+    [inProcess('if N = 4 then y(0) <= z(N + 3); end if;'), "10: index 7 out of range for 'z'"],
+    [inProcess('y(1 downto 0) <= z(5 downto 4);'), "10: slice out of range for 'z'"],
+    [inProcess('y(0) <= m(5)(0);'), "10: index 5 out of range for 'm'"],
+    [inProcess('m(5) <= z;'), "10: index 5 out of range for 'm'"],
+    ['y <= z;\nassert z(9) = \'0\' report "x";', "11: index 9 out of range for 'z'"],
+    ["with s select y <=\nz(7 downto 4) when '1', z when others;", "11: slice out of range for 'z'"],
+    ['y <= z;\nu : entity work.sub port map (d => z(5 downto 4), q => w);', "11: slice out of range for 'z'"],
+    ['y <= z;\nu : entity work.sub port map (d => z(1 downto 0), q => m(0)(4 downto 3));', "11: slice out of range for 'expression'"],
+    ['y <= f(z);', "4: slice out of range for 'x'"],
+    ['y <= g(z);', "4: slice out of range for 'x'"],
+    ['p(z, y);', "8: index 9 out of range for 'z'"],   // (a signal parameter is its actual)
+    ['y <= "00" & k;', "9: slice out of range for 'c'", `constant k : ${S}(1 downto 0) := c(5 downto 4);`],
+    ['y <= (others => k);', "9: index 9 out of range for 'z'", 'alias k : std_logic is z(9);'],
+  ]) assert.deepEqual([body, said(body, decls)], [body, [`error ${message}`]]);
+});
+test('#11614 a constant one that is not reached keeps its warning: a guard by a generic is not refused', () => {
+  for (const [body, message] of [
+    [inProcess('if N > 4 then y(0) <= z(N + 3); end if;'), "10: index 7 out of range for 'z'"],
+    [inProcess("if N > 4 and z(N + 3) = '1' then y(0) <= '1'; end if;"), "10: index 7 out of range for 'z'"],
+    [inProcess('case N is when 8 => y(0) <= z(7); when others => null; end case;'), "10: index 7 out of range for 'z'"],
+    [inProcess('for i in 1 to 0 loop y(0) <= z(9); end loop;'), "10: index 9 out of range for 'z'"],
+    [inProcess('if N > 4 then y <= f(z); end if;'), "4: slice out of range for 'x'"],
+    ['y <= z(7 downto 4) when N > 4 else z;', "10: slice out of range for 'z'"],
+    ['y <= h(z);', "6: slice out of range for 'x'"],
+    ['y <= r(z, 3);', "7: slice out of range for 'x'"],
+    [inProcess('if v = 3 then y(0) <= z(9); end if;'), "10: index 9 out of range for 'z'"],
+  ]) assert.deepEqual([body, said(body)], [body, [`warning ${message}`]]);
+  assert.deepEqual(said('y <= z; g1 : if N > 4 generate w(0) <= z(N + 3); end generate;'), []);
+  assert.deepEqual(said(inProcess('y(3 downto 4) <= z(9 downto 10);')), []);   // (null slices)
 });

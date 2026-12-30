@@ -1420,27 +1420,22 @@
  "tap_range": {
   "load": "pass",
   "check": "fail: bus tap XLXI_1 takes bit 5, outside its bus 'a' (3 downto 0)",
-  "hdl": "pass",
+  "hdl": "fail: vhdl: tap_range.vhd:16: index 5 out of range for 'a'",
   "sim": "skip: no reference",
-  "ise": "mismatch: the reference's simulation: the simulation stopped (error)",
-  "synth": "pass",
-  "flow": "complete",
-  "quality": {
-   "luts": 0,
-   "ffs": 0
-  },
+  "ise": "mismatch: the reference does not elaborate: tap_range.vhd:16 index 5 out of range for 'a'",
+  "synth": "fail: tap_range.vhd:16 index 5 out of range for 'a'",
+  "flow": "xc3s100ecp132-4: fail: the design has errors",
+  "quality": null,
   "parts": {
-   "xc3s100ecp132-4": "complete",
-   "xc3s250ecp132-4": "complete",
-   "xc3s500efg320-4": "complete",
-   "xc3s1200efg320-4": "complete"
+   "xc3s100ecp132-4": "fail: the design has errors",
+   "xc3s250ecp132-4": "fail: the design has errors",
+   "xc3s500efg320-4": "fail: the design has errors",
+   "xc3s1200efg320-4": "fail: the design has errors"
   },
   "warnings": {
    "hdl": [
     "verilog: tap_range.v:10: index 5 out of range for 'a'",
-    "verilog: tap_range.v:6: Input <a<3:0>> is never used.",
-    "vhdl: tap_range.vhd:16: index 5 out of range for 'a'",
-    "vhdl: tap_range.vhd:9: Input <a<3:0>> is never used."
+    "verilog: tap_range.v:6: Input <a<3:0>> is never used."
    ],
    "ise": [
     "export: ISE symbols not in the Xilinx library: xl_slice4_5_5 — add the returned HDL (.vhd) and .sym files to the ISE project",

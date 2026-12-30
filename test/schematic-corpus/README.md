@@ -111,7 +111,7 @@ memory limits (`skip: too large`).
 | curved_hops | hand | pass | pass | pass | pass | pass | pass (0 / 0) | complete |  |
 | bus_bitnames | hand | pass | pass | pass | pass | pass | pass (0 / 0) | complete | 2 |
 | bus_offset | hand | pass | pass | pass | pass | pass | pass (0 / 0) | complete | 2 |
-| tap_range | hand | pass | fail: bus tap XLXI_1 takes bit 5, outside its bus 'a' (3 downto 0) | pass | skip: no reference | mismatch: the reference's simulation: the simulation stopped (error) | pass (0 / 0) | complete | 8 |
+| tap_range | hand | pass | fail: bus tap XLXI_1 takes bit 5, outside its bus 'a' (3 downto 0) | fail: vhdl: tap_range.vhd:16: index 5 out of range for 'a' | skip: no reference | mismatch: the reference does not elaborate: tap_range.vhd:16 index 5 out of range for 'a' | fail: tap_range.vhd:16 index 5 out of range for 'a' | xc3s100ecp132-4: fail: the design has errors | 6 |
 | tap_reversed | hand | pass | fail: bus tap XLXI_1: its MSB (1) is below its LSB (2): a bus tap takes the bits MSB downto LSB | fail: vhdl: tap_reversed.vhd:16: slice 1 to 2 of 'a' against its direction (3 downto 0) | skip: no reference | mismatch: the reference does not elaborate: tap_reversed.vhd:16 slice 1 to 2 of 'a' against its direction (3 downto 0) | fail: tap_reversed.vhd:16 slice 1 to 2 of 'a' against its direction (3 downto 0) | xc3s100ecp132-4: fail: the design has errors | 4 |
 | ise-MyAND2b4 | ise | pass | pass | pass | pass | pass | pass (4 / 0) | complete |  |
 | ise-Mux4to1b4 | ise | pass | pass | pass | pass | pass | pass (8 / 0) | complete |  |
