@@ -7,7 +7,7 @@
 // (Check Constraints' errors). Isomorphic module.
 import { bitName, boardAutoAssign, constraintsFormatOf, deviceLabel, standardOnPin, xilinxPinError } from '../packages/silinx-fpga/src/parts.js';
 import { PIN_ATTRS, constraintsDiagnostics } from './constraints-check.js';
-import { readToEdit, writeEdited } from './constraints-edit.js';
+import { clearedPins, readToEdit, writeEdited } from './constraints-edit.js';
 import { bothPartsSaid } from './spare-parts.js';
 
 // a format's article: an LPF, an XDC, a PCF
@@ -84,7 +84,7 @@ export function planPins({ device, board = null, top, ports, generics = [], text
     assignments = u.assignments || {}; clocks = u.clocks || []; other = u.other || [];
   }
   const before = new Map(Object.entries(assignments).map(([net, a]) => [net, String(a.loc ?? '').toUpperCase()]));
-  if (clear) { assignments = {}; clocks = []; }
+  if (clear) { assignments = clearedPins(device, assignments, ports); clocks = []; }
   // (a CST's I/O standard: its pin's on the board, as the wizard of before set it)
   const standardOf = pin => { const r = board?.resources.find(x => x.pins.includes(pin)); return r ? r.pinIostandards?.[pin] || r.iostandard : null; };
   const cst = constraintsFormatOf(device) === 'cst';

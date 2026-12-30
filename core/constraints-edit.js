@@ -50,6 +50,16 @@ const bitsOf = ports => (ports || []).flatMap(p => {
   return Array.from({ length: n }, (_, i) => `${p.name}<${lo + i}>`);
 });
 
+/** The assignments with every port off its pin (Clear All, #11733): a property given to several pins (led<*>, a whole bus) stays,
+ *  as the lines of nothing that changed do; the pin such a line gives does not. */
+export function clearedPins(device, assignments, ports) {
+  const format = constraintsFormatOf(device), nets = bitsOf(ports), out = {};
+  for (const [name, { loc, ...rest }] of Object.entries(assignments)) {
+    if (Object.keys(propsOf(rest)).length && !nets.includes(name) && nets.some(n => covers(format, name, n))) put(out, name, rest);
+  }
+  return out;
+}
+
 /** An XDC's configuration's properties of the board that the file `config` says nothing of; CFGBVS and CONFIG_VOLTAGE go
  *  together (GND with 3.3 V is wrong): one in the file, the other is not added. */
 export function boardConfigLeft(board, config = {}) {
