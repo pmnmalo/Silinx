@@ -4927,7 +4927,8 @@ they run everywhere.
   <sources> -T <install>/support/PIC24F/gld/p24FJ1024GB610.gld -Wl,--heap=512,-Map=out/<id>.map` (the command line
   always names the linker script; a heap, which the C library's `printf` needs), then `xc16-bin2hex out/<id>.elf -a
   -omf=elf`, in `build/nodes/<id>/firmware/` (the sources copied into its `src/`). A dsPIC33EP512MU810's are the same with
-  `-mcpu=33EP512MU810` and `support/dsPIC33E/gld/p33EP512MU810.gld` (#11044).
+  `-mcpu=33EP512MU810` and `support/dsPIC33E/gld/p33EP512MU810.gld` (#11044). An XC16 installed on this computer is
+  taken with either device's support; the build refuses a device whose linker script it lacks (#11823).
 - **The free licence**: XC16's free licence optimises at `-O0`, `-O1` and `-O2` (`-O3`, `-Os` and `-mpa` are PRO's);
   Silinx compiles at `-O1`, and the console's first line says so.
 - gcc's, the assembler's (`file:line: Error:`) and the linker's (`Link Error:`) errors and warnings go to the console

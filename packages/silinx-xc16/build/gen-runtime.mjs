@@ -35,6 +35,8 @@ const header = ({ name, sheet, issue, registers: regs, fields: bits, numbers, no
   `   as ${numbers ? 'silinx-pic24\'s assembler names them (#5931)' : 'it names them'}. The linker script places each one (_NAME = its address). */`,
   ...(note ? [`/* ${note} */`] : []),
   `#ifndef SILINX_P${name}_H`, `#define SILINX_P${name}_H`,
+  // (the working registers, as XC16's headers have them, #11822: the linker script places them)
+  ...Array.from({ length: 16 }, (_, i) => `extern volatile unsigned int WREG${i} __attribute__((__sfr__));`),
   ...regs.map(([k]) => `extern volatile unsigned int ${k} __attribute__((__sfr__));`),
   ...(numbers ? ['/* the bits\' numbers (TON, T1IF…): (1u << _T1IF_BIT) */', ...numbers.map(([k, v]) => `#define ${k}_BIT ${v}`)] : []),
   '/* (#7815) the registers\' bit fields, XC16\'s names (LATAbits.LATA0, T1CONbits.TCKPS), at their registers\' addresses */',

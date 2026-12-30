@@ -71,7 +71,7 @@ function runtime() {
     execFileSync(process.execPath, [path.join(ROOT, 'packages/silinx-xc16/build/gen-runtime.mjs'), ROOT, out]);
     execFileSync(process.execPath, [path.join(ROOT, 'packages/silinx-xc16/build/config.mjs'), out]);
     const text = (f) => fs.readFileSync(path.join(out, f), 'utf8');
-    return { header: text('include/p33EP512MU810.h'), xc: text('include/xc.h'), gld: text('p33EP512MU810.gld'), config: text('xc16/bin/config/33EP512MU810/configuration.data') };
+    return { header: text('include/p33EP512MU810.h'), pic24: { header: text('include/p24FJ1024GB610.h'), gld: text('p24FJ1024GB610.gld') }, xc: text('include/xc.h'), gld: text('p33EP512MU810.gld'), config: text('xc16/bin/config/33EP512MU810/configuration.data') };
   } finally { fs.rmSync(out, { recursive: true, force: true }); }
 }
 
@@ -92,6 +92,14 @@ test('#11044 the header, <xc.h>, the linker script and the configuration bytes\'
   assert.equal(MU810.yData[0], CHIP.ySpace[0]);
   assert.equal(config, configurationData(CONFIG));
   assert.ok(config.includes('CWORD:00F8000A:000000FF:00FFFFFF\n') && config.includes('CSETTING:00000080:FWDTEN:') && config.includes('CVALUE:00000000:OFF:Watchdog Timer Enable'));
+});
+
+test('#11822 both headers declare the working registers WREG0 to WREG15, once each, where the linker script places them', () => {
+  const { header, gld, pic24 } = runtime();
+  for (const d of [{ header, gld }, pic24]) for (let i = 0; i < 16; i++) {
+    assert.equal(d.header.split(`extern volatile unsigned int WREG${i} __attribute__((__sfr__));`).length, 2, `WREG${i}`);
+    assert.ok(d.gld.includes(`\n_WREG${i} = 0x${(2 * i).toString(16).toUpperCase().padStart(4, '0')};`), `_WREG${i}`);
+  }
 });
 
 test('#11044 the configuration bytes\' settings, as the emulator reads them', () => {
