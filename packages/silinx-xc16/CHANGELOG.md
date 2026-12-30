@@ -4,6 +4,27 @@ What changed in each version of @silinx/xc16, Microchip's XC16 compiler in WebAs
 first. Its versions are its own (semver, 0.x until its API is stable), apart from Silinx's. What changed since the last
 release is in [changes/](changes/).
 
+## 0.3.0
+
+In short:
+
+- A C program can name the working registers `WREG0` to `WREG15`, as with Microchip's XC16.
+- The dsPIC33EP512MU810's `#pragma config` gives the bytes Microchip's XC16 gives. The user ID's setting is `UID0`, as XC16's, no longer `FUID0`.
+
+In detail:
+
+- **`WREG0` to `WREG15` in `<xc.h>` (#11822),** for the PIC24FJ1024GB610 and the dsPIC33EP512MU810: the linker scripts placed them and the
+  headers did not declare them, so a program that used one did not compile.
+- **The dsPIC33EP512MU810's configuration bytes (#11730),** compared with XC16 v2.10's own builds of every value of every setting and of each
+  setting alone: `GSSK` and `APLK` had `ON` and `OFF` the other way round; `FCKSM = CSDCMD` is 2, not 3; `ICS = NONE` is added; the user
+  ID's setting is `UID0`; the settings left out of a word the program sets take XC16's bits, so `ICS` alone leaves the JTAG port off.
+- **The README (#11171)** says what was compared with XC16 and what differs: the start-up code, the vector table, the stack's end.
+- **Built with Emscripten 7.0.5 (#11271),** 7.0.1 before: compared on the examples and the oracle's programs, the same `.hex` and the same
+  messages.
+- **The build's scripts on Windows (#11242):** `gen-runtime.mjs` imported silinx-pic24's modules by a bare path (D:\…), which Node
+  refuses there, and `config.mjs`, `devices.mjs` and `gen-fields-program.mjs`, run as programs, did nothing. The files they write are
+  the same.
+
 ## 0.2.0
 
 In short:
