@@ -32,7 +32,7 @@ import { fileEntry } from '../core/project-entries.js';
 import { formatVersion } from '../core/doc-format.js';
 import { noteRewrite } from '../core/text-tag.js';
 import { isBytes, sameEncoding, textOfBytes } from '../core/file-bytes.js';
-import { noteWritten, noteRemoved, noteMoving } from './own-writes.js';
+import { noteWritten, noteInPlace, noteRemoved, noteMoving } from './own-writes.js';
 import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
 import * as backupStore from './backup-store.js';
@@ -293,10 +293,12 @@ export const lockProject = (name, fn) => withProjectLock(name, fn);
 // power cut) leaves the file before or the file after, never an empty or truncated one
 export async function writeAtomic(full, text, dir = null) {
   // (a project being made: its folders flushed together before it is moved into place, server/new-project-dir.js)
+  let own;
   await replaceFlushed(full, text, { folder: !beingMade(), write: async tmp => {
     await (dir ? createWithin(dir, tmp, text) : writeFlushed(tmp, text));
-    noteWritten(full, text);   // (this server's own: not told to the page that asked, #4726)
+    own = noteWritten(full, text);   // (this server's own: not told to the page that asked, #4726)
   } });
+  noteInPlace(own);
 }
 
 // Atomic write (temp file + rename): a concurrent reader never sees a half-written silinx.json.

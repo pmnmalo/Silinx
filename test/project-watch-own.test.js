@@ -10,7 +10,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createProjectWatcher } from '../server/project-watch.js';
-import { noteWritten, noteRemoved, noteMoving, isOwnChange } from '../server/own-writes.js';
+import { noteWritten, noteInPlace, noteRemoved, noteMoving, isOwnChange } from '../server/own-writes.js';
 import { scratchEnv, sleep, startApp } from './server-helpers.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,6 +57,35 @@ test('own-writes: a file written is its own while its text is the one written; a
   assert.equal(await isOwnChange(path.join(dir, 'N.txt'), 'created'), true);
   assert.equal(await isOwnChange(path.join(dir, 'N.txt'), 'changed'), true);
   if (process.platform === 'linux') assert.equal(await isOwnChange(path.join(dir, 'n.txt'), 'deleted'), true, 'a case-sensitive file system: two paths');
+});
+
+test('#11937 own-writes: a file written, once another text was seen in its place, is no longer its own, that text put back; not yet in place, still', async () => {
+  const f = path.join(tmp, 'back.txt'), own = async (text, kind = 'changed') => { await (text === null ? fs.rm(f) : fs.writeFile(f, text)); return isOwnChange(f, kind); };
+  // (recorded before it is renamed in: what is there meanwhile is the text before it)
+  await fs.writeFile(f, 'zero');
+  noteWritten(f, 'one');
+  assert.equal(await isOwnChange(f, 'changed'), false);
+  assert.equal(await own('one'), true, 'its own, looked at before it was in place');
+  assert.deepEqual([await own('two'), await own('one')], [false, false], 'seen in place, another text over it, put back');
+  noteInPlace(noteWritten(f, 'three'));
+  assert.deepEqual([await own('two'), await own('three')], [false, false], 'in place, never looked at, another text over it, put back');
+  noteInPlace(noteWritten(f, 'four'));
+  assert.deepEqual([await own('four'), await own(null, 'deleted'), await own('four', 'created')], [true, false, false], 'deleted by another, put back');
+  // (a later write recorded while the one before it is said in place: not in place itself)
+  const five = noteWritten(f, 'five');
+  noteWritten(f, 'six');
+  noteInPlace(five);
+  assert.deepEqual([await own('five'), await own('six')], [false, true]);
+});
+
+for (const [how, held] of [['no request of the page running', false], ['a request of the page running', true]]) test(`#11937 a file the page wrote, changed by another process with ${how}, then put back during a request: told both times`, async () => {
+  const N = `Back${held}`, { w, dir, look } = await setup(N), f = path.join(dir, 'src', 'top.vhd'), mine = 'entity top is end entity;\n';
+  const during = async (yes, fn) => { const release = yes ? w.hold(N, 'A', { known: true }) : () => {}; await tick(); await fn(); const got = await look(); release(); const after = await look(); return [...got.A, ...after.A]; };
+  assert.deepEqual(await during(true, () => P.writeFile(N, 'src/top.vhd', mine)), [], 'its own');
+  assert.deepEqual(await during(held, () => fs.writeFile(f, 'entity top is end ENTITY;\n')), ['changed src/top.vhd']);   // (as long as its own)
+  assert.deepEqual(await during(true, () => fs.writeFile(f, mine)), ['changed src/top.vhd'], 'put back');
+  assert.deepEqual(await during(true, () => P.writeFile(N, 'src/top.vhd', `${mine}--\n`)), [], 'its own again');
+  w.close();
 });
 
 test('a page\'s request held (known): its own writes not told to it, told to its other tab; another process\'s told to both', async () => {

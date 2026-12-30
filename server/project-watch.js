@@ -106,6 +106,7 @@ export function createProjectWatcher({ dirOf, busy = () => false, interval = 500
     }
     w.writers.clear();
     tell(w, changes, () => true);
+    await notOwn(w, changes, false);   // (another process's text over the server's own: its record dropped, #11937)
   }
   // a Git command's changes told to the page that asked with its name, to the others as another process's -> the rest
   async function tellCommand(w, changes, { client, command, mine }) {
