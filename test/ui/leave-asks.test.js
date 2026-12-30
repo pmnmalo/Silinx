@@ -1,6 +1,6 @@
 // UI (#11446): the browser's question before the page closes (beforeunload), while a command is writing the project: Move to
-// Library (pong-fpga's debounce, from its instance's row) held between two of its requests asks, and does not before it is
-// chosen nor once it has ended; its Undo the same; a save of the project's settings that waits for another. A dialog open,
+// Library (pong-fpga's debounce, from its instance's row) asks while its one request (a noted change, #11608) is held, and does not
+// before it is chosen nor once it has ended; its Undo the same; a save of the project's settings that waits for another. A dialog open,
 // nothing written yet, does not ask. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,12 +29,12 @@ uiTest('#11446 the page asks before it closes while Move to Library or its Undo 
   await page.openProject('LeaveAsks');
   assert.equal(await asks(page), false);
 
-  await hold(page, 2);
+  await hold(page, 1);
   await page.treeRow('#hier', 'db1 : debounce', { right: true, exact: true });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Move to Library' });
   await held(page);
-  assert.equal(await asks(page), true, 'Move to Library half done');
+  assert.equal(await asks(page), true, 'Move to Library, its request sent');
   await go(page);
   await page.waitConsole(/^Move to Library: debounce \(basys2\/src\/debounce\.v → lib\/debounce\.v\); basys2 lists it in its Modules\.$/m);
   await page.waitFor(() => window.SilinxApp.history.settled(), [], { what: 'the command ended' });
