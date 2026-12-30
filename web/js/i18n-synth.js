@@ -114,6 +114,8 @@ export const SYNTH_PT_PATTERNS = [
   [/^SystemVerilog's array method (.*)\(\) cannot be synthesized: it belongs to a test bench$/, `o método de arrays $1() de SystemVerilog não pode ser sintetizado: ${BENCH}`],
   [/^SystemVerilog's (.*) inside an expression cannot be synthesized: write (.*); as a statement of its own$/, 'o $1 de SystemVerilog dentro de uma expressão não pode ser sintetizado: escreva $2; como uma instrução própria'],
   [/^'(.*)': a hierarchical reference to a variable of another block cannot be synthesized$/, "'$1': uma referência hierárquica a uma variável de outro bloco não pode ser sintetizada"],
+  // (a slice against its vector's direction: as Check Syntax and the simulation say it, #11339)
+  [/^slice .* of '.*' against its direction \(.*\)$/, (m) => diagText(m)],
   // the statements (synth-stmts.js)
   [/^'(.*)' cannot be synthesized$/, "'$1' não pode ser sintetizado"],
   [/^'(.*)' cannot be synthesized here \(only one clock edge or sensitivity list per process\)$/, "'$1' não pode ser sintetizado aqui (só um flanco de relógio ou uma lista de sensibilidade por processo)"],
