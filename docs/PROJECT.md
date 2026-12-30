@@ -971,6 +971,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (constants, its own variables, a loop's variable, `s'length`) is an `assign` for each of its constants, or an `initial` block (below). One that
   also keeps a variable from one event to the next is refused. A constant given with a delay, a test bench's, is an `initial` too. A bit or an
   element, `s(1)`, is read as the whole is: by a delayed assignment, `always @(s)`, and by an asynchronous load.
+* **A process's variables in a translated generate** (#11693): a variable of a process in a `for generate`, or in an `if generate`, is a reg of the
+  generate's block, one for each turn, as VHDL has it; so is the `initial` block of an array declared there. Those of any other process are the
+  module's. A loop's integer is the module's, as each block gives it a value before reading it.
 * **What drives a signal in a translated file** (#11671, #11690, `core/translate-drivers.js`), in the forms that every tool builds, XST for the
   Spartan-3E being the one that loses a value in the others:
   * constants given to signals, or to parts of constant bounds, each bit once: an `assign` each (`assign y[3:1] = 3'b101;`);

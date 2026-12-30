@@ -75,8 +75,7 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   const ports = (mod.ports || []).map(p => portV(cx, p, regs));
   const head = [`module ${outName(cx, mod.name)}${params.length ? ` #(\n${indent(params.map((p, i) => p + (i < params.length - 1 ? ',' : ''))).join('\n')}\n)` : ''} (`,
     ...indent(ports.map((p, i) => p + (i < ports.length - 1 ? ',' : ''))), ');'];
-  const inits = cx.inits.length ? ['initial begin', ...indent(cx.inits), 'end'] : [];
-  const lines = [...head, ...indent([...pkg, ...body, ...cx.extraDecls, ...inits]), '', ...indent([...items, ...idle.flatMap(p => ['', `assign ${outName(cx, p.name)} = ${givenV(cx, p.default, cx.names.get(p.name).type)};`])]), 'endmodule'];
+  const lines = [...head, ...indent([...pkg, ...body, ...cx.extraDecls, ...initialV(cx.inits)]), '', ...indent([...items, ...idle.flatMap(p => ['', `assign ${outName(cx, p.name)} = ${givenV(cx, p.default, cx.names.get(p.name).type)};`])]), 'endmodule'];
   return { text: lines.join('\n').replace(/\n{3,}/g, '\n\n'), renamed: cx.renamed, timescale: cx.timescale };
 }
 
@@ -398,13 +397,13 @@ function generateForV(cx, g, regs) {
   return [`genvar ${v};`, ...region(cx, [`for (${v} = ${exprV(cx, g.init).c}; ${v} ${up ? '<=' : '>='} ${end}; ${v} = ${v} ${up ? '+' : '-'} 1) begin : ${outName(cx, g.label || `gen_${g.var}`)}`,
     ...indent(inner), 'end'])];
 }
-// a generate construct's contents, made inside a generate region; the region's keywords around the outermost construct
-// only (generate regions do not nest, #3501)
+// a generate construct's contents, made inside a generate region, with its processes' variables and its arrays' initial values, one of each turn
+// (#11693); the region's keywords around the outermost construct only (generate regions do not nest, #3501)
 function generateRegion(cx, f) {
-  const saved = cx.inGenerate;
-  cx.inGenerate = true;
-  try { return f(); } finally { cx.inGenerate = saved; }
+  const { inGenerate, vars, inits } = cx, own = { inGenerate: true, vars: [], inits: [] };
+  try { const lines = f(Object.assign(cx, own)); return [...own.vars, ...lines, ...initialV(own.inits)]; } finally { Object.assign(cx, { inGenerate, vars, inits }); }
 }
+const initialV = starts => (starts.length ? ['initial begin', ...indent(starts), 'end'] : []);
 const region = (cx, lines) => (cx.inGenerate ? lines : [`generate ${lines[0]}`, ...lines.slice(1, -1), `${lines.at(-1)} endgenerate`]);
 // an if generate, elsif and else branches included (#3501; a case generate is one too): an else if chain, each branch
 // a named block (Verilog-2001 declares nothing in an unnamed one), the first one's label numbered for the others, as
@@ -423,7 +422,7 @@ function generateIfV(cx, g, regs) {
 
 // a process: clocked (one clock edge), with asynchronous controls (a reset; a preset and a clear, #4412), combinational, or
 // a test bench's (with waits)
-// (its variables regs of the module: one named as a signal, or as another process's variable, gets a name of its own)
+// (its variables regs of the module, or of the generate's block: one named as a signal, or as another process's variable, gets a name of its own)
 function processV(cx, p) {
   const hidden = new Map();
   for (const d of p.decls || []) {
@@ -438,7 +437,7 @@ function processV(cx, p) {
     declare(cx, d.name, d.kind === 'const' ? 'const' : 'var', R, { as, value: d.value });
     const init = d.init ?? d.value;
     if (R.k === 'array' && init) fillArray(cx, as, R, init, d);
-    cx.extraDecls.push(`${declText(typeDecl(cx, R, true), as)}${init && R.k !== 'array' ? ` = ${givenV(cx, init, R)}` : ''};`);
+    (cx.vars ?? cx.extraDecls).push(`${declText(typeDecl(cx, R, true), as)}${init && R.k !== 'array' ? ` = ${givenV(cx, init, R)}` : ''};`);
   }
   const out = processBody(cx, p);
   for (const [n, e] of hidden) cx.names.set(n, e);
