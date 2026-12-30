@@ -632,6 +632,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   internal signal's 0, #11567). The two differ in one case: a register with an asynchronous preset and no value written starts at `'0'` in the simulation and at 1 in the circuit, until its preset or its first clock edge.
 * **A VHDL signal connected to an output port starts at the port's value** (#11113), its default or, with none, `'U'` (an integer's or an enumeration's first value), whatever the signal's own initial
   value: the port drives it from time 0 (IEEE 1076-1993, 12.6.4). The synthesis takes the same start, so a register's initial value is given where the register is.
+* **On the Spartan-3E, a flip-flop or a latch with no `INIT` written powers up at its library's default** (#11726), as with ISE: 1 with a preset or a set (`FDP`, `FDS`, `FDPE`, `FDSE`, `LDP`…), 0 with a clear or a reset, or with neither. It holds for an instance and for a register
+  that the synthesis makes, in the slices and in the I/O blocks, in the bitstream and in the simulation models; an `INIT` written, 0 or 1, is kept.
 * **Each Verilog module's time unit is that of the `` `timescale `` in force where it is declared** (#11116; IEEE 1364-2005, 19.8), an `` `include ``d file's too; a module before a file's first one is in ns.
 * **A Verilog gate takes a `z` on an input as an `x`** (#11117; IEEE 1364-2005, 7.2): only a disabled tri-state gate gives `z`.
 * **A Verilog value in a condition and widened** (#11141, #11136): a `real` is true unless it is 0.0, an infinity and 0.3 too; a signed value whose top bit is `z` is extended with `z` (IEEE 1800-2017, 11.8.4).

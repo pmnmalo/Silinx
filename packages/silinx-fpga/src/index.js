@@ -61,7 +61,7 @@ export { PDC } from './pdc.js';
 export { gateAssignments, rewriteCarryChains } from './carry-chain.js';
 
 // the netlist in (the constraints: ./parts.js)
-export { readYosysJson, paramBits, paramInt } from './fpga/netlist.js';
+export { readYosysJson, paramBits, paramInt, startValue } from './fpga/netlist.js';
 
 // the implementation's steps, for a flow of one's own
 export { pack, PackError } from './fpga/pack.js';

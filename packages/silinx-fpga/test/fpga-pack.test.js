@@ -228,8 +228,8 @@ test('flip-flop kinds: set / reset, synchronous / asynchronous, falling edge, ne
   const ffs = p.insts.filter(i => i.kind === 'slice').flatMap(s => ['X', 'Y'].filter(X => cfgOf(s)[`FF${X}`]).map(X => ({ s, X })));
   assert.equal(ffs.length, 5);
   const kinds = ffs.map(({ s, X }) => `${val(s, 'SYNC_ATTR')}/${val(s, `FF${X}_SR_ATTR`)}/${val(s, `FF${X}_INIT_ATTR`)}/${val(s, 'CLKINV')}/${val(s, 'SRINV') || '-'}`).sort();
-  // (no initial values in ffs.v: Yosys's INIT is x, read as 0 as the simulator starts registers)
-  assert.deepEqual(kinds, ['ASYNC/SRHIGH/INIT0/CLK/SR', 'ASYNC/SRLOW/INIT0/CLK/SR', 'ASYNC/SRLOW/INIT0/CLK_B/-', 'SYNC/SRHIGH/INIT0/CLK/SR', 'SYNC/SRLOW/INIT0/CLK/SR']);
+  // (no initial values in ffs.v: Yosys's INIT is x, the library's start, 1 with a set or preset, as ISE's, #11726)
+  assert.deepEqual(kinds, ['ASYNC/SRHIGH/INIT1/CLK/SR', 'ASYNC/SRLOW/INIT0/CLK/SR', 'ASYNC/SRLOW/INIT0/CLK_B/-', 'SYNC/SRHIGH/INIT1/CLK/SR', 'SYNC/SRLOW/INIT0/CLK/SR']);
 });
 
 test('names are plain words; unsupported cells are reported', () => {

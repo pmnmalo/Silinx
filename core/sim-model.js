@@ -11,7 +11,7 @@
 // design. As ISE's model, this one has no generics; it is synthesized with the generics the test bench
 // gives its instance of the top (dutGenerics), and says so in its header.
 import { portRange, portType, technologyNetlist, vhdlName } from './fpga/techview.js';
-import { paramBits, paramInt, SPEED_4, instArcs, padDelays, asText } from '../packages/silinx-fpga/src/index.js';
+import { paramBits, paramInt, startValue, SPEED_4, instArcs, padDelays, asText } from '../packages/silinx-fpga/src/index.js';
 import { primitiveInterface } from './netlist-hier.js';
 import { validIdent } from './schdoc.js';
 import { lutTable } from '../packages/silinx-fpga/src/parts.js';
@@ -121,9 +121,12 @@ export function postSynthesisModels(synth, { top, part = '', generics = {}, test
   // the generics it was synthesized with, declared (they change nothing: the test bench's generic map is
   // accepted as it is)
   let body = tn.flat.replace(/^-- Technology netlist of [^\n]*\n/, '');
+  // (a set or preset flip-flop's INIT with no value written, 1'hx, is its library's 1, #11726)
   // (a parameter's undefined bits, a memory with no initial contents: INIT_00(256'hxxxx…), are 0, as the
   // FPGA has them and as the VHDL model writes them)
-  let vlog = tieLutramDataVerilog(synth.files[`${synth.top}_yosys.v`]).replace(/^(\s*\.\w+\(\d+'[bh])([0-9a-fA-FxXzZ_]+)\)/gm, (m, a, digits) => `${a}${digits.replace(/[xXzZ]/g, '0')})`);
+  let vlog = tieLutramDataVerilog(synth.files[`${synth.top}_yosys.v`])
+    .replace(/^(\s*(?:FD[PS]E?|LDPE?)(?:_1)? #\([^;]*?\.INIT\(1'[bh])[xX]\)/gm, '$11)')
+    .replace(/^(\s*\.\w+\(\d+'[bh])([0-9a-fA-FxXzZ_]+)\)/gm, (m, a, digits) => `${a}${digits.replace(/[xXzZ]/g, '0')})`);
   if (gens.length) {
     // (the top's entity: the last one, after the stubs of cells Silinx has no model of)
     const at = body.lastIndexOf('\nentity '), eol = body.indexOf('\n', at + 1) + 1;
@@ -383,7 +386,7 @@ export function postTranslateModels(nl, o = {}) {
       const clk = falling ^ paramInt(c.params.IS_C_INVERTED) ? M.inv(p('C'), `${base}_CLKINV`) : p('C');
       const ce = c.pins.CE !== undefined ? invd(p('CE'), 'CE') : { c: 1 };
       const pin = x => (c.pins[x] !== undefined ? invd(p(x), x) : { c: 0 });
-      const init = c.params.INIT !== undefined ? paramInt(c.params.INIT) & 1 : /^FD(P|PE|S|SE)$/.test(m[1]) ? 1 : 0;
+      const init = startValue(c.params, /^FD(P|PE|S|SE)$/.test(m[1]));
       const sync = FF_SYNC.test(m[1]);
       M.inst(sync ? 'X_SFF' : 'X_FF', base, [['INIT', { bit: init }]], [['I', p('D')], ['CE', ce], ['CLK', clk], ['SET', sync ? { c: 0 } : pin('PRE')], ['RST', sync ? { c: 0 } : pin('CLR')],
         ...(sync ? [['SSET', pin('S')], ['SRST', pin('R')]] : []), ['O', p('Q')]]);
@@ -403,7 +406,7 @@ export function postTranslateModels(nl, o = {}) {
     } else if (/^LD(C|P|CE|PE|E)?$/.test(m[1])) {
       const g = falling ^ paramInt(c.params.IS_G_INVERTED) ? M.inv(p('G'), `${base}_GINV`) : p('G');
       const pin = x => (c.pins[x] !== undefined ? invd(p(x), x) : { c: x === 'GE' ? 1 : 0 });
-      const init = c.params.INIT !== undefined ? paramInt(c.params.INIT) & 1 : /^LDP/.test(m[1]) ? 1 : 0;
+      const init = startValue(c.params, /^LDP/.test(m[1]));
       M.inst('X_LATCHE', base, [['INIT', { bit: init }]], [['I', p('D')], ['GE', pin('GE')], ['CLK', g], ['SET', pin('PRE')], ['RST', pin('CLR')], ['O', p('Q')]]);
     } else if (/^SRLC?16E?$/.test(m[1])) {
       const clk = falling ^ paramInt(c.params.IS_CLK_INVERTED) ? M.inv(p('CLK'), `${base}_CLKINV`) : p('CLK');
