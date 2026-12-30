@@ -40,7 +40,9 @@ export function withBenchDevices(pj, benchText) {
   let m = benchText;
   if (typeof m === 'string') { try { m = JSON.parse(m); } catch { return pj; } }
   if (!m || typeof m !== 'object' || !Array.isArray(m.parts)) return pj;
-  return { ...pj, [ON_BENCH]: benchDevices(m).map(({ id, kind, board, type }) => ({ id, kind, board, type })) };
+  // (of several, each one's name, its folder's, when it is not its part's id, #11755)
+  const devs = benchDevices(m), named = devs.length > 1;
+  return { ...pj, [ON_BENCH]: devs.map(({ id, label, kind, board, type }) => ({ id, ...(named && label && label !== id ? { name: label } : {}), kind, board, type })) };
 }
 
 /** A bench's shape: circuit (no device), single (one), multi (two or more, or an instrument). */

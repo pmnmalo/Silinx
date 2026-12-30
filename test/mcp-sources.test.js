@@ -385,3 +385,13 @@ test('#7733 rename_file in a multi-device project: a device\'s file typed outsid
   assert.ok(tree.includes('fpga/rtl/debounce.vhd') && !tree.includes('rtl/debounce.vhd'), tree.join(', '));
   assert.equal((await ok('rename_file', { project: 'md7733', from: 'fpga/sevenseg.vhd', to: 'lib/sevenseg.vhd' })).text, 'Rename: fpga/sevenseg.vhd → lib/sevenseg.vhd.');
 });
+
+test('#11755 rename_file into the folder of a device with no file yet: there, not in the folder it leaves', async () => {
+  await P.createProject({ name: 'mv11755', start: 'multi' });
+  const part = (id, label, x) => ({ id, type: 'fpga-basys2', x, y: 0, label });
+  await P.writeFile('mv11755', 'bench.circ.json', JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [part('F1', 'fa', 0), part('F2', 'fb', 400)], wires: [] }));
+  await P.writeFile('mv11755', 'fb/src/m.v', 'module m(input a, output y); assign y = a; endmodule\n');
+  const r = await ok('rename_file', { project: 'mv11755', from: 'fb/src/m.v', to: 'fa/src/m.v' });
+  assert.deepEqual((await P.fileTree('mv11755')).filter((f) => /m\.v$/.test(f)), ['fa/src/m.v'], r.text);
+  assert.doesNotMatch(r.text, /WARNING|ERROR|fb\/fa/);
+});

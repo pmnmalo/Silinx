@@ -17,6 +17,9 @@ export const ON_BENCH = 'onBench';
 /** The devices on the project `pj`'s bench as it was read, or null (read without its bench). */
 export const devicesOnBench = (pj) => (Array.isArray(pj?.[ON_BENCH]) ? pj[ON_BENCH] : null);
 
+/** The name of the device `d` of that list, its folder's: its part's label, else its id. */
+export const deviceName = (d) => d.name ?? d.id;
+
 /** Whether the project `pj`'s bench holds no device (no FPGA, chip, processor board or instrument): its drawings and
  *  circuits only, no flow. */
 export function noDevice(pj) {
