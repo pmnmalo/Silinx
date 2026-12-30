@@ -815,6 +815,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **Statements that leave others** (#10732, #10742): a `return` leaves its function or procedure from inside its loops too, an
   `exit` its loop, a `next` its turn, or the loop its label names, with `when` on its condition alone; nothing after them is
   done, nor in the loop's later turns, in the synthesis as in the simulation: a priority encoder gives its first match.
+  What every path assigns before it leaves, or after the ones that left, is no latch, and none is said (#11774).
   An `out` parameter that a path through its procedure does not assign has its type's first value after the call, as VHDL has
   it, not the variable's value before it; the synthesis warns of it, at the call's line.
 * **A Verilog `for` whose body changes its own variable** (#11780) does in the circuit what it does in the simulation, through a
