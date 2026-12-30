@@ -130,6 +130,10 @@ test('rename_file: a file and a folder, the project\'s files, the drawings\' lin
   await fails('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: 'rtl/timer.vhd' }, '\'basys2/rtl/timer.vhd\' already exists');
   await fails('rename_file', { project: 'n', from: 'basys2/rtl/none.vhd', to: 'rtl/x.vhd' }, 'file \'basys2/rtl/none.vhd\' not found');
   await fails('rename_file', { project: 'n', from: 'basys2/rtl', to: 'basys2/rtl/inner' }, 'cannot move \'basys2/rtl\' into itself');
+  // (#11715: a folder, and a file, that a drawing links to: one noted change, refused in the same words as one that none does)
+  await fails('rename_file', { project: 'n', from: 'basys2/rtl', to: 'basys2/.rtl' }, "'basys2/.rtl': not renamed: hidden file or folder ('.rtl')");
+  await fails('rename_file', { project: 'n', from: 'basys2/hdl/lamps.vhd', to: 'basys2/rtl/timer.vhd' }, "'basys2/rtl/timer.vhd' already exists");
+  await fails('rename_file', { project: 'n', from: 'basys2/hdl/lamps.vhd', to: 'basys2/.hdl/lamps.vhd' }, "'basys2/.hdl/lamps.vhd': not renamed: hidden file or folder ('.hdl')");
   await fails('rename_file', { project: 'n', from: 'silinx.json', to: 'x.json' }, 'silinx.json is the project\'s description');
   await fails('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: '../top.vhd' }, "'../top.vhd': invalid path: path leaves the project ('..')");
   await fails('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: 'build/top.vhd' }, 'build/ is written by Silinx itself');

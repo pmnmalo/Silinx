@@ -182,11 +182,11 @@ export async function applyChange(P, name, c) {
     if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was ${['module', 'device', 'file', 'folder'].includes(c.op) ? 'renamed' : c.op === 'change' ? 'changed' : c.op === 'implement' ? 'implemented' : c.op === 'remove' ? 'removed' : c.op === 'convert' ? 'converted' : c.op === 'off' ? 'deleted' : c.moves.length ? 'moved' : 'copied'}; try again`), { status: 409 });
   }
   const bench = tree.includes(BENCH_PATH) ? await read(BENCH_PATH) : null, trashed = [];
+  // (a rename refused: which, with why; one file's or one folder's own, core/file-rename.js, in the store's words alone, nothing written)
+  const refusedMove = (e, which) => (['file', 'folder'].includes(c.op) ? e : Object.assign(new Error(`could not rename ${which()}: ${e.message}`), { status: e.status }));
   await allOrNothing(P, name, async W => {
-    try { for (const [a, b] of folders) await W.renameFile(name, a, b); } catch (e) { throw Object.assign(new Error(`could not rename ${folders.map(([a, b]) => `${a}/ → ${b}/`).join(', ')}: ${e.message}`), { status: e.status }); }
-    try { for (const [a, b] of c.moves) await W.renameFile(name, a, b); } catch (e) {
-      throw Object.assign(new Error(`could not rename ${c.moves.map(([a, b]) => `${a} → ${b}`).join(', ')}: ${e.message}`), { status: e.status });
-    }
+    try { for (const [a, b] of folders) await W.renameFile(name, a, b); } catch (e) { throw refusedMove(e, () => folders.map(([a, b]) => `${a}/ → ${b}/`).join(', ')); }
+    try { for (const [a, b] of c.moves) await W.renameFile(name, a, b); } catch (e) { throw refusedMove(e, () => c.moves.map(([a, b]) => `${a} → ${b}`).join(', ')); }
     for (const r of c.removes) await W.deleteFile(name, r.path, { trash: true }).then(x => { if (x?.trashed) trashed.push(x.trashed); });
     for (const w of c.writes) await W.writeFile(name, w.path, w.text);
     if (c.left.length || c.aside.length || Object.keys(c.roles).length || Object.keys(c.settings).length) await W.updateProject(name, pj => setIn(leave(pj, c), c.settings, 'now'));
