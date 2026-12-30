@@ -259,8 +259,8 @@ whose question it answers, never under a name of its own.
   the tree stays as it is with nothing simulated (#11282), a simulation's **Objects** (SSim's, taken out of its document)
   under it: the simulation in front's, else, a source in front, the last one's while it is open (#1343); the simulated one's
   row, in its place, opens into its instances and processes, with no `(module)` after its name (#9130); drawn again (a wave
-  row selected, a state changed) the tree keeps its place, the selected instance's row, the simulated test bench's, scrolled
-  into view (#11872); a
+  row selected, a state changed) the simulated test bench's row is scrolled to the tree's top, the most of its instances
+  shown (#11872, #11888), and the hierarchy takes 65% of the height, the Objects the rest (#11888); a
   design module simulated is the first row under its device's or the Library's, the bench's own the last before the Library's. It has no tabs of its own (Simulate's Files
   page, #1395, is the side panel's Files tab). The simulations (the waves) are documents of the document area as any
   other, beside the sources, their tabs among theirs; a simulation brought to the front brings the Simulation tab forward

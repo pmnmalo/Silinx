@@ -265,7 +265,7 @@ function markProcess(tree, row) {
 // (`selected`: the id of the row selected when the one last clicked is not in this tree; a def's `select`: what its row
 // selected shows, `deco(row)`: the row drawn, SSim's instances', #11282, web/js/sim-device-tree.js; `click`: run by one click,
 // a single device's test benches, #1378; `li`, `data`: its item's class and attributes)
-// (`reveal`: the selected row scrolled into view, the Simulation tab's, #11872; drawn again, the tree keeps its place)
+// (`reveal`: the selected row scrolled into view, or the row of the id it is at the top, the Simulation tab's, #11872, #11888; drawn again, the tree keeps its place)
 export function renderProcessTree(host, defs, { selected: fallback = null, reveal = false } = {}) {
   const had = host.contains(document.activeElement), kept = scrolledAbove(host);
   host.replaceChildren();
@@ -330,7 +330,10 @@ export function renderProcessTree(host, defs, { selected: fallback = null, revea
   if (selected || other) markProcess(tree, selected || other);
   host.append(tree);
   for (const [el, top] of kept) el.scrollTop = top;
-  if (reveal && (selected || other)) (selected || other).scrollIntoView({ block: 'nearest' });
+  // (an id: that row scrolled to the top, the most of what is under it shown, #11888; else the selected row into view)
+  const top = typeof reveal === 'string' ? tree.querySelector(`[data-proc="${CSS.escape(reveal)}"] > .row`) : null;
+  if (top) top.scrollIntoView({ block: 'start' });
+  else if (reveal && (selected || other)) (selected || other).scrollIntoView({ block: 'nearest' });
   if (had) tree.focus({ preventScroll: true });
 }
 // (the scrolled boxes holding `el`, each with its scroll: emptied, a box goes back to its top)
