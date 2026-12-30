@@ -109,7 +109,8 @@ uiTest('#9369 a node\'s Id, its bench refused as it is saved: its folder its old
   await until(() => same(files('NodeBack'), was), 'the folder its old name');
   await page.eval(() => window.__free());
   await until(() => { const f = files('NodeBack'); return !Object.keys(f).some((x) => x.startsWith('fpga/')) && !!f['logic/uart.vhd'] && JSON.parse(Buffer.from(f['bench.circ.json'], 'hex')).parts.some((p) => p.label === 'logic'); }, 'both saved, on its own');
-  assert.deepEqual(JSON.parse(files('NodeBack')['silinx.json']).system, { emulate: { nodes: ['logic'], models: { logic: 'postsynth' } } });   // (#9826)
+  // (#9826; silinx.json is written after the bench)
+  await until(() => JSON.stringify(JSON.parse(files('NodeBack')['silinx.json']).system) === JSON.stringify({ emulate: { nodes: ['logic'], models: { logic: 'postsynth' } } }), 'its settings with its new name');
 }, { timeout: 120000 });
 
 uiTest('#9369 a device deleted, silinx.json refused: the bench and the project as they were, no Undo step; tried again, done', E, async (page) => {
