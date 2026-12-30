@@ -15,6 +15,8 @@ export const collab = {
   editor: false,   // (a follower whose link edits the project's text files, #3182)
 };
 export const following = () => collab.role === 'follower';
+/** Whether the project is shared live, this page its owner's or a follower's: the sharing joins its texts (#11868). */
+export const sharedLive = () => !!collab.role;
 /** Whether this page edits a file of the project it follows (an editor's link, a text file: its editor bound live). */
 export const editsHere = path => following() && collab.editor && editablePath(path);
 /** Whether this page edits a drawing of the project it follows (an editor's link, a drawing edited live, #3183: its

@@ -6867,6 +6867,14 @@ changes made outside is in [PROJECT.md](PROJECT.md).
 - **It is asked too** when a command of this page, its Undo or its Redo writes a file while the user edits it: what was typed as the
   command ended, or since the Undo or the Redo began, stays in the editor until the answer. The question and the console say "by the
   command" or "by Undo / Redo" (#11863).
+- **A source is joined instead** (#11868) when the command and the user changed different places of it: the command's lines go into the
+  editor's text, as one step of the editor's own Undo, the cursor and the view as they were; the source stays not saved until its
+  next save, and the console says that the two were joined. It is asked, as above, when both changed the same lines or lines that
+  touch, when the file was deleted, and in a project shared live.
+- **A source's save waits for the command** (#11868): its autosave and its Ctrl+S, asked while a command, an Undo or a Redo runs, are made
+  once that ends, or after 30 s if it does not; until then the tab shows the source as not saved. What saves at once, as with
+  no command running: a command that saves the documents itself, a document or a project closed, the page hidden, and a project
+  shared live.
 - **It is not asked** when a save finds on the disk what this page wrote there last: its own save, a command's, or, in a project
   shared live, an editor's change that the sharing writes on the owner's disk (#11393). That holds while the write is on its
   way, and when the file was read just before it: the file is read again. A write that does not answer is waited for 10 s, no

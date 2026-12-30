@@ -16,7 +16,7 @@ import { refreshSteps } from './menus.js';
 import { docEditorItems } from './open-editor.js';
 import { placeSplit, splitClosed, splitItems, tabInSight, tabTip } from './split-view.js';
 import { saveViewState } from './view-state.js';
-import { following } from './collab-state.js';
+import { following, sharedLive } from './collab-state.js';
 import { docsState } from './state-docs.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
@@ -126,9 +126,26 @@ export function saveWhenHidden() {
     if (document.visibilityState === 'hidden') for (const d of docsState.docs) if (d.dirty) flushDoc(d, { auto: true });
   });
 }
+// A source's autosave, or its Ctrl+S, asked while a command, an Undo or a Redo runs, which may write its file: made once that ends, what it
+// wrote joined first (#11868), the document shown as not saved until then. Only these two are held: a save that a command asks itself, the
+// closing's and the hidden page's are made at once, so nothing waits for itself. One that does not end in HOLD ms (a request with no
+// answer) holds nothing more; in a project shared live the sharing joins the texts, nothing is held.
+const HOLD = 30000;
+let holding = { end: null, since: 0 };
+function heldSave(doc, opts) {
+  if (!doc.dirty || !(opts?.auto || opts?.user) || !doc.editor || sharedLive() || document.visibilityState === 'hidden' || history.settled()) return false;
+  const end = history.ended();
+  if (holding.end !== end) holding = { end, since: Date.now() };
+  if (Date.now() - holding.since >= HOLD) return false;
+  if (opts.user) doc._asked = true;   // (Ctrl+S: made at the end as one)
+  doc._autosave = setTimeout(() => flushDoc(doc, opts), 200);
+  return true;
+}
 // opts: auto, the autosave's; user, Ctrl+S; keep, the editor's version chosen over the disk's (a bench's save, #9296)
 export async function flushDoc(doc, opts) {
   clearTimeout(doc._autosave);
+  if (heldSave(doc, opts)) return false;
+  if (doc._asked) { doc._asked = false; if (opts?.auto) opts = { user: true }; }
   // one save at a time per document: two at once could reach the server in the wrong order (its whole flush awaited, its
   // work after the save too: its save's promise, already resolved, awaited again and again starved the page, #6686)
   while (doc._flush) await doc._flush;
