@@ -596,3 +596,13 @@ test('#11717 a device alone deleted, one step of Undo and Redo: its constraints 
   await h.redo();
   assert.deepEqual(await all(X, 'p'), now);
 });
+
+test('#11715 a folder\'s rename refused on the page, before anything is written: the store\'s own words, nothing changed, no note', async () => {
+  const c = CASES['Rename of a folder with a drawing'], m = await inBrowser('browser', await project(c.make)), X = pageOf(m.ops), was = await all(X, 'p');
+  const { renamePath } = await import('../core/file-rename.js');
+  for (const [from, to, message] of [['basys2/src', 'basys2/src/in', "cannot move 'basys2/src' into itself"], ['basys2/src', 'basys2/.src', "'basys2/.src': not renamed: hidden file or folder ('.src')"],
+    ['basys2/src/lamps.vhd', 'basys2/src/timer.vhd', "'basys2/src/timer.vhd' already exists"]]) {
+    await assert.rejects(renamePath(pageOf(m.ops), 'p', from, to), { message }, `${from} -> ${to}`);
+    assert.deepEqual(await all(X, 'p'), was);
+  }
+});
