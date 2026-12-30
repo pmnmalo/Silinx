@@ -736,6 +736,12 @@ of the clock network, which nextpnr's chip database then leaves out: a line may 
 a clock input without a LOC takes a clock pin whose line reaches most of it; and neither the logic nor a pad that is no clock pin
 has a way to a global buffer, so a clock made by the logic (gated, divided) is refused, with the reason and what to write instead.
 
+**The Spartan-6's carry inputs** (#11904, `src/fpga/s6/pack.js`): a carry stage's constant data input comes from its position's O5; beside
+a LUT of six inputs O5 is not free, and it comes by the bypass input (AX to DX), which Map keeps for it: a flip-flop fed from
+elsewhere goes to another position. A chain's carry in takes AX; where the first stage's data input then has no way in, the LUT of
+six inputs goes to another slice and its output passes through the position's. nextpnr's packer has neither rule, so a design that
+needs one of them has Silinx's Map and nextpnr places its sites, as one whose LUT RAMs differ by their clock's edge alone (#9905).
+
 **The Spartan-6's DSP48A1s** (#10414, `src/fpga/s6/dsp-netlist.js`): an instantiated one's registers left out by the source take
 Xilinx's defaults (`A0REG` and `B0REG` 0, the others 1), and `PCIN` and `CARRYIN` left open or at 0 get no net, as only the
 DSP48A1 below has a wire to them. Map refuses, saying what to use instead: a cascade from one DSP48A1 to another (`PCOUT` to `PCIN`,
