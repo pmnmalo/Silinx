@@ -15,7 +15,7 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { compile, elaborate } from '../core/compile.js';
 import { readPins } from '../core/constraints-format.js';
 import { boardConstraintsFile, boardOfProject } from '../core/board-constraints.js';
-import { resolveBoard } from '../core/devices.js';
+import { BOARDS, resolveBoard } from '../core/devices.js';
 import { boardAutoAssign } from '../packages/silinx-fpga/src/parts.js';
 
 const EX = new URL('../examples/uart-fpga-pico/', import.meta.url);
@@ -209,5 +209,25 @@ test('#10451 led<0..7> on the new board\'s own LEDs first, as a new project\'s, 
     const to = boardOf(id), r = C.remapConstraints({ text, fromDevice: from.device, from, to, top: 'top', ports, generics });
     assert.deepEqual(locs(readPins(to.device, r.text, { ports }).assignments), locs(boardAutoAssign(ports, to, { byDirection: true, generics }).assignments), `${id} ${generics}`);
     assert.deepEqual([r.kept.length, r.unassigned], [8, []], id);
+  }
+});
+
+test('#11829 from its own chip, and from a pin that no part of the old board has: to every board, and back, the pins Auto-assign gives', () => {
+  const boardOf = (id) => boardOfProject({ board: id, device: resolveBoard(id).device }), lone = C.resolveTarget({ device: { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' } }).device;
+  const ports = [{ name: 'clk', dir: 'in', width: 1, msb: null, lsb: null, bus: false }, { name: 'led', dir: 'out', width: 2, msb: 1, lsb: 0, bus: true }];
+  const locs = (a) => Object.entries(a).filter(([, x]) => x.loc).map(([net, x]) => `${net} ${x.loc.toUpperCase()}`).sort(), ucf = (clk, a, b) => `NET "clk" LOC = "${clk}";\nNET "led<0>" LOC = "${a}";\nNET "led<1>" LOC = "${b}";\n`;
+  const ids = BOARDS.filter((b) => !b.arch && b.device?.part && b.resources?.length).map((b) => b.id), basys2 = boardOf('basys2'), led = basys2.resources.find((r) => r.name === 'led').pins;
+  assert.ok(ids.length > 40 && ids.includes('basys2') && ids.includes('icestick'), `${ids.length} boards`);
+  for (const id of ids) {
+    const to = boardOf(id), auto = locs(boardAutoAssign(ports, to, { byDirection: true }).assignments);
+    const chip = C.remapConstraints({ text: ucf('C9', 'A4', 'A6'), fromDevice: lone, from: null, to, top: 'top', ports });
+    assert.deepEqual([chip.kept, locs(readPins(to.device, chip.text, { ports }).assignments)], [[], auto], `${id}: from a chip`);
+    // (led<1> on a pin of the Basys2's package that its board names nowhere)
+    const free = C.remapConstraints({ text: ucf('B8', led[0], 'A1'), fromDevice: basys2.device, from: basys2, to, top: 'top', ports });
+    assert.ok(!free.kept.includes('led<1>'), `${id}: ${free.kept}`);
+    assert.deepEqual([free.unassigned, free.kept.length + free.auto.length], [chip.unassigned, chip.auto.length], id);
+    // (and back to the Basys2, from this board's own file with a pin that is on no board)
+    const text = chip.text.replaceAll(readPins(to.device, chip.text, { ports }).assignments['led<1>']?.loc ?? '\0', 'ZZ9');
+    assert.deepEqual(C.remapConstraints({ text, fromDevice: to.device, from: to, to: basys2, top: 'top', ports }).unassigned, [], `${id}: back`);
   }
 });

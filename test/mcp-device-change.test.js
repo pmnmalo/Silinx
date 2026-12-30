@@ -266,3 +266,20 @@ test('#11644 an FPGA alone changed for a chip with no speed grade said: the chip
   const bad = await call('change_device', { project: 'Sa', board: 'none', part: 'xc3s500e', package: 'fg320', speed: '-9' });
   assert.equal(bad.isError, true, bad.text);
 });
+
+test('#11829 change_device of a device alone on its own chip back to a board: its pins the board\'s, a new project\'s; each way its lines, no warnings', async () => {
+  await ok('new_project_from_example', { example: 'traffic-fpga', name: 'Back' });
+  const text = async (args) => (await ok('change_device', { project: 'Back', ...args })).text.split('\n[End of')[0];
+  const chip = (from, folder) => [`${folder}: its ${from} the XC3S500E FG320 now, where it was`, `Its device's folder ${folder}/ renamed xc3s500e/ with its device.`, 'Device set to xc3s500e-4-fg320; synthesis tool its device\'s default.',
+    'xc3s500e: xc3s500e/constraints/top.ucf written for the XC3S500E FG320: 24 I/O(s) on pins chosen by Silinx among its free I/O pins (its pins of before another package\'s); change them in I/O Pin Planning'].join('\n');
+  assert.equal(await text({ board: 'none', part: 'xc3s500e', package: 'fg320' }), chip('Digilent Basys2', 'basys2'));
+  for (const [board, title, device, now] of [['nexys2', 'Digilent Nexys2', 'xc3s500e-4-fg320', 'Digilent Nexys2 (500)'], ['basys2', 'Digilent Basys2', 'xc3s250e-4-cp132', 'Digilent Basys2 (250)']]) {
+    assert.equal(await text({ board }), [`xc3s500e: its XC3S500E FG320 the ${now} now, where it was`, `Its device's folder xc3s500e/ renamed ${board}/ with its board.`, `Device set to ${device} (board ${board}); synthesis tool its device's default.`,
+      `${board}: ${board}/constraints/top.ucf written for the ${title}: 0 I/O(s) on the pins of the same names, 24 by Auto-assign from Board`].join('\n'));
+    const pj = await P.readProject('Back');
+    await ok('new_project_from_example', { example: 'traffic-fpga', name: `New-${board}`, board });
+    const made = await P.readProject(`New-${board}`);
+    assert.deepEqual(locs(pj.device, await P.readFile('Back', pj.constraints)), locs(made.device, await P.readFile(`New-${board}`, made.constraints)), `${board}: a new project's pins`);
+    if (board === 'nexys2') await text({ board: 'none', part: 'xc3s500e', package: 'fg320' });
+  }
+});

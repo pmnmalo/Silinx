@@ -254,8 +254,9 @@ export function remapConstraints({ text = null, fromDevice = null, from = null, 
       // (a pin its display had `before`, in a project made then: the same digit's)
       const old = from?.resources.find((r) => lc(r.name) === lc(net).replace(/<.*$/, '') && r.before?.includes(loc));
       const r = old ? { res: old, idx: old.before.indexOf(loc) } : from ? resourceOfPin(from, loc, net) : null;
-      if (r && both.has(r.res.name)) continue;
-      const res = r && to.resources.find((y) => lc(y.name) === lc(r.res.name));
+      // (on no part of the old board, or of a device on its own chip, which has none: Auto-assign's, #11829)
+      if (!r || both.has(r.res.name)) continue;
+      const res = to.resources.find((y) => lc(y.name) === lc(r.res.name));
       // (a header's whose board's own come first, `first`: the pin Auto-assign gives that bit, at the level of the top's generics, #10451)
       const own = res?.first && auto.assignments[`${lc(r.res.name)}<${(r.res.at ?? 0) + r.idx}>`]?.loc;
       // (from a spare part's pin, #10932: sw<4>, the part's fifth)
