@@ -1,7 +1,7 @@
 // Silinx toolchain - the packer's placed elements and the slices under construction (#405: out of packWith in
 // fpga/pack.js): the sites' pins of the cells, the LUTs (a cell, a copy, a route-through) in a slice's slots, the
 // flip-flops' control sets.
-import { paramBits, paramInt } from './netlist.js';
+import { paramBits, paramInt, startValue } from './netlist.js';
 import { LUT_K, PackError, clean, ffKind } from './pack.js';
 
 /** { ctrlOk, extra, ffs, insts, lutFor, lutOf, newSlice, otherLoads, placeFf, placeLut, setBypass, setSink, sink, stats, tapOf, uniqueName, uniqueNet, where } of packWith. */
@@ -85,8 +85,7 @@ export function mountSlices(ctx) {
     const ce = c.pins[cePin], sr = k.sr ? c.pins[k.sr] : undefined;
     const ceNet = ce === undefined || (nets[ce].const === 1 && !inv(`IS_${cePin}_INVERTED`)) ? null : ce;
     const srNet = sr === undefined || (nets[sr].const === 0 && !inv(`IS_${k.sr}_INVERTED`)) ? null : sr;
-    const initBits = paramBits(p.INIT);
-    const init = initBits ? initBits[0] : (k.high ? 1 : 0);
+    const init = startValue(p, k.high);
     // a latch's gate is its clock pin. A flip-flop captures on the rising edge after CLKINV; the
     // slice latch is transparent while CLKINV's output is LOW (netgen models CLKINV::CLK on a
     // #LATCH with an inverter: measured with designs/latches.v), so a latch with an active-high

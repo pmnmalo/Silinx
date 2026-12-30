@@ -159,3 +159,16 @@ export function readYosysJson(json, { top } = {}) {
   const labels = mod.attributes?.scope_labels;   // (the VHDL blocks' and if-generates' paths: #11603)
   return { name, ports, cells, nets, ...(padCells ? { padCells: padCells.split(' ') } : {}), ...(labels ? { labels: labels.split(' ') } : {}) };
 }
+
+/** The value a flip-flop or a latch starts at: its INIT, else (none, or the synthesis's x: the source writes none) its library's
+ *  own, 1 with a set or a preset (high) and 0 otherwise (#11726). */
+export function startValue(params, high) {
+  const known = /([01])\s*$/.exec(String(params?.INIT ?? ''));
+  return known ? Number(known[1]) : high ? 1 : 0;
+}
+
+/** The set and preset flip-flops and latches of a Yosys JSON module that start at 1, with that 1 written in their INIT: nextpnr
+ *  takes one with none as 0, and its routed design does not say what the cell was (#11726). In place. */
+export function writeHighStarts(mod) {
+  for (const c of Object.values(mod.cells || {})) if (/^(FD[PS]E?|LDPE?)(_1)?$/.test(c.type) && startValue(c.parameters, true)) c.parameters = { ...c.parameters, INIT: '1' };
+}

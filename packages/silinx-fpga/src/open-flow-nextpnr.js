@@ -21,7 +21,7 @@ import { nextpnrToXdl, xdlSize } from './fpga/nextpnr-xdl.js';
 import { dcmPeriodFactor, dcmSettings } from './fpga/nextpnr-dcm.js';
 import { parityToData } from './fpga/pack-bram.js';
 import { BRAM_TYPE, MULT_TYPE, ffKind } from './fpga/pack.js';
-import { highestBit, paramBits, paramInt } from './fpga/netlist.js';
+import { highestBit, paramBits, paramInt, writeHighStarts } from './fpga/netlist.js';
 
 /** The netlist's cells the spartan3e micro-architecture packs (its spartan3e.cc pack()): LUTs, INV, the flip-flops
  *  (FD, FDE, FDR, FDRE, FDS, FDSE, FDC, FDCE, FDP, FDPE) and the latches (LD, LDE, LDCE, LDPE), of the falling edge too
@@ -47,6 +47,7 @@ export function nextpnrNetlist(text, top, ucf, device = null) {
   lowerRam64(mod);
   lowerClockSwitches(mod);
   lowerControlInverters(mod);
+  writeHighStarts(mod);
   // a BUF is a 1-input LUT, as Silinx's packer makes it (pack-prep.js)
   for (const c of Object.values(mod.cells)) {
     if (c.type !== 'BUF') continue;

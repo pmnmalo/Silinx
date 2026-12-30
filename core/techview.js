@@ -273,6 +273,7 @@ function genericMap(params, generics) {
   for (const g of generics) {
     const v = Object.entries(params).find(([k]) => k.toUpperCase() === g.name.toUpperCase())?.[1];
     if (v === undefined || v === null) continue;
+    if (/^[xX]$/.test(String(v))) continue;   // (one unknown bit, a flip-flop's INIT with no value written: the primitive's own default, 1 with a preset, #11726)
     const t = g.type.toLowerCase();
     let val = null;
     const range = /\(\s*(\d+)\s+(?:downto|to)\s+(\d+)\s*\)/.exec(t);

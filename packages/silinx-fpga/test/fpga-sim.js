@@ -83,7 +83,8 @@ export function netlistSim(nl) {
   for (const c of nl.cells) {
     const m = /^(FD|LD)(\w*?)(_1)?$/.exec(c.type);
     if (!m) continue;
-    const init = paramBits(c.params.INIT)?.[0] ?? (/^(FDSE|FDPE|FDS|FDP|LDPE)$/.test(c.type.replace(/_1$/, '')) ? 1 : 0);
+    const written = /[01]$/.exec(String(c.params.INIT ?? ''))?.[0];   // (none, or Yosys's x: the library's, #11726)
+    const init = written ? +written : /^(FDSE|FDPE|FDS|FDP|LDPE|LDP)$/.test(c.type.replace(/_1$/, '')) ? 1 : 0;
     ffs.push({ c, latch: m[1] === 'LD', neg: !!m[3], q: init, prevClk: 0 });
   }
   // the DDR registers (#96) as two flip-flops each: D into Q0 on C0, into Q1 on C1 (an ODDR2's D0 / D1 into two nets of
