@@ -337,7 +337,8 @@ console, with how long to run to see it started. It shows:
   once, `count += 1`, a `for`'s variable, declared `global` in a function; a constant such as `led = Pin(2)` is not one),
   each change at the end of the line that made it; a True or False flag 1 bit, an int 32 bits, another value unknown (x).
   A Pico's program runs with Try it's line hooks for it: it starts as late as in Try it (about 70 ms later than with
-  none), and its Simulate run takes about four times as long to compute, its program's own times unchanged;
+  none), and its Simulate run takes about four times as long to compute; each turn of its program's loop
+  can take some tens of µs more;
 - **the registers** of each processor when the run stops (Pause, the end of Run 100 ms, or a breakpoint): an Arduino's
   r0..r31, SREG, SP and PC, a PIC24's W0..W15, SR and PC, in hexadecimal; and as waves over the whole run, under the
   processor's `regs` in the waves' tree (not rows until you add them; PC left out), up to 500 000 changes a processor,

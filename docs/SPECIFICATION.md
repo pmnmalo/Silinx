@@ -5935,7 +5935,8 @@ The bench's Try it:
   them after each line, its time not moved (each line 1 µs): a change at the end of the line that made it, its engine's
   `var` event. A Pico's (rp2040js) program is hooked for it as Try it's is (`core/micropython-debug.js`, its setup's
   `_dw`): each hook writes the changes into its flag's buffer, and the device reads them as the hook ends, its clock still
-  meanwhile; its program starts later (its setup typed first) and its watch's garbage moves its collections by some µs.
+  meanwhile; its program starts later (its setup typed first), and the watch can make a turn of its loop some tens of µs
+  longer (20 µs measured with MicroPython 1.29.0, #11271).
   A variable never an int is left out of the waves.
 - **Breakpoints and stepping** (#6565, `core/bench-breaks.js`): a click in the gutter left of an assembly program's line
   numbers (a processor's `.asm` or `.s`, `web/js/editor-breakpoints.js`) sets or clears a breakpoint, a red dot, kept in
@@ -6077,8 +6078,8 @@ The bench's Try it:
   popped), decides whether it stops as the ESP32's trace does, and stopped writes its frames and globals into a buffer of
   its RAM, a bytearray whose address it printed first (`\x1f@<address>`, taken off the console), and waits on its flag
   there. The device reads the flag after each instruction (stopped there and then), writes Pause and each step into it,
-  and runs a hook with its clock still: a stop costs no time, nothing of its timers happens in a hook, the run's edges
-  are the same however often it stops. A run is hooked only when debugged (a breakpoint in its program; a Try it run; the
+  and runs a hook with its clock still: nothing of its timers happens in a hook, and a stop costs no time but a few µs at
+  most (after one, MicroPython 1.29.0's next lookup of a name can take 1.2 µs more, #11271). A run is hooked only when debugged (a breakpoint in its program; a Try it run; the
   MCP's `pause` or `debug`: `systemInputs`' `debug`), so that a plain run keeps its times: a hooked program starts some
   50 ms later (its hook typed in) and each line costs some 20 µs (its call).
 - **A Pico's CircuitPython** (#6722): the same hooks on its code.py, but CircuitPython has neither `uctypes` nor
