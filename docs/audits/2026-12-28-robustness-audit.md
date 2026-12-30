@@ -222,4 +222,4 @@ it is done, a limit on a Boolean drawing's tables) are done: #11429, #11430 and 
 
 The proposal that was left, **a command of several requests noted before its first one**, is done for Rename Module (#11549), for Move to Library
 (#11610), and for Make Local Copy and a move or a copy to another device or to the bench (#11626), and since for Implement in… and Remove of a used Library
-module with local copies (#11672).
+module with local copies (#11672) and Convert to Schematic (#11711).

@@ -1,9 +1,10 @@
-// The moves and copies of a module between a project's places, Implement in… and Remove with local copies (#11672), tried stopped halfway (#11619: test/module-moves-noted.test.js,
+// The moves and copies of a module between a project's places, Implement in…, Remove with local copies (#11672) and Convert to Schematic (#11711), tried stopped halfway (#11619: test/module-moves-noted.test.js,
 // test/change-note.test.js's server): each its project (`make`), the command on a store (`run`) and what the console says of it.
 import { moveModule, copyModule } from '../../core/module-moves.js';
 import { makeLocalCopy, moveToLibrary } from '../../core/library-moves.js';
 import { implementIn } from '../../core/implement-in-apply.js';
 import { removeCopied } from '../../core/remove-copied.js';
+import { convertModuleToSchematic, writeConversion } from '../../core/hdl-to-sch.js';
 import { useProjectParts } from '../../core/circuit-kicad.js';
 import { normalizeCircuit } from '../../core/circuit.js';
 import { addPart, addWire } from '../../core/circuit-edit.js';
@@ -45,6 +46,15 @@ const removed = (file, hdl, more = {}) => async (P, n) => {
   return r;
 };
 const usedTwice = async (P, n) => { await inLibrary('pong-fpga', 'debounce', [])(P, n); await onBench(P, n, m => m.parts.push({ id: 'U9', type: 'module:debounce', x: 0, y: 400 })); };
+/** Convert to Schematic of the module `module`, on a store. */
+export const convert = module => async (P, name) => {
+  const tree = await P.fileTree(name), sources = (await P.readSources(name)).filter(s => /\.(v|vhd)$/.test(s.path));
+  const r = await convertModuleToSchematic({ sources, module, exists: f => tree.includes(f) });
+  await writeConversion(P, name, r, r.doc);
+};
+const gate = (n, op) => `module ${n}(input a, input b, output y);\n  assign y = a ${op} b;\nendmodule\n`, G1 = { issue: 11711, what: 'the conversion of the module g1 to a schematic' };
+const files = texts => async (P, n) => { await P.createProject({ name: n, board: 'basys2' }); for (const [f, t] of Object.entries(texts)) await P.writeFile(n, f, t); };
+const ENTITY = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g1 is port (a, b : in std_logic; y : out std_logic); end g1;\n', ARCH = 'architecture r of g1 is begin y <= a and b; end r;\n';
 const removal = m => `the removal of ${m}, with local copies`;
 
 export const CASES = {
@@ -66,5 +76,9 @@ export const CASES = {
   'Remove with local copies, the files deleted': { issue, make: usedTwice, run: removed('lib/debounce.v', null, { del: true }), what: removal('debounce') },
   'Remove with local copies, a drawing kept': { issue, make: inLibrary('traffic-fpga', 'traffic', []), run: removed('lib/traffic.fsm.json', 'lib/traffic.vhd'), what: removal('traffic') },
   'Remove with local copies, a drawing deleted': { issue, make: inLibrary('traffic-fpga', 'traffic', []), run: removed('lib/traffic.fsm.json', 'lib/traffic.vhd', { del: true }), what: removal('traffic') },
+  'Convert to Schematic, a module of a file of two': { ...G1, make: files({ 'basys2/src/both.v': `// both\n${gate('g1', '&')}\n// the other\n${gate('g2', '|')}` }), run: convert('g1') },
+  'Convert to Schematic, the file\'s own module, the other given a file, both the simulation\'s': { ...G1, make: files({ 'basys2/sim/g1.v': `${gate('g1', '&')}\n${gate('g2', '|')}` }), run: convert('g1') },
+  'Convert to Schematic, a file of one module': { ...G1, make: files({ 'basys2/src/g1.v': gate('g1', '&') }), run: convert('g1') },
+  'Convert to Schematic, an architecture in a file of its own': { ...G1, make: files({ 'basys2/src/g1.vhd': ENTITY, 'basys2/src/g1_r.vhd': ARCH }), run: convert('g1') },
   'Make Local Copy of a drawing': { make: inLibrary('traffic-fpga', 'traffic', []), run: (P, n) => makeLocalCopy(P, n, 'traffic', 'basys2'), what: 'the copy of the module traffic to basys2' },
 };

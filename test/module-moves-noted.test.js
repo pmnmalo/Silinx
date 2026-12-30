@@ -225,6 +225,51 @@ test('#11672 Remove with local copies of a device alone on its bench, its top th
   }
 });
 
+test('#11711 Convert to Schematic stopped, a file changed since by another program: never written over, the module\'s code in the project', async () => {
+  const c = CASES['Convert to Schematic, a module of a file of two'], BOTH = 'basys2/src/both.v', SCH = 'basys2/src/g1.sch.json', HDL = 'basys2/src/g1.v';
+  const start = async (k = c) => { const name = await project(k.make), was = await all(P, name), x = await changeOf(name, k); return { name, was, x, of: f => x.writes.find(w => w.path === f).text }; };
+  // its file, the module still in it: taken back, theirs kept; the module no more in it: finished, theirs kept
+  const a = await start(), theirs = `${a.was.files[BOTH]}// theirs\n`;
+  await P.writeFile(a.name, BOTH, theirs);
+  await P.writeFile(a.name, HDL, a.of(HDL));
+  assert.equal((await settleWhole(P, a.name, a.x)).line, changeTakenBack(a.name, a.x, `${BOTH} changed since by another program`));
+  assert.deepEqual(await all(P, a.name), { ...a.was, files: { ...a.was.files, [BOTH]: theirs } });
+  const b = await start(), rest = `${b.of(BOTH)}// theirs\n`;
+  await P.writeFile(b.name, BOTH, rest);
+  assert.equal((await settleWhole(P, b.name, b.x)).line, changeFinished(b.name, b.x));
+  assert.deepEqual((await all(P, b.name)).files, { ...b.was.files, [BOTH]: rest, [HDL]: b.of(HDL), [SCH]: b.of(SCH) });
+  // a schematic of theirs there: the module's code back in its file, theirs kept
+  const d = await start(), sch = '{"name":"g1"}';
+  await P.writeFile(d.name, BOTH, d.of(BOTH));
+  await P.writeFile(d.name, SCH, sch);
+  assert.equal((await settleWhole(P, d.name, d.x)).line, changeTakenBack(d.name, d.x, `${SCH} changed since by another program`));
+  assert.deepEqual((await all(P, d.name)).files, { ...d.was.files, [SCH]: sch });
+  // a file of one module: as written by hand, taken back; an architecture's file, removed by the conversion, changed: it stays
+  for (const [title, f] of [['Convert to Schematic, a file of one module', HDL], ['Convert to Schematic, an architecture in a file of its own', 'basys2/src/g1_r.vhd']]) {
+    const s = await start(CASES[title]), text = `${s.was.files[f]}\n`;
+    await P.writeFile(s.name, SCH, s.of(SCH));
+    await P.writeFile(s.name, f, text);
+    assert.equal((await settleWhole(P, s.name, s.x)).line, changeTakenBack(s.name, s.x, `${f} changed since by another program`), title);
+    assert.deepEqual(await all(P, s.name), { ...s.was, files: { ...s.was.files, [f]: text } }, title);
+  }
+  // on both sides: left as it is, said
+  const e = await start();
+  await P.writeFile(e.name, BOTH, rest);
+  await P.writeFile(e.name, SCH, sch);
+  const line = (await settleWhole(P, e.name, e.x)).line;
+  assert.equal(line, changeUnsettled(e.name, e.x, `${SCH}, ${BOTH} changed since by another program`));
+  assert.match(line, /: look for its HDL file and its schematic\.$/);
+});
+
+test('#11711 a conversion\'s note: the roles of its own new sources alone, a path of the project', async () => {
+  const c = CASES['Convert to Schematic, the file\'s own module, the other given a file, both the simulation\'s'], x = await changeOf(await project(c.make), c);
+  assert.deepEqual(readChange(plain(x)), plain(x));
+  assert.ok(x.writes.some(w => w.was === null && /\/g2\.v$/.test(w.path)));
+  for (const more of [{ roles: { 'basys2/src/other.v': 'sim' } }, { roles: { [x.writes.find(w => w.was === null).path]: 'top' } }, { roles: [] }, { to: '../g1.sch.json' }, { to: 'silinx.json' }]) assert.equal(readChange({ ...plain(x), ...more }), null, JSON.stringify(more));
+  const { roles, ...before } = plain(x);   // eslint-disable-line no-unused-vars
+  assert.deepEqual(readChange(before).roles, {});   // (a note of before)
+});
+
 test('#11672 one step of Undo and Redo: a drawing removed with local copies, its files kept, in the project again', async () => {
   const c = CASES['Remove with local copies, a drawing kept'], m = await inBrowser('browser', await project(c.make)), api = { ...m.ops, commitChange: m.ops.commitChange };
   const X = pageOf(api), was = await all(X, 'p');
@@ -249,7 +294,7 @@ test('#11619 a file changed while the move is worked out: refused, nothing moved
 });
 
 test('#11619 what a note may say: a place, and the sources out of the list, the project\'s own, no other field, not too many', async () => {
-  const f = { path: 'sim/tb_m.v', lang: 'verilog', role: 'sim' }, C = { op: 'move', from: 'm', to: 'bench', moves: [['a/src/m.v', 'src/m.v']], writes: [], removes: [], left: [f], aside: [], settings: {} };
+  const f = { path: 'sim/tb_m.v', lang: 'verilog', role: 'sim' }, C = { op: 'move', from: 'm', to: 'bench', moves: [['a/src/m.v', 'src/m.v']], writes: [], removes: [], left: [f], aside: [], roles: {}, settings: {} };
   assert.deepEqual(readChange(C), C);
   for (const to of ['two', 'lib', 'a-b']) assert.equal(readChange({ ...C, to })?.to, to);
   for (const to of ['', '..', 'a/b', '/a', '.git', 'a\u202e', 7, null]) assert.equal(readChange({ ...C, to }), null, String(to));
@@ -317,13 +362,14 @@ test('#11619 a Library module only given to a device, one file\'s write: not not
   assert.deepEqual(JSON.parse(await P.readFile(name, 'bench.circ.json')).parts.find(p => p.label === 'two').modules, ['debounce']);
 });
 
-test('#11619 the MCP\'s make_local_copy, move_module, copy_module, implement_in, and remove_from_project and delete_file with local copies: noted, one a stop left settled before the next', async () => {
+test('#11619 the MCP\'s make_local_copy, move_module, copy_module, implement_in, convert_module, and remove_from_project and delete_file with local copies: noted, one a stop left settled before the next', async () => {
   const { handle } = await import('../server/mcp.js'), { ok } = mcpTools(handle);
   for (const [title, tool, args] of [
     ['Make Local Copy', 'make_local_copy', { module: 'debounce', node: 'basys2' }],
     ['a copy left', 'move_module', { module: 'traffic', to: 'two', keep: 'copy' }],
     ['a row dragged, duplicated on the bench', 'copy_module', { module: 'traffic', to: 'bench', as: 'duplicate' }],
     ['Implement in, the bench\'s module', 'implement_in', { chip: 'CHIP1', device: 'basys2' }],   // (#11672)
+    ['Convert to Schematic, a module of a file of two', 'convert_module', { module: 'g1', to: 'schematic' }],   // (#11711)
     ['Remove with local copies, the files deleted', 'remove_from_project', { path: 'lib/debounce.v', in_use: 'copy', files: 'delete' }],
     ['Remove with local copies, the files deleted', 'delete_file', { path: 'lib/debounce.v', in_use: 'copy' }],
   ]) {
@@ -336,6 +382,8 @@ test('#11619 the MCP\'s make_local_copy, move_module, copy_module, implement_in,
     const got = await all(P, b), want = await all(P, a);
     assert.equal(got.files['src/noted.v'], 'module noted; endmodule\n', tool);
     delete got.files['src/noted.v'];
+    // (a schematic's places the MCP's own layout's)
+    for (const x of [got, want]) for (const f of Object.keys(x.files).filter(f => tool === 'convert_module' && f.endsWith('.sch.json'))) x.files[f] = JSON.parse(x.files[f]).symbols.map(y => y.type).sort();
     assert.deepEqual([got.files, fs.existsSync(noteAt(b))], [want.files, false], tool);
   }
 });
@@ -364,6 +412,11 @@ test('#11619 its lines in Portuguese', async () => {
   assert.equal(t(changeTakenBack('p', R, why)), 'WARNING: Projeto "p": a remoção de inv, sum, com cópias locais, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
   assert.equal(t(changeUnsettled('p', R, why)), 'WARNING: Projeto "p": a remoção de inv, sum, com cópias locais, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure as suas cópias locais e os seus ficheiros em lib/.');
   assert.equal(t("'a.v' was changed meanwhile (by another window, tab or tool): nothing was removed; try again"), "'a.v' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi removido; tente de novo");
+  const S = { op: 'convert', from: 'inv', to: 'a/src/inv.sch.json', moves: [] };
+  assert.equal(t(changeFinished('p', S)), 'Projeto "p": a conversão do módulo inv num esquemático, parada a meio, foi terminada.');
+  assert.equal(t(changeTakenBack('p', S, why)), 'WARNING: Projeto "p": a conversão do módulo inv num esquemático, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
+  assert.equal(t(changeUnsettled('p', S, why)), 'WARNING: Projeto "p": a conversão do módulo inv num esquemático, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure o seu ficheiro HDL e o seu esquemático.');
+  assert.equal(t("'a.v' was changed meanwhile (by another window, tab or tool): nothing was converted; try again"), "'a.v' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi convertido; tente de novo");
   const I = { op: 'implement', from: 'inv', to: 'two', moves: [] };
   assert.equal(t(changeFinished('p', I)), 'Projeto "p": a implementação do módulo inv em two, parada a meio, foi terminada.');
   assert.equal(t(changeTakenBack('p', I, why)), 'WARNING: Projeto "p": a implementação do módulo inv em two, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');

@@ -24,6 +24,7 @@ import { designChecks } from './lint.js';
 import { walkItems } from './util.js';
 import { instanceModule } from './elaborate.js';
 import { allOrNothing } from './take-back.js';
+import { asOneChange } from './whole-change.js';
 
 const lineStart = (text, off) => text.lastIndexOf('\n', off - 1) + 1;
 // the offset after the end of the line of `off` when the rest of that line is blank or a comment
@@ -251,17 +252,20 @@ export async function convertModuleToSchematic({ sources, module, layout, exists
   for (const d of gen.diagnostics) if (d.severity !== 'error') warnings.push(d.message);
   const blocks = doc.symbols.filter(s => s.type === 'hdlblock').length;
   const kept = Object.keys(where).filter(p => where[p].others);
-  return { doc, schPath, hdlPath, writes, newFiles, kept, moved: kept.length > 0, warnings, counts: { blocks, drawn: doc.symbols.length - blocks } };
+  return { module: mod.name, doc, schPath, hdlPath, writes, newFiles, kept, moved: kept.length > 0, warnings, counts: { blocks, drawn: doc.symbols.length - blocks } };
 }
 
 /** The conversion `r` (convertModuleToSchematic's), its drawing `doc`, written in the project `name` of the store `P`: all
  *  its files or none (core/take-back.js: a module taken out of a file of several is in no file between two of its writes). A new file (a
- *  file of several design units split) keeps the role of the file it comes from. */
-export const writeConversion = (P, name, r, doc) => allOrNothing(P, name, async (p) => {
+ *  file of several design units split) keeps the role of the file it comes from. In a store with `commitChange`, one noted
+ *  change (#11711, core/whole-change.js): one a stop leaves halfway is settled at the project's next opening. */
+export const writeConversion = (P, name, r, doc) => (P.commitChange ? asOneChange(P, name, () => ({ op: 'convert', from: r.module, to: r.schPath }), (p) => write(p, name, r, doc))
+  : allOrNothing(P, name, (p) => write(p, name, r, doc)));
+async function write(p, name, r, doc) {
   for (const [f, text] of Object.entries(r.writes)) {
     if (text == null) await p.deleteFile(name, f); else await p.writeFile(name, f, text);
   }
   await p.writeFile(name, r.schPath, JSON.stringify(doc, null, 1));
   const files = (await p.readProject(name)).files ?? [], roles = Object.entries(r.newFiles).filter(([f, role]) => files.some((x) => x.path === f && x.role !== role));
   if (roles.length) await p.updateProject(name, (pj) => { for (const [f, role] of roles) { const nf = pj.files.find((x) => x.path === f); if (nf) nf.role = role; } return pj; });
-});
+}
