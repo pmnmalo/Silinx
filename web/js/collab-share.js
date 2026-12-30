@@ -402,16 +402,20 @@ function hookApi(project, doc, s) {
     // document's)
     const done = s.queue.own();
     try {
-      // (what this save was made over: the text its document read, which may be an editor's change written a moment ago and not noted yet, #11983)
+      // (what this save was made over: the text its document read, which may have an editor's change written a moment ago and not noted yet, #11983, or another program's not shared yet, #11985)
       const read = opts?.ifMatch ? docsState.docs.filter(d => d.path === path).flatMap(d => [d.editor?.cleanText(), d.had]).find(t => typeof t === 'string' && textTag(t) === opts.ifMatch) : null;
       const r = await orig.writeFile(name, path, text, opts);
-      const was = read ?? diskText(doc, path) ?? null;
+      const was = diskText(doc, path) ?? null;
       noteDisk(doc, path, text);   // (#11389: the disk's from now on, also when the write below fails)
       // (#5739: a bound text editor's save, its text read before an editor's change arrived: the document's text, which
       // has both, kept and written, never the save's over it)
       const now = [...s.bound.keys()].some(d => d.path === path && d._saving) ? docFile(doc, path) : null;
       // (any other write of a text, a command's: what it changed in the file, what an editor typed since kept, its own change writes it, #11983)
-      if (now === null) putFile(doc, path, text, { base: editableHere(path) ? was : null });
+      if (now === null) {
+        const live = editableHere(path) && was !== null, first = live && typeof read === 'string' && read !== was;
+        if (first) putFile(doc, path, read, { base: was });
+        putFile(doc, path, text, { base: first ? read : live ? was : null });
+      }
       // (over that save only: another program's write since is merged, as under an editor's change, #11985)
       else if (now !== text && !await orig.writeFile(name, path, now, { ifMatch: textTag(text) }).then(() => true, e => { if (e.status !== 412) throw e; return false; })) { s.queue.push({ changes: [{ path, kind: 'changed' }], project: false }); return r; }
       noteDisk(doc, path, now ?? text);   // (#9516)
