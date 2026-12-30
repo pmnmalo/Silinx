@@ -322,6 +322,39 @@ test('an adder\'s carry in: CYINIT on AX, DI<0> (which needed AX too) through A\
   assert.deepEqual(phys.warnings, []);
 });
 
+// #11904: a carry stage's constant DI beside a LUT of six inputs has the bypass input only (O5 has no input left for A6 high):
+// the packer keeps it for the constant, no flip-flop's data there. Each stage's DI has one way in, its own.
+const six = k => `(s[${k}] ^ (s[${k + 8}] & s[${k + 16}]) ^ (s[${k + 24}] | s[${k + 32}]) ^ s[${k + 40}])`;
+const SUM_OF_SIX = b => `module m(input clk, input cin, input [55:0] s, output reg [7:0] r);
+  wire [7:0] f = {${[7, 6, 5, 4, 3, 2, 1, 0].map(six).join(', ')}};
+  always @(posedge clk) r <= f + ${b} + cin;
+endmodule`;
+const stopping = ({ w = 32, k = 16, op = '+', cmp = '<', copies = 1, reset = '', first = 0 } = {}) => `module m(input clk, input rst, input en, output [${w * copies - 1}:0] o);
+  reg [${w - 1}:0] i = ${w}'d${first};
+  wire [${w - 1}:0] n = i ${op} ${w}'d1;
+  always @(posedge clk) if (n ${cmp} ${w}'d${k}) i <= n;
+  ${Array.from({ length: copies }, (_, j) => `reg [${w - 1}:0] r${j} = 0; assign o[${w * j} +: ${w}] = r${j};
+  always @(posedge clk${reset === 'async' ? ' or posedge rst' : ''}) ${reset ? `if (rst) r${j} <= 0; else ` : ''}if (en) r${j} <= i;`).join('\n  ')}
+endmodule`;
+test('#11904 a carry stage\'s constant beside a LUT of six inputs keeps its bypass input: a counter that stops and its copy, a carry in', async () => {
+  const designs = {
+    issue: stopping(), ...Object.fromEntries([13, 29, 30, 31].map(w => [`${w} bits`, stopping({ w })])),
+    ...Object.fromEntries([1, 7, 100, 65536, 1000000000].map(k => [`below ${k}`, stopping({ k })])),
+    'two copies': stopping({ copies: 2 }), reset: stopping({ reset: 'sync' }), 'asynchronous reset': stopping({ reset: 'async' }),
+    'carry in, a constant added': SUM_OF_SIX("8'd90"), 'carry in, a signal added': SUM_OF_SIX('s[55:48]'),
+  };
+  for (const [name, text] of Object.entries(designs)) {
+    const nl = await verilog(text), p = packed(nl), phys = physS6(nl, p);   // (before: "its pin CX carries … and GLOBAL_LOGIC0")
+    assert.deepEqual([p.warnings, phys.warnings], [[], []], name);
+    assert.equal(p.held, true, name);
+  }
+  // what had room keeps nextpnr's own packing
+  for (const [name, text] of Object.entries({ '8 bits': stopping({ w: 8 }), 'counting down': stopping({ op: '-', cmp: '>', first: 100000 }), 'zero added': SUM_OF_SIX("8'd0") })) {
+    const nl = await verilog(text), p = packed(nl);
+    assert.deepEqual([p.warnings, physS6(nl, p).warnings, p.held], [[], [], false], name);
+  }
+});
+
 test('LUT combining (combine: area) never takes more slices: isqrt\'s first top, whose 5FFs need the O5s a combining that empties no slice took (#2279)', async () => {
   // (the top of isqrt's first version, #1966: its digits by / 10, its reset a 2-bit shift register; 29 slices with
   // combining against 28 without, before)
