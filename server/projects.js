@@ -427,7 +427,7 @@ export async function fileTree(name) {
 }
 
 // (a project made: server/project-create.js, #9476)
-export { createProject, boardGenerics, boardConstraints } from './project-create.js';
+export { createProject, boardConstraints } from './project-create.js';
 
 export async function deleteProject(name) {
   const dir = projectDir(name);

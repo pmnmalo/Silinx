@@ -129,7 +129,10 @@ test("#9326 another board: its clock written in a Latin-1 top's generic, every o
   const name = `L${++n}`, top = '-- rel\xf3gio\nlibrary ieee; use ieee.std_logic_1164.all;\nentity top is generic (CLK_HZ : integer := 1); port (clk : in std_logic); end top;\narchitecture rtl of top is begin end rtl;\n';
   await SP.createProject({ name });
   await SP.writeFile(name, 'src/top.vhd', lat(top));
-  const r = await SP.boardGenerics(SP.projectDir(name), { board: 'basys2', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl' }] });
+  await SP.updateProject(name, (pj) => ({ ...pj, board: 'basys2', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] }));
+  const { genericsOfProject } = await import('../core/design-target.js');
+  const { resolveBoard } = await import('../core/devices.js');
+  const r = await genericsOfProject(SP, name, resolveBoard('basys2'));
   assert.equal(r.path, 'src/top.vhd');
   assert.deepEqual(await SP.readFileBytes(name, 'src/top.vhd'), lat(top.replace(':= 1)', ':= 50_000_000)')));
 });
