@@ -254,6 +254,13 @@ export function toArray(n, T, name, loc) {
   return fold({ k: vector ? 'bitsarr' : 'turn', a: n, t, loc });
 }
 
+/** VHDL's T(n), T (named `name`) a record type of the design (#11852): n as it is, a record of that type, or of a subtype of it; no other is
+ *  closely related (IEEE 1076-1993, 7.3.5). */
+export function toRecord(n, T, name, loc) {
+  if (n.t.fields !== T.fields) throw new ElabError(`a conversion to '${name}' of a value that is no record of that type`, loc);
+  return n;
+}
+
 /** The vector of the bits of n, an array of the design's, for std_logic_vector(n), unsigned(n)…; n itself if it is none. */
 export function fromArray(n, name, loc) {
   if (n.t.kind !== 'array') return n;

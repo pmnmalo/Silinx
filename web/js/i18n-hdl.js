@@ -144,6 +144,7 @@ const HDL_PT_PATTERNS = [
   [/^parameter '(.*)' of '(.*)' has (\S+) elements, and its actual has (\S+)$/, "o parâmetro '$1' de '$2' tem $3 elementos, e o objeto que lhe é dado tem $4"],
   [/^parameter '(.*)' of '(.*)': an array of vectors against its actual's direction \((.*), its actual's (.*)\) is not supported$/, "parâmetro '$1' de '$2': um array de vetores no sentido contrário ao do objeto que lhe é dado ($3, o dele $4) não é suportado"],
   [/^a conversion to '(.*)' of a value that is no array of the same elements$/, "uma conversão para '$1' de um valor que não é um array dos mesmos elementos"],
+  [/^a conversion to '(.*)' of a value that is no record of that type$/, "uma conversão para '$1' de um valor que não é um registo desse tipo"],
   [/^a conversion to '(.*)' of a slice of run-time bounds is not supported$/, "uma conversão para '$1' de uma fatia com limites calculados durante a execução não é suportada"],
   [/^a conversion to '(.*)', of (\S+) elements, of an array of (\S+)$/, "uma conversão para '$1', de $2 elementos, de um array de $3"],
   [/^operator '(.*)' is not defined for these arrays: their elements are not of one discrete type$/, "o operador '$1' não está definido para estes arrays: os seus elementos não são de um mesmo tipo discreto"],
