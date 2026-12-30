@@ -15,7 +15,9 @@ import { portNets } from '../core/pin-planning.js';
 import { Simulator } from '../core/simulator.js';
 import { primitiveSources } from '../core/unisim.js';
 import { nextpnrIce40Node, yosysNode } from '../packages/silinx-fpga/src/node.js';
-import { declaredPorts, portBitName, portBits, portIndex, routedPortsAs, withPortRanges } from '../packages/silinx-fpga/src/nextpnr-ports.js';
+import { declaredPorts, portBits, withPortRanges } from '../packages/silinx-fpga/src/nextpnr-ports.js';
+import { portBitName, portIndex } from '../packages/silinx-fpga/src/port-names.js';
+import { routedPortsAs } from '../core/flow-models-nextpnr.js';
 
 const net = (ports, netnames = {}) => JSON.stringify({ modules: { top: { ports, netnames, cells: {} } } });
 const names = (json, top = 'top') => portBits(json, top).map(b => b.name);

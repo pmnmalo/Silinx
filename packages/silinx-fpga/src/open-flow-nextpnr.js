@@ -11,7 +11,7 @@ import { portAssignments, ucfPattern } from './ucf.js';
 export { engineOf } from './open-steps.js';
 import { parseXdl, writeXdl } from './xdl.js';
 import { loadChipdb } from './nextpnr-io.js';
-import { portIndex } from './nextpnr-ports.js';
+import { portIndex } from './port-names.js';
 import { usedOfPrimitives, overResources, overMessage } from './resource-check.js';
 import { checkRouting } from './fpga/route-check.js';
 import { dcmClockWarnings } from './fpga/clock-reach.js';

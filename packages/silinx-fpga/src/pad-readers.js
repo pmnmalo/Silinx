@@ -12,7 +12,7 @@ import { asText } from './synth-open-yosys.js';
 import { RESYNTH_FILE, SRL_CELLS, SRL_CELLS_FILE, cellCounts, outputs, resynthCommands, utilization } from './synth-open.js';
 import { PAD_CELLS } from './pad-cells.js';
 import { padPort } from './pad-port.js';
-import { portBitName } from './nextpnr-ports.js';
+import { portBitName } from './port-names.js';
 
 /** The error `text`, at the line of the design that `at` ({ file, line }) says. */
 const refuse = (text, at) => { throw Object.assign(new Error(text + (at?.line ? ` (line ${at.line})` : '')), { loc: at, file: at?.file }); };

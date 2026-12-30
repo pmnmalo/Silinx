@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runOpenFlow } from '../core/flow-ide.js';
-import { routedPortsAs } from '../packages/silinx-fpga/src/index.js';
-import { portBitName } from '../packages/silinx-fpga/src/nextpnr-ports.js';
+import { routedPortsAs } from '../core/flow-models-nextpnr.js';
+import { portBitName } from '../packages/silinx-fpga/src/port-names.js';
 import { yosysNode } from '../packages/silinx-fpga/src/node.js';
 
 const vhdl = (range, i, j, x = 'a', y = 'b') => ({ lang: 'vhdl', bits: [i, j], text: `library ieee; use ieee.std_logic_1164.all;

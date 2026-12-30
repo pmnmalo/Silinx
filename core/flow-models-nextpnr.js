@@ -12,7 +12,7 @@
 //     last run's, in build/open) and this run's routed design (or the last run's, build/open/routed.json);
 //   - the board's model beside one made with the test bench's generics (#622): the design's own, for the Board Emulator;
 //   - build/netgen/synthesis/<top>_synthesis.v and build/netgen/par/<top>_timesim.v (Verilog only: Yosys writes no VHDL).
-import { StepError, routedPortsAs } from '../packages/silinx-fpga/src/index.js';
+import { StepError } from '../packages/silinx-fpga/src/index.js';
 import { compile, elaborate } from './compile.js';
 import { flowFrontEnd } from './synth-front.js';
 import { dutGenerics } from './sim-model.js';
@@ -20,6 +20,19 @@ import { primitiveSources } from './unisim.js';
 import { globalBuffers, gowinAluModes, padNets, routedVerilog, withParameters } from './netlist-verilog.js';
 import { gowinRoutedCells } from './gowin-routed.js';
 import { xc7RoutedCells } from './xc7-routed.js';
+
+/** (#11628) nextpnr's routed design (its JSON) with its top's ports as the netlist given to it declares them: nextpnr writes a port [0:3] as
+ *  [3:0], its bit 0 the least significant, and what is connected to the whole port would be turned round. */
+export function routedPortsAs(routedJson, netlistText, top) {
+  const mods = JSON.parse(netlistText).modules || {}, mod = mods[top] || Object.values(mods).find(m => m.attributes?.top) || {};
+  const up = Object.entries(mod.ports || {}).filter(([, p]) => p.upto && p.bits.length > 1).map(([n]) => n);
+  if (!up.length) return routedJson;
+  const j = JSON.parse(typeof routedJson === 'string' ? routedJson : new TextDecoder().decode(routedJson));
+  for (const m of Object.values(j.modules || {})) {
+    for (const x of up.flatMap(n => [m.ports?.[n], m.netnames?.[n]])) if (x && !x.upto) { x.bits.reverse(); x.upto = 1; }
+  }
+  return JSON.stringify(j);
+}
 
 /** The families whose flows make these models (nextpnr's routed design, a library of Silinx's models of their cells). */
 export const NEXTPNR_MODEL_FAMILIES = new Set(['ice40', 'ecp5', 'gowin', 'artix7', 'gatemate', 'crosslinknx', 'certusnx']);
