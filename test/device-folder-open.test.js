@@ -186,3 +186,59 @@ test('#7386 a project in basys2/ with a file written at the root src/ after: it 
     assert.ok(tree.includes('basys2/src/top.vhd'), 'the folder kept');
   }
 });
+
+test('#11712 a lone device\'s folder renamed, its bench not: the device named by its folder, nothing moved, said once, in Portuguese too', async () => {
+  const line = (n) => `Project "${n}": its device basys2 named main, as the folder that has its files, its version before kept.`;
+  // (its rename stopped after its folder's; its folder renamed outside Silinx, its description still with the old name)
+  for (const [n, rename] of [['Stop', async (x) => P.renameFile(x, 'basys2', 'main')], ['Out', async (x) => fs.renameSync(path.join(P.projectDir(x), 'basys2'), path.join(P.projectDir(x), 'main'))]]) {
+    await P.createProject({ name: n, template: 'traffic-fpga' });
+    const was = (await P.fileTree(n)).filter((f) => f.startsWith('basys2/')), texts = Object.fromEntries(await Promise.all(was.map(async (f) => [f, await P.readFile(n, f)]))), before = await P.readProject(n);
+    await rename(n);
+    const r = await srv.call('GET', `/projects/${n}`);
+    assert.equal(r.body.moved, line(n));
+    assert.deepEqual(r.body.fileTree.filter((f) => f.includes('/')).sort(), was.map((f) => f.replace('basys2/', 'main/')).sort(), n);
+    assert.deepEqual([r.body.top, r.body.constraints, r.body.files.map((f) => f.path).sort()], [before.top, 'main/constraints/top.ucf', before.files.map((f) => f.path.replace('basys2/', 'main/')).sort()], n);
+    const part = JSON.parse(await P.readFile(n, 'bench.circ.json')).parts.find((p) => p.type === 'fpga-basys2');
+    assert.deepEqual([part.label, JSON.stringify(part).includes('basys2/')], ['main', false], n);
+    for (const f of was) {
+      const now = await P.readFile(n, f.replace('basys2/', 'main/'));
+      if (/\.(fsm|bool)\.json$/.test(f)) assert.equal(JSON.parse(now).generatedFile, JSON.parse(texts[f]).generatedFile.replace('basys2/', 'main/'), f); else assert.equal(now, texts[f], f);
+    }
+    assert.deepEqual((await reasons(n)).filter((x) => x === 'before-migrate'), ['before-migrate']);
+    assert.equal((await srv.call('GET', `/projects/${n}`)).body.moved, undefined);
+    const c = await ok('check_syntax', { project: n });
+    assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  }
+});
+
+test('#11712 folderRenamed: only the folder that has the device\'s constraints file, the one of its name empty', async () => {
+  const { folderRenamed } = await import('../core/device-folder.js'), B = 'bench.circ.json';
+  const part = { id: 'F1', type: 'fpga-basys2', label: 'basys2', constraints: 'basys2/constraints/top.ucf' }, texts = { [B]: JSON.stringify({ parts: [part] }) }, files = ['main/constraints/top.ucf', 'main/src/top.v', B];
+  const named = (p, f, pj = {}) => folderRenamed({ files: [], ...pj }, p, f, texts)?.named ?? null;
+  assert.deepEqual(named(part, files), { from: 'basys2', to: 'main' });
+  assert.deepEqual(named({ ...part, constraints: undefined }, files, { constraints: 'main/constraints/top.ucf' }), { from: 'basys2', to: 'main' });
+  for (const [why, p, f] of [['a file left in its folder', part, [...files, 'BASYS2/src/a.v']], ['no constraints file there', part, ['main/src/top.v', B]], ['two folders with one', part, [...files, 'other/constraints/top.ucf']],
+    ['the Library\'s', part, ['lib/constraints/top.ucf', B]], ['no name', { ...part, label: '' }, files], ['a folder in another', part, ['a/main/constraints/top.ucf', B]], ['at the root', part, ['constraints/top.ucf', B]]]) assert.equal(named(p, f), null, why);
+});
+
+test('#11712 in the browser edition; a write refused: left as it was, said', async () => {
+  const { browserStore, projectOps } = await import('../web/js/project-store.js');
+  const { memStorage } = await import('./fixtures/mem-storage.js');
+  const kept = memStorage(), store = browserStore(() => kept), ops = projectOps(() => store, {});
+  await P.createProject({ name: 'Br', template: 'traffic-fpga' });
+  await P.renameFile('Br', 'basys2', 'main');
+  const { id, fileTree, trusted, modified, onBench, ...pj } = await P.readProject('Br');   // eslint-disable-line no-unused-vars
+  await ops.create({ name: 'Br' });
+  const texts = {};
+  for (const f of await P.fileTree('Br')) { texts[f] = await P.readFile('Br', f); await ops.writeFile('Br', f, texts[f]); }
+  await ops.saveProject('Br', { ...await ops.project('Br', { asIs: true }), files: pj.files, constraints: pj.constraints, top: pj.top });
+  // (the bench's as it was: a save writes a lone device's paths on its part)
+  await ops.writeFile('Br', 'bench.circ.json', texts['bench.circ.json']);
+  let room = false;   // (none for that file's first write)
+  const full = projectOps(() => ({ ...store, writeFile: async (n, f, ...x) => { if (f === 'main/src/traffic.fsm.json' && !room) { room = true; throw new Error('no room'); } return store.writeFile(n, f, ...x); } }), {});
+  assert.equal((await full.project('Br')).moved, 'ERROR: Project "Br": its device basys2 not named main, as the folder that has its files (no room): left as they were, its version before kept.');
+  for (const f of Object.keys(texts)) assert.equal(await ops.readFile('Br', f), texts[f], f);
+  const r = await ops.project('Br');
+  assert.equal(r.moved, 'Project "Br": its device basys2 named main, as the folder that has its files, its version before kept.');
+  assert.deepEqual([JSON.parse(await ops.readFile('Br', 'bench.circ.json')).parts.map((p) => p.label), r.fileTree.some((f) => f.startsWith('basys2/'))], [['main'], false]);
+});

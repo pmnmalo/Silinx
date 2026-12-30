@@ -110,9 +110,29 @@ export function singleDeviceLayout(pj, files = [], texts = {}) {
 }
 
 
+/**
+ * A single device whose folder has another name than it has on the bench (#11712: its rename stopped before its bench was
+ * written, or its folder renamed outside Silinx): the device takes its folder's, nothing moved. Told by its constraints
+ * file (its part's, else the project's), there in `<folder>/constraints/`, with no file left in the folder of its name.
+ * `part`: its part on the bench (core/device-settings.js settingsPart). Returns singleDeviceLayout's plan, no move in it, with
+ * `named` { from, to }, or null.
+ */
+export function folderRenamed(pj, part, files = [], texts = {}) {
+  const from = String(part?.label ?? ''), at = String(part?.constraints ?? pj?.constraints ?? ''), inOld = (f) => lc(f).startsWith(`${lc(from)}/`);
+  if (!isName(from) || files.some(inOld)) return null;
+  const rest = inOld(at) ? at.slice(from.length + 1) : null;
+  const to = (rest ? files.filter((f) => f.endsWith(`/${rest}`)).map((f) => f.slice(0, -rest.length - 1)) : files.includes(at) ? [at.split('/')[0]] : []);
+  if (to.length !== 1 || !isName(to[0]) || reservedNameError(to[0]) || !files.some((f) => f === (rest ? `${to[0]}/${rest}` : at) && f.startsWith(`${to[0]}/constraints/`))) return null;
+  const moves = [{ from, to: to[0] }], bench = read(texts[BENCH_PATH] ?? '');
+  const model = { ...bench, parts: bench.parts.map((p) => (p.id === part.id ? renamedDevicePart(p, from, to[0]) : p)) };
+  const writes = [{ path: BENCH_PATH, text: `${JSON.stringify(model, null, 2)}\n` }];
+  for (const f of files) { const t = texts[f] == null ? null : relinked(f, texts[f], moves); if (t != null) writes.push({ path: f, text: t }); }
+  return { folder: to[0], moves: [], named: moves[0], project: renameEntries(structuredClone(pj), from, to[0]), writes, done: [`its device ${part.id} named ${to[0]} (was ${from})`] };
+}
+
 /** What a project's move into its device's folder (singleDeviceLayout's plan) did, said: the console's line when the
  *  project `name` opens. */
-export const deviceFolderLine = (name, plan) => `Project "${name}": its files moved into its device's folder, ${plan.folder}/ (${plan.moves.map((m) => m.from).join(', ')}), its version before kept.`;
+export const deviceFolderLine = (name, plan) => (plan.named ? `Project "${name}": its device ${plan.named.from} named ${plan.named.to}, as the folder that has its files, its version before kept.` : `Project "${name}": its files moved into its device's folder, ${plan.folder}/ (${plan.moves.map((m) => m.from).join(', ')}), its version before kept.`);
 
 /** A new project's files (`files`: its texts by path, its bench among them) moved into its device's folder as
  *  singleDeviceLayout plans it: { json, files }, else as they are. An example's copy (the browser edition's store, #7013)
