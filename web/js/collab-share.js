@@ -402,8 +402,10 @@ function hookApi(project, doc, s) {
     // document's)
     const done = s.queue.own();
     try {
+      // (what this save was made over: the text its document read, which may be an editor's change written a moment ago and not noted yet, #11983)
+      const read = opts?.ifMatch ? docsState.docs.filter(d => d.path === path).flatMap(d => [d.editor?.cleanText(), d.had]).find(t => typeof t === 'string' && textTag(t) === opts.ifMatch) : null;
       const r = await orig.writeFile(name, path, text, opts);
-      const was = diskText(doc, path) ?? null;
+      const was = read ?? diskText(doc, path) ?? null;
       noteDisk(doc, path, text);   // (#11389: the disk's from now on, also when the write below fails)
       // (#5739: a bound text editor's save, its text read before an editor's change arrived: the document's text, which
       // has both, kept and written, never the save's over it)
