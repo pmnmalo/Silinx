@@ -1011,9 +1011,10 @@ test('related tests: a page script with no UI test of its name selects the neare
   for (const n of ['fsm', 'i18n-fsm', 'sch-view', 'about-dialog', 'petrify']) assert.deepEqual(near(n, tests), [], n);
   assert.deepEqual(nearestUiTests('core/petri-pointer.js', tests), []);
   assert.equal(NEAR_UI_TESTS, 4);
-  // on the repository: the audit's three, a removed script none
+  // on the repository: the audit's three, each with its nearest among the selected (the exact choice is asserted above: a new UI
+  // test that imports or names the script is rightly selected too, #11734), a removed script none
   const repo = sources(), of = f => relatedTests(repo, [`web/js/${f}.js`]).ui;
-  for (const [f, t] of [['petri-pointer', 'petri'], ['try-routine-ui', 'try-routine'], ['coverage-ui', 'coverage-report']]) assert.deepEqual(of(f), [`test/ui/${t}.test.js`], f);
+  for (const [f, t] of [['petri-pointer', 'petri'], ['try-routine-ui', 'try-routine'], ['coverage-ui', 'coverage-report']]) assert.ok(of(f).includes(`test/ui/${t}.test.js`), `${f}: ${of(f)}`);
   assert.deepEqual(of('petri-no-such-script'), []);
 });
 
