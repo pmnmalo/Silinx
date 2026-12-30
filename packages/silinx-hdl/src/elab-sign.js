@@ -24,6 +24,19 @@ export function besideSigned(n, other) {
   return { ...n, ...(n.k === 'c' && { val: V.withSign(n.val, true) }), t: { ...n.t, s: true } };
 }
 
+const LOGIC_NAME = { __proto__: null, '|': 'or', '^': 'xor', '~^': 'xnor' };
+
+/** The operands a and b of VHDL-2008's logical operator o of a vector and a single std_logic (IEEE 1076-2008, 9.2.2; std_logic_1164's, numeric_std's
+ *  and bit_vector's), `v and en`: the single one beside each element of the vector, of its type and length (#11964). Others as they are. */
+export function besideEach(o, a, b, loc) {
+  const one = n => n.t.kind === 'logic' && !!n.t.scalar, many = n => n.t.kind === 'logic' && !n.t.scalar;
+  if (!(one(a) ? many(b) : one(b) && many(a))) return [a, b];
+  const [x, v] = one(a) ? [a, b] : [b, a], { w } = v.t;
+  if (v.t.moving && !hasLength(v) && o !== '&') noLength(LOGIC_NAME[o] ?? o, loc);
+  const each = { ...fold({ k: 'repl', count: cint(w), a: x, t: { ...vecT(w, v.t.s) } }), ...(hasLength(v) && { len: lengthOf(v) }) };
+  return x === a ? [each, v] : [v, each];
+}
+
 /** The type mark of a VHDL vector made of the vectors `ts` (types), std_logic_vector or bit_vector: theirs (#9955:
  *  std_logic_signed's operators read a std_logic_vector as a signed by it), `made` of others'. One made of a slice of
  *  run-time bounds has none and is `moving` as the slice is: its type's width is not its length. */
