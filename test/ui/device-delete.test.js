@@ -42,6 +42,7 @@ uiTest('#7570 a device deleted from the bench: asked when it has sources, its fo
   await page.click('.dlg-overlay button', { text: 'Cancel' });
   assert.deepEqual([listed(), part('fpga')?.module], [SRC, 'uart']);
   // Delete: its part off the bench, its sources out, its folder kept, said
+  await page.eval(() => { const real = window.fetch; window.__sent = 0; window.fetch = (u, o) => { if (/\/change$/.test(String(u))) window.__sent++; return real(u, o); }; });
   await rowDelete(page, 'fpga');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'the question again' });
   await page.click('.dlg-overlay button', { text: 'Delete' });
@@ -51,12 +52,19 @@ uiTest('#7570 a device deleted from the bench: asked when it has sources, its fo
   await page.waitConsole(/^Delete: fpga: its cables deleted with it: serial\.$/m);
   assert.deepEqual(cables(), []);
   assert.ok(fs.existsSync(disk('fpga/uart.vhd')), 'its folder kept');
+  assert.equal(await page.eval(() => window.__sent), 1, 'one request (#11717)');
   await page.waitFor(() => ![...document.querySelectorAll('#hier .row .lbl')].some((l) => ['fpga', 'uart'].includes(l.textContent.trim())), [], { what: 'its rows gone' });
   // one Undo: the device, its sources and its top back
   await page.menu('Edit', 'Undo Delete fpga');
   await until(() => part('fpga')?.module === 'uart' && listed().length === SRC.length, 'undone');
   assert.deepEqual(cables(), ['serial']);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart'), [], { what: 'its rows back' });
+  // (Redo, then Undo: the same again, #11717)
+  await page.menu('Edit', 'Redo Delete fpga');
+  await until(() => !part('fpga') && !listed().length, 'deleted again');
+  await page.menu('Edit', 'Undo Delete fpga');
+  await until(() => part('fpga')?.module === 'uart' && listed().length === SRC.length, 'undone again');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart'), [], { what: 'its rows back again' });
   // none (the Arduino: its program, no HDL source): no question
   await rowDelete(page, 'uno');
   await until(() => !part('uno'), 'the Arduino deleted');
@@ -152,3 +160,27 @@ uiTest('#11685 a device cut: its cable gone with it, said; pasted, that device a
   assert.deepEqual(await now(), [true, cables]);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)\b/.test(l)), []);
 });
+
+uiTest('#11717 a device alone on its bench deleted: the project has no constraints file, top nor test bench; one Undo puts the three back; Redo', E, async (page) => {
+  const N = 'LoneDelete';
+  await makeProject(env, { name: N, template: 'traffic-fpga' });
+  // (its settings as the project is read, its bench's part's; its sources)
+  const now = async () => { const pj = await env.server.api('GET', `/api/projects/${N}`); return { constraints: pj.constraints || null, top: pj.top || '', simTop: pj.simTop || '', files: pj.files.map((f) => f.path).sort() }; };
+  const is = async (want, what) => { let at; for (const t0 = Date.now(); Date.now() - t0 < 15000; await new Promise((r) => setTimeout(r, 100))) { at = await now(); if (JSON.stringify(at) === JSON.stringify(want)) return; } assert.deepEqual(at, want, what); };
+  const bench = () => fs.readFileSync(`${env.server.workspace}/${N}/bench.circ.json`, 'utf8');
+  await page.openProject(N);
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => window.Silinx.active?.circuitEditor && window.SilinxApp.history.settled() && !window.Silinx.actions, [], { what: 'the bench open' });
+  const was = await now(), text = bench(), none = { constraints: null, top: '', simTop: '', files: [] };
+  assert.deepEqual([was.constraints, was.top, was.simTop, was.files.length > 0], ['basys2/constraints/top.ucf', 'top', 'tb_traffic', true]);
+  await page.eval(() => { const ed = window.Silinx.active.circuitEditor, id = ed.getModel().parts.find((p) => p.label === 'basys2').id; window.__deleting = import('/js/device-remove-ui.js').then((m) => m.deleteDevices(ed, [id])); });
+  await page.waitForSelector('.dlg-overlay .msg-text');
+  await page.click('.dlg-overlay button', { text: 'Delete' });
+  await page.eval(() => window.__deleting);
+  await is(none, 'deleted');
+  await page.menu('Edit', 'Undo Delete basys2');
+  await is(was, 'undone');
+  assert.deepEqual(JSON.parse(bench()), JSON.parse(text));
+  await page.menu('Edit', 'Redo Delete basys2');
+  await is(none, 'deleted again');
+}, { timeout: 120000 });

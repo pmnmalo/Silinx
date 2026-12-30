@@ -581,3 +581,18 @@ test('#11619 its lines in Portuguese', async () => {
   assert.equal(t("'a.v' was changed meanwhile (by another window, tab or tool): nothing was implemented; try again"), "'a.v' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi implementado; tente de novo");
   assert.equal(t("'a.v' was changed meanwhile (by another window, tab or tool): nothing was copied; try again"), "'a.v' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi copiado; tente de novo");
 });
+
+test('#11717 a device alone deleted, one step of Undo and Redo: its constraints file, the top and the test bench none, then the three as they were', async () => {
+  const c = CASES['Deletion of a device alone'], m = await inBrowser('browser', await project(c.make)), X = pageOf(m.ops), was = await all(X, 'p');
+  let files = (await m.ops.project('p')).fileTree;
+  const h = createHistory(m.ops, { project: () => 'p', files: () => files, flush: async () => {}, restored: async () => { files = (await m.ops.project('p')).fileTree; } });
+  const three = (s) => [s.pj.constraints || null, s.pj.top || '', s.pj.simTop || ''];
+  assert.deepEqual(three(was), ['basys2/constraints/top.ucf', 'top', 'tb_traffic']);
+  await h.run('Delete basys2', () => c.run(pageOf(m.ops), 'p'));
+  const now = await all(X, 'p');
+  assert.deepEqual([three(now), now.pj.files], [[null, '', ''], []]);
+  await h.undo();
+  assert.deepEqual(await all(X, 'p'), was);
+  await h.redo();
+  assert.deepEqual(await all(X, 'p'), now);
+});

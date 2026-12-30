@@ -9,7 +9,7 @@
 // top unset with its sources, found again when a device is placed on its empty bench (placedSingle). Loaded when used.
 import { S, findDoc, flushDoc, viewRoots, moduleInfo } from './app.js';
 import { saveProjectJson } from './design.js';
-import { api } from './api.js';
+import { pageStore } from './page-store.js';
 import { confirmDlg, runAction } from './ui.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
@@ -40,7 +40,7 @@ export async function deleteDevices(ed, ids, { always = false } = {}) {
   // (its cables, which go with it, named too, #11685)
   const now = ed.getModel(), cut = deleteItems(now, ids), cables = cut.error ? null : cablesGoneText(now, cut.model, ids);
   if (removed.length && !await confirmDlg('Delete Device', `${[...removed.map(removedText), ...(cables ? [cables] : [])].join('\n')}.\n\nDelete ${devices.join(', ')}? One Undo brings it back.`, { yes: 'Delete', no: 'Cancel' })) return true;
-  // (whole, #9369: silinx.json not written, the bench as it was)
+  // (one noted change, the bench and silinx.json, #11717; whole, #9369)
   const whole = (fn) => runAction(`Delete ${devices.join(', ')}`, fn, { whole: true }).catch((e) => commandError('Delete', e.message));
   await whole(async () => {
     const d = findDoc(`circ:${BENCH_PATH}`);
@@ -48,11 +48,10 @@ export async function deleteDevices(ed, ids, { always = false } = {}) {
     const { model, text } = await benchNow(parts), r = deleteItems(model, ids);
     if (r.error) { commandError('Delete', r.error); return; }
     // (written as a command's: its Undo the bench back; the open bench shown what was written, web/js/docs-written.js)
-    await api.writeFile(S.project.name, BENCH_PATH, JSON.stringify(r.model, null, 2), { ifMatch: textTag(text) });
-    const next = removeDeviceSources(S.project, tree(), devices, { single });
-    if (next.removed.length) { Object.assign(S.project, { files: next.pj.files, excluded: next.pj.excluded, constraints: next.pj.constraints, top: next.pj.top, simTop: next.pj.simTop }); await saveProjectJson(); }
+    const { deleteFromBench } = await import('/core/device-remove-apply.js');
+    const out = await deleteFromBench(pageStore(), S.project.name, { devices, text: JSON.stringify(r.model, null, 2), single, ifMatch: textTag(text) });
     await (await import('./project.js')).reloadProject();
-    for (const x of next.removed) appLog(`Delete: ${removedText(x)}.`, 'info');
+    for (const x of out) appLog(`Delete: ${removedText(x)}.`, 'info');
     const gone = cablesGoneText(model, r.model, ids);
     if (gone) appLog(`Delete: ${gone}.`, 'info');
   });

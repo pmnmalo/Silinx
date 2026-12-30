@@ -12,7 +12,8 @@
 //     Library modules `from`, 'a, b', removed, a local copy at each place that used them) or { op: 'convert', from, to } (the module `from` made the
 //     schematic `to`, its path) or { op: 'device', from, to } (the devices `from`, 'a, b', named `to`, 'c, d') or { op: 'file', from, to } (a file's
 //     rename, core/file-rename.js: that file alone moved, no other made nor removed) or { op: 'folder', from, to } (that folder
-//     alone moved, neither place in the other) or { op: 'copy', from, to } (the devices from, as many as to,
+//     alone moved, neither place in the other) or { op: 'off', from, to: 'bench' } (the devices
+//     from deleted from the bench; drops: their folders put in the trash, last) or { op: 'copy', from, to } (the devices from, as many as to,
 //     copied: files made in the folders of to) or { op: 'change', from, to } (the device `from` made another
 //     board or chip, core/device-change-apply.js, named `to` now, its own name or its new board's), with
 //     { folders: [[from, to]], moves: [[from, to]], writes: [{ path, was, text }], removes: [{ path, was }], left: [{ path, lang, role }], aside: [path],
@@ -47,7 +48,7 @@ const fitsNote = change => !!readChange(change) && JSON.stringify(change).length
 export async function plannedChange(P, name, what, fn) {
   const { fileTree, ...first } = await P.readProject(name);   // eslint-disable-line no-unused-vars
   // auto: the description as the moves and the writes alone leave it; now: with what fn sets in it
-  const auto = copyOf(first), now = copyOf(first), tree = new Map((await P.fileTree(name)).map(f => [f, f])), texts = new Map(), gone = [], moves = [], folders = [];
+  const auto = copyOf(first), now = copyOf(first), tree = new Map((await P.fileTree(name)).map(f => [f, f])), texts = new Map(), gone = [], moves = [], folders = [], drops = [];
   let sources = null;
   const both = fn_ => { fn_(auto); fn_(now); };
   // (each file's text as it was first read, what the change is worked out from: one changed meanwhile is found by applyChange)
@@ -79,7 +80,12 @@ export async function plannedChange(P, name, what, fn) {
       both(pj => renameEntries(pj, from, to));
       return { ok: true };
     },
-    deleteFile: async (n, path) => { if (tree.get(path)) gone.push(tree.get(path)); tree.delete(path); texts.delete(path); both(pj => deleteEntries(pj, path)); return { ok: true }; },
+    deleteFile: async (n, path) => {
+      const inside = tree.has(path) ? [] : [...tree.keys()].filter(f => under(f, path));
+      if (inside.length) { drops.push(path); for (const f of inside) { tree.delete(f); texts.delete(f); } both(pj => deleteEntries(pj, path)); return { ok: true }; }
+      if (tree.get(path)) gone.push(tree.get(path));
+      tree.delete(path); texts.delete(path); both(pj => deleteEntries(pj, path)); return { ok: true };
+    },
     updateProject: async (n, change) => { const next = await change(copyOf(now)) ?? now; if (next !== now) { for (const k of Object.keys(now)) delete now[k]; Object.assign(now, next); } return copyOf(now); },
   };
   const result = await fn(store), writes = [], removes = [];
@@ -100,15 +106,15 @@ export async function plannedChange(P, name, what, fn) {
   for (const f of now.files ?? []) { const a = auto.files?.find(x => x.path === f.path); if (a && a.role !== f.role && tree.get(f.path) === null) a.role = roles[f.path] = f.role; }
   const settings = {};
   for (const k of new Set([...Object.keys(auto), ...Object.keys(now)])) if (k !== 'fileTree' && canon(auto[k]) !== canon(now[k])) settings[k] = { was: auto[k], now: now[k] };
-  return { result, change: { ...what, ...(folders.length ? { folders } : {}), moves, writes, removes, left, aside, roles, settings } };
+  return { result, change: { ...what, ...(folders.length ? { folders } : {}), moves, writes, removes, ...(drops.length ? { drops } : {}), left, aside, roles, settings } };
 }
 
 /** `fn(store)` run as one change of the project `name` of the store `P`, which has `commitChange`: worked out first, then noted
- *  and written at once; one too large for a note step by step. `what(result)`: the change's { op, from, to }, null: one not noted. -> fn's result. */
-export async function asOneChange(P, name, what, fn) {
+ *  and written at once; one too large for a note step by step. `what(result)`: the change's { op, from, to }, null: one not noted. `made`: given what was written (applyChange's). -> fn's result. */
+export async function asOneChange(P, name, what, fn, made = () => {}) {
   const { result, change: c } = await plannedChange(P, name, {}, fn), said = what(result), change = { ...said, ...c };
-  if (![change.folders ?? [], change.moves, change.writes, change.removes, change.left, change.aside, Object.keys(change.roles), Object.keys(change.settings)].some(l => l.length)) return result;
-  await (said && fitsNote(change) ? P.commitChange(name, change) : applyChange(P, name, change));
+  if (![change.folders ?? [], change.drops ?? [], change.moves, change.writes, change.removes, change.left, change.aside, Object.keys(change.roles), Object.keys(change.settings)].some(l => l.length)) return result;
+  made(await (said && fitsNote(change) ? P.commitChange(name, change) : applyChange(P, name, change)));
   return result;
 }
 
@@ -139,18 +145,21 @@ const isFileRename = c => c.moves?.length === 1 && c.moves[0][0] === c.from && c
 // a device's copy: files made in the new devices' folders alone, nothing moved, removed nor taken from the project
 const isDeviceCopy = c => !!renamesOf(c)?.length && !c.folders?.length && !c.moves?.length && !c.removes?.length
   && list(c.writes, w => isText(w?.was) || renamesOf(c).some(([, b]) => under(w?.path ?? '', b))) && list([...c.left ?? [], ...(c.aside ?? []).map(path => ({ path }))], f => renamesOf(c).some(([, b]) => under(f?.path ?? '', b)));
+// devices deleted from the bench: files written over and sources out of the project alone, the folders it trashes theirs
+const isDeviceDeletion = c => { const l = isText(c.from) ? c.from.split(', ') : []; return l.every(isPlace) && c.to === 'bench' && !c.folders?.length && !c.moves?.length && !c.removes?.length && list(c.writes, w => isText(w?.was))
+  && list(c.drops ?? [], d => isPlace(d) && l.some(n => n.toLowerCase() === d.toLowerCase())); };
 // the roles of the sources the change makes: of its own new files alone
 const areRoles = (r, writes) => r === undefined || (!!r && typeof r === 'object' && !Array.isArray(r) && Object.entries(r).every(([p, role]) => ['design', 'sim'].includes(role) && writes.some(w => w.path === p && w.was === null)));
 /** The change `c`, from a request or a note, or null when it is none. */
 export function readChange(c) {
   if (c?.op === 'library' && c.to === 'lib') c = { ...c, op: 'move' };   // (Move to Library's note as #11608 first wrote it)
-  const ok = c && (c.op === 'module' || (c.op === 'convert' && ownPath(c.to)) || (c.op === 'device' && renamesOf(c)) || (c.op === 'file' && isFileRename(c)) || (c.op === 'folder' && isFolderRename(c)) || (c.op === 'change' && isDeviceChange(c)) || (c.op === 'copy' && isDeviceCopy(c)) || (['move', 'implement', 'remove'].includes(c.op) && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to && areFolders(c)
+  const ok = c && (c.op === 'module' || (c.op === 'convert' && ownPath(c.to)) || (c.op === 'device' && renamesOf(c)) || (c.op === 'file' && isFileRename(c)) || (c.op === 'folder' && isFolderRename(c)) || (c.op === 'change' && isDeviceChange(c)) || (c.op === 'copy' && isDeviceCopy(c)) || (c.op === 'off' && isDeviceDeletion(c)) || (['move', 'implement', 'remove'].includes(c.op) && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to && areFolders(c) && (c.op === 'off' || !c.drops?.length)
     && list(c.moves, m => list(m, ownPath) && m.length === 2) && list(c.writes, w => w && ownPath(w.path) && isText(w.text) && (w.was === null || isText(w.was)))
     && list(c.removes, r => r && ownPath(r.path) && isText(r.was)) && (c.left === undefined || (list(c.left, isEntry) && c.left.length <= MOST_LEFT)) && (c.aside === undefined || (list(c.aside, ownPath) && c.aside.length <= MOST_LEFT)) && areRoles(c.roles, c.writes) && c.settings && typeof c.settings === 'object' && !Array.isArray(c.settings)
     && Object.entries(c.settings).every(([k, s]) => s && typeof s === 'object' && FIELDS.get(k)?.(s.was) && FIELDS.get(k)(s.now));
   if (!ok) return null;
-  const { op, from, to, folders = [], moves, writes, removes, left = [], aside = [], roles = {}, settings } = c;
-  return { op, from, to, ...(folders.length ? { folders } : {}), moves, writes, removes, left, aside, roles, settings };
+  const { op, from, to, folders = [], drops = [], moves, writes, removes, left = [], aside = [], roles = {}, settings } = c;
+  return { op, from, to, ...(folders.length ? { folders } : {}), moves, writes, removes, ...(drops.length ? { drops } : {}), left, aside, roles, settings };
 }
 
 const setIn = (pj, settings, side) => { for (const [k, s] of Object.entries(settings)) if (canon(pj[k]) === canon(s[side === 'now' ? 'was' : 'now'])) { if (s[side] === undefined) delete pj[k]; else pj[k] = s[side]; } return pj; };
@@ -170,7 +179,7 @@ const sameText = (a, b) => (a === null || b === null ? a === b : withoutMark(a) 
 export async function applyChange(P, name, c) {
   const read = reader(P, name), tree = await P.fileTree(name), before = new Map(c.moves.map(([a, b]) => [b, a])), folders = c.folders ?? [];
   for (const f of [...c.writes.map(w => ({ path: before.get(w.path) ?? w.path, was: w.was })), ...c.removes].map(x => ({ ...x, path: unfolded(folders, x.path) }))) {
-    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was ${['module', 'device', 'file', 'folder'].includes(c.op) ? 'renamed' : c.op === 'change' ? 'changed' : c.op === 'implement' ? 'implemented' : c.op === 'remove' ? 'removed' : c.op === 'convert' ? 'converted' : c.moves.length ? 'moved' : 'copied'}; try again`), { status: 409 });
+    if (!sameText(tree.includes(f.path) ? await read(f.path) : null, f.was)) throw Object.assign(new Error(`'${f.path}' was changed meanwhile (by another window, tab or tool): nothing was ${['module', 'device', 'file', 'folder'].includes(c.op) ? 'renamed' : c.op === 'change' ? 'changed' : c.op === 'implement' ? 'implemented' : c.op === 'remove' ? 'removed' : c.op === 'convert' ? 'converted' : c.op === 'off' ? 'deleted' : c.moves.length ? 'moved' : 'copied'}; try again`), { status: 409 });
   }
   const bench = tree.includes(BENCH_PATH) ? await read(BENCH_PATH) : null, trashed = [];
   await allOrNothing(P, name, async W => {
@@ -181,6 +190,8 @@ export async function applyChange(P, name, c) {
     for (const r of c.removes) await W.deleteFile(name, r.path, { trash: true }).then(x => { if (x?.trashed) trashed.push(x.trashed); });
     for (const w of c.writes) await W.writeFile(name, w.path, w.text);
     if (c.left.length || c.aside.length || Object.keys(c.roles).length || Object.keys(c.settings).length) await W.updateProject(name, pj => setIn(leave(pj, c), c.settings, 'now'));
+    // (a folder last, once nothing else is left to do: a stop before it leaves it whole, never to be taken back out of the trash, #11717)
+    for (const d of c.drops ?? []) await W.deleteFile(name, d, { trash: true }).then(x => { if (x?.trashed) trashed.push(x.trashed); });
   });
   const tags = {};
   for (const w of c.writes) tags[w.path] = textTag(await read(w.path));
@@ -238,12 +249,13 @@ function renamedSide(w, text) {
   if ([...was].some(x => !then.has(x) && at.has(x))) return 'old';
   return [...then].some(x => !was.has(x) && at.has(x)) ? 'now' : null;
 }
+// the names of the bench's parts, or null: no bench that reads
+const benchNames = text => { try { return (JSON.parse(text)?.parts ?? []).map(p => String(p.label || p.id)); } catch { return null; } };
 // A device's copy: the bench by whether it has every new device; a file of a copy that another program wrote since is kept as it is
 function copiedSide(w, text, c) {
   if (w.path !== BENCH_PATH) return null;
-  let parts = [];
-  try { parts = JSON.parse(text)?.parts ?? []; } catch { return null; }
-  return c.to.split(', ').every(n => parts.some(p => String(p.label || p.id) === n)) ? 'now' : 'old';
+  const has = benchNames(text);
+  return has && (c.to.split(', ').every(n => has.includes(n)) ? 'now' : 'old');
 }
 // a file as it was, but for the paths of the folders, or of the file, moved: the bench, which has its device's written as they move
 const movedOnly = (c, was, text) => {
@@ -255,6 +267,7 @@ const movedOnly = (c, was, text) => {
 function sideOf(w, text, c) {
   if (c.op === 'convert') return convertedSide(w, text, c);
   if (c.op === 'copy') return copiedSide(w, text, c);
+  if (c.op === 'off') return w.path !== BENCH_PATH ? null : benchNames(text)?.some(n => c.from.split(', ').includes(n)) ? 'old' : 'now';
   if (['device', 'file', 'folder', 'change'].includes(c.op)) return renamedSide(w, text);
   if (c.op === 'implement' && (w.path === BENCH_PATH || isConstraintsFile(w.path))) return implementedSide(w, text);
   if (c.op === 'implement' || (c.op === 'move' && c.moves.length)) {
@@ -286,7 +299,7 @@ function sideOf(w, text, c) {
 // changed since, with the side each is on
 async function standing(P, name, c) {
   const read = reader(P, name), tree = new Set(await P.fileTree(name)), before = new Map(c.moves.map(([a, b]) => [b, a]));
-  const s = { at: new Map(), folders: { todo: [], done: [] }, left: c.left.filter(f => tree.has(f.path)), moves: { todo: [], done: [], copied: [] }, writes: { todo: [], done: [] }, removes: { todo: [], done: [] }, old: [], now: [], both: [] };
+  const s = { at: new Map(), folders: { todo: [], done: [] }, drops: (c.drops ?? []).filter(d => [...tree].some(f => under(f, d))), left: c.left.filter(f => tree.has(f.path)), moves: { todo: [], done: [], copied: [] }, writes: { todo: [], done: [] }, removes: { todo: [], done: [] }, old: [], now: [], both: [] };
   for (const m of c.moves) {
     const [a, b] = m.map(p => tree.has(p));
     if (a && b) { if (sameText(await read(m[0]), await read(m[1]))) s.moves.copied.push(m); else s.both.push(...m); } else if (a) s.moves.todo.push(m); else if (b) s.moves.done.push(m);
@@ -321,6 +334,7 @@ const described = (c, s, side) => pj => {
   for (const [a, b] of [...s.moves.todo, ...s.moves.done, ...s.moves.copied]) { if (side === 'now') renameEntries(pj, a, b); else renameEntries(pj, b, a); }
   if (side === 'now') {
     for (const r of [...s.removes.todo, ...s.removes.done]) deleteEntries(pj, r.path);   // (deleted, the description not yet written: #11619)
+    for (const d of c.drops ?? []) deleteEntries(pj, d);
     for (const w of c.writes) if (w.was === null) registerWritten(pj, w.path);
   } else for (const r of c.removes) registerWritten(pj, r.path);
   pj.files = (pj.files ?? []).filter((f, i, all) => all.findIndex(x => x.path === f.path) === i);
@@ -354,7 +368,8 @@ const finish = (P, name, c, s) => allOrNothing(P, name, async W => {
   for (const w of s.writes.todo) await W.writeFile(name, w.path, w.text);
   const { fileTree, ...now } = await W.readProject(name), left = await leftByBench(now, s), change = described(c, s, 'now');   // eslint-disable-line no-unused-vars
   const did = await saveDescribed(W, name, pj => { for (const k of Object.keys(left)) if (pj[k] === undefined) pj[k] = left[k]; return change(pj); });
-  return did || [s.folders.todo, s.moves.copied, s.moves.todo, s.removes.todo, s.writes.todo].some(l => l.length);
+  for (const d of s.drops) await W.deleteFile(name, d, { trash: true });
+  return did || [s.drops, s.folders.todo, s.moves.copied, s.moves.todo, s.removes.todo, s.writes.todo].some(l => l.length);
 });
 const takeBack = (P, name, c, s) => allOrNothing(P, name, async W => {
   for (const w of s.writes.done) if (w.was === null) await W.deleteFile(name, w.path, { trash: true }); else await W.writeFile(name, s.at.get(w.path), w.was);
@@ -371,7 +386,7 @@ const takeBack = (P, name, c, s) => allOrNothing(P, name, async W => {
 export async function settleWhole(P, name, c) {
   const s = await standing(P, name, c), changed = l => `${l.join(', ')} changed since by another program`;
   let why = null;
-  if (s.both.length || (s.old.length && s.now.length)) return { line: changeUnsettled(name, c, changed([...new Set([...s.both, ...s.old, ...s.now])])), keep: false };
+  if (s.both.length || (s.old.length && (s.now.length || s.drops.length < (c.drops ?? []).length))) return { line: changeUnsettled(name, c, changed([...new Set([...s.both, ...s.old, ...s.now])])), keep: false };
   if (!s.old.length) {
     try { return { line: await finish(P, name, c, s) ? changeFinished(name, c) : null, keep: false }; } catch (e) { why = e.message.split('\n')[0]; }
     if (s.now.length) return { line: changeUnsettled(name, c, why), keep: true };

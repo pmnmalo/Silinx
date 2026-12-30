@@ -279,7 +279,7 @@ async function findParts(all, query) {
 
 // edit_circuit's operations `fn(store, did)` on the project `name`, all of them or nothing (#9369); those that rename a device and
 // change nothing else but the bench, one noted change (core/whole-change.js, #11712: `did(renames)` says which), settled when a stop
-// leaves it halfway, as one device's language alone (#11714: `language(node)` says whose); devices copied alone, #11716 (`ownFiles(copies)`); with a device placed or removed, one copied or a
+// leaves it halfway, as one device's language alone (#11714: `language(node)` says whose); devices copied alone, #11716 (`ownFiles(copies)`); devices deleted alone, #11717 (`gone(names)`); with a device placed, one copied or a
 // language changed beside other operations, step by step
 const BESIDE = ['add', 'copy', 'delete', 'template'];
 async function editWhole(name, rel, operations, fn) {
@@ -297,6 +297,15 @@ async function editWhole(name, rel, operations, fn) {
     let own = [];
     return asOneChange({ ...SERVER, untrash, commitChange: async (n, c) => { try { return await commitChange(n, c); } catch (e) { throw toolError(benchNotWritten(e)); } } }, name, () => copyNote(own),
       (P) => fn(P, () => {}, () => {}, (l) => { own = l; }));
+  }
+  // (devices deleted alone, #11717: the bench, the project without their sources, their folders in the trash last)
+  if (ops.length && ops.every((op) => op?.op === 'delete')) {
+    const [{ asOneChange }, { deletionNote }, { commitChange }] = await Promise.all([import('../core/whole-change.js'), import('../core/device-remove-apply.js'), import('./change-note.js')]);
+    let gone = [], trashed = [];
+    const store = { ...SERVER, untrash, commitChange: async (n, c) => { try { return await commitChange(n, c); } catch (e) { throw toolError(benchNotWritten(e)); } } };
+    const r = await asOneChange(store, name, () => deletionNote(gone), (P) => fn(P, () => {}, () => {}, () => {}, (l) => { gone = l; }), (w) => { trashed = [...w?.trashed ?? []]; });
+    // (where each folder went, known once it is there, in their order)
+    return { ...r, text: r.text.replace(/^folder (.+)\/ moved to the trash$/gm, (l) => { const at = trashed.shift(); return at ? `${l} (${at})` : l; }) };
   }
   if (!ops.some((op) => op?.op === 'set' && 'label' in op) || ops.some((op) => BESIDE.includes(op?.op) || (op?.op === 'set' && ['lang', 'vhdlStandard', 'verilogStandard'].some((k) => k in op)))) return wholeCommand(name, fn);
   let renames = null;
@@ -370,7 +379,7 @@ export const CIRCUIT_TOOLS = [
     }, required: ['project', 'path', 'operations'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     // (all of it or nothing, #9369: a device renamed or removed, its folder and silinx.json with it)
-    run: ({ project: name, path: rel, operations, delete_folders: deleteFolders = false }) => editWhole(name, rel, operations, async (P, did = () => {}, language = () => {}, ownFiles = () => {}) => {
+    run: ({ project: name, path: rel, operations, delete_folders: deleteFolders = false }) => editWhole(name, rel, operations, async (P, did = () => {}, language = () => {}, ownFiles = () => {}, gone = () => {}) => {
       await readProject(name);
       if (!/\.circ\.json$/i.test(rel)) throw toolError(`${rel}: not a circuit (.circ.json)`);
       if (!Array.isArray(operations) || !operations.length) throw toolError('operations: a list of { op, … }');
@@ -495,6 +504,7 @@ export const CIRCUIT_TOOLS = [
       }
       // (the bench decides what the project is, #6906: a device placed makes a circuit a single device, a second one a
       // multi-device project; one taken off stays what it is, nothing deleted, its sources out of the project, #7570)
+      if (rel === D.BENCH_PATH) gone((await import('../core/device-remove-apply.js')).devicesGone(JSON.parse(text), m));
       const shape = rel === D.BENCH_PATH ? await benchShapeChange(name, text, m, named) : null;
       if (shape?.plan?.error) throw toolError(`${shape.plan.error} (nothing written)`);
       // (what the project is changed: a version of it kept first, as the interface's Place Device, #7536: `versions`
