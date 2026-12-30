@@ -199,7 +199,8 @@ export const deleteItem = (m, id) => edit(m, (c) => {
   return null;
 });
 
-const linksIn = (m) => [...(m.cables ?? []), ...(m.parts ?? []).flatMap((p) => p.links ?? [])];
+/** A circuit's cables and its brokers' MQTT links, one list. */
+export const linksIn = (m) => [...(m.cables ?? []), ...(m.parts ?? []).flatMap((p) => p.links ?? [])];
 /** What the deletion of the items `ids` of the circuit `m`, `next` now, took with its parts, said: the cables and MQTT links
  *  not among `ids` (#11685); null when none. */
 export function cablesGoneText(m, next, ids) {

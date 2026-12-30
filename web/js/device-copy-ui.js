@@ -10,6 +10,7 @@ import { pageStore } from './page-store.js';
 import { shownSystem } from './design-bench.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { pasteParts } from '/core/circuit-edit.js';
+import { cablesBack } from '/core/circuit-cut.js';
 import { copiedDevices, copyDeviceFiles, boardsAlone } from '/core/device-copy.js';
 import { benchChange, benchChangeText } from '/core/bench-shape.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
@@ -22,7 +23,9 @@ function pasted(m, clip, by, files) {
   const r = pasteParts(m, clip, by), here = m.parts.map((p) => String(p.label || p.id));
   if (r.error) return r;
   const c = copiedDevices(r.model, clip.parts, r.ids, { files, names: (shownSystem()?.system?.nodes ?? []).map((n) => n.id).filter((n) => !here.includes(n)) });
-  return { ...r, model: c.model, copies: c.copies };
+  // (a device cut, that device again: its cables back, #11685)
+  const cables = cablesBack(c.model, clip, r.ids);
+  return { ...r, model: cables.model, copies: c.copies, cables };
 }
 
 /** The clip `clip`, holding devices, pasted, moved by `by`, in the circuit of the document `d` (`path`; `M()` its editor's model now):
@@ -46,7 +49,7 @@ export async function pasteDevices(d, path, M, clip, by) {
     await (await import('./project.js')).reloadProject();
     for (const x of lines) appLog(...(x.startsWith('WARNING') ? [`${x}.`, 'warn'] : [`Paste: ${x}.`, 'info']));
     if (change) for (const x of benchChangeText(name, change).split('\n')) appLog(x.trim(), 'info');
-    out = { ids: r.ids, wireIds: r.wireIds, done: true };
+    out = { ids: r.ids, wireIds: r.wireIds, cables: r.cables, done: true };
   }, { whole: true }).catch((e) => commandError('Paste', e.message));
   return out;
 }

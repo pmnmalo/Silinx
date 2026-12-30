@@ -2003,8 +2003,10 @@ project's devices (#5414, #5416's phase 2).
   project (#7570, the maintainer's decision: a question naming them first, one Undo; Add to Project, or a device of the
   folder's name placed again, brings them back, its top its folder's one root; `core/device-remove.js`; a lone device's
   the same, its top and test bench unset with them, #7588); the MCP's
-  `delete_folders` moves the folder to the workspace's `.trash` instead. The deleted device's cables and MQTT links go with it, named in the
-  question, in the console and in the MCP's answer, the same Undo bringing them back (#11685; `core/circuit-edit.js` deleteItem). A bench
+  `delete_folders` moves the folder to the workspace's `.trash` instead. The cables and MQTT links of a device deleted or cut go with it, named in the
+  question, in the console and in the MCP's answer, the same Undo bringing them back (#11685; `core/circuit-edit.js` deleteItem); the paste of
+  a device cut, that device again under its name, puts them back where both ends are there and on no other cable, and says those put back and those
+  that are not (`core/circuit-cut.js`). A bench
   saved with a cable of a device it has not is opened as it is: Check Bench names the cable, and the Circuit editor's Properties, with nothing
   selected, list it with a Delete (`core/circuit-cables.js` strayCables). A device changed for another board (#7604, its
   Change…, the MCP's `change_device`, `core/device-change.js`; a chip's speed grade not given its default, alone or beside other devices, #11644): its part replaced in place, its interfaces on the same

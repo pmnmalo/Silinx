@@ -205,6 +205,7 @@ export const CONSOLE_PT_PATTERNS = [
   // (a device deleted from the bench, its sources out of the project; placed again, back, #7570: core/device-remove.js)
   [/^(Delete: )?(\S+): its sources (.+) leave the project; its folder (\S+) stays on the disk and in the Files view \(Add to Project, or a device named (\S+) placed again, brings them back\)(\.?)$/,
     (m, p, id, files, dir, again, dot) => `${p ? 'Apagar: ' : ''}${id}: as suas fontes ${files} saem do projeto; a sua pasta ${dir} fica no disco e na vista Ficheiros (Adicionar ao Projeto, ou um dispositivo chamado ${again} colocado de novo, trá-las de volta)${dot}`],
+  [/^Paste: its cables put back with it: (.+)$/, 'Colar: os seus cabos repostos com ele: $1'], [/^Paste: its cables not put back, an end gone or on another cable: (.+)$/, 'Colar: os seus cabos não repostos, uma ponta em falta ou noutro cabo: $1'],   // (#11685, a device cut)
   [/^(Delete: )?(.+): its cables deleted with it: (.+?)(\.?)$/, (m, p, id, ids, dot) => `${p ? 'Apagar: ' : ''}${id}: os seus cabos apagados com ele: ${ids}${dot}`],   // (#11685)
   [/^([\s\S]+)\.\n\nDelete (.+)\? One Undo brings it back\.$/, (m, lines, ids) => `${lines.split('\n').map((l) => t(l)).join('\n')}.\n\nApagar ${ids}? Um Anular trá-lo de volta.`],
   [/^(\S+): its folder's sources (.+) back in the project(?:, (\S+) its top module)?(\.?)$/, (m, id, files, top, dot) => `${id}: as fontes da sua pasta ${files} de volta ao projeto${top ? `, ${top} o seu módulo de topo` : ''}${dot}`],

@@ -132,3 +132,23 @@ uiTest('#11685 a bench saved with a cable of a device it has not: opened as it i
   await until(() => !kept().length, 'saved without it');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
+
+uiTest('#11685 a device cut: its cable gone with it, said; pasted, that device again with its cable; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'CutCable', template: 'uart-avr' });
+  await page.openProject('CutCable');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => window.Silinx.active?.circuitEditor, [], { what: 'the bench open' });
+  const now = () => page.eval(() => { const m = window.Silinx.active.circuitEditor.getModel(); return [m.parts.some((p) => p.label === 'fpga'), m.cables ?? []]; });
+  const [, cables] = await now();
+  assert.deepEqual(cables.map((c) => c.id), ['serial']);
+  await page.eval(() => { const ed = window.Silinx.active.circuitEditor; ed.select({ kind: 'part', id: ed.getModel().parts.find((p) => p.label === 'fpga').id }); ed.cut(); });
+  await page.waitConsole(/fpga: its cables deleted with it: serial$/m);
+  assert.deepEqual(await now(), [false, []]);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.eval(() => window.Silinx.active.circuitEditor.paste());
+    await page.waitConsole(/Colar: os seus cabos repostos com ele: serial$/m);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  assert.deepEqual(await now(), [true, cables]);
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)\b/.test(l)), []);
+});
