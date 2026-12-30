@@ -21,7 +21,7 @@ await lateDictionaries;
 
 // (an English word of a sentence; the names, the quoted keywords and Verilog's own words left out first)
 const ENGLISH = /\b(?:the|its|not|of|is|are|to|by|or|and|with|without|that|which|cannot|be|synthesized|supported|synthesis|used|only|outside|inside|before|after|here|line|write|assignment|statements?|expression|reads?|value|test bench)\b/i;
-const NAMES = /'[^']*'|"[^"]*"|\bREAL\b/g;
+const NAMES = /'[^']*'|"[^"]*"|\bREAL\b|\((?:[^()]* )?to(?: [^()]*)?\)$/g;   // (the last one a VHDL range, `(0 to 7)`)
 const portuguese = (en) => {
   const pt = t(en);
   assert.notEqual(pt, en, `no Portuguese: ${en}`);
@@ -29,14 +29,30 @@ const portuguese = (en) => {
   return pt;
 };
 
+const DIR = path.join(ROOT, 'packages', 'silinx-hdl', 'src');
+const sources = fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(DIR, f), 'utf8'));
+
+/** The texts that a fail(…) of a variable or of a node's field, `e`, may say (fail(n.against, n)), from where they are written: each `against = …` of
+ *  the front end, a text or what the function it calls gives (againstMessage(…)). null when `e` is no such name. */
+function keptTexts(e, fill, all) {
+  const name = /^(?:\w+\.)*(\w+)$/.exec(e)?.[1];
+  if (!name) return null;
+  const given = (n) => all.flatMap((src) => [...src.matchAll(new RegExp(`(?:\\bconst |, )${n} = `, 'g'))].map((m) => expression(src, m.index + m[0].length)));
+  const texts = (x) => textsOf(x.replace(/^\(([\s\S]*)\)$/, '$1'), () => fill).filter((s) => s !== fill && / /.test(s));
+  const made = (f) => all.flatMap((src) => [...src.matchAll(new RegExp(`\\bconst ${f} = \\(.*?\\) => `, 'g'))].flatMap((m) => texts(expression(src, m.index + m[0].length))));
+  return [...new Set(given(name).flatMap((x) => { const own = texts(x); return own.length ? own : [...x.matchAll(/\b(\w+)\(/g)].flatMap((m) => made(m[1])); }))];
+}
+
 /** The texts of the fail(…) calls of `src`: [{ line, text }]; `fill` what a ${…} that is no text is filled with
  *  ('': only one the code itself may leave empty, `… || ''`). */
-function refusals(src, fill) {
+function refusals(src, fill, all = sources) {
   const out = [], code = src.split('\n').map((l) => (/^\s*\/\//.test(l) ? '' : l)).join('\n');
   // (`${what} cannot be synthesized`: one for each no('<what>'))
   const whats = [...code.matchAll(/\bno\(('(?:[^'\\]|\\.)*')\)/g)].map((m) => m[1]);
   for (const m of code.matchAll(/\bfail\(/g)) {
     const e = expression(code, m.index + m[0].length), line = code.slice(0, m.index).split('\n').length;
+    const kept = keptTexts(e, fill, all);
+    if (kept) { for (const text of kept.length ? kept : [`${e}: no text of it found`]) out.push({ line, text }); continue; }
     const each = e.includes('${what}') ? whats.map((w) => new Map([['what', w]])) : [new Map()];
     for (const consts of each) for (const text of textsOf(e, (x) => fill || (/\|\| ''$/.test(x) ? '' : 'x1'), consts)) out.push({ line, text });
   }
@@ -58,6 +74,16 @@ test('#9654 every refusal of the synthesis has its Portuguese, alone and with it
   }
   assert.ok(seen.size >= 60, `${seen.size} texts`);
   assert.deepEqual(missing, []);
+});
+
+test('#11745 a refusal kept in a variable or a field is read where it is written, and one found nowhere fails', () => {
+  const said = ["slice x1 x1 x1 of 'x1' against its direction (downto)", "slice x1 x1 x1 of 'x1' against its direction (to)",
+    "slice x1 x1 x1 of 'x1' against its direction (x1 downto x1)", "slice x1 x1 x1 of 'x1' against its direction (x1 to x1)"];
+  for (const e of ['n.against', 'against']) assert.deepEqual(refusals(`fail(${e}, n);`, 'x1').map((r) => r.text).sort(), said);
+  const all = ["const why = a && whyOf(b), c = 1;\nconst whyOf = (x, y) => (x ? null\n  : `a gizmo ${x.name} here`);", "f(1), why = b ? 'no gizmo, none' : null;"];
+  assert.deepEqual(refusals('if (x.why) fail(x.why, x);', 'x1', all).map((r) => r.text), ['a gizmo x1 here', 'no gizmo, none']);
+  assert.deepEqual(refusals('fail(other, x);', 'x1', all).map((r) => r.text), ['other: no text of it found']);
+  assert.throws(() => portuguese('other: no text of it found'), /no Portuguese/);
 });
 
 test('#9654 the check itself: a new refusal is found, its branches apart, and fails with no Portuguese', () => {
@@ -88,6 +114,19 @@ test('#9654 the refusals of real designs, exactly', () => {
     [VHDL("process (clk) begin if rising_edge(clk) then q <= d; else q <= '0'; end if; end process;"),
       'statements after the clock edge branch (elsif / else after rising_edge) (line 4)', 'instruções depois do ramo do flanco de relógio (elsif / else depois de rising_edge) (linha 4)'],
   ];
+  // (a slice against its vector's direction, #11745: of a name, of a value with none)
+  const slice = (x) => refused('vhdl', `library ieee; use ieee.std_logic_1164.all;
+entity m is port (d : in std_logic_vector(7 downto 0); q : out std_logic_vector(3 downto 0)); end m;
+architecture a of m is
+function f(v : std_logic_vector(7 downto 0)) return std_logic_vector is begin return ${x}; end f;
+begin
+q <= f(d);
+end a;`, 'm');
+  said.push([slice('v(0 to 3)'), "slice 0 to 3 of 'v' against its direction (7 downto 0)", "fatia 0 to 3 de 'v' no sentido contrário ao seu (7 downto 0)"]);
+  for (const [name, pt] of [['the value', 'o valor'], ['the result', 'o resultado'], ['v', 'v']]) {
+    const en = `slice i to i + 3 of '${name}' against its direction (7 downto 0)`, is = `fatia i to i + 3 de '${pt}' no sentido contrário ao seu (7 downto 0)`;
+    said.push([en, en, is], [`synthesis failed: ${en} (line 12)`, `synthesis failed: ${en} (line 12)`, `a síntese falhou: ${is} (linha 12)`]);
+  }
   for (const [en, expected, pt] of said) {
     assert.equal(en, expected);
     assert.equal(t(en), pt);

@@ -10,6 +10,7 @@ import { HDL_CHECKS_PT, HDL_CHECKS_PT_PATTERNS } from './i18n-hdl-checks.js';
 import { vhdlTypeText } from './i18n-vhdl-types.js';
 
 const MISSING = { 'the line': 'a linha', 'the file': 'o ficheiro', 'the value': 'o valor', 'the variable': 'a variável' };
+const UNNAMED = { __proto__: null, 'the value': 'o valor', 'the result': 'o resultado' };   // (what a slice is of, with no name)
 const ACTUAL = { 'the result of an operator on a signal': 'o resultado de um operador sobre um sinal', 'indexed by a signal': 'indexado por um sinal' };
 const ofObject = (k) => ({ 'a string': 'de uma string', 'a queue': 'de uma fila', 'a dynamic array': 'de um array dinâmico', 'an associative array': 'de um array associativo', 'an array': 'de um array' }[k] ?? `de ${k}`);
 const of = (name) => (name === 'expression' ? 'da expressão' : `de '${name}'`);
@@ -125,7 +126,7 @@ const HDL_PT_PATTERNS = [
   [/^slice (.*) to (.*) out of range for a string of length (\S*)$/, 'fatia $1 a $2 fora dos limites de uma string de comprimento $3'],
   [/^index (.*) out of range for '(.*)'$/, (m, i, n) => `índice ${i} fora dos limites ${of(n)}`],
   [/^slice out of range for '(.*)'$/, (m, n) => `fatia fora dos limites ${of(n)}`],
-  [/^slice (.*) of '(.*)' against its direction \((.*)\)$/, "fatia $1 de '$2' no sentido contrário ao seu ($3)"],
+  [/^slice (.*) of '(.*)' against its direction \((.*)\)$/, (m, s, n, d) => `fatia ${s} de '${UNNAMED[n] ?? n}' no sentido contrário ao seu (${d})`],
   [/^part-select (\[.*?\]) of '(.*)' in the opposite order of its range (\[.*\])$/, "seleção $1 de '$2' na ordem inversa à dos seus limites $3"],
   [/^aggregate has no element for index (.*)$/, 'o agregado não tem elemento para o índice $1'],
   [/^string aggregate: no value for character (.*)$/, 'agregado de uma string: nenhum valor para o carácter $1'],
