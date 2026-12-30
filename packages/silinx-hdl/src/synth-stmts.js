@@ -103,6 +103,27 @@ function ownWidthItems(s, w) {
   return s.items.map(it => ({ ...it, choices: it.choices.filter(known) })).filter(it => it.choices.length);
 }
 
+// A VHDL case with no others that chooses every value of its type (an enumeration, an integer's range, bits, a boolean): the last choice is
+// written as the default. Yosys sees a path more, which the language does not have, a latch of what the case gives (#11890): the codes
+// that are no value of the type, or, of an operation on a part of a vector (2'(c >> 2) & s), whose width it does not see, any other. A type with
+// a value for every code and a name as the selector: written as it is. (std_logic's other values, 'X' and the like, are none of a circuit's)
+function lastAsDefault(s) {
+  const { t } = s.sel, all = t.kind === 'enum' ? [t.rleft ?? 0, t.rright ?? t.names.length - 1].sort((a, b) => a - b) : t.kind === 'int' ? [t.rlo, t.rhi]
+    : t.kind === 'bool' || (t.kind === 'logic' && t.w <= 16) ? [0, 2 ** t.w - 1] : [];
+  if (s.def || s.match || s.ss !== undefined || !s.items.length || all[0] === undefined || all[1] === undefined) return s;
+  if (all[1] - all[0] + 1 >= 2 ** t.w && ['sig', 'loc'].includes(s.sel.k)) return s;
+  const chosen = [];
+  for (const ch of s.items.flatMap(it => it.choices)) {
+    const [lo, hi] = ch.range ? [ch.range.lo, ch.range.hi] : [ch, ch];
+    if (lo.k !== 'c' || hi.k !== 'c' || lo.val.x || hi.val.x) return s;
+    const ends = [V.toNum(lo.val), V.toNum(hi.val)];
+    chosen.push([Math.min(...ends), Math.max(...ends)]);
+  }
+  let next = all[0];   // (the first value not chosen yet)
+  for (const [lo, hi] of chosen.sort((a, b) => a[0] - b[0])) if (lo <= next) next = Math.max(next, hi + 1);
+  return next > all[1] ? { ...s, items: s.items.slice(0, -1), def: s.items.at(-1).body } : s;
+}
+
 export function mountStatements(ctx) {
   const {
     name, S, e, fail, firstWrites, fit, formal, frameCtx, isMem, localName, nullVec, packVal, place, startWords, placeText, posExpr,
@@ -246,6 +267,7 @@ export function mountStatements(ctx) {
         // casex: left out, #9785)
         const never = (c) => c.k === 'c' && typeof c.val.x === 'bigint' && !!(c.val.x & ~(c.val.d || 0n));
         if (s.match) s = { ...s, items: s.items.map((it) => ({ ...it, choices: it.choices.filter((c) => c.range || !never(c)) })).filter((it) => it.choices.length) };
+        s = lastAsDefault(s);
         let sel = e(s.sel, ctx);
         // Verilog: the case expression and the items at the width of the widest, extended as signed
         // only when all are signed (elaborate.js: s.cw, s.ss); VHDL: the choices have the width of
