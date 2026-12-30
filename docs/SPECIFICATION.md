@@ -394,10 +394,10 @@ editor (#6590): its components and its parts and wires. The System editor, the l
 real circuits with ngspice (#5386) later.
 
 **OS-based devices** (a Raspberry Pi, the Zynq's Linux) are a real board, or QEMU on the local server, only: no
-emulation of an operating system in the browser. The ESP32 runs its real firmware in QEMU so ("An ESP32 in QEMU", below,
+emulation of an operating system in the browser. The ESP32 and the ESP32-C3 run their real firmware in QEMU so ("An ESP32 in QEMU", below,
 #9773); no other device of the bench does yet. The server's part (#5501):
 
-- **The program** is the user's: QEMU, or Espressif's for the ESP32, installed by them and found by the server
+- **The program** is the user's: QEMU, or Espressif's for the ESP32 and the ESP32-C3, installed by them and found by the server
   (`server/qemu-find.js`: config.json's `paths["qemu-system-…"]`, Espressif's tools' folder, the usual folders, PATH).
   Silinx ships and downloads neither a QEMU nor an image. An upstream `qemu-system-xtensa` is told from Espressif's by its
   version's text, and refused for an ESP32.
@@ -6369,7 +6369,7 @@ QEMU**, offered to a device QEMU can run, and its **Flash image** under it, a fi
   there its QEMU's UART waits, and nothing is lost. The QEMU is paused while the run is, and ends with the simulation's tab,
   with its page or with the server.
 - **The browser edition has no QEMU**: it does not offer it; a device set so elsewhere says In QEMU there, and its Simulate
-  Bench runs the device's MicroPython, with a warning.
+  Bench simulates the project's program of that device, with a warning.
 - **It joins the bench as a real board does**, and what is said above of one holds: one UART cable, its other pins left out
   with a warning, nothing of it built for the run, a trusted project only, the bench in real time, Try it without it. The
   same device cannot be both.
@@ -6377,13 +6377,19 @@ QEMU**, offered to a device QEMU can run, and its **Flash image** under it, a fi
   cable too, as a DevKitC's USB port sends them. The console says it.
 - **Its flash image** is one file of 2, 4, 8 or 16 MB, of the project or of the user's images' folder. The user's `main.py`
   is not run: MicroPython's firmware runs what its own image holds.
-- **The ESP32 alone**: not its S3 nor its C3.
+- **The ESP32 DevKitC and the ESP32-C3-DevKitM-1**: the ESP32's in `qemu-system-xtensa`, the C3's in `qemu-system-riscv32`,
+  two programs of Espressif's, each installed on its own (`idf_tools.py install qemu-xtensa`, `qemu-riscv32`). Both tried by
+  hand with MicroPython 1.29 and the release 20261109.
+- **Not the ESP32-S3**, though that QEMU has a machine of its name: it has no ADC, and MicroPython 1.29's firmware waits for
+  the end of a conversion as it starts, for ever; its processor, stopped by a debugger, is at that wait. Tried in the
+  release 20261109, to be tried again in a newer one.
 - **What it receives while it boots is lost**, before its firmware takes over its UART0: MicroPython 1.29's empties it as it
   starts. So a stimulus types to it once it has booted (`at_ns`), not `simulate`'s `type`, which types at the start.
 - **An Espressif's QEMU older than its release 20261109 is run with a warning** (#11695): there, a byte that reaches the ESP32
   while its firmware boots can crash it, and it restarts again and again. It is a fault of that QEMU, its interrupt matrix
   (espressif/qemu#184), not of the firmware nor of Silinx, which does not hold the byte back. A device that echoes what it
-  receives, as `uart-fpga-esp32`'s FPGA does, sends the boot messages back to it and so meets it. The warning says the
+  receives, as `uart-fpga-esp32`'s FPGA does, sends the boot messages back to it and so meets it. The ESP32-C3's QEMU has another interrupt controller, and no
+  warning. The warning says the
   release found and where a newer one is; ESP-IDF 5.5.2's `idf_tools.py` installs an older one.
 
 What it is for, and what is planned:

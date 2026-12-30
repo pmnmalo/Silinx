@@ -12,6 +12,8 @@ import { scratchEnv, writeConfig, POSIX_ONLY } from './server-helpers.js';
 import { mcpTools } from './mcp-tools.js';
 import { simulateSettingsOf, withSimulateSettings, deviceRun, withDeviceRun, canQemu } from '../core/bench-alone.js';
 import { withRealDevices, realPlan, qemuText, qemuOldText, qemuNotHere, controlsWithReal } from '../core/bench-real.js';
+import { MCU_BOARDS } from '../core/bench-doc.js';
+import { QEMU_MACHINES } from '../server/qemu-machines.js';
 import { prepareSystem } from '../core/bench-run.js';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
@@ -54,8 +56,12 @@ test('#9773 a device\'s choice in its Properties: its QEMU left for its real boa
   assert.deepEqual(withDeviceRun(pj, sys, 'esp', { qemu: ' ' }), { error: 'qemu: esp: its flash image\'s path' });
   assert.deepEqual(withDeviceRun(pj, sys, 'uno', { qemu: IMAGE }), { error: 'qemu: the ESP32s that run in QEMU: uno is not one of esp, esp2' });
   assert.deepEqual(['esp', 'uno', 'pc'].map(id => canQemu(sys, id)), [true, false, false]);
+  // the ESP32-C3's DevKitM-1 too; not the S3's, whose firmware never starts in that QEMU
+  assert.deepEqual(MCU_BOARDS.filter(b => b.qemu).map(b => [b.id, b.qemu, QEMU_MACHINES[b.qemu]?.program]), [['esp32-devkitc', 'esp32', 'qemu-system-xtensa'], ['esp32-c3-devkitm', 'esp32c3', 'qemu-system-riscv32']]);
+  const c3 = bench({ nodes: [PC, { ...ESP, board: 'esp32-c3-devkitm', interfaces: [uart('UART1')] }] });
+  assert.deepEqual(withDeviceRun({}, c3, 'esp', { qemu: IMAGE }), { system: { simulate: { qemu: { esp: IMAGE } } } });
   assert.deepEqual(withDeviceRun(withSimulateSettings({}, sys, { qemu: { esp: IMAGE } }), sys, 'esp', ''), {});
-  assert.equal(pt(qemuNotHere('esp')), 'esp: definido para correr o seu firmware no QEMU, o que precisa do servidor local do Silinx: aqui é simulado o seu MicroPython');
+  assert.equal(pt(qemuNotHere('esp')), 'esp: definido para correr o seu firmware no QEMU, o que precisa do servidor local do Silinx: aqui é simulado o programa do projeto');
   // a stimulus of a board's controls beside them
   assert.equal(controlsWithReal('s.txt', ['uno']), 's.txt: it sets a board\'s controls, in a run with real boards (uno): not together yet');
   assert.equal(pt(controlsWithReal('s.txt', ['uno'])), 's.txt: define os controlos de uma placa, numa execução com placas reais (uno): ainda não em conjunto');

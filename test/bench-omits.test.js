@@ -174,7 +174,7 @@ test('#5499 the notes by kind: a node\'s by the engine it runs on, a part\'s eve
   // (#9232: an ESP32-C3's C on its own engine; the ESP32 and the S3, of the same kind, MicroPython's alone)
   const c3 = { id: 'c3', kind: 'mcu', board: 'esp32-c3-devkitm' };
   assert.deepEqual(systemFidelity({ nodes: [{ ...c3, lang: 'c' }, { ...c3, id: 'py' }] }), { c3: ESP32C3_FIDELITY, py: ESP32_FIDELITY });
-  assert.deepEqual(partFidelity(partDef('esp32-c3-devkitm')), [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'C', notes: ESP32C3_FIDELITY }]);
+  assert.deepEqual(partFidelity(partDef('esp32-c3-devkitm')), [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'C', notes: ESP32C3_FIDELITY }, { name: 'Its real firmware, in QEMU', notes: ESP32_QEMU_FIDELITY }]);
   assert.deepEqual(partFidelity(partDef('esp32-s3-devkitc')), [{ name: null, notes: ESP32_FIDELITY }]);
   // (the DevKitC's real firmware in QEMU beside it, #9773)
   assert.deepEqual(partFidelity(partDef('esp32-devkitc')), [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'Its real firmware, in QEMU', notes: ESP32_QEMU_FIDELITY }]);

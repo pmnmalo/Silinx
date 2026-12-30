@@ -57,7 +57,7 @@ export async function openReal(list, open) {
 export const controlsWithReal = (path, ids, qemu = false) => `${path}: it sets a board's controls, in a run with ${qemu ? 'devices outside it' : 'real boards'} (${ids.join(', ')}): not together yet`;
 
 /** A device set to run in QEMU, in a run of the browser edition, which has none (#9773). */
-export const qemuNotHere = id => `${id}: set to run its firmware in QEMU, which needs Silinx's local server: its MicroPython is simulated here`;
+export const qemuNotHere = id => `${id}: set to run its firmware in QEMU, which needs Silinx's local server: the project's program is simulated here`;
 
 /** A real device as the console says it, `at` its port's name: said once its port is open. */
 export const realText = (r, at) => `${r.id} is the real board on ${at} (${r.baud} baud, ${r.frame}): the bench runs in real time`;

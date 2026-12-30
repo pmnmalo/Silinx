@@ -528,7 +528,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^the real board's serial port was lost \(([\s\S]*)\): the terminal shows the emulation again\.$/, (m, e) => `a porta série da placa real perdeu-se (${t(e)}): o terminal mostra de novo a emulação.`],
   // (a bench's real boards, #9248: core/bench-real.js, web/js/bench-real-ports.js, web/js/circuit-node-props.js)
   [/^(\S+) is the real board on (.+) \((\d+) baud, (\S+)\): the bench runs in real time\.$/, (m, id, at, b, f) => `${id} é a placa real em ${t(at)} (${b} baud, ${f}): a bancada corre em tempo real.`],
-  [/^(\S+): set to run its firmware in QEMU, which needs Silinx's local server: its MicroPython is simulated here$/, '$1: definido para correr o seu firmware no QEMU, o que precisa do servidor local do Silinx: aqui é simulado o seu MicroPython'],
+  [/^(\S+): set to run its firmware in QEMU, which needs Silinx's local server: the project's program is simulated here$/, '$1: definido para correr o seu firmware no QEMU, o que precisa do servidor local do Silinx: aqui é simulado o programa do projeto'],
   [/^(\S+): its real firmware, (.+), in QEMU in Simulate Bench$/, '$1: o seu firmware real, $2, no QEMU em Simular a Bancada'],
   [/^(\S+): In QEMU: name its flash image$/, '$1: No QEMU: indique a sua imagem da flash'],
   [/^(.+): a real board or in QEMU, not both$/, '$1: uma placa real ou no QEMU, não os dois'],

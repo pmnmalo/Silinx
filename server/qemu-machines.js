@@ -4,20 +4,25 @@
 // as QEMU reads them. Every machine starts with no default device, no user's configuration, no network card, no display, its
 // CPU stopped until Silinx says so, its images never written (-snapshot: the writes go to temporary files), QMP on the
 // process's own pipes and one UART on a socket of a private folder.
-// The machines' arguments are their documentation's: Espressif's for the ESP32, QEMU's xlnx-zynq page for the Zynq.
+// The machines' arguments are their documentation's: Espressif's for the ESP32 and the ESP32-C3, QEMU's xlnx-zynq page for the Zynq.
 
 const MB = 1 << 20;
 const power2 = n => n > 0 && Number.isInteger(Math.log2(n));
+
+// an Espressif chip's: its QEMU's machine, its whole flash in one image (the ESP32-S3's is not here: that QEMU has no ADC of
+// it, whose conversion MicroPython's firmware waits for as it starts, for ever, #9773)
+const espressif = (machine, chip, program) => ({
+  name: `${chip} (Espressif's QEMU)`, program, espressif: true, uart: 0,
+  files: { flash: { label: 'flash image', sizeProblem: n => ([2, 4, 8, 16].some(m => n === m * MB) ? null : 'a flash image of 2, 4, 8 or 16 MB (esptool.py merge_bin --fill-flash-size)') } },
+  args: f => ['-machine', machine, '-drive', `file=${f.flash},if=mtd,format=raw`],
+});
 
 /** id -> { name, program, espressif (its own QEMU, never the upstream one), files: { role: { label, sizeProblem(bytes) } },
  *  args(files) (its own arguments: a role's path for an option's value, `<role>Path` for an argument of its own), uart
  *  (its console's UART: those before it are left unconnected) }. */
 export const QEMU_MACHINES = Object.freeze({
-  esp32: {
-    name: 'ESP32 (Espressif\'s QEMU)', program: 'qemu-system-xtensa', espressif: true, uart: 0,
-    files: { flash: { label: 'flash image', sizeProblem: n => ([2, 4, 8, 16].some(m => n === m * MB) ? null : 'a flash image of 2, 4, 8 or 16 MB (esptool.py merge_bin --fill-flash-size)') } },
-    args: f => ['-machine', 'esp32', '-drive', `file=${f.flash},if=mtd,format=raw`],
-  },
+  esp32: espressif('esp32', 'ESP32', 'qemu-system-xtensa'),
+  esp32c3: espressif('esp32c3', 'ESP32-C3', 'qemu-system-riscv32'),
   'zynq-7000': {
     // (the ZC702's console, Linux's ttyPS0, is QEMU's second UART: its documentation's `-serial null -serial …`)
     name: 'Zynq-7000 with Linux', program: 'qemu-system-arm', espressif: false, uart: 1,

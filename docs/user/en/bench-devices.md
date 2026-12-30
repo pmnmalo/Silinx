@@ -503,14 +503,15 @@ you trust it. An exercise is always graded with every device simulated, a real b
 
 ### An ESP32 with its real firmware, in QEMU
 
-An ESP32 DevKitC of the bench can run its real firmware (ESP-IDF's, Arduino's, MicroPython's own) with no board: Silinx's
-local server runs it in Espressif's QEMU. You install that QEMU yourself, once: `idf_tools.py install qemu-xtensa`, from
-ESP-IDF; its release 20261109 or a newer one, as an older one can crash. Silinx on the Web has none, and it does not run on
-Windows yet.
+An ESP32 DevKitC or an ESP32-C3-DevKitM-1 of the bench can run its real firmware (ESP-IDF's, Arduino's, MicroPython's own)
+with no board: Silinx's local server runs it in Espressif's QEMU. You install that QEMU yourself, once, with ESP-IDF's
+tool: `idf_tools.py install qemu-xtensa` for the ESP32, `idf_tools.py install qemu-riscv32` for the ESP32-C3. Take the
+release 20261109 or a newer one: the ESP32 can crash in an older one. An ESP32-S3 cannot run so yet. Silinx on the Web has no
+QEMU, and it does not run on Windows yet.
 
 1. Make one flash image of your firmware, of 2, 4, 8 or 16 MB (`esptool.py merge_bin` with `--fill-flash-size 4MB`), and copy
    it into the project's folder.
-2. Select the ESP32 on the bench. In its Properties, choose **In Simulate Bench: In QEMU**, and its **Flash image**.
+2. Select the board on the bench. In its Properties, choose **In Simulate Bench: In QEMU**, and its **Flash image**.
 3. In **Simulation Properties…**, give the run time enough for the firmware to boot: a few seconds, not 100 ms.
 4. Run **Simulate Bench**.
 

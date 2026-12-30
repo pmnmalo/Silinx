@@ -57,11 +57,13 @@ test('the arguments: Silinx\'s table\'s alone, stopped at the start, no network,
   const common = ['-nodefaults', '-no-user-config', '-display', 'none', '-nic', 'none', '-snapshot', '-S', '-chardev', 'stdio,id=qmp,signal=off', '-mon', 'chardev=qmp,mode=control'];
   assert.deepEqual(qemuArgs('esp32', { flash: '/p/a,b.bin' }, '/t/uart'),
     [...common, '-chardev', 'socket,id=uart,path=/t/uart,server=off', '-serial', 'chardev:uart', '-machine', 'esp32', '-drive', 'file=/p/a,,b.bin,if=mtd,format=raw']);
+  assert.deepEqual(qemuArgs('esp32c3', { flash: '/p/c3.bin' }, '/t/uart'),
+    [...common, '-chardev', 'socket,id=uart,path=/t/uart,server=off', '-serial', 'chardev:uart', '-machine', 'esp32c3', '-drive', 'file=/p/c3.bin,if=mtd,format=raw']);
   // (a kernel's path an argument of its own: as it is; the console Linux's ttyPS0, the second UART)
   assert.deepEqual(qemuArgs('zynq-7000', { kernel: '/p/u,I', dtb: '/p/z.dtb', sd: '/p/s,d.img' }, '/t/uart'),
     [...common, '-chardev', 'socket,id=uart,path=/t/uart,server=off', '-serial', 'null', '-serial', 'chardev:uart', '-machine', 'xilinx-zynq-a9', '-m', '1G',
       '-kernel', '/p/u,I', '-dtb', '/p/z.dtb', '-append', 'console=ttyPS0,115200 root=/dev/mmcblk0p2 rw rootwait', '-drive', 'file=/p/s,,d.img,if=sd,format=raw']);
-  assert.throws(() => qemuArgs('pc', {}, '/t/uart'), { message: 'no QEMU machine \'pc\' (esp32, zynq-7000)' });
+  assert.throws(() => qemuArgs('pc', {}, '/t/uart'), { message: 'no QEMU machine \'pc\' (esp32, esp32c3, zynq-7000)' });
   assert.equal(QEMU_MACHINES['zynq-7000'].files.sd.sizeProblem(128 << 20), null);
   assert.equal(QEMU_MACHINES['zynq-7000'].files.sd.sizeProblem(100), 'an SD card image whose size is a power of two (qemu-img resize)');
 });
@@ -113,6 +115,13 @@ test('found: config.json\'s, Espressif\'s in its tools\' folder (the newest), on
     await fs.copyFile(bin, path.join(dir, 'qemu-system-xtensa'));
   }
   assert.equal((await F.findQemu(m, { cfg: {}, env: { IDF_TOOLS_PATH: idf } })).path, path.join(idf, 'tools', 'qemu-xtensa', 'esp_develop_10.0.0_20261109', 'qemu', 'bin', 'qemu-system-xtensa'));
+  // the ESP32-C3's is a program of its own, without that fault: found by its name, no release said old
+  const c3 = QEMU_MACHINES.esp32c3, old = path.join(tmp, 'c3-old');
+  await fake('ok', { version: '9.2.2 (esp_develop_9.2.2_20260417)' });
+  await fs.copyFile(bin, old);
+  await fs.chmod(old, 0o755);
+  assert.deepEqual(await F.findQemu(c3, { cfg: { paths: { 'qemu-system-riscv32': old } } }), { available: true, path: old, version: '9.2.2', reason: 'qemu-system-riscv32 9.2.2, Espressif\'s' });
+  await fake('ok');
   assert.deepEqual(await F.findQemu({ program: 'qemu-system-none' }, { cfg: {} }), { available: false, path: null, version: null, reason: 'qemu-system-none not found (install QEMU from qemu.org/download)' });
 });
 
@@ -201,7 +210,7 @@ test('refused before anything starts: an untrusted project, a file out of its fo
     [{ files: {} }, 'ESP32 (Espressif\'s QEMU) needs its flash image'],
     [{ files: { flash, args: '-nic user' } }, 'ESP32 (Espressif\'s QEMU) takes no \'args\' file (flash)'],
     [{ files: { flash: path.join(tmp, 'outside.bin') } }, `flash image ${path.join(tmp, 'outside.bin')}: a file out of the project needs the folder of your images, qemu.images in config.json`],
-    [{ machine: 'constructor' }, 'no QEMU machine \'constructor\' (esp32, zynq-7000)'],
+    [{ machine: 'constructor' }, 'no QEMU machine \'constructor\' (esp32, esp32c3, zynq-7000)'],
   ]) await assert.rejects(start(o), { status: 400, message });
   await P.createProject({ name: 'outside' });
   await P.updateProject('outside', pj => ({ ...pj, trusted: false, madeBy: 'mcp' }));
