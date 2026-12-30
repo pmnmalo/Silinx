@@ -8,7 +8,7 @@
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
 import { asRange, boundsOf, down, readsBounds, sameBounds } from './translate-bounds.js';
 import { liftBlocks, walkItems } from './util.js';
-import { assignedInProcesses, heldAtInitial, signalsRead } from './translate-reads.js';
+import { assignedInProcesses, holdInitial, signalsRead } from './translate-reads.js';
 import { openInputs } from './translate-open-inputs.js';
 import { driversOf } from './translate-drivers.js';
 import { assignedFirst, loopInteger, startOf, writes } from './translate-starts.js';
@@ -65,7 +65,7 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   for (const p of mod.ports || []) { declare(cx, p.name, 'port', resolveType(cx, p.type), { dir: p.dir }); cx.declared.add(outName(cx, p.name)); }
   cx.drivers = driversOf(cx, typeBefore(cx), it => (componentIn(cx, it)?.component ?? moduleNamed(it.module))?.ports || []);
   const regs = assignedInProcesses(mod, cx.drivers);
-  for (const n of heldAtInitial(mod, [...design.files.keys()])) if (!cx.drivers.noStart.has(n)) regs.add(n);
+  const idle = holdInitial(mod, [...design.files.keys()], cx.drivers.noStart, regs);
   // (the functions after the other declarations: an unconstrained parameter's width is its arguments', any signal's)
   const decls = (mod.decls || []).map(d => (d.kind === 'function' ? (cx.funcs.set(d, { k: 'vec' }), cx.funcs.set(d.name, { k: 'vec' }), null) : declV(cx, d, regs)));
   const body = (mod.decls || []).flatMap((d, i) => decls[i] || functionV(cx, d));
@@ -76,7 +76,7 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   const head = [`module ${outName(cx, mod.name)}${params.length ? ` #(\n${indent(params.map((p, i) => p + (i < params.length - 1 ? ',' : ''))).join('\n')}\n)` : ''} (`,
     ...indent(ports.map((p, i) => p + (i < ports.length - 1 ? ',' : ''))), ');'];
   const inits = cx.inits.length ? ['initial begin', ...indent(cx.inits), 'end'] : [];
-  const lines = [...head, ...indent([...pkg, ...body, ...cx.extraDecls, ...inits]), '', ...indent(items), 'endmodule'];
+  const lines = [...head, ...indent([...pkg, ...body, ...cx.extraDecls, ...inits]), '', ...indent([...items, ...idle.flatMap(p => ['', `assign ${outName(cx, p.name)} = ${givenV(cx, p.default, cx.names.get(p.name).type)};`])]), 'endmodule'];
   return { text: lines.join('\n').replace(/\n{3,}/g, '\n\n'), renamed: cx.renamed, timescale: cx.timescale };
 }
 

@@ -117,7 +117,14 @@ const VREG = 'process (clk) begin if rising_edge(clk) then q <= d; end if; end p
 
 test('#10243 VHDL to Verilog: an out port\'s default, and the value of a signal that nothing drives', () => {
   assert.match(vhd('an out port', '', VREG, [9, ...D], 'q : out std_logic_vector(3 downto 0) := "1001"'), /output reg \[3:0\] q = 4'b1001/);
-  assert.match(vhd('never driven', '', '', Array(7).fill(9), 'q : out std_logic_vector(3 downto 0) := "1001"'), /output reg \[3:0\] q = 4'b1001/);
+  // (nothing else drives it: an assign, as XST for the Spartan-3E loses an output reg's value that no block gives, #11691)
+  for (const [name, type, value, ports] of [['never driven', 'std_logic_vector(3 downto 0) := "1001"', "4'b1001", ''], ['beside another', 'std_logic_vector(3 downto 0) := "1001"', "4'b1001", "; z : out std_logic := '1'"]]) {
+    const t = vhd(name, '', '', Array(7).fill(9), `q : out ${type}${ports}`);
+    assert.match(t, /output wire \[3:0\] q\b(?! =)/);
+    assert.ok(t.includes(`    assign q = ${value};\n`), t);
+    assert.equal(t.includes("    assign z = 1'b1;\n"), !!ports, t);
+    assert.doesNotMatch(t, /\breg\b|initial/);
+  }
   assert.match(vhd('driven by a statement', '', 'q <= d;', [1, 1, 2, 3, 4, 5, 6], 'q : out std_logic_vector(3 downto 0) := "1001"'), /output wire \[3:0\] q\b(?! =)/);
   assert.match(vhd('a constant signal', 'signal s : std_logic_vector(3 downto 0) := "1001";', 'q <= s;', Array(7).fill(9)), /reg \[3:0\] s = 4'b1001;/);
   // (a memory that is only read is a reg: an initial block writes it)

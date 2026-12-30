@@ -40,10 +40,9 @@ export function assignedInProcesses(mod, { plain }) {
   return regs;
 }
 
-/** The signals and the out ports with an initial value that nothing drives (a constant one, a ROM): regs too, a wire having
- *  none (#10243). An instance drives what is connected to it, but for the inputs of a module of the design or a component
- *  declared here (units: the design's). */
-export function heldAtInitial(mod, units) {
+// The signals and the out ports with an initial value that nothing drives. An instance drives what is connected to it, but for the inputs of a
+// module of the design or a component declared here (units: the design's).
+function heldAtInitial(mod, units) {
   const known = [...units.filter(u => u.kind === 'module'), ...(mod.components || [])], driven = new Set(), held = [];
   const signals = (decls) => { for (const d of decls || []) if (d.kind === 'signal' && d.init) held.push(d.name); };
   signals(mod.decls);
@@ -56,4 +55,13 @@ export function heldAtInitial(mod, units) {
     (it.conns || []).forEach((x, i) => { if ((c?.ports?.find((p, k) => (x.port ? p.name === x.port : k === i)))?.dir !== 'in') walk(x.expr, n => { if (n.name) driven.add(n.name); }); });
   });
   return held.filter(n => !driven.has(n));
+}
+
+/** Adds to regs the signals with an initial value that nothing drives (a constant one, a ROM), a wire having none (#10243), but those whose value
+ *  is given elsewhere (noStart); gives the output ports that are so, each an assign: XST for the Spartan-3E loses an output's value (#11691). */
+export function holdInitial(mod, units, noStart, regs) {
+  const held = new Set(heldAtInitial(mod, units).filter(n => !noStart.has(n) && !regs.has(n))), idle = (mod.ports || []).filter(p => held.has(p.name));
+  for (const p of idle) held.delete(p.name);
+  for (const n of held) regs.add(n);
+  return idle;
 }
