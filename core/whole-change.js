@@ -12,7 +12,8 @@
 //     Library modules `from`, 'a, b', removed, a local copy at each place that used them) or { op: 'convert', from, to } (the module `from` made the
 //     schematic `to`, its path) or { op: 'device', from, to } (the devices `from`, 'a, b', named `to`, 'c, d') or { op: 'file', from, to } (a file's
 //     rename, core/file-rename.js: that file alone moved, no other made nor removed) or { op: 'folder', from, to } (that folder
-//     alone moved, neither place in the other) or { op: 'change', from, to } (the device `from` made another
+//     alone moved, neither place in the other) or { op: 'copy', from, to } (the devices from, as many as to,
+//     copied: files made in the folders of to) or { op: 'change', from, to } (the device `from` made another
 //     board or chip, core/device-change-apply.js, named `to` now, its own name or its new board's), with
 //     { folders: [[from, to]], moves: [[from, to]], writes: [{ path, was, text }], removes: [{ path, was }], left: [{ path, lang, role }], aside: [path],
 //     roles: { path: role }, settings: { key: { was, now } } }: the files moved, then the texts written at their new paths (`was`: before it, null:
@@ -117,7 +118,7 @@ const list = (v, ok) => Array.isArray(v) && v.every(ok);
 const isText = v => typeof v === 'string';
 // the description's fields a command's change may set, with what each may hold: Rename Module's (any other is the moves' own)
 const isName = v => v === undefined || v === null || isText(v);
-const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isName], ['board', isName], ['preferredLanguage', isName], ['vhdlStandard', isName], ['verilogStandard', isName], ['stimuli', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))], ['system', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))]]);
+const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isName], ['board', isName], ['preferredLanguage', isName], ['vhdlStandard', isName], ['sourceLanguage', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([p, l]) => ownPath(p) && isText(l)))], ['verilogStandard', isName], ['stimuli', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))], ['system', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))]]);
 // a place's id (core/module-places.js), and a source's entry in the project's list (core/project-entries.js fileEntry), no other field
 const isPlace = v => isText(v) && !v.includes('/') && ownPath(v);
 const isEntry = f => !!f && typeof f === 'object' && ownPath(f.path) && !!hdlLangOf(f.path) && Object.keys(f).every(k => k === 'path' || (k === 'lang' && ['vhdl', 'verilog'].includes(f.lang)) || (k === 'role' && ['design', 'sim'].includes(f.role)));
@@ -135,12 +136,15 @@ const areFolders = c => c.folders === undefined || (list(c.folders, m => list(m,
 const isDeviceChange = c => renamesOf(c)?.length === 1 && !c.moves?.length && !c.left?.length && !c.aside?.length;
 // a file's rename: that file alone moved, the files that name it written
 const isFileRename = c => c.moves?.length === 1 && c.moves[0][0] === c.from && c.moves[0][1] === c.to && !c.removes?.length && !c.left?.length && !c.aside?.length && list(c.writes, w => isText(w?.was));
+// a device's copy: files made in the new devices' folders alone, nothing moved, removed nor taken from the project
+const isDeviceCopy = c => !!renamesOf(c)?.length && !c.folders?.length && !c.moves?.length && !c.removes?.length
+  && list(c.writes, w => isText(w?.was) || renamesOf(c).some(([, b]) => under(w?.path ?? '', b))) && list([...c.left ?? [], ...(c.aside ?? []).map(path => ({ path }))], f => renamesOf(c).some(([, b]) => under(f?.path ?? '', b)));
 // the roles of the sources the change makes: of its own new files alone
 const areRoles = (r, writes) => r === undefined || (!!r && typeof r === 'object' && !Array.isArray(r) && Object.entries(r).every(([p, role]) => ['design', 'sim'].includes(role) && writes.some(w => w.path === p && w.was === null)));
 /** The change `c`, from a request or a note, or null when it is none. */
 export function readChange(c) {
   if (c?.op === 'library' && c.to === 'lib') c = { ...c, op: 'move' };   // (Move to Library's note as #11608 first wrote it)
-  const ok = c && (c.op === 'module' || (c.op === 'convert' && ownPath(c.to)) || (c.op === 'device' && renamesOf(c)) || (c.op === 'file' && isFileRename(c)) || (c.op === 'folder' && isFolderRename(c)) || (c.op === 'change' && isDeviceChange(c)) || (['move', 'implement', 'remove'].includes(c.op) && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to && areFolders(c)
+  const ok = c && (c.op === 'module' || (c.op === 'convert' && ownPath(c.to)) || (c.op === 'device' && renamesOf(c)) || (c.op === 'file' && isFileRename(c)) || (c.op === 'folder' && isFolderRename(c)) || (c.op === 'change' && isDeviceChange(c)) || (c.op === 'copy' && isDeviceCopy(c)) || (['move', 'implement', 'remove'].includes(c.op) && isPlace(c.to))) && isText(c.from) && isText(c.to) && c.from && c.to && areFolders(c)
     && list(c.moves, m => list(m, ownPath) && m.length === 2) && list(c.writes, w => w && ownPath(w.path) && isText(w.text) && (w.was === null || isText(w.was)))
     && list(c.removes, r => r && ownPath(r.path) && isText(r.was)) && (c.left === undefined || (list(c.left, isEntry) && c.left.length <= MOST_LEFT)) && (c.aside === undefined || (list(c.aside, ownPath) && c.aside.length <= MOST_LEFT)) && areRoles(c.roles, c.writes) && c.settings && typeof c.settings === 'object' && !Array.isArray(c.settings)
     && Object.entries(c.settings).every(([k, s]) => s && typeof s === 'object' && FIELDS.get(k)?.(s.was) && FIELDS.get(k)(s.now));
@@ -234,6 +238,13 @@ function renamedSide(w, text) {
   if ([...was].some(x => !then.has(x) && at.has(x))) return 'old';
   return [...then].some(x => !was.has(x) && at.has(x)) ? 'now' : null;
 }
+// A device's copy: the bench by whether it has every new device; a file of a copy that another program wrote since is kept as it is
+function copiedSide(w, text, c) {
+  if (w.path !== BENCH_PATH) return null;
+  let parts = [];
+  try { parts = JSON.parse(text)?.parts ?? []; } catch { return null; }
+  return c.to.split(', ').every(n => parts.some(p => String(p.label || p.id) === n)) ? 'now' : 'old';
+}
 // a file as it was, but for the paths of the folders, or of the file, moved: the bench, which has its device's written as they move
 const movedOnly = (c, was, text) => {
   const file = c.op === 'file' ? new Map(c.moves) : new Map(), at = t => { try { return canon(JSON.parse(t, (k, v) => (isText(v) ? file.get(v) ?? folded(c.folders ?? [], v) : v))); } catch { return null; } };
@@ -243,6 +254,7 @@ const movedOnly = (c, was, text) => {
 // of the change may keep the old name, another device's module of that name: told by the new one then
 function sideOf(w, text, c) {
   if (c.op === 'convert') return convertedSide(w, text, c);
+  if (c.op === 'copy') return copiedSide(w, text, c);
   if (['device', 'file', 'folder', 'change'].includes(c.op)) return renamedSide(w, text);
   if (c.op === 'implement' && (w.path === BENCH_PATH || isConstraintsFile(w.path))) return implementedSide(w, text);
   if (c.op === 'implement' || (c.op === 'move' && c.moves.length)) {
@@ -324,13 +336,24 @@ async function saveDescribed(W, name, change) {
   await W.updateProject(name, now => change(now));
   return true;
 }
+// the settings that a lone device leaves to its project once the bench holds another (core/device-settings.js leftSettings): the store writes them
+// right after the bench, so that a stop between the two leaves the bench written and the project without them (#11716)
+async function leftByBench(pj, s) {
+  const w = s.writes.done.find(x => x.path === BENCH_PATH && x.was !== null);
+  if (!w) return pj;
+  const [{ leftSettings, projectWithBench }, { ON_BENCH }] = await Promise.all([import('./device-settings.js'), import('./project-devices.js')]);
+  const { [ON_BENCH]: _, ...was } = copyOf(pj), left = leftSettings(w.was, w.text, projectWithBench(was, w.was));   // (as it was read with the bench before)
+  for (const [k, v] of Object.entries(left ?? {})) if (v !== undefined && pj[k] === undefined) pj[k] = v;
+  return pj;
+}
 const finish = (P, name, c, s) => allOrNothing(P, name, async W => {
   for (const [a, b] of s.folders.todo) await W.renameFile(name, a, b);
   for (const [, b] of s.moves.copied) await W.deleteFile(name, b, { trash: true });   // (a store that copies, then removes: stopped between)
   for (const [a, b] of [...s.moves.copied, ...s.moves.todo]) await W.renameFile(name, a, b);
   for (const r of s.removes.todo) await W.deleteFile(name, r.path, { trash: true });
   for (const w of s.writes.todo) await W.writeFile(name, w.path, w.text);
-  const did = await saveDescribed(W, name, described(c, s, 'now'));
+  const { fileTree, ...now } = await W.readProject(name), left = await leftByBench(now, s), change = described(c, s, 'now');   // eslint-disable-line no-unused-vars
+  const did = await saveDescribed(W, name, pj => { for (const k of Object.keys(left)) if (pj[k] === undefined) pj[k] = left[k]; return change(pj); });
   return did || [s.folders.todo, s.moves.copied, s.moves.todo, s.removes.todo, s.writes.todo].some(l => l.length);
 });
 const takeBack = (P, name, c, s) => allOrNothing(P, name, async W => {

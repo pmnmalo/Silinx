@@ -26,9 +26,12 @@ uiTest('#11299 a board pasted on the bench has its own files; one Undo; cut and 
   try {
     await select(page, board.id);
     await page.eval(() => window.Silinx.active.circuitEditor.copy());
+    // (one request, the files and the bench, #11716)
+    await page.eval(() => { const real = window.fetch; window.__sent = 0; window.fetch = (u, o) => { if (/\/change$/.test(String(u))) window.__sent++; return real(u, o); }; });
     await page.eval(() => window.Silinx.active.circuitEditor.paste());
     await page.waitConsole(new RegExp(`^Colar: ${to}: uma cópia de ${was}, com os seus próprios ficheiros: .+\\.$`, 'm'));
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  assert.equal(await page.eval(() => window.__sent), 1);
   const copy = parts('CopyBoard').find((p) => p.label === to);
   assert.equal(copy.constraints, board.constraints.replace(was, to));
   assert.equal(fs.readFileSync(`${dir('CopyBoard')}/${copy.constraints}`, 'utf8'), ucf);
@@ -36,6 +39,13 @@ uiTest('#11299 a board pasted on the bench has its own files; one Undo; cut and 
   await page.menu('Edit', `Undo Paste ${to}`);
   await page.waitConsole(new RegExp(`^Undo: Paste ${to}\\.$`, 'm'));
   assert.deepEqual([parts('CopyBoard').length, fs.existsSync(`${dir('CopyBoard')}/${copy.constraints}`)], [parts('CopyBoard').filter((p) => p.label !== to).length, false]);
+  // (Redo: the same files again, #11716; then taken away again)
+  await page.menu('Edit', `Redo Paste ${to}`);
+  await page.waitConsole(new RegExp(`^Redo: Paste ${to}\\.$`, 'm'));
+  assert.equal(fs.readFileSync(`${dir('CopyBoard')}/${copy.constraints}`, 'utf8'), ucf);
+  assert.ok(parts('CopyBoard').some((p) => p.label === to));
+  await page.menu('Edit', `Undo Paste ${to}`);
+  await page.waitFor((to) => window.SilinxApp.history.settled() && !window.Silinx.active?.circuitEditor?.getModel().parts.some((p) => p.label === to), [to], { what: 'the copy undone again' });
   // (cut, then pasted: that device again, its settings and its files as they were)
   await select(page, board.id);
   await page.eval(() => window.Silinx.active.circuitEditor.cut());

@@ -11,6 +11,9 @@ import { changeNode, changeNoted, changeProcessor, storeHooks } from '../../core
 import { changedBenchPart } from '../../core/device-change.js';
 import { changedProcessorPart } from '../../core/device-change-mcu.js';
 import { changeDeviceLanguage } from '../../core/device-language.js';
+import { copiedDevices, copyDeviceFiles } from '../../core/device-copy.js';
+import { copyParts, pasteParts } from '../../core/circuit-edit.js';
+import { textTag } from '../../core/text-tag.js';
 import { compile, elaborate } from '../../core/compile.js';
 import { renameNode } from '../../core/bench-node.js';
 import { renamedDevicePart } from '../../core/device-folder.js';
@@ -105,7 +108,16 @@ const built = async (P, n) => { await programs(P, n); await P.writeFile(n, 'uno/
 // (#11714: a device's language changed in its Properties)
 const inLanguage = (label, make, fields) => ({ issue: 11714, make, what: `the change of the device ${label}`, run: async (P, n) => changeDeviceLanguage(P, n, JSON.parse(await P.readFile(n, BENCH)).parts.find(p => p.label === label).id, fields) });
 
+// (#11716: the devices of these names copied on the bench, as its Copy and Paste does)
+const copyOf = (labels, to, make) => ({ issue: 11716, make, what: `the copy of the device${labels.length > 1 ? 's' : ''} ${labels.join(', ')} to ${to.join(', ')}`, run: async (P, n) => {
+  const text = await P.readFile(n, BENCH), m = JSON.parse(text), clip = { parts: labels.flatMap(l => copyParts(m, m.parts.find(p => p.label === l).id).parts), wires: [] }, r = pasteParts(m, clip);
+  const c = copiedDevices(r.model, clip.parts, r.ids, { files: await P.fileTree(n) });
+  return copyDeviceFiles(P, n, c.copies, { path: BENCH, text: JSON.stringify(c.model, null, 2), ifMatch: textTag(text) });
+} });
+
 export const CASES = {
+  'Copy of a device alone': copyOf(['basys2'], ['basys2_2'], async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); }),
+  'Copy of two devices at once': copyOf(['two', 'uno'], ['two_2', 'uno_2'], programs),
   // (`again`: its last write the project's settings as they are already, its bench holding its language: nothing left to finish)
   'Language of a device alone': { ...inLanguage('basys2', async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); }, { lang: 'verilog' }), again: true },
   'Language of an FPGA beside others': inLanguage('basys2', withTop, { lang: 'verilog' }),
