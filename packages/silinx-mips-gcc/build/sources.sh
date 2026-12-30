@@ -3,9 +3,9 @@
 # download. The SHA-256s are the ones crosstool-NG (packages/*/chksum), Homebrew and Buildroot give for the
 # same files; the workflow's run is their first use here.
 # pinned: {"kind": "tag", "name": "emsdk (@silinx/mips-gcc)", "repo": "emscripten-core/emsdk", "match": "^EMSDK_TAG=\"(?<tag>[0-9.]+)\" +EMSDK_COMMIT=\"(?<commit>[0-9a-f]{40})\"", "update": "the tag and its commit here, the workflow silinx-mips-gcc run on the pull request (its oracle), then a release of the package"}
-EMSDK_TAG="7.0.1" EMSDK_COMMIT="a7c808831a666cc903fedb906c171a718cd97341"
+EMSDK_TAG="7.0.5" EMSDK_COMMIT="5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd"
 # (its commit's tarball, pinned by its SHA-256 too)
-EMSDK_SHA256="5c3ac494d7917be781f29b8f75f27bd725dc268a96df2654442511d9570fadc2"
+EMSDK_SHA256="42c2dc85cde8c0ad47da168611365a880d9a8911f6d0a7b64fd9356fec1460a8"
 # pinned: {"kind": "sha256", "name": "GCC 16.2.0 (@silinx/mips-gcc)", "match": "^GCC_URL=\"(?<url>[^\"]+)\" +GCC_SHA256=\"(?<sha256>[0-9a-f]{64})\"", "update": "GCC, GMP, MPFR and MPC together (GCC's contrib/download_prerequisites), then binutils"}
 GCC_URL="https://ftp.gnu.org/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz" GCC_SHA256="e6738e29597f733270731aa90600f37ffdc045079dfc27ec7e8192cc81085c3e"
 # pinned: {"kind": "sha256", "name": "GNU binutils 2.45 (@silinx/mips-gcc)", "match": "^BINUTILS_URL=\"(?<url>[^\"]+)\" +BINUTILS_SHA256=\"(?<sha256>[0-9a-f]{64})\""}
