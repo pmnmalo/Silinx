@@ -47,6 +47,20 @@ uiTest('#11641 an editor renames a device of the shared bench: not written, put 
     await ep.waitFor(async (f) => { const { collab } = await import('/js/collab-state.js'), M = await import('/core/collab-model.js'); return M.drawingModel(collab.session.doc, f).model.parts.find(p => p.id === 'F2').label === 'd2'; }, [BENCH], { what: 'the name put back at the editor\'s' });
     const pt = await page.eval(async l => { const m = await import('/js/i18n.js'); await m.lateDictionaries; m.setLanguage('pt'); const r = m.t(l); m.setLanguage('en'); return r; }, LINE);
     assert.equal(pt, `${BENCH}: a alteração de um editor não foi escrita: é o dono do projeto que muda o nome do dispositivo d2, e a pasta com ele.`);
+    // the editor told too (#11688): renamed in its Properties, the owner's reason once in its own console, the name put back
+    await ep.eval(f => window.SilinxApp.openFile(f), BENCH);
+    await ep.waitFor(() => window.Silinx.active?.circuitEditor && window.Silinx.active.liveBound, [], { what: 'the bench open at the editor, bound', timeout: 30000 });
+    assert.ok(!(await ep.consoleText()).includes('renamed by the project\'s owner'));
+    await ep.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'F2' }));
+    await ep.waitForSelector('.doc:not([hidden]) .circ-node-in[data-prop="id"]');
+    await ep.eval(() => { const i = document.querySelector('.doc:not([hidden]) .circ-node-in[data-prop="id"]'); i.value = 'three'; i.dispatchEvent(new Event('change', { bubbles: true })); });
+    const TOLD = `${BENCH}: your change is not written, and is put back: the device d2 is renamed by the project's owner, its folder with it.`;
+    await until(async () => (await ep.consoleText()).includes(`WARNING: ${TOLD}`), 'the editor told');
+    await ep.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find(p => p.id === 'F2').label === 'd2', [], { what: 'the name put back in its editor' });
+    assert.equal((await ep.consoleText()).split(TOLD).length, 2, 'said once');
+    assert.equal(await ep.eval(async l => { const m = await import('/js/i18n.js'); await m.lateDictionaries; m.setLanguage('pt'); const r = m.t(l); m.setLanguage('en'); return r; }, TOLD),
+      `${BENCH}: a sua alteração não é escrita, e é reposta: é o dono do projeto que muda o nome do dispositivo d2, e a pasta com ele.`);
+    assert.deepEqual((await parts()).map(p => p.label), ['d1', 'd2']);
     assert.deepEqual([page.errors, ep.errors], [[], []]);
   } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });

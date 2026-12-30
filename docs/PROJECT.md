@@ -1663,7 +1663,9 @@ more than 8 million characters, its texts of before and after together.
 
 In a project shared live a device that has files is renamed by the owner alone (#11641): its folder is its name, and the owner's rename moves both.
 An editor's is not written, the bench put back at everyone and the owner told: `bench.circ.json: an editor's change not written: the device d2 is renamed
-by the project's owner, its folder with it` (`core/collab-shared.js`, the page's and the MCP's). An editor adds, moves and removes devices, and
+by the project's owner, its folder with it` (`core/collab-shared.js`, the page's and the MCP's). The editor is told the same reason as it renames
+it (#11688), in its own console and by `follow_project`'s write: `bench.circ.json: your change is not written, and is put back: the device d2 is
+renamed by the project's owner, its folder with it`. An editor adds, moves and removes devices, and
 renames one that has no file yet.
 
 A note is settled only on the computer that wrote it, in the folder it wrote it for: it is signed with a key of the configuration folder
