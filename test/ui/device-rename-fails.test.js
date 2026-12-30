@@ -32,22 +32,20 @@ function files(name) {
   return out;
 }
 const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
-// the writes whose path matches `what` refused, once the folder's rename was asked when `renamed`; `times` of them
-const refuse = (page, what, { renamed = false, times = 1 } = {}) => page.eval((w, after, n) => {
+// the writes whose path matches `what` refused, `times` of them
+const refuse = (page, what, { times = 1 } = {}) => page.eval((w, n) => {
   const real = window.fetch, re = new RegExp(w);
-  let on = !after;
   window.__refused = 0;
   window.__free = () => { window.fetch = real; };
   window.fetch = (u, o) => {
     if (!o?.method || o.method === 'GET') return real(u, o);
-    if (/\/rename$/.test(String(u))) on = true;
-    else if (on && re.test(decodeURIComponent(String(u)))) {
+    if (re.test(decodeURIComponent(String(u)))) {
       if (++window.__refused >= n) window.__free();
       return Promise.resolve(new Response(JSON.stringify({ error: 'no space left on the disk' }), { status: 507, headers: { 'content-type': 'application/json' } }));
     }
     return real(u, o);
   };
-}, what, renamed, times);
+}, what, times);
 async function open(page, name, template, system = null) {
   page.allowErrors.push(/507/);
   await makeProject(env, { name, template });
@@ -62,7 +60,7 @@ async function open(page, name, template, system = null) {
 uiTest('#9369 Rename Folder…, a link of a drawing refused: the folder its old name, its open file open again; another, done', E, async (page) => {
   const was = await open(page, 'FolderBack', 'traffic-fpga');
   await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
-  await refuse(page, 'file\\?path=lights/', { renamed: true });
+  await refuse(page, '/change$');   // (one request, the folder and its links, #11715; each of its writes: test/module-moves-noted.test.js)
   const move = () => page.eval(async () => (await import('/js/files-page.js')).moveFolder('basys2', 'lights'));
   assert.equal(await move(), false);
   assert.equal(await page.eval(() => window.__refused), 1);
@@ -75,6 +73,22 @@ uiTest('#9369 Rename Folder…, a link of a drawing refused: the folder its old 
   const now = files('FolderBack');
   assert.deepEqual(Object.keys(now).sort(), Object.keys(was).map((f) => f.replace('basys2/src/', 'basys2/hdl/')).sort());
   assert.equal(JSON.parse(Buffer.from(now['basys2/hdl/traffic.fsm.json'], 'hex')).generatedFile, 'basys2/hdl/traffic.vhd');
+  // (#11715: one step of Undo, the folder and the links in it; Redo the same)
+  const step = (which) => page.eval(async (w) => { await (await import('/js/app.js'))[w](); }, which);
+  await settled(page);
+  await step('undoAny');
+  await settled(page);
+  assert.deepEqual(files('FolderBack'), was);
+  await step('redoAny');
+  await settled(page);
+  assert.deepEqual(files('FolderBack'), now);
+  // (a folder whose file the bench names, the bench open: it follows on the disk and on the page, nothing asked)
+  assert.equal(await page.eval(async () => (await import('/js/files-page.js')).moveFolder('basys2/constraints', 'basys2/pins')), true);
+  await settled(page);
+  const named = (parts) => parts.find((p) => p.label === 'basys2').constraints;
+  assert.equal(named(JSON.parse(Buffer.from(files('FolderBack')['bench.circ.json'], 'hex')).parts), 'basys2/pins/top.ucf');
+  await page.waitFor(() => window.Silinx.docs.find((d) => d.path === 'bench.circ.json')?.circuitEditor?.getModel().parts.find((p) => p.label === 'basys2').constraints === 'basys2/pins/top.ucf', [], { what: 'the open bench following' });
+  assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay').length), 0, 'nothing asked');
 }, { timeout: 120000 });
 
 uiTest('#9369 a single device\'s Id, its change refused: its bench and its folder as they were, the bench open; tried again, done', E, async (page) => {
@@ -151,7 +165,7 @@ uiTest('#9391 a folder renamed as another project is opened: its links written i
   await settled(page);
   await page.eval(async () => {
     const real = window.fetch, gate = new Promise((r) => { window.__go = r; });
-    const asked = new Promise((r) => { window.fetch = async (u, o) => { if (/\/MoveA\/rename$/.test(String(u))) { window.fetch = real; r(); await gate; } return real(u, o); }; });
+    const asked = new Promise((r) => { window.fetch = async (u, o) => { if (/\/MoveA\/change$/.test(String(u))) { window.fetch = real; r(); await gate; } return real(u, o); }; });
     window.__late = (await import('/js/files-page.js')).moveFolder('basys2/src', 'basys2/hdl');
     await asked;
   });

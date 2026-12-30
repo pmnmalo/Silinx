@@ -1734,7 +1734,8 @@ register map, and the program a microcontroller runs, whose firmware is named af
 file of another kind, moved out of its device's folder, or of whose name the folder has two sources, leaves the firmware as it was; so is a `.hex` kept outside `build/`, the user's own. A file that nothing names is renamed alone; else it is
 one noted change in the same way, `{ "op": "file", "from": <the path>, "to": <the new one>, … }`, and the console says "Project "A": the rename of uno/src/other.asm to
 uno/src/prog.asm, stopped halfway, was finished." A bench or a drawing that another program changed since and that still has the old path has the rename taken back. A folder's rename
-takes the same with it, step by step, all or nothing, not noted. In a project shared live the owner's page does it for an editor's rename (`core/collab-files.js`).
+(Rename Folder…, the MCP's `rename_file`) takes the same with it and is one noted change too (#11715), `{ "op": "folder", "from", "to", "folders": [[from, to]], … }`: that folder alone moved, and
+the drawings and the bench that name its files written. In a project shared live the owner's page does it for an editor's rename (`core/collab-files.js`).
 
 A file that another program changed is never written over: not at the settling, nor by a rename or a move whose files change while it is worked out, which is
 refused with nothing done. In a project shared live the rename, the move or the copy is made step by step, into the shared document, and is not noted; nor is one of

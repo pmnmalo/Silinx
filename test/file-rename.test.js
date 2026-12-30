@@ -102,3 +102,19 @@ test('#11753 what a file\'s rename may say in a note: that file alone moved, no 
   assert.ok(readChange(c));
   for (const bad of [{ moves: [] }, { moves: [['a/z.asm', 'a/y.asm']] }, { moves: [...c.moves, ['b', 'c']] }, { removes: [{ path: 'b', was: '' }] }, { writes: [{ path: 'n', was: null, text: '' }] }, { folders: [['a', 'b']] }, { aside: ['b'] }, { from: '../x', moves: [['../x', 'a/y.asm']] }]) assert.equal(readChange({ ...c, ...bad }), null, JSON.stringify(bad));
 });
+
+test('#11715 a folder\'s rename is one noted change: its drawings\' links and the bench follow, no note left; what its note may say', async () => {
+  await P.createProject({ name: 'R9', template: 'traffic-fpga' });
+  const { commitChange } = await import('../server/change-note.js');
+  const kinds = [], store = { ...P, commitChange: async (n, c) => { kinds.push([c.op, c.folders, c.moves.length]); return commitChange(n, c); } };
+  assert.ok(await renamePath(store, 'R9', 'basys2/src', 'basys2/hdl'));
+  assert.deepEqual(await renamePath(store, 'R9', 'basys2/constraints', 'basys2/pins'), { links: [], bench: true });
+  assert.deepEqual(kinds, [['folder', [['basys2/src', 'basys2/hdl']], 0], ['folder', [['basys2/constraints', 'basys2/pins']], 0]]);
+  assert.equal(JSON.parse(await P.readFile('R9', 'basys2/hdl/traffic.fsm.json')).generatedFile, 'basys2/hdl/traffic.vhd');
+  assert.equal(JSON.parse(await P.readFile('R9', BENCH)).parts.find((p) => p.label === 'basys2').constraints, 'basys2/pins/top.ucf');
+  const c = { op: 'folder', from: 'a', to: 'b', folders: [['a', 'b']], moves: [], writes: [{ path: BENCH, was: '{}', text: '{ }' }], removes: [], left: [], aside: [], roles: {}, settings: {} };
+  assert.ok(readChange(c));
+  const bad = [{ folders: [] }, { folders: [['a', 'c']] }, { folders: [['a', 'b'], ['c', 'd']] }, { moves: [['x', 'y']] }, { removes: [{ path: 'x', was: '' }] }, { writes: [{ path: 'n', was: null, text: '' }] },
+    { to: 'a/b', folders: [['a', 'a/b']] }, { from: 'b/a', folders: [['b/a', 'b']] }, { from: '../a', folders: [['../a', 'b']] }];
+  for (const b of bad) assert.equal(readChange({ ...c, ...b }), null, JSON.stringify(b));
+});
