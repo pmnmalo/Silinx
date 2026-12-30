@@ -63,6 +63,17 @@ process (d) begin for i in 2 to 3 loop r(i) <= d(i); end loop; end process;   --
 
 Assign a slice in each process (`r(1 downto 0) <= d(1 downto 0);`), or use a `for … generate`, whose index is a constant.
 
+## A VHDL `bit` with a preset: write its start value
+
+A signal of type `bit` with no value written starts at `'0'` in the simulation. On a board, a register that has a preset
+or a set (`if p = '1' then b <= '1'; elsif rising_edge(clk) …`) can start at 1 when no value is written: on the Spartan-6, the Artix-7
+and the Zynq-7000 it does. On the Spartan-3E boards (Basys2, Nexys2) only an output port of type `bit` does. Write the start value, and
+both are the same everywhere:
+
+```vhdl
+signal b : bit := '0';
+```
+
 ## Making a test bench
 
 - **The Test Bench Wizard** (*New Test Bench…*, or a module's right-click menu) writes a self-checking test bench:
