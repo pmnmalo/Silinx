@@ -443,7 +443,7 @@ function apart(ownerWins, { older = false } = {}) {
   const seen = [];
   watchDoc(owner, ev => seen.push(ev));
   return {
-    owner, editor, d, publish,
+    owner, editor, d, publish, toOwner,
     heard: () => { for (const u of toEditor.splice(0)) Y.applyUpdate(editor, u, 'remote'); },
     // (the editor's changes received, written; not published again yet)
     take: async () => { for (const u of toOwner.splice(0)) Y.applyUpdate(owner, u, 'remote'); for (const ev of seen.splice(0)) await applyEdits(owner, ev, store); },
@@ -619,5 +619,40 @@ test('#12092 an editor changes only the case of the name of a drawing, or of a g
     const r = await applyEdits(owner, await ev, store, { warn: t => warned.push(t), generated: new Set(['src/m.vhd']) });
     assert.deepEqual([r.written, r.removed, r.undone, r.refused], [[], [], [to], false], from);
     assert.deepEqual([d.files, calls, warned], [files, [], []], from);
+  }
+});
+
+test('#11999 two settings of the project set at once by the owner and an editor: both kept, whichever arrives first; several changes of an editor received as one, all kept', async () => {
+  for (const ownerWins of [true, false]) {
+    const t = apart(ownerWins);
+    const set = o => setDescription(t.editor, { ...docProject(t.editor).project, ...o });
+    set({ simTop: 'tb' });
+    t.d.json.board = 'nexys2';   // (the owner's, saved, not seen by the editor)
+    t.publish();
+    await t.take();
+    assert.deepEqual([t.d.json.simTop, t.d.json.board], ['tb', 'nexys2']);
+    // (the same one: the last to arrive)
+    t.publish(); t.heard();
+    set({ board: 'basys2' }); await t.take();
+    assert.equal(t.d.json.board, 'basys2');
+    // (three changes, the first lost on its way and sent again with the others: core/collab-client.js catchUp)
+    t.publish(); t.heard();
+    const from = Y.encodeStateVector(t.editor);
+    set({ simTop: 'tb2' }); set({ notes: 'x' }); set({ simTop: 'tb3' });
+    t.toOwner.splice(0, 3, Y.encodeStateAsUpdate(t.editor, from));
+    t.d.json.board = 'nexys2';
+    await t.take();
+    assert.deepEqual([t.d.json.simTop, t.d.json.notes, t.d.json.board], ['tb3', 'x', 'nexys2']);
+  }
+});
+
+test('#11999 an editor of an earlier Silinx, which sends no steps, or steps that are none: its description whole, as before', async () => {
+  for (const was of [undefined, 'x', [1, null], ['{'], ['[]']]) {
+    const t = apart(true);
+    t.d.json.simTop = 'tb';
+    const m = t.editor.getMap('project');
+    t.editor.transact(() => { if (was !== undefined) m.set(`was:${t.editor.clientID}`, was); m.set(`edit:${t.editor.clientID}`, JSON.stringify({ ...docProject(t.editor).project, top: 'other' })); });
+    await t.take();
+    assert.deepEqual([t.d.json.top, t.d.json.simTop], ['other', undefined], JSON.stringify(was));
   }
 });

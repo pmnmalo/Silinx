@@ -11,10 +11,11 @@
 // What the owner never takes: a new file over one of its folder's that is not shared (too large, unreadable), a change of
 // such a file (core/collab-shared.js: a text's and a drawing's one rule), a change of
 // a file an editor does not change as text (a drawing's generated HDL, a drawing edited live), what the gate refuses.
-import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, descriptionText, editKey, FILE_MAX } from './collab-doc.js';
+import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, descriptionText, editKey, baseKey, FILE_MAX } from './collab-doc.js';
 import { liveDrawing, VIEW_RE, drawingText } from './drawing-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel, putDrawing } from './collab-model.js';
+import { mergeDescription } from './project-desc-merge.js';
 import { textTag } from './text-tag.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { benchFollows, benchWithout } from './bench-paths.js';
@@ -57,7 +58,12 @@ export const setDescription = (doc, json) => {
   const { fileTree, ...pj } = json || {};   // eslint-disable-line no-unused-vars
   const text = JSON.stringify(pj);
   if (descriptionText(doc) === text) return;
-  doc.transact(() => { putProject(doc, json); doc.getMap('project').set(editKey(doc), text); });
+  // (#11999: what it was made from goes with it, so that the owner takes what it changes, and no more: the shared one, then this
+  // participant's own not answered yet, each made from the one before; the first and the last few)
+  const m = doc.getMap('project'), own = m.get(editKey(doc)), steps = m.get(baseKey(doc));
+  const was = typeof own === 'string' ? [...(Array.isArray(steps) ? steps : []), own] : [m.get('json')];
+  if (was.length > 16) was.splice(1, was.length - 16);
+  doc.transact(() => { putProject(doc, json); m.set(baseKey(doc), was.filter(x => typeof x === 'string')); m.set(editKey(doc), text); });
 };
 
 // the project's description as this participant has it (null: none, or not one)
@@ -116,6 +122,22 @@ export function editorDescription(owner, text) {
   if (out.constraints && !sharedPath(out.constraints)) out.constraints = '';
   if (out.excluded !== undefined) out.excluded = Array.isArray(out.excluded) ? out.excluded.filter(sharedPath) : [];
   return out;
+}
+// (#11999: an editor's change of it alone: against the last of the steps it was made from that the owner took already, else the first;
+// what the owner, or another editor, changed since stays; no steps, an older Silinx's: whole, as it came)
+const taken = new WeakMap();   // doc -> who -> the last description taken from them
+function proposed(doc, owner, { text, who, was }) {
+  const next = editorDescription(owner, text), steps = Array.isArray(was) ? was.filter(x => typeof x === 'string') : [];
+  const last = taken.get(doc)?.get(who);
+  let base = null;
+  try { base = JSON.parse((steps.includes(last) ? last : steps[0]) ?? 'null'); } catch { /* whole */ }
+  if (!next || !base || typeof base !== 'object' || Array.isArray(base)) return next;
+  return editorDescription(owner, JSON.stringify(mergeDescription(base, next, owner)));
+}
+function tookProposal(doc, { who, text }) {
+  if (who === undefined) return;
+  if (!taken.has(doc)) taken.set(doc, new Map());
+  taken.get(doc).set(who, text);
 }
 const fieldsOf = pj => { const { fileTree, ...rest } = pj || {}; return JSON.stringify(rest); };   // eslint-disable-line no-unused-vars
 
@@ -184,7 +206,7 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
  *  caller publishes the project again from the disk), gone (when there are: paths changed that the disk no longer has: published again
  *  too, core/collab-late.js putting the change where the file is now), apart (when there are: the files made of the changes in
  *  the same lines as another program's, core/collab-disk.js), held (when there are: left to the owner's choice), refused (the gate refused one) }. */
-export async function applyEdits(doc, { changes = [], renames = [], project = false, description = null }, store, { generated = new Set(), warn = () => {}, wrote = () => {} } = {}) {
+export async function applyEdits(doc, { changes = [], renames = [], project = false, description = null, proposals = null }, store, { generated = new Set(), warn = () => {}, wrote = () => {} } = {}) {
   const out = { written: [], removed: [], project: false, undone: [], refused: false };
   let disk = await store.read();
   const onDisk = new Set(disk.fileTree || []);
@@ -267,16 +289,18 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
       if (bench) { await (store.alone ?? (fn => fn()))(() => benchChanged(doc, store, change, bench)); if (!out.written.includes(BENCH_PATH)) out.written.push(BENCH_PATH); }
     } catch (e) { warn(`${BENCH_PATH}: a program deleted by an editor is still set as its device's top: ${e.message}`); out.refused = true; }
   }
-  if (project) {
-    const next = editorDescription(disk.json, typeof description === 'string' ? description : doc.getMap('project').get('json') ?? '');
+  if (project) for (const one of proposals ?? [{ text: typeof description === 'string' ? description : doc.getMap('project').get('json') ?? '' }]) {
+    const next = proposed(doc, disk.json, one);
     if (!next) out.undone.push('silinx.json');
-    else if (fieldsOf(next) !== fieldsOf(disk.json)) {
+    else if (fieldsOf(next) === fieldsOf(disk.json)) tookProposal(doc, one);
+    else {
       try {
         await store.untrust();
         disk = await store.read();   // (its trust as untrust() left it)
-        const json = { ...next };
-        for (const k of OWNER_FIELDS) { delete json[k]; if (Object.hasOwn(disk.json, k)) json[k] = disk.json[k]; }
+        const json = proposed(doc, disk.json, one);
         await store.saveJson(json);
+        disk = { ...disk, json };
+        tookProposal(doc, one);
         out.project = true;
       } catch (e) { warn(`silinx.json: an editor's change not written: ${e.message}`); out.refused = true; }
     }

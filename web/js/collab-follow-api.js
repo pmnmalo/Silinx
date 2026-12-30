@@ -10,6 +10,7 @@
 // the reports of its build it has open, as they came (core/collab-runs.js), read as the server's.
 import { docProject, watchDoc, editFile, gatedDocFile, docFile, putFile } from '/core/collab-doc.js';
 import { createFile, deleteFile, renameFile, setDescription, textEditable } from '/core/collab-files.js';
+import { mergeDescription } from '/core/project-desc-merge.js';
 import { collab, readOnlyError, editsHere } from './collab-state.js';
 import { followedReports, followedRuns, reportPath } from '/core/collab-runs.js';
 import { docVersions, putRequest, watchDone } from '/core/collab-versions.js';
@@ -54,6 +55,7 @@ export function followApi(api, doc, { warn = () => {}, activity = () => null } =
   };
   const storage = api.storage?.bind(api);   // (the one it stands for: Object.assign replaces api's own, collab-follow.js)
   for (const [k, v] of Object.entries(api)) if (typeof v === 'function') out[k] = async () => { throw readOnlyError(); };
+  let read = null;   // (the description as this page read or wrote it last)
   const current = () => {
     const { project, fileTree } = docProject(doc);
     if (!project) throw notFound('the shared project has not arrived yet');
@@ -98,7 +100,7 @@ export function followApi(api, doc, { warn = () => {}, activity = () => null } =
     // (the device database, the boards: data of Silinx's own, not the server's, #4002: the owner's Design Summary)
     devices: async () => (await import('/core/devices.js')).getDeviceDb(),
     toolchain: async () => ({ ise: { mode: 'silinx', available: false, reason: `following ${collab.owner}'s project: its processes run in their Silinx` }, programmers: {} }),
-    project: async name => { const { project, fileTree } = check(name); return { ...structuredClone(project), fileTree }; },
+    project: async name => { const { project, fileTree } = check(name); read = structuredClone(project); return { ...structuredClone(project), fileTree }; },
     // (ifAny: null for a file that is not there, as the server's, #11496)
     readFile: async (name, path, { ifAny = false } = {}) => {
       check(name);
@@ -132,8 +134,10 @@ export function followApi(api, doc, { warn = () => {}, activity = () => null } =
     saveProject: async (name, pj) => {
       check(name);
       if (!collab.editor) throw readOnlyError();
-      setDescription(doc, pj);
+      // (what this page changed of the description it read: what arrived since stays)
+      setDescription(doc, read ? mergeDescription(read, pj, current().project) : pj);
       const { project, fileTree } = current();
+      read = structuredClone(project);
       return { ...structuredClone(project), fileTree };
     },
     renameFile: async (name, from, to) => {
