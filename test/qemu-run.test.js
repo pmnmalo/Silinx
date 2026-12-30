@@ -95,6 +95,13 @@ test('found: config.json\'s, Espressif\'s in its tools\' folder (the newest), on
   const m = QEMU_MACHINES.esp32, install = 'Espressif\'s QEMU: idf_tools.py install qemu-xtensa';
   const bin = await fake('ok');
   assert.deepEqual(await F.findQemu(m), { available: true, path: bin, version: '9.2.2', reason: 'qemu-system-xtensa 9.2.2, Espressif\'s' });
+  // (#11695: a release from before its interrupts' correction found too, said; one whose text has no release not judged)
+  await fake('ok', { version: '9.2.2 (esp_develop_9.2.2_20260417)' });
+  assert.deepEqual(await F.findQemu(m), { available: true, path: bin, version: '9.2.2', old: '20260417', reason: 'qemu-system-xtensa 9.2.2, Espressif\'s' });
+  await fake('ok', { version: '10.0.0 (esp_develop_10.0.0_20270115)' });
+  assert.equal((await F.findQemu(m)).old, undefined);
+  await fake('ok', { version: '9.2.2 (esp-develop-g1a2b3c)' });
+  assert.equal((await F.findQemu(m)).old, undefined);
   await fake('ok', { version: '11.2.0' });
   assert.deepEqual(await F.findQemu(m), { available: false, path: null, version: null, reason: `qemu-system-xtensa 11.2.0 found (${bin}) is not Espressif's: it has no ESP32 (install ${install})` });
   assert.equal((await F.findQemu(m, { cfg: { paths: { 'qemu-system-xtensa': 'qemu-ok' } } })).reason, 'qemu-system-xtensa: config.json\'s path (paths["qemu-system-xtensa"]) is no program\'s absolute path');

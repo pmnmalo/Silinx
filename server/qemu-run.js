@@ -142,7 +142,7 @@ async function launch({ m, machine, found, paths, onBytes, startMs, stopMs }) {
   let taken = true;
   setImmediate(() => { if (taken) uart.resume(); });
   return {
-    machine, version: found.version, path: found.path, ended,
+    machine, version: found.version, old: found.old ?? null, path: found.path, ended,
     /** Bytes to its UART (none once it ended): false when they are lost, its program not reading those before them. */
     write(bytes) {
       if (uart.destroyed) return true;

@@ -41,7 +41,7 @@ import { fidelityLines } from '../core/bench-fidelity.js';
 import { watchValues } from '../core/bench-emu-watch.js';
 import { fpgaScopes, startFpgaScopes, fpgaScopeResults } from './mcp-bench-scope.js';
 import { engineOf } from '../core/bench-contract.js';
-import { withRealDevices, realWord, realText, qemuText, realLagText, controlsWithReal } from '../core/bench-real.js';
+import { withRealDevices, realWord, realText, qemuText, qemuOldText, realLagText, controlsWithReal } from '../core/bench-real.js';
 import { RealTimeClock } from '../core/bench-realtime.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { SCOPE_PROPS, scopeSettingError, scopeValue } from '../core/circuit-scope.js';
@@ -249,6 +249,7 @@ async function realBoard(name, sys, b, { port, said, run, clock, signal }) {
   if (b.qemu) {
     const channel = await (await import('./qemu-device.js')).qemuChannel({ project: name, machine: mcuBoard(sys.nodes.find(n => n.id === b.id).board).qemu, files: { flash: b.qemu } });
     said.push(`${run}: ${qemuText(b, channel.version)}.`);
+    if (channel.old) said.push(`WARNING: ${run}: ${qemuOldText(b.id, channel.old)}`);
     return channel;
   }
   const { serialPortOf, serialChannel } = await import('./serial-monitor.js');

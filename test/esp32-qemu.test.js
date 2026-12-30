@@ -11,7 +11,7 @@ import './ui/core-hooks.js';
 import { scratchEnv, writeConfig, POSIX_ONLY } from './server-helpers.js';
 import { mcpTools } from './mcp-tools.js';
 import { simulateSettingsOf, withSimulateSettings, deviceRun, withDeviceRun } from '../core/bench-alone.js';
-import { withRealDevices, realPlan, qemuText, qemuNotHere, controlsWithReal } from '../core/bench-real.js';
+import { withRealDevices, realPlan, qemuText, qemuOldText, qemuNotHere, controlsWithReal } from '../core/bench-real.js';
 import { prepareSystem } from '../core/bench-run.js';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
@@ -76,13 +76,19 @@ test('#9773 its plan: one UART cable; the refusals; none outside the local serve
   assert.equal(pt('uno: a real board, only its serial port is on the bench: its D13 in the circuit is left out'), 'uno: uma placa real, só a sua porta série está na bancada: D13 no circuito fica de fora');
 });
 
+const OLD = 'esp: this computer\'s Espressif QEMU is the release 20260417: what a firmware receives while it boots can crash it (a fault of that QEMU, corrected in the release 20261109: github.com/espressif/qemu/releases)';
+test('#11695 the warning of an older Espressif\'s QEMU, in Portuguese too', () => {
+  assert.equal(qemuOldText('esp', '20260417'), OLD);
+  assert.equal(pt(OLD), 'esp: o QEMU da Espressif deste computador é a versão 20260417: o que um firmware recebe enquanto arranca pode fazê-lo falhar (um defeito desse QEMU, corrigido na versão 20261109: github.com/espressif/qemu/releases)');
+});
+
 let tmp, log;
 before(async () => { tmp = await scratchEnv('silinx-esp-qemu-'); log = path.join(tmp, 'qemu.log'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const FAKE = fileURLToPath(new URL('./fake-qemu.mjs', import.meta.url));
-async function fake(mode) {
+async function fake(mode, release = '20261109') {
   const bin = path.join(tmp, `qemu-${mode}`), q = s => `'${s.replaceAll('\'', '\'\\\'\'')}'`;
-  fs.writeFileSync(bin, `#!/bin/sh\nexec ${[process.execPath, FAKE, mode, '9.2.2 (esp_develop_9.2.2_20261109)', log].map(q).join(' ')} "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(bin, `#!/bin/sh\nexec ${[process.execPath, FAKE, mode, `9.2.2 (esp_develop_9.2.2_${release})`, log].map(q).join(' ')} "$@"\n`, { mode: 0o755 });
   await writeConfig({ paths: { 'qemu-system-xtensa': bin } });
 }
 const up = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -130,6 +136,13 @@ test('#9773 the MCP: an ESP32 set to QEMU, simulated, each end of its run; exact
   const checked = await ok('check_drawing', { project: 'q', file: 'bench.circ.json' });
   assert.ok(checked.text.split('\n').includes(OMITS), checked.text);
   await gone();
+  // #11695: an Espressif's QEMU from before its interrupts' correction: run, with a warning
+  await fake('ok', '20260417');
+  const old = await ok('simulate', { project: 'q', type: { serial: 'ab' } });
+  assert.match(old.text, /^terminal serial: "boot\\nAB"$/m);
+  assert.deepEqual(problems(old), [LINK, `WARNING: Simulate Device esp: ${OLD}`]);
+  await gone();
+  await fake('ok');
   // its port is no serial port of the computer's
   await no('simulate', { project: 'q', ports: { esp: '/dev/x' } }, 'simulate: ports: \'esp\' is not a real device of the run (set_process_properties\' simulation: { real })');
   assert.equal(started(), null);
