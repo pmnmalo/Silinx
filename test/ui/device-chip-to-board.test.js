@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { consoleLines as lines } from './console-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -12,7 +13,6 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const read = (f) => { try { return fs.readFileSync(path.join(env.server.workspace, 'ChipUi', f), 'utf8'); } catch { return null; } };
 const until = async (f, what) => { for (let t0 = Date.now(); Date.now() - t0 < 20000; await new Promise((r) => setTimeout(r, 100))) if (f()) return; assert.fail(`timed out waiting for ${what}`); };
-const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const settled = (page, undo) => page.waitFor((u) => { const h = window.SilinxApp.history; return !window.Silinx.actions && h.settled() && h.undoLabel() === u; }, [undo], { what: `${undo} done` });
 
 // the bench's part's menu's Change…, its board or (none) its family, device and package chosen
