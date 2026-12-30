@@ -118,6 +118,8 @@ export const CASES = {
   'Rename of the constraints file of a device beside others': { ...named('two/constraints/top.ucf', 'two/constraints/pins.ucf'), make: programs },
   'Rename of the constraints file of a device alone': { ...named('basys2/constraints/top.ucf', 'basys2/constraints/pins.ucf'), make: async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); } },
   'Rename of a drawing\'s HDL file': { ...named('basys2/src/traffic.vhd', 'basys2/src/lights.vhd'), make: programs },
+  'Rename of a folder with a drawing': { ...named('basys2/src', 'basys2/hdl'), issue: 11715, make: async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); } },
+  'Rename of a folder whose files the bench names': { ...named('two/constraints', 'two/pins'), issue: 11715, make: programs },
   'Rename of a device alone': { issue: 11712, make: async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); }, run: lone('basys2', 'main'), what: 'the rename of the device basys2 to main' },
   'Rename of a device beside others': { issue: 11712, make: kept(traffic([])), run: beside(['basys2', 'main']), what: 'the rename of the device basys2 to main' },
   'Rename of two devices at once': { issue: 11712, make: withFile, run: beside(['basys2', 'main'], ['two', 'other']), what: 'the rename of the devices basys2, two to main, other' },

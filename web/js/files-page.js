@@ -9,13 +9,9 @@ import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { fileContextMenu, filesPageItems } from './design.js';
 import { pageStore } from './page-store.js';
-import { allOrNothing } from '/core/take-back.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { S, openFile, flushDoc, closeDoc } from './app.js';   // (read inside the functions only: no cycle at load time)
-import { VIEW_RE, drawingText } from '/core/drawing-kinds.js';
-import { BENCH_PATH } from '/core/bench-doc.js';
-import { benchFollows } from '/core/bench-paths.js';
 
 const $ = id => document.getElementById(id);
 
@@ -100,27 +96,12 @@ export async function aroundFolders(moves, fn, { asIs = false } = {}) {
  *  taken back, said (#9369); `whole`: part of a command, an Error when it is not. */
 export async function moveFolder(dir, to, { whole = false } = {}) {
   const name = S.project.name;
-  const remap = p => (p && p.startsWith(`${dir}/`) ? to + p.slice(dir.length) : p);
-  const views = filesState.fileTree.filter(f => VIEW_RE.test(f));
   try {
-    // (the folder and the links to its files, all or nothing, #9369)
+    // (the folder, the links to its files, #9369, and the bench's devices' files in it, #11753: core/file-rename.js, one noted change, #11715; a
+    // device's folder moved by a command: a step of it, that command writing its bench)
     await aroundFolders([[dir, to]], async () => {
-      await allOrNothing(pageStore(), name, async P => {
-        // (the bench's devices' files in it, #11753, #11754; a device's folder moved by a command: that command writes its bench)
-        const files = whole ? [] : await P.fileTree(name), bench = files.includes(BENCH_PATH) ? benchFollows(await P.readFile(name, BENCH_PATH), files, { from: dir, to }) : null;
-        await P.renameFile(name, dir, to);
-        if (bench !== null) await P.writeFile(name, BENCH_PATH, bench);
-        // synchronized charts / schematics refer to their HDL file by path: follow the move
-        for (const v of views) {
-          const at = remap(v);
-          let d;
-          try { d = JSON.parse(await P.readFile(name, at)); } catch { continue; }
-          if (d.generatedFile && d.generatedFile.startsWith(`${dir}/`)) {
-            d.generatedFile = remap(d.generatedFile);
-            await P.writeFile(name, at, drawingText(at, d));
-          }
-        }
-      });
+      const P = pageStore();
+      await (await import('/core/file-rename.js')).renamePath(whole ? { ...P, commitChange: undefined } : P, name, dir, to, { bench: !whole });
       uiLog(`Folder ${dir} renamed to ${to}.`, 'ok');
     }, { asIs: whole });
     return true;
