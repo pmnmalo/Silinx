@@ -12,6 +12,7 @@ import { packagePinNames } from '../core/package-pin-names.js';
 import { systemOnBench } from '../core/project-devices.js';
 import { benchFileOf, readBenchModel } from '../core/bench-doc.js';
 import { nodeConstraintsTarget } from '../core/bench-constraints.js';
+import { psJoinedPorts } from '../core/zynq-joined-ports.js';
 import { CONSTRAINTS_FILE } from '../core/flow-files.js';
 import { CONSTRAINTS_EXTS } from '../packages/silinx-fpga/src/parts.js';
 
@@ -60,8 +61,9 @@ export const CONSTRAINTS_TOOLS = [
       const { ports, lang } = await topPorts(name, pj);
       const { findPart, findFamily } = await import('./devices.js');
       const iostandards = findFamily(findPart(pj.device?.part)?.family || pj.device?.family)?.ioStandards || null;
+      const joined = await psJoinedPorts(pj, { ports, text, read: f => P.readFile(name, f) });   // (a Zynq's ports joined to its processor, #11742)
       // (core/constraints-diagnostics.js: the interface's check, #4732)
-      const diags = constraintsFileDiagnostics(path, text, { top: pj.top || null, ports, lang, device: pj.device, board: boardOfProject(pj), iostandards, inputOnly: await inputOnlyPins(pj.device), pinNames: await packagePinNames(pj.device) });
+      const diags = constraintsFileDiagnostics(path, text, { top: pj.top || null, ports, lang, device: pj.device, board: boardOfProject(pj), iostandards, inputOnly: await inputOnlyPins(pj.device), pinNames: await packagePinNames(pj.device), joined });
       const errors = diags.filter(d => d.severity === 'error'), warnings = diags.filter(d => d.severity !== 'error');
       const lines = [`Started : "Check Constraints" of ${path}.`, ...diags.map(diagLine),
         errors.length ? `Process "Check Constraints" failed (${errors.length} error(s), ${warnings.length} warning(s))`
