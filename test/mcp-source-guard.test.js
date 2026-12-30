@@ -56,7 +56,7 @@ test('#7863 rename_file: a kind changed, another device\'s folder, a copy; one i
   await fails('rename_file', { project: 'up', from: 'fpga/debounce.vhd', to: 'pic/deb.vhd', copy: true }, `rename_file: pic/deb.vhd: a .vhd file is not a source of a PIC24: ${PIC24}`);
   // (a folder: the files it carries)
   await fails('rename_file', { project: 'up', from: 'fpga', to: 'pic/fpga' }, `rename_file: pic/fpga/blk_fpga.sch.json: a schematic is not a source of a PIC24: ${PIC24}`);
-  assert.equal((await ok('rename_file', { project: 'up', from: 'pic/lcd_uart.c', to: 'pic/lcd.c' })).text, 'Rename: pic/lcd_uart.c → pic/lcd.c.');
+  assert.equal((await ok('rename_file', { project: 'up', from: 'pic/lcd_uart.c', to: 'pic/lcd.c' })).text, 'Rename: pic/lcd_uart.c → pic/lcd.c (its device on the bench updated).');
 });
 
 test('#7863 write_file and add_to_project: a new file its device does not take refused; project_info says one there', async () => {

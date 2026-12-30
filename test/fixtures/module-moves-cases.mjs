@@ -6,6 +6,7 @@ import { implementIn } from '../../core/implement-in-apply.js';
 import { removeCopied } from '../../core/remove-copied.js';
 import { convertModuleToSchematic, writeConversion } from '../../core/hdl-to-sch.js';
 import { renameDevices } from '../../core/device-rename.js';
+import { renamePath } from '../../core/file-rename.js';
 import { renameNode } from '../../core/bench-node.js';
 import { renamedDevicePart } from '../../core/device-folder.js';
 import { useProjectParts } from '../../core/circuit-kicad.js';
@@ -71,7 +72,20 @@ export const beside = (...renames) => async (P, n) => {
 const kept = make => async (P, n) => { await make(P, n); await P.updateProject(n, pj => ({ ...pj, system: { ...pj.system, emulate: { nodes: ['basys2', 'uno'], models: { basys2: 'fast' } } } })); };
 export const withFile = async (P, n) => { await kept(traffic([]))(P, n); await P.writeFile(n, 'two/src/x.v', 'module x(input a, output y);\n  assign y = a;\nendmodule\n'); };
 
+// (#11753, #11754: a file that the bench's devices name, or a drawing its link)
+const named = (from, to) => ({ issue: 11753, run: (P, n) => renamePath(P, n, from, to), what: `the rename of ${from} to ${to}` });
+/** An Arduino beside two FPGAs, of two assembly programs, `other.asm` the one it runs; each FPGA with its constraints file. */
+export const programs = async (P, n) => {
+  await threeDevices(P, n, 'traffic-fpga');
+  for (const [f, t] of [['uno/src/main.asm', 'main: rjmp main\n'], ['uno/src/other.asm', 'other: rjmp other\n'], ['two/constraints/top.ucf', '# two\n']]) await P.writeFile(n, f, t);
+  await onBench(P, n, m => { for (const p of m.parts) { if (p.label === 'uno') p.firmware = 'uno/build/other.hex'; if (p.label === 'two') p.constraints = 'two/constraints/top.ucf'; } });
+};
+
 export const CASES = {
+  'Rename of the program a microcontroller runs': { ...named('uno/src/other.asm', 'uno/src/prog.asm'), make: programs },
+  'Rename of the constraints file of a device beside others': { ...named('two/constraints/top.ucf', 'two/constraints/pins.ucf'), make: programs },
+  'Rename of the constraints file of a device alone': { ...named('basys2/constraints/top.ucf', 'basys2/constraints/pins.ucf'), make: async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); } },
+  'Rename of a drawing\'s HDL file': { ...named('basys2/src/traffic.vhd', 'basys2/src/lights.vhd'), make: programs },
   'Rename of a device alone': { issue: 11712, make: async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); }, run: lone('basys2', 'main'), what: 'the rename of the device basys2 to main' },
   'Rename of a device beside others': { issue: 11712, make: kept(traffic([])), run: beside(['basys2', 'main']), what: 'the rename of the device basys2 to main' },
   'Rename of two devices at once': { issue: 11712, make: withFile, run: beside(['basys2', 'main'], ['two', 'other']), what: 'the rename of the devices basys2, two to main, other' },

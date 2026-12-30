@@ -9,10 +9,12 @@ import { toolError, projectPath, readProject, viewSourcesOf, STR, PROJECT } from
 import { askedNode } from './mcp-node.js';
 import { systemOnBench } from '../core/project-devices.js';
 import { renamedPath } from '../core/import-source.js';
+import { renamePath } from '../core/file-rename.js';
+import { noted } from './mcp-library-moves.js';
 import { inBench, inLibrary } from '../core/bench-layout.js';
 import { NODE_UNSET_REFUSAL } from '../core/bench-top.js';
 import { addToProject, addsToProject, addedMessage, declares, drawnHdlOf, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
-import { VIEW_RE, drawingText } from '../core/drawing-kinds.js';
+import { VIEW_RE } from '../core/drawing-kinds.js';
 
 // a used Library module's Remove, asked (#8231)
 const IN_USE = { type: 'string', enum: ['remove', 'copy'], description: 'A Library module with uses: remove (its uses on the bench removed with it, its instances then shown missing) or copy (Make Local Copy at each place that uses it, then removed); refused without when it has uses (#8231).' };
@@ -204,23 +206,16 @@ export const SOURCE_TOOLS = [
       if (device) {
         const { CIRCUIT_TOOLS } = await import('./mcp-circuit.js');
         await CIRCUIT_TOOLS.find(t => t.name === 'edit_circuit').run({ project: name, path: 'bench.circ.json', operations: [{ op: 'set', id: device.part, label: device.to }] });
-      } else try { await P.renameFile(name, a, b); } catch (e) { throw toolError(e.message); }
-      // the drawings linked to a renamed HDL file (or to one in a renamed folder) follow it
-      const tree = await P.fileTree(name);
-      const remap = p => (p === a ? b : p?.startsWith(`${a}/`) ? b + p.slice(a.length) : null);
-      const links = [];
-      for (const f of tree.filter(f => VIEW_RE.test(f))) {
-        let d;
-        try { d = JSON.parse(await P.readFile(name, f)); } catch { continue; }
-        // (a device's: followed already)
-        if (device && d.generatedFile?.startsWith(`${b}/`)) links.push(f);
-        const np = remap(d.generatedFile);
-        if (!np) continue;
-        d.generatedFile = np;
-        await P.writeFile(name, f, drawingText(f, d));
-        links.push(f);
       }
-      return { text: `Rename: ${a} → ${b}${links.length ? ` (the link of ${links.join(', ')} updated)` : ''}.${device ? ` The device ${device.from} renamed ${device.to}, its folder with it.` : ''}`, data: { project: name, from: a, to: b, links } };
+      // what names it follows it: the drawings' links, the bench's devices' files (#11753, #11754; a device's: with its folder, above)
+      let done = { links: [], bench: false };
+      if (!device) try { done = await renamePath(await noted(), name, a, b); } catch (e) { throw toolError(e.message); }
+      const { links } = done;
+      if (device) for (const f of (await P.fileTree(name)).filter(f => VIEW_RE.test(f))) {
+        try { if (JSON.parse(await P.readFile(name, f)).generatedFile?.startsWith(`${b}/`)) links.push(f); } catch { /* not a drawing */ }
+      }
+      const follow = [...(links.length ? [`the link of ${links.join(', ')}`] : []), ...(done.bench ? ['its device on the bench'] : [])];
+      return { text: `Rename: ${a} → ${b}${follow.length ? ` (${follow.join(' and ')} updated)` : ''}.${device ? ` The device ${device.from} renamed ${device.to}, its folder with it.` : ''}`, data: { project: name, from: a, to: b, links } };
     },
   },
   {

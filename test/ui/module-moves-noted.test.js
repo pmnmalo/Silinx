@@ -260,3 +260,32 @@ uiTest('#11712 a rename that a stop left with its folder moved and its bench not
   await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [NAMED.pt], { what: NAMED.pt });
   assert.deepEqual(await problems(page), []);
 });
+
+uiTest('#11753 #11754 a program and a constraints file renamed in the Files view: the bench follows, one request, one step of Undo and Redo', E, async (page) => {
+  await CASES['Rename of the program a microcontroller runs'].make(P, 'Named');
+  await page.openProject('Named');
+  await count(page);
+  const held = async (label, field) => JSON.parse(await readWs(env, 'Named', BENCH)).parts.find((p) => p.label === label)[field];
+  for (const [label, field, from, to, was, now] of [
+    ['uno', 'firmware', 'uno/src/other.asm', 'uno/src/prog.asm', 'uno/build/other.hex', 'uno/build/prog.hex'],
+    ['two', 'constraints', 'two/constraints/top.ucf', 'two/constraints/pins.ucf', 'two/constraints/top.ucf', 'two/constraints/pins.ucf'],
+  ]) {
+    await page.eval(() => { window.__sent.length = 0; });
+    await page.waitFor((f) => document.querySelector(`#files-page tr[data-file="${f}"]`), [from], { what: `${from}'s row` });
+    await page.eval((f) => document.querySelector(`#files-page tr[data-file="${f}"]`).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 40 })), from);
+    await page.click('body > .menu-popup .mi', { text: 'Rename…' });
+    await page.waitDialog('Rename');
+    await page.eval((t) => { const i = document.querySelector('.dlg-overlay .form-grid input[type=text]'); i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); }, to);
+    await page.dialogButton('Rename');
+    await settled(page, to, true);
+    assert.deepEqual(await sent(page), ['POST /change']);
+    assert.equal(await held(label, field), now);
+    await page.eval(() => window.SilinxApp.history.undo());
+    await settled(page, to, false);
+    assert.equal(await held(label, field), was);
+    await page.eval(() => window.SilinxApp.history.redo());
+    await settled(page, to, true);
+    assert.equal(await held(label, field), now);
+  }
+  assert.deepEqual(await problems(page), []);
+});

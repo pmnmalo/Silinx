@@ -255,6 +255,19 @@ test('#9377 an editor\'s rename of a drawing\'s HDL: its link and its structure 
   }
 });
 
+test('#11753 #11754 an editor\'s rename of a program or a constraints file: the bench\'s devices follow, on the owner\'s disk and in the shared bench', async () => {
+  const B2 = 'bench.circ.json', part = (id, type, label, more) => ({ id, type, x: 0, y: 0, label, ...more });
+  const bench = { version: 1, name: 'bench', parts: [part('A1', 'arduino-uno', 'uno', { firmware: 'uno/build/other.hex' }), part('F1', 'fpga-basys2', 'fa', { constraints: 'fa/constraints/top.ucf' })], wires: [] };
+  const r = room({ [B2]: drawingText(B2, bench), 'uno/src/other.asm': 'x: rjmp x\n', 'fa/constraints/top.ucf': '# fa\n' }, 1);
+  for (const [path, to] of [['uno/src/other.asm', 'uno/src/prog.asm'], ['fa/constraints/top.ucf', 'fa/constraints/pins.ucf']]) {
+    sourceChange(r.editors[0], { action: 'rename', path, to });
+    r.arrive(r.sent.splice(0));
+    await r.settle();
+  }
+  const held = d => d.parts.map(p => p.firmware ?? p.constraints), now = ['uno/build/prog.hex', 'fa/constraints/pins.ucf'];
+  assert.deepEqual([held(JSON.parse(r.disk.get(B2))), held(drawingModel(r.doc, B2)?.model ?? JSON.parse(docFile(r.doc, B2))), r.warnings], [now, now, []]);
+});
+
 test('the path of a change kept apart', () => {
   const none = () => false;
   assert.deepEqual(['src/a.b.vhd', 'm.fsm.json', 'x.circ.json', 'Makefile', 'd.x/README'].map(p => latePath(p, none)), ['src/a.b.late.vhd', 'm.late.fsm.json', 'x.late.circ.json', 'Makefile.late', 'd.x/README.late']);
