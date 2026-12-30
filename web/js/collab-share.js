@@ -593,6 +593,9 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null, last = as
     s.bases.set(path, gated);
     s.late.written(path);
     putFile(s.doc, path, gated);
+    // (the shared one another meanwhile, the disk's version chosen while this was on its way: written over it, #11986)
+    const now = share === s ? drawingModel(s.doc, path) : null;
+    if (now && !sameDrawing(drawingText(path, withView(path, now.model, gated)), gated)) drawingWrite(s, () => writeMerged(s, path, { edited }));
   } finally { done(); }
   const d = docsState.docs.find(x => x.path === path && editorOf(x));
   if (d && sameDrawing(drawingText(path, modelOf(editorOf(d))), gated)) app.setDirty(d, false);
