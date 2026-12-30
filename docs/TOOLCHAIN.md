@@ -742,6 +742,11 @@ elsewhere goes to another position. A chain's carry in takes AX; where the first
 six inputs goes to another slice and its output passes through the position's. nextpnr's packer has neither rule, so a design that
 needs one of them has Silinx's Map and nextpnr places its sites, as one whose LUT RAMs differ by their clock's edge alone (#9905).
 
+**The Spartan-6's F7 multiplexers in nextpnr** (#11906, `src/fpga/s6/f7-loops.js`): nextpnr's packer times an F7 from all of its slice's LUTs and
+bypass inputs, not from its own two LUTs and its select. When logic from its output comes back to the slice, nextpnr sees a combinational
+loop the design does not have, and stops. Place & Route looks for such a loop first, and gives the design Silinx's Map, whose sites
+nextpnr places. A combinational loop of the design's own still stops it.
+
 **The Spartan-6's DSP48A1s** (#10414, `src/fpga/s6/dsp-netlist.js`): an instantiated one's registers left out by the source take
 Xilinx's defaults (`A0REG` and `B0REG` 0, the others 1), and `PCIN` and `CARRYIN` left open or at 0 get no net, as only the
 DSP48A1 below has a wire to them. Map refuses, saying what to use instead: a cascade from one DSP48A1 to another (`PCOUT` to `PCIN`,

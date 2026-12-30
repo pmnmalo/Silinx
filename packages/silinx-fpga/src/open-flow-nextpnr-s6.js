@@ -18,6 +18,7 @@ import { knownPipS6 } from './fpga/s6/bitgen.js';
 import { padFeatsS6 } from './fpga/s6/pad-drives.js';
 import { placementOf, routedDesignS6, siteNetlist } from './fpga/s6/nextpnr.js';
 import { packInput, samePacking } from './fpga/s6/nextpnr-pack.js';
+import { f7LoopS6 } from './fpga/s6/f7-loops.js';
 import { memEdgesMixed } from './fpga/s6/pack.js';
 import { clockPadsS6, clockRouteReason } from './fpga/s6/clock-lines.js';
 
@@ -86,8 +87,9 @@ export function mountNextpnrS6(ctx) {
     // Map, the pads, the global buffers and the BSCANs fixed by Silinx's rules (#4776, fixedSitesS6: the ports without a
     // LOC too, on bonded pads, #4950), the rest (the block RAMs and DSP48A1s, #3137) as with its own Map
     // (nextpnr's packer puts in one slice two RAMs that only their clock's edge tells apart, and a flip-flop's data on the
-    // bypass input that a carry stage's constant needs: Silinx's Map then, #9905, #11904)
-    const byPacker = spec.s6Map !== 'silinx' && !memEdgesMixed(packed) && !packed.held;
+    // bypass input that a carry stage's constant needs; and it times an F7 multiplexer from its whole slice, a loop to it when
+    // the output comes back to the slice, #11906: Silinx's Map then, #9905, #11904)
+    const byPacker = spec.s6Map !== 'silinx' && !memEdgesMixed(packed) && !packed.held && !f7LoopS6(nl, packed);
     let fixed = new Map();
     if (!byPacker) {
       let r;
