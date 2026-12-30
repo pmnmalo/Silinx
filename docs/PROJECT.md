@@ -817,6 +817,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   done, nor in the loop's later turns, in the synthesis as in the simulation: a priority encoder gives its first match.
   SystemVerilog's `return` (a task's too), `break` and `continue` the same. The synthesis refuses `while`, `repeat` and
   `forever` loops and Verilog's `disable`, with their line.
+  What every path assigns before it leaves, or after the ones that left, is no latch, and none is said (#11774).
   An `out` parameter that a path through its procedure does not assign has its type's first value after the call, as VHDL has
   it, not the variable's value before it; the synthesis warns of it, at the call's line.
 * **A Verilog `for` whose body changes its own variable** (#11780) does in the circuit what it does in the simulation, through a

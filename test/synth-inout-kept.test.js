@@ -42,6 +42,9 @@ for (const [name, source] of Object.entries(HELD)) {
 for (const [name, source] of Object.entries({
   'an if and its else': vhdl('std_logic', "if a = '0' then x := d; else x := not d; end if;", 'p(v);', 'v'),
   'SystemVerilog, an if and its else': sv('if (!a) x = d; else x = ~d;'),
+  'an early return (#11774)': vhdl('std_logic', "if a = '0' then x := d; return; end if; x := not d;", 'p(v);', 'v'),
+  'a loop left by its exit (#11774)': vhdl('std_logic', "for i in 0 to 1 loop x := d; exit when a = '1'; x := not d; end loop;", 'p(v);', 'v'),
+  'SystemVerilog, an early return (#11774)': sv('if (!a) begin x = d; return; end x = ~d;'),
 })) {
   test(`#11819 an inout variable given on every path: no latch, no warning: ${name}`, { timeout: 120000 }, async () => {
     const r = await build(source);
@@ -89,10 +92,10 @@ for (const [name, [source, kept]] of Object.entries(NAMED)) {
 }
 
 // a loop in a block whose latch is written apart: the variable of a loop in it, given before it is read, is not said to be a latch (that
-// block started its copy at the variable's own value). (v's own warning is false where a break ends the turn that gave it, #11774)
+// block started its copy at the variable's own value), nor is v, where a break ends the turn that gave it (#11774)
 const LOOPS = {
-  'one that moves its variable': ['for (i = 0; i < 4; i = i + 1) begin for (j = 0; j < 2; j = j + 1) v = a ^ d; if (i == 0) v = ~c; else i = i + 3; if (b) break; end', 0, ['v']],
-  'one left by a break': ['for (i = 0; i < 2; i = i + 1) begin for (j = 0; j < 2; j = j + 1) v = a ^ d; if (b) break; v = c; end', 0, ['v']],
+  'one that moves its variable': ['for (i = 0; i < 4; i = i + 1) begin for (j = 0; j < 2; j = j + 1) v = a ^ d; if (i == 0) v = ~c; else i = i + 3; if (b) break; end', 0, []],
+  'one left by a break': ['for (i = 0; i < 2; i = i + 1) begin for (j = 0; j < 2; j = j + 1) v = a ^ d; if (b) break; v = c; end', 0, []],
   'one left before it gives the value': ['for (i = 0; i < 2; i = i + 1) begin if (a) break; v = c; end', 1, ['v', 'Warning: found logic loop in module t:']],
 };
 for (const [name, [loop, count, warnings]] of Object.entries(LOOPS)) {
@@ -109,10 +112,10 @@ for (const [name, [loop, count, warnings]] of Object.entries(LOOPS)) {
 const P1 = "procedure q is begin if c = '1' then v := a; end if; end;";
 const WHOLE = {
   'v := v after a call that gives v': [`variable v : std_logic := '0'; ${P1} procedure p is begin q; v := v; end;`, 'p; w <= v; z <= "00";', 1, ['p0_v0']],
-  'v := v, then a return': ["variable v : std_logic := '0'; procedure p is begin if c = '1' then v := v; z <= a & (a xor v); return; end if; z <= v & a; end;", 'p; w <= v;', 0, ['z']],   // (false, #11774)
-  // (every path gives v, but under the exit's flag Yosys sees a latch, its constant the set: what reads v needs the latch's output)
-  'a constant, then an exit': ["variable v : std_logic := '0'; procedure p is begin for i in 0 to 1 loop v := '1'; exit; end loop; end;", 'p; w <= v; z <= a & c;', 0, ['p0_v0']],
-  'a constant, then an exit, in two loops': ["variable v : std_logic := '0'; procedure p is begin for k in 0 to 1 loop for i in 0 to 1 loop v := '1'; exit; end loop; end loop; return; end;", 'p; w <= v; z <= a & c;', 0, ['p0_v0']],
+  'v := v, then a return': ["variable v : std_logic := '0'; procedure p is begin if c = '1' then v := v; z <= a & (a xor v); return; end if; z <= v & a; end;", 'p; w <= v;', 0, []],
+  // (every path gives v, under the exit's flag: no latch, #11774)
+  'a constant, then an exit': ["variable v : std_logic := '0'; procedure p is begin for i in 0 to 1 loop v := '1'; exit; end loop; end;", 'p; w <= v; z <= a & c;', 0, []],
+  'a constant, then an exit, in two loops': ["variable v : std_logic := '0'; procedure p is begin for k in 0 to 1 loop for i in 0 to 1 loop v := '1'; exit; end loop; end loop; return; end;", 'p; w <= v; z <= a & c;', 0, []],
   'v := v before it is given': [`variable v : std_logic := '0'; ${P1} procedure p is begin v := v; q; end;`, 'p; w <= v; z <= "00";', 1, ['p0_v0']],
   'v := v in a procedure within another': ["variable v : std_logic := '0'; procedure p is procedure q is begin v := v; if c = '1' then v := a; end if; end; begin q; end;", 'p; w <= v; z <= "00";', 1, ['p0_v0']],
   'v := a when c else v': ["variable v : std_logic := '0'; procedure p is begin v := a when c = '1' else v; end;", 'p; w <= v; z <= "00";', 1, ['p0_v0']],
