@@ -87,4 +87,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           V="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" out/* --title "Silinx $V" --notes-file notes.md
+          # (the repository's latest release: Silinx's alone, #11882)
+          gh release create "$GITHUB_REF_NAME" out/* --latest --title "Silinx $V" --notes-file notes.md

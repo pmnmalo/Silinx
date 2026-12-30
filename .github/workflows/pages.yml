@@ -1,7 +1,7 @@
 name: Pages
 # The single-file edition (Silinx.html: no install, runs in the browser) published on GitHub
 # Pages, so that a course page (e.g. Moodle, as a URL resource) can link to it:
-#   https://pmnmalo.github.io/Silinx/       the stable edition: the latest release
+#   https://pmnmalo.github.io/Silinx/       the stable edition: Silinx's newest release
 #   https://pmnmalo.github.io/Silinx/dev/   the development edition: main, after every push
 #                                               (its title says "dev:<commit> (<date>)";
 #                                               its browser storage is its own)
@@ -51,14 +51,14 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           firmwares: 'true'
-      # the stable edition: the latest release's tag, built from its own checkout (its own scripts and
-      # dependencies), at the root of the site
-      - name: The latest release
+      # the stable edition: the tag of Silinx's newest release (vX.Y.Z; not GitHub's "latest", which may be a package's,
+      # #11882), built from its own checkout (its own scripts and dependencies), at the root of the site
+      - name: Silinx's newest release
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          TAG=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" | node scripts/silinx-release-tag.mjs)
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Stable edition: $TAG ($(git rev-parse --short "$TAG^{commit}"))"
       - name: Build the stable edition (the site's root)
