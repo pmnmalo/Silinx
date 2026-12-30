@@ -190,3 +190,25 @@ for (const [name, body] of Object.entries({
     assert.deepEqual([r.status, r.reason ?? null, latches(r.cells), r.warnings], ['pass', null, 0, []]);
   });
 }
+
+// a variable that keeps its value, given to a procedure that only reads its inout: read from the latch, as one given to an in parameter
+// (the procedure read the latch's data: y followed d)
+const readOnly = (decl, call = 'm(v);') => ({ path: 't.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
+entity t is port (a, d, c : in std_logic; y : out std_logic); end;
+architecture r of t is begin process (all) variable v, w : std_logic; ${decl} begin if a = '1' then v := d; end if; ${call} y <= w; end process; end;
+` });
+const readOnlySv = task => ({ path: 't.sv', lang: 'verilog', text: `module t (input a, d, c, output reg y); reg v; ${task}
+  always @(a, d, c) begin if (a) v = d; m(v); end endmodule
+` });
+for (const [name, source] of Object.entries({
+  'VHDL': readOnly('procedure m(q : inout std_logic) is begin w := q xor c; end;'),
+  'VHDL, assigned on a path the call never takes': readOnly("procedure m(q : inout std_logic; k : in boolean) is begin w := q xor c; if k then q := '0'; end if; end;", 'm(v, false);'),
+  'SystemVerilog, an automatic task': readOnlySv('task automatic m(inout q); y = q ^ c; endtask'),
+  'Verilog, a static task': readOnlySv('task m(inout q); y = q ^ c; endtask'),
+})) {
+  test(`#11912 a kept variable given to a procedure that only reads its inout: ${name}`, { timeout: 120000 }, async () => {
+    const r = await build(source);
+    assert.deepEqual([r.status, r.reason ?? null, r.idle ?? false, latches(r.cells), r.warnings.length], ['pass', null, false, 1, 1]);
+    assert.match(r.warnings[0], /Latch inferred for signal/);
+  });
+}

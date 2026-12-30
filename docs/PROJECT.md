@@ -809,7 +809,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   SystemVerilog's `return` (a task's too), `break` and `continue` the same. The synthesis refuses `while`, `repeat` and
   `forever` loops and Verilog's `disable`, with their line.
   A variable given to a procedure or a task as `inout` keeps what the procedure's paths leave as it was, and so what a static Verilog
-  task's `output` gets no value on (#11819), and so does what a task or a procedure, or one it calls, assigns by its name (#11841); a VHDL procedure's `out` is a value of its own, copied back, and keeps nothing.
+  task's `output` gets no value on (#11819), and so does what a task or a procedure, or one it calls, assigns by its name (#11841); an `inout` that the procedure only reads takes the kept value (#11912); a VHDL procedure's `out` is a value of its own, copied back, and keeps nothing.
 * **The sign of a Verilog operator's result** is IEEE 1364-2005's (5.5), at one bit too: `~`, `&`, `|` and `^` of `signed`
   operands are signed, and a wider expression extends them with their sign (#9962).
 * **An HDL source translated to the other language** (`core/translate.js`, #2693: the Design pane's read-only view of a

@@ -164,7 +164,7 @@ function keptValues(p, { later = false, env: known = new Map(), depth = 0 } = {}
     if (!L) return;
     if (!s.fn?.body || !(q.dir === 'inout' || s.fn.static)) { write(L, st); return; }
     const of = got(s, k, st), full = of && of.def === all(of.n);
-    if (of && !of.some) return;
+    if (of && !of.some) { if (of.read) read(L, st); return; }   // (one the procedure only reads, #11912)
     // (an array turned round is a copy, given back whole, #10271)
     if (q.t.kind === 'array' && opposed(q.t, L.t)) { write(L, st); return; }
     write(L, st, full && !of.read ? null : of ?? { n: 0, some: null, def: 0n, read: true });
