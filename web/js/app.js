@@ -19,6 +19,7 @@ import { mountPhoneToolbar, fitPhoneMenus } from './phone-toolbar.js';
 import { initTasks, restoreStartTask } from './tasks.js';
 import { registerServiceWorker } from './pwa.js';
 import { createHistory, notRemovedLine } from './history.js';
+import { dropUndone } from './kept-steps.js';
 import { sharedUndo } from './history-shared.js';
 import { riskyReason } from './versions-risky.js';
 import { roleIn, viewHdl, whyNotMade } from '/core/view-hdl.js';
@@ -321,6 +322,7 @@ export const history = createHistory(api, {
   ...sharedUndo(() => S.project?.name),   // (a project shared live with editors: each one's own commands, #5739)
   before: (changed) => confirmDlg('Undo / Redo', `Changed since:\n${changed.slice(0, 12).join('\n')}${changed.length > 12 ? '\n…' : ''}\n\nUndo / Redo anyway (those changes are lost)?`),
   restored: (e, paths) => reopenFiles(paths, reloadProject, e.project),
+  stepped: dropUndone,   // (a new command: the bench's edits undone before it, no more, #11787)
   // (the toolbar's Undo / Redo follow the stacks as they change: a step moved to the redo stack enables Redo while its
   // Undo still writes and reloads, as Ctrl+Y and Edit ▸ Redo, which queue after it, #9202)
   changed: () => refreshSteps(),
@@ -368,7 +370,7 @@ setActionRunner((label, fn, opts) => {
 // (a read-only document, the HDL generated from a drawing (#1176): none, its Undo / Redo greyed out, #1192)
 export const docEditor = d => d && (d.editor ? (d.editor.readOnly?.() ? null : { undo: () => d.editor.exec('undo'), redo: () => d.editor.exec('redo') }) : d.schEditor || d.asmEditor || d.fsmEditor || d.ttEditor || d.petriEditor || d.circuitEditor || d.regsEditor || d.partEditor || d.symEditor || d.pinPlanner || null);
 // (a circuit's, the bench's: each of its steps knows when it was made, and they are given back when it opens again, #11787: Undo takes
-// back the later of its step and the command, Redo makes again the earlier one, the command when the circuit has none left)
+// back the later of its step and the command, Redo makes again the earlier one, the command when the circuit has none left; none that a new edit of the circuit has passed)
 const circuitSteps = () => docsState.active?.circuitEditor?.stepTimes() ?? null;
 export function undoesProject() {
   const s = circuitSteps();
@@ -376,7 +378,7 @@ export function undoesProject() {
 }
 export function redoesProject() {
   const s = circuitSteps();
-  if (s) return history.canRedo() && !(s.redo !== null && s.redo < history.redoMade()) && !(s.undo > history.redoMade());
+  if (s) return history.canRedo() && !history.passed(docsState.active.path) && !(s.redo !== null && s.redo < history.redoMade());
   return history.canRedo() && !(docsState.active?._editedAt > history.redoAt() && docEditor(docsState.active));
 }
 export async function projectUndo() {

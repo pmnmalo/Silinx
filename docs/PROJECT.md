@@ -1790,7 +1790,8 @@ language is an edit of the bench, as any other, and the drawings' files are made
 or placed, a lone device renamed, its top set, a module moved or removed) is a step of the project's. With the bench in front, Undo takes back the latest of the two and Redo makes again the earliest, by
 when each was first made, one at a time: after an edit, a command, an edit and a command, four Undos go back through each state, the files too, and four Redos come back. The bench keeps its own steps
 over a command that closes its editor and opens it again, over that command's Undo and Redo, and when its tab is closed and opened again: they are given back when the file opens on the very circuit they
-left. After a command the circuit is another one, and they come back with the command's Undo. A command cancelled or refused drops none; a new command drops the edits undone, as a new edit does. An
+left. After a command the circuit is another one, and they come back with the command's Undo. A command cancelled, refused or failed with nothing changed drops none. A command that changed the bench drops the edits undone before it. A new edit drops them too, and with
+the bench in front Redo no longer makes again a command undone before that edit, even once the edit is undone. An
 edit undone back to a text the file had writes that very text. Undo with no step left on the bench goes on to the project's older commands. The steps are dropped when another program, the MCP or another
 tab changes the file, and when the project is closed; a project followed or shared live keeps none, its Undo the shared one. They are in the page's memory alone: the last 20 closings, 16 million
 characters in all. Every digital circuit (`.circ.json`) is the same; the other drawings start with no steps when a command opens them again.

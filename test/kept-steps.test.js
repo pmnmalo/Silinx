@@ -3,7 +3,7 @@
 // their number and size bounded. And when a command was made, kept over its Undo and Redo (web/js/history.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { keepSteps, stepsFor, dropSteps } from '../web/js/kept-steps.js';
+import { keepSteps, stepsFor, dropSteps, dropUndone } from '../web/js/kept-steps.js';
 import { createHistory } from '../web/js/history.js';
 
 const B = 'bench.circ.json';
@@ -21,10 +21,18 @@ test('#11787 kept by project, file and circuit; not what the file does not have;
   assert.equal(stepsFor('p', B, 'b'), null);
 });
 
-test('#11787 a new command drops the steps undone; an Undo that takes back the last edit too gives the steps before it', () => {
+test('#11787 a command that ended drops the steps undone of the files it wrote, not before; an Undo that takes back the last edit too gives the steps before it', () => {
   dropSteps();
-  keepSteps('p', B, steps(['a', 'b', 'c'], 1), 'b', { undone: false });
+  keepSteps('p', B, steps(['a', 'b', 'c'], 1), 'b');
+  keepSteps('p', 'x.circ.json', steps(['a', 'b'], 0), 'a');
+  dropUndone('p', ['a.vhd']);
+  dropUndone('q', [B]);
+  assert.deepEqual(plain(stepsFor('p', B, 'b')), { hist: ['a', 'b', 'c'], times: [0, 1, 2], hi: 1 });
+  dropUndone('p', [B, 'a.vhd']);
   assert.deepEqual(plain(stepsFor('p', B, 'b')), { hist: ['a', 'b'], times: [0, 1], hi: 1 });
+  assert.ok(stepsFor('p', 'x.circ.json', 'a'));
+  dropUndone('p', ['x.circ.json']);
+  assert.equal(stepsFor('p', 'x.circ.json', 'a'), null);
   keepSteps('p', B, steps(['a', 'b', 'd']), 'd');
   dropSteps('p', ['x']);
   assert.deepEqual(plain(stepsFor('p', B, 'd')), { hist: ['a', 'b', 'd'], times: [0, 1, 2], hi: 2 });
@@ -72,4 +80,23 @@ test('#11787 when a command was made: the same after its Undo and its Redo, whil
   await h.redo();
   assert.deepEqual([files['a.txt'], h.lastMade(), h.lastAt() > made, h.redoMade()], ['2', made, true, 0]);
   assert.deepEqual([seen, h.restoring()], [[true, true], false]);
+});
+
+test('#11787 a command undone and passed by a new edit of a file: said for that file until it is made again; a command tells the files it wrote, one that fails with nothing changed none', async () => {
+  const files = { 'a.txt': '1' };
+  const api = { readFile: async (_p, f) => files[f], writeFile: async (_p, f, t) => { files[f] = t; }, deleteFile: async (_p, f) => { delete files[f]; },
+    project: async () => ({ name: 'p', files: [], fileTree: Object.keys(files) }), saveProject: async () => {} };
+  const told = [], h = createHistory(api, { project: () => 'p', files: () => Object.keys(files), stepped: (...a) => { told.push(a); } });
+  h.pass(B);
+  assert.equal(h.passed(B), false);   // (none undone)
+  await h.run('One', () => api.writeFile('p', 'a.txt', '2'));
+  await assert.rejects(h.run('Two', async () => { throw new Error('no'); }), /^Error: no$/);
+  assert.deepEqual(told, [['p', ['a.txt']]]);
+  await h.undo();
+  assert.equal(h.passed(B), false);
+  h.pass(B);
+  assert.deepEqual([h.passed(B), h.passed('x.circ.json'), h.canRedo()], [true, false, true]);
+  await h.redo();   // (from another document)
+  await h.undo();
+  assert.deepEqual([files['a.txt'], h.passed(B), told.length], ['1', false, 1]);
 });
