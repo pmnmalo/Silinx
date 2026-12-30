@@ -109,9 +109,10 @@ const changeCall = (raw, note, command) => async (name, change) => {
 
 /** A step's renames made again (side 'after', in their order) or undone ('before', the last first), through `ops`
  *  (renameFile), on the project's files `tree` (a Set of paths, kept up to date) (#9289). A folder goes whole when it
- *  holds the step's files only (`known`: path → whether it is the step's) and its other name is free, or when only its
+ *  holds the step's files only (`known`: path → whether it is the step's), each a file that side has where it goes (`lands`: one the
+ *  command deleted, or made, in the folder stays, and is removed after, #11784), and its other name is free, or when only its
  *  case changes; else file by file, the others left where they are. What cannot be renamed is left to the texts. */
-async function applyMoves(moves, side, { ops, name, tree, known }) {
+async function applyMoves(moves, side, { ops, name, tree, known, lands }) {
   const go = async (a, b) => {
     try { await ops.renameFile(name, a, b); } catch { return false; }
     for (const p of [...tree]) if (within(p, a)) { tree.delete(p); tree.add(movedPath(p, a, b)); }
@@ -123,9 +124,9 @@ async function applyMoves(moves, side, { ops, name, tree, known }) {
     if (!inside.length || src === dst) continue;
     const free = ![...tree].some(p => within(p, dst));
     const sameName = foldName(src) === foldName(dst);
-    if (free && (sameName || inside.every(known)) && await go(src, dst)) continue;
+    if (free && (sameName || inside.every(p => known(p) && lands(movedPath(p, src, dst)))) && await go(src, dst)) continue;
     if (!m.folder) continue;
-    for (const p of inside) if (known(p) && !tree.has(movedPath(p, src, dst))) await go(p, movedPath(p, src, dst));
+    for (const p of inside) if (known(p) && lands(movedPath(p, src, dst)) && !tree.has(movedPath(p, src, dst))) await go(p, movedPath(p, src, dst));
   }
 }
 
@@ -328,7 +329,8 @@ export function createHistory(api, hooks) {
     if (!tree || !e.moves?.length) return;
     const other = side === 'before' ? 'after' : 'before';
     const own = new Set(e.files.filter(f => f[other] !== null).map(f => f.path));
-    await applyMoves(e.moves, side, { ops, name: e.project, tree, known: p => own.has(p) });
+    const there = new Set(e.files.filter(f => f[side] !== null).map(f => f.path));
+    await applyMoves(e.moves, side, { ops, name: e.project, tree, known: p => own.has(p), lands: p => there.has(p) });
   };
   // files removed, to the .trash; never by a name that another file answers to: one of the project's, or one the step
   // then writes (`write`), spelled in another case (#9289)
