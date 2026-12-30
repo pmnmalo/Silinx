@@ -17,7 +17,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const KEPT = 'WARNING: nexys3/constraints/digital_clock.ucf puts 6 port(s) on parts of the Digilent Nexys3 of another kind: clk on B8, its BTN0, not a clock; led<2> on P7, its VGA_VSYNC, not an LED; seg<3> on N11, its LED5, not a display\'s segment; seg<5> on L13, its PS2_MOUSE_CLK, not a display\'s segment; an<2> on M13, its DP, not a digit\'s anode; an<3> on K14, its PS2_MOUSE_DATA, not a digit\'s anode: its pins are another board\'s (Update Constraints, or I/O Pin Planning)';
 const OTHER = 'its constraints are another board\'s (Update Constraints, or I/O Pin Planning)';
 const CHECK = ['an<2> on M13, its DP, not a digit\'s anode', 'an<3> on K14, its PS2_MOUSE_DATA, not a digit\'s anode', 'clk on B8, its BTN0, not a clock', 'led<2> on P7, its VGA_VSYNC, not an LED',
-  'seg<3> on N11, its LED5, not a display\'s segment', 'seg<5> on L13, its PS2_MOUSE_CLK, not a display\'s segment'].map((x) => `WARNING: F1 (Digilent Nexys3): ${x}: ${OTHER}`);
+  'seg<3> on N11, its LED5, not a display\'s segment', 'seg<5> on L13, its PS2_MOUSE_CLK, not a display\'s segment'].map((x) => `WARNING: nexys3 (Digilent Nexys3): ${x}: ${OTHER}`);
 const EVB = 'WARNING: gatemate_evb_vga/constraints/digital_clock.ccf: the Cologne Chip GateMate FPGA Evaluation Board + VGA has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a connector\'s pins)';
 
 // the bench open, Show inside on, its chip's wires by their I/O: their tips
@@ -90,12 +90,12 @@ uiTest('#8356 in Portuguese: the console\'s and the Check\'s lines translated', 
     // (the console's lines as they show in Portuguese: their tag kept, their text translated)
     const pt = (l) => page.eval(async (x) => { const { t, lateDictionaries } = await import('/js/i18n.js'); await lateDictionaries; return t(x); }, l.replace(/^WARNING: /, ''));
     assert.equal(await pt(KEPT), 'nexys3/constraints/digital_clock.ucf põe 6 porto(s) em peças da Digilent Nexys3 de outro tipo: clk em B8, a sua BTN0, não um relógio; led<2> em P7, a sua VGA_VSYNC, não um LED; seg<3> em N11, a sua LED5, não um segmento de um mostrador; seg<5> em L13, a sua PS2_MOUSE_CLK, não um segmento de um mostrador; an<2> em M13, a sua DP, não o ânodo de um dígito; an<3> em K14, a sua PS2_MOUSE_DATA, não o ânodo de um dígito: os seus pinos são de outra placa (Atualizar Restrições, ou Planeamento de Pinos de E/S)');
-    assert.equal(await pt(CHECK[3]), 'F1 (Digilent Nexys3): led<2> em P7, a sua VGA_VSYNC, não um LED: as suas restrições são de outra placa (Atualizar Restrições, ou Planeamento de Pinos de E/S)');
+    assert.equal(await pt(CHECK[3]), 'nexys3 (Digilent Nexys3): led<2> em P7, a sua VGA_VSYNC, não um LED: as suas restrições são de outra placa (Atualizar Restrições, ou Planeamento de Pinos de E/S)');
     assert.equal(await pt(EVB), 'gatemate_evb_vga/constraints/digital_clock.ccf: a Cologne Chip GateMate FPGA Evaluation Board + VGA não tem peça para seg<0..6>, an<0..3>, dp: deixados sem ligação (o Planeamento de Pinos de E/S põe-nos nos pinos de um conector)');
     // (the bench's Check in Portuguese: its six warnings)
     await openInside(page);
     const c = await page.eval(() => { document.querySelector('.doc:not([hidden]) .circ-check').click(); return true; });
     assert.ok(c);
-    await page.waitFor(() => window.__console().split('\n').some((l) => /F1 \(Digilent Nexys3\): led<2> em P7, a sua VGA_VSYNC, não um LED: as suas restrições são de outra placa/.test(l)), [], { what: 'the Check\'s line in Portuguese' });
+    await page.waitFor(() => window.__console().split('\n').some((l) => /nexys3 \(Digilent Nexys3\): led<2> em P7, a sua VGA_VSYNC, não um LED: as suas restrições são de outra placa/.test(l)), [], { what: 'the Check\'s line in Portuguese' });
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
 }, { timeout: 180000 });

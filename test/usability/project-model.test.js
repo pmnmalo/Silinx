@@ -20,7 +20,7 @@ const E = () => env;
 const had = BenchSession.had;
 // (Check Bench's, as the bench is drawn: a device of a bench of several with no cable, #7925)
 const ALONE = (id, board) => `WARNING:Circuit - "bench.circ.json": ${id} (${board}) joins nothing`;
-const BOTH = [ALONE('F1', 'Digilent Basys2'), ALONE('A1', 'Arduino Uno')];
+const BOTH = [ALONE('basys2', 'Digilent Basys2'), ALONE('uno', 'Arduino Uno')];
 
 uiTest('usability: project model: New Project as a Circuit, as a Pico, as Multi-device (an FPGA and an Arduino placed, one deleted, Undo, Redo)', E, async (page) => {
   await page.setViewport(1440, 900);
