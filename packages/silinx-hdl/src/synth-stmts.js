@@ -93,6 +93,15 @@ function writeMoving({ moving: { b, lo, len } }, to, val, ctx, ind) {
 const CASE_ATTRS = Object.assign(Object.create(null), { unique: '(* full_case, parallel_case *) ', unique0: '(* parallel_case *) ', priority: '(* full_case *) ' });
 const caseAttrs = s => CASE_ATTRS[s.q] ?? '';
 
+/** The items of the Verilog case s, its selector of w bits extended with its sign to its choices' width, with the choices that match one of the
+ *  selector's values alone: written at the selector's own width, Yosys sees when they are all its values, not in the extended one's
+ *  repeated bits (#11876). null: a choice that is not constant, or has an x or a z. */
+function ownWidthItems(s, w) {
+  if (!s.items.every(it => it.choices.every(ch => ch.k === 'c' && typeof ch.val?.v === 'bigint' && !ch.val.x))) return null;
+  const known = ({ val }) => { const n = V.toBig(V.withSign(val, true)); return n === BigInt.asIntN(w, n); };
+  return s.items.map(it => ({ ...it, choices: it.choices.filter(known) })).filter(it => it.choices.length);
+}
+
 export function mountStatements(ctx) {
   const {
     name, S, e, fail, firstWrites, fit, formal, frameCtx, isMem, localName, nullVec, packVal, place, startWords, placeText, posExpr,
@@ -241,7 +250,10 @@ export function mountStatements(ctx) {
         // only when all are signed (elaborate.js: s.cw, s.ss); VHDL: the choices have the width of
         // the expression
         const vl = s.ss !== undefined;
-        if (vl && s.cw > sel.w) sel = { x: fit(sel.x, sel.w, s.ss, s.cw, sel.s), w: s.cw, s: s.ss };
+        const atOwn = vl && s.ss && s.cw > sel.w ? ownWidthItems(s, sel.w) : null;   // (extended with its sign: written at its own width)
+        if (atOwn && !atOwn.length) return s.def ? stmt(s.def, ctx, ind, mode, loop) : '';
+        if (atOwn) s = { ...s, items: atOwn, variant: 'case' };
+        else if (vl && s.cw > sel.w) sel = { x: fit(sel.x, sel.w, s.ss, s.cw, sel.s), w: s.cw, s: s.ss };
         const choiceVal = v => (vl ? V.resize(V.withSign(v, s.ss), sel.w) : V.resize(v, Math.max(sel.w, v.w)));
         const hasRange = s.items.some(it => it.choices.some(ch => ch.range));
         const constChoices = s.items.every(it => it.choices.every(ch => ch.range || ch.k === 'c'));
