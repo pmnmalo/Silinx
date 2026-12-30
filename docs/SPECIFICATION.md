@@ -1022,7 +1022,9 @@ Its Python firmware is the Pico's choice (`runtime`, New Project's and its Prope
 Pico 2, MIT, pinned and downloaded as MicroPython's), run as the Pico's: its program `code.py` on its CIRCUITPY drive
 (1 MiB from 1 MiB into its flash, as the Pico's, with its folder's other files, `lib/`), its console its serial output
 from `code.py output:` on, a traceback its error; its starter `code.py` blinks its LED with `digitalio`. CircuitPython
-for the RP2350 waits by polling its timer (`time.sleep` too), so it runs about ten times slower than real time here.
+for the RP2350 waits by polling its timer in its start's first quarter of a second and in `input()` (its `time.sleep` sleeps),
+which run slower than real time here; a read of the timer's raw count (TIMERAWH, TIMERAWL) is worked out alone, the other
+peripherals not told the time (#11873).
 A CircuitPython device whose firmware cannot be read is an error, as the Pico's.
 
 Where MicroPython's firmware cannot be read (the static site: no local server), the device is **behavioural**, as it was before

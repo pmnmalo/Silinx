@@ -74,6 +74,15 @@ export class Timer extends Peripheral {
     return Math.max(1, Math.ceil((d * period - this.frac) / this.soc.psPerCycle));
   }
 
+  /** TIMERAWH and TIMERAWL read with no block told the cycles of the core's lag (bus.js): the count those cycles bring it
+   *  to, as tick() counts them (the SDK's busy waits and time_us_64 read them over and over, #11873). */
+  countRead(off, size) {
+    if ((off !== 0x24 && off !== 0x28) || size !== 4 || this.soc.resets.isHeld(this.block)) return undefined;
+    const { lag } = this.soc.cpu, period = lag ? this.period : 0;
+    const count = this.count + (period ? Math.floor((this.frac + lag * this.soc.psPerCycle) / period + 1e-9) : 0);
+    return off === 0x24 ? Math.floor(count / TWO32) >>> 0 : count % TWO32;
+  }
+
   read(off, peek) {
     switch (off) {
       case 0x08: return this.latchedHigh;
