@@ -17,7 +17,7 @@ const verified = new Set();   // (the folders checked by this process)
 function clangRiscvPin(lock = path.join(ROOT, 'package-lock.json')) {
   const p = JSON.parse(fs.readFileSync(lock, 'utf8')).packages?.[`node_modules/${NAME}`];
   if (!p?.resolved || !p.integrity) throw new Error(`${NAME} is not in package-lock.json`);
-  return { package: NAME, version: p.version, url: p.resolved, integrity: p.integrity, mb: 24 };
+  return { package: NAME, version: p.version, url: p.resolved, integrity: p.integrity, mb: 25 };
 }
 
 const dirOf = (pin) => process.env.SILINX_CLANG_RISCV_DIR

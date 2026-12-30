@@ -489,8 +489,9 @@ Third-party notices of @silinx/clang-riscv
 
 The package holds, built from their sources at the commits build.sh pins:
 
-1. LLVM (clang, lld, the LLVM tools, clang's resource headers, compiler-rt's builtins), from YoWASP's llvm-project
-   (llvmorg-22.1.0 with YoWASP's WASI patch): Apache License v2.0 with LLVM Exceptions, the text in LICENSE.
+1. LLVM (clang, lld, the LLVM tools, clang's resource headers, compiler-rt's builtins), from LLVM's llvm-project
+   (llvmorg-23.1.8), changed by this repository's patches/llvm-wasi.patch, YoWASP's WASI patch (YoWASP/llvm-project)
+   ported: Apache License v2.0 with LLVM Exceptions, the text in LICENSE.
 
 2. YoWASP's packaging of clang (YoWASP/clang: its build recipe, npm/lib/api.js and api.d.ts), Copyright Catherine
    "whitequark": Apache License 2.0, the text in LICENSE-YoWASP.txt. Its runtime, @yowasp/runtime (bundled in

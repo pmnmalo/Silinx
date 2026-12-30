@@ -85,7 +85,7 @@ test('#7817 blinky-nucleo\'s C built by the package downloaded (none installed):
   assert.equal(typeof mod.commands.clang, 'function');
   const built = await exampleHex('blinky', 'nucleo', clangRunner((l) => log.push(l), { installed: false, pin, fetchFn }));
   // (the example's .hex, by its SHA-256, as test/processor-examples-stm32.test.js records it)
-  assert.equal(crypto.createHash('sha256').update(built.hex).digest('hex'), '6b15e718b61014e1e1f675f970d29acac3a24e29953414298deaaf150c5c7c0c');
+  assert.equal(crypto.createHash('sha256').update(built.hex).digest('hex'), 'ca09a03857c3736d2d4cd549a401c4352ce36115710f7d68c1a41d0c52bd6473');
   assert.deepEqual(built.lines.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(log, [], 'kept by the first: no download said again');
   assert.equal(calls.length, 1);

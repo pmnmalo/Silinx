@@ -109,7 +109,7 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
     .catch(async (e) => { throw new Error(`${e.message}\n${(await lines(page)).slice(-8).join('\n')}\n${page.console.map((c) => `${c.type}: ${c.text}`).slice(-8).join('\n')}`); });
   assert.deepEqual(await ended(), [done + 1, before + 1], (await lines(page)).slice(-6).join('\n'));
   const browserRun = (await lines(page)).filter((l) => /PS program|^WARNING|^ERROR/.test(l)).slice(-3);
-  assert.equal(browserRun[0], 'zybo_z7: its PS program (1 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.');
+  assert.equal(browserRun[0], 'zybo_z7: its PS program (1 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by clang and lld (LLVM 23.1.8, in WebAssembly) in this browser, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.');
   assert.equal(browserRun[1], 'WARNING: zybo_z7/ps/main.c:1:2: check the clock [-W#warnings]');
   assert.match(browserRun[2], /^zybo_z7: its PS program build\/nodes\/zybo_z7\/ps\/out\/zybo_z7\.elf, \d+ bytes loaded in the on-chip memory \(\d+ of its 192 KB used, its \.bss and stack included\), its entry 0x00000000\.$/);
   // (its ELF and the record of what it was compiled from, #4690: the same as the server's)

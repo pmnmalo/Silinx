@@ -26,7 +26,7 @@ after(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-for (const [pkg, mb, server] of [['clang-arm', 30, (o) => clangArm({ installed: false, ...o })], ['clang-riscv', 24, (o) => clangRiscv({ installed: path.join('none', 'here'), ...o })]]) {
+for (const [pkg, mb, server] of [['clang-arm', 30, (o) => clangArm({ installed: false, ...o })], ['clang-riscv', 25, (o) => clangRiscv({ installed: path.join('none', 'here'), ...o })]]) {
   test(`#9232 ${pkg}'s download in the browser: its own size said, about ${mb} MB, as the local server's`, async () => {
     const url = `https://registry.test/${pkg}.tgz`, log = [], said = [];
     await assert.rejects(runClangIn({ url, integrity: 'sha512-x' }, ['--version'], {}, (l) => log.push(l), 'clang', pkg), { message: `clang could not be downloaded from ${url} (offline)` });

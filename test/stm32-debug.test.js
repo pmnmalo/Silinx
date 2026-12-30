@@ -56,7 +56,14 @@ test('#7068 an STM32 ELF\'s DWARF 5 lines as llvm-objdump -l says them; its glob
   }
   assert.ok(want.length >= 8, dump.slice(0, 20).join('\n'));
   const d = stm32Debug(r.elf, { 'src/main.c': 'n/main.c' });
-  assert.deepEqual(d.lines, want);
+  // (LLVM 23, #11271: a row of line 0 at main's first instruction too, after its line 8's; objdump then says no line there,
+  // Silinx line 8, where a breakpoint on it stops)
+  const last = new Map(dwarfLines(r.elf).filter(x => !x.end).map(x => [x.addr, x.line]));
+  assert.deepEqual(d.lines.filter(x => last.get(x.addr) !== 0), want);
+  assert.deepEqual(d.lines.filter(x => last.get(x.addr) === 0), [{ file: 'n/main.c', line: 8, addr: d.routines.find(x => x.name === 'main').addr }]);
+  const m = (await board({ breakpoints: [{ file: 'n/main.c', line: 8 }] })).b;
+  m.run(1e8);
+  assert.equal(m.takeBreak()?.line, 8);
   assert.equal(d.file, 'n/main.c');
   // (its rows in every file: Silinx's own startup.c and system.c too, by their build folder's names)
   assert.ok(['silinx/startup.c', 'silinx/system.c', 'src/main.c'].every(f => dwarfLines(r.elf).some(x => x.file === f)));

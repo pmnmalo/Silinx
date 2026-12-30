@@ -91,7 +91,7 @@ test('#5904 the browser edition\'s job: the server\'s first and last lines, the 
   const { job, build } = await localJob(BOARD, { 'silinx.json': '{}', 'zybo_z7/ps/main.c': 'int main(void) { int n; return 0; }\n' }, null, run);
   assert.equal(job.status, 'ok', job.error);
   assert.deepEqual(job.lines, [
-    "zybo_z7: its PS program (1 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx's startup code and Silinx's linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.",
+    "zybo_z7: its PS program (1 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by clang and lld (LLVM 23.1.8, in WebAssembly) in this browser, with Silinx's startup code and Silinx's linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.",
     "WARNING: zybo_z7/ps/main.c:3:5: unused variable 'n' [-Wunused-variable]",
     'zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf, 4 bytes loaded in the on-chip memory (16640 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
     'zybo_z7: its boot image build/nodes/zybo_z7/ps/out/BOOT.bin, 3072 bytes: in the root of a microSD card (FAT), the board\'s boot jumper on SD, it starts the program at power-on (not proved on a board yet).']);

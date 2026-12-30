@@ -114,7 +114,7 @@ test('#5904 every Zynq example\'s PS program compiled by clang and lld in WebAss
     const { job, elf } = await clangJob(ex, n.id);
     assert.equal(job.status, 'ok', `${ex}: ${job.error} ${job.lines.join('\n')}`);
     assert.deepEqual(errorsAndWarnings(job), NO_PL(n), `${ex}: no other warning`);
-    assert.match(job.lines[0], /by clang and lld \(LLVM 22\.1\.0, in WebAssembly\) in this browser/, ex);
+    assert.match(job.lines[0], /by clang and lld \(LLVM 23\.1\.8, in WebAssembly\) in this browser/, ex);
     assert.match(job.lines.at(-2 - NO_PL(n).length), new RegExp(`^${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
     const { entry, sections } = allocSections(elf);
     assert.equal(entry, 0, ex);
