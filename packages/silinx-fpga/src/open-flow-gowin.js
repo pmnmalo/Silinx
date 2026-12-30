@@ -7,7 +7,8 @@
 // not place or keep (gowin-checks.js, #4352). A differential pair's N port takes the second pin of its P port's IO_LOC ("p" 62,61:
 // Gowin's convention, #4351). A dual-port block RAM with both output registers on is given to nextpnr with port B's made of flip-flops
 // (gowin-dual-port.js, #9864), a narrow one read with an enable with its OCE joined to its CE (gowin-read-enable.js, #10551),
-// and every one with its unused address bits at 1 (gowin-unused-address.js).
+// and every one with its unused address bits at 1 (gowin-unused-address.js). In nextpnr's routed design, a carry chain's carry in from
+// the logic is corrected (gowin-carry-in.js, #11824).
 import { scriptSynthesis } from './synth-script.js';
 import { PAD_CELLS } from './pad-cells.js';
 import { CST } from './cst.js';
@@ -21,6 +22,7 @@ import { gowinReadEnables } from './gowin-read-enable.js';
 import { gowinMixedWidths } from './gowin-mixed-widths.js';
 import { gowinUnusedAddresses } from './gowin-unused-address.js';
 import { gowinWriteData } from './gowin-write-data.js';
+import { gowinCarryIns } from './gowin-carry-in.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS } from './open-flow-steps.js';
 import { bestOfSeeds, netlistCells, seedPlan } from './nextpnr-seeds.js';
@@ -168,7 +170,8 @@ function mountGowin(ctx) {
     });
     for (const l of lines.filter(l => /^Warning:/.test(l))) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
     const r = JSON.parse(text(out['report.json']));
-    report.files.routed = io.write('open/routed.json', text(out['routed.json']));
+    routed = gowinCarryIns(text(out['routed.json']));
+    report.files.routed = io.write('open/routed.json', routed);
     const items = gowinPlaced(r).map(([name, u]) => ctx.util(name, u.used, u.available));
     report.map = { utilization: items, warnings: 0, errors: 0 };
     log('Device utilization (nextpnr-himbaechel-gowin):');
@@ -176,7 +179,6 @@ function mountGowin(ctx) {
     for (const f of fmax) log(`Clock ${f.clock}: ${f.achieved} MHz (${f.constraint == null ? 'no constraint' : `${f.achieved >= f.constraint ? 'met' : 'NOT met'}, ${f.constraint} MHz asked`})`);
     report.par = { routed: true, unroutedSignals: 0, done: true, engine: 'nextpnr', ...(seeds && { seed, seeds }), fmax, constraintsMet: fmax.every(f => f.constraint == null || f.achieved >= f.constraint) };
     timing.record(r, fmax, seeds);
-    routed = text(out['routed.json']);
     // (nextpnr's routed design: the Post-Place & Route model's, #4362)
     ctx.setRouted?.(routed);
     log(`Placed and routed by nextpnr-himbaechel-gowin in ${ms(t)}: ${report.files.routed}`);
@@ -186,7 +188,9 @@ function mountGowin(ctx) {
   async function runBitgen() {
     const dev = gowinDevice(spec);
     if (!dev) throw new StepError(`${spec.device}-${spec.pkg}${spec.speed || ''}: not a Gowin device of nextpnr-himbaechel-gowin here (${Object.keys(GOWIN_DEVICES).join(', ')})`, [], '');
+    // (an earlier run's, of a Silinx before #11824 maybe)
     if (routed == null) routed = io.read('open/routed.json');
+    if (routed != null) routed = gowinCarryIns(text(routed));
     if (routed == null) throw new StepError('no routed design: run Place & Route first', [], '');
     const t = now();
     let fs;

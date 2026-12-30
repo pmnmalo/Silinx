@@ -49,8 +49,8 @@
       "fsBytes": 2069320
     },
     "micro80-fpga": {
-      "routed": "f6ac29eb0c83557adf64f724324640d1b57d2205e3262d93c20e450a2470e5c1",
-      "fs": "773083f8c0c4314bf5581faf46d349be9c397508039dbae437e0d0dbe585ef41",
+      "routed": "6b45c0ec7817e06370bf1a9674259ad4e851885c5c393285f2acb13822f0a958",
+      "fs": "a022179762650a2b0e5ae3730fa7ed1d3744728bdfcef7a59f10f343898a5091",
       "fsBytes": 3556680
     },
     "lock-fpga": {
