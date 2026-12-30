@@ -56,7 +56,7 @@ for (const theme of ['light', 'dark']) {
     await page.key('Escape'); await page.waitNoDialog();
     // SSim's Force Selected Signal
     await go(page, 'sim');
-    await page.click('#task-sim-panel .task-sim-bench .row');
+    await page.click('#task-sim-panel .task-sim-bench .row > .lbl');
     await page.waitFor(() => document.querySelector('#task-sim-host .isim-objs tbody tr')?.getClientRects().length > 0, [], { what: 'the simulation', timeout: 60000 });
     await page.rightClick('#task-sim-host .isim-objs tbody tr');
     await page.click('.isim-menu-item', { text: 'Force Constant...' });

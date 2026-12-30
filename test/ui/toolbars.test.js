@@ -60,7 +60,7 @@ for (const theme of ['light', 'dark']) {
     await open(`Traffic-${theme}`, 'basys2/src/traffic.fsm.json', 'fsm');
     await page.openProject(`Blinky-${theme}`);
     await go(page, 'sim');
-    await page.click('#task-sim-panel .task-sim-bench .row');
+    await page.click('#task-sim-panel .task-sim-bench .row > .lbl');
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim-toolbar')?.getClientRects().length > 0, [], { what: 'the simulation', timeout: 60000 });
     bars.ssim = await toolbar(page);
     await go(page, 'edit');
@@ -106,7 +106,7 @@ uiTest('#1409 SSim\'s toolbar line as high as the other toolbars', E, async (pag
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .editor-bar')?.getClientRects().length > 0, [], { what: 'the HDL' });
   const hdl = await page.eval(() => Math.round(document.querySelector('.doc:not([hidden]) .editor-bar').getBoundingClientRect().height));
   await go(page, 'sim');
-  await page.click('#task-sim-panel .task-sim-bench .row');
+  await page.click('#task-sim-panel .task-sim-bench .row > .lbl');
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim-wavewin > .caption .isim-toolbar')?.getClientRects().length > 0, [], { what: 'the simulation', timeout: 60000 });
   const line = await page.eval(() => Math.round(document.querySelector('.doc:not([hidden]) .isim-wavewin > .caption').getBoundingClientRect().height));
   assert.deepEqual([hdl, line], [41, 41], 'the toolbars 40 px and their line');

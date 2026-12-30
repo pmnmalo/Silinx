@@ -38,7 +38,7 @@ uiTest('#8695 a test bench\'s Simulation Properties: the random seed kept, New S
   await page.waitConsole(/^Simulation Properties: random seed 77\.$/m);
   assert.equal((await json()).system.simulate.seed, 77);
   // (the run with it: its first line; the test bench's row clicked simulates it)
-  await page.click('#task-sim-panel li.task-sim-bench[data-bench=tbr] > .row');
+  await page.click('#task-sim-panel li.task-sim-bench[data-bench=tbr] > .row > .lbl');
   await page.waitConsole(/^Random seed: 77$/m, { timeout: 60000 });
   // (SSim closed: the Simulation tab's test benches again)
   await page.waitFor(() => !!window.SilinxApp.findDoc('isim:tbr'), [], { what: 'SSim open' });
@@ -83,7 +83,7 @@ uiTest('#9118 a test bench\'s Simulation Properties: its plusargs kept, the run 
   await page.waitConsole(/^Simulation Properties: plusargs \+N=42 \+DEBUG\.$/m);
   assert.equal((await jsonOf('SimPlus')).system.simulate.plusargs, '+N=42 +DEBUG');
   // (the run with them)
-  await page.click('#task-sim-panel li.task-sim-bench[data-bench=tbr] > .row');
+  await page.click('#task-sim-panel li.task-sim-bench[data-bench=tbr] > .row > .lbl');
   await page.waitConsole(/^Plusargs: \+N=42 \+DEBUG$/m, { timeout: 60000 });
   await page.waitConsole(/^n=42$/m);
   await page.waitConsole(/^debug 1$/m);
