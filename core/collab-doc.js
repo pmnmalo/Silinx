@@ -126,6 +126,9 @@ export function putProject(doc, json) {
 // (an editor's own description, under a key only it sets: core/collab-files.js setDescription)
 const EDIT_KEY = 'edit:';
 export const editKey = doc => `${EDIT_KEY}${doc.clientID}`;
+// (#11999: what that one was made from, under another prefix: an older owner's page takes every `edit:` key for a description)
+const BASE_KEY = 'was:';
+export const baseKey = doc => `${BASE_KEY}${doc.clientID}`;
 /** The project's description as this participant has it, its JSON text (undefined: none yet): the one it proposed itself
  *  while the owner has not answered it (#11495: the owner's, published at the same time, may be the one the shared value keeps,
  *  though it is older than the proposal the owner then takes), else the shared one. An owner that answers none (an older Silinx's): the shared one. */
@@ -150,7 +153,7 @@ export function publishProject(doc, { project, files, owner = '', bases = new Ma
     if (meta.get('answers') !== true) meta.set('answers', true);
     putProject(doc, project);
     const pj = doc.getMap('project');
-    for (const k of [...pj.keys()]) if (k.startsWith(EDIT_KEY)) pj.delete(k);
+    for (const k of [...pj.keys()]) if (k.startsWith(EDIT_KEY) || k.startsWith(BASE_KEY)) pj.delete(k);
     for (const [p, t] of Object.entries(files)) if ((!unsaved.has(p) || docFile(doc, p) === null) && putFile(doc, p, t, { base: merged(p) ? diskText(doc, p) ?? null : null })) noteDisk(doc, p, t);
     for (const p of [...doc.getMap('files').keys()]) if (!Object.hasOwn(files, p) || !shareable(p, files[p])) dropFile(doc, p);
     syncDrawings(doc, Object.fromEntries(Object.entries(files).filter(([p, t]) => shareable(p, t))), bases);
@@ -299,7 +302,7 @@ export function watchDoc(doc, onChange, { inOrder = false } = {}) {
     const list = [...changes].filter(([p]) => sharedPath(p)).map(([path, kind]) => ({ path, kind })).sort((x, y) => x.path.localeCompare(y.path));
     const pj = tr.changed.has(project);
     // (#5064: the description an editor proposed in this change, under its own key: core/collab-files.js setDescription)
-    const own = pj ? [...tr.changed.get(project)].filter(k => typeof k === 'string' && k.startsWith(EDIT_KEY)).map(k => project.get(k)).filter(v => typeof v === 'string') : [];
+    const own = pj ? [...tr.changed.get(project)].filter(k => typeof k === 'string' && k.startsWith(EDIT_KEY)).map(k => ({ who: k, text: project.get(k), was: project.get(BASE_KEY + k.slice(EDIT_KEY.length)) })).filter(v => typeof v.text === 'string') : [];
     // (a Y.Map keeps the item of a key taken out, its content until it is collected)
     const made = list.filter(c => c.kind === 'created'), renames = [];
     for (const { path: from } of made.length ? list.filter(c => c.kind === 'deleted') : []) {
@@ -308,7 +311,7 @@ export function watchDoc(doc, onChange, { inOrder = false } = {}) {
       const to = same.find(c => c.path.split('/').at(-1) === name) ?? same[0];
       if (to) renames.push([from, to.path]);
     }
-    if (list.length || pj) onChange({ changes: list, ...(renames.length ? { renames } : {}), project: pj, ...(own.length ? { description: own.at(-1) } : {}) });
+    if (list.length || pj) onChange({ changes: list, ...(renames.length ? { renames } : {}), project: pj, ...(own.length ? { description: own.at(-1).text, proposals: own } : {}) });
   };
   doc.on('afterTransaction', fn);
   return () => doc.off('afterTransaction', fn);
