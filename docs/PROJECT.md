@@ -978,6 +978,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A process's variables in a translated generate** (#11693): a variable of a process in a `for generate`, or in an `if generate`, is a reg of the
   generate's block, one for each turn, as VHDL has it; so is the `initial` block of an array declared there. Those of any other process are the
   module's. A loop's integer is the module's, as each block gives it a value before reading it.
+* **A slice, or an element, of a function's result in a translated file** (#11720): Verilog has a part-select of a name alone, so the value is shifted
+  right and its low bits are cut, `resize(a, 12)(7 downto 4)` as `low_4($unsigned({{4{1'b0}}, a} >> 4))`, by the bounds that the function's result has
+  in VHDL (its type's, `n - 1 downto 0` for numeric_std's), an element's index that is not constant too. A slice of a slice of a name, `x(7 downto
+  4)(6 downto 5)`, is the name's, `x[6:5]`. One whose width or bounds are not known is refused.
 * **An array of one-bit elements with a value of its own, in a translated file** (#11722, `core/translate-ver-arrays.js`): one vector with the value in its
   declaration, `reg [0:3] m = 4'b0110;` for a VHDL array of `std_logic`, `bit`, `boolean` or an enumeration of two values, a signal, a variable or a
   constant, of the array's own range; its elements are written the same, `m[a]`. XST for the Spartan-3E loses the first values of a memory of single
