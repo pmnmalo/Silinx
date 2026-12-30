@@ -388,7 +388,7 @@ or through its sub-circuits at any depth (#7772). A C or C++ source's module is 
 by Silinx HLS): the Parts panel leaves it out and `edit_circuit` refuses it. The MCP's
 `circuit_parts` lists the project's modules (`module:<name>`, its file) and `edit_circuit` places one. When several places have a
 module of one name (#11308), the chip is the bench's own, else the Library's; when only devices have it, several of them, the chip
-is not placed, neither from the Parts panel nor by a paste, a template or `edit_circuit`: *'gate' is a module of aa and of bb: a chip on
+is not placed, neither from the Parts panel nor by a paste or `edit_circuit`: *'gate' is a module of aa and of bb: a chip on
 the bench could not say whose it is. Rename this one, or move it to the bench (its row's Move to ▸)*.
 
 ### Implement in…
