@@ -11,8 +11,8 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { closable } from './server-close.js';
 import { mcpTools } from './mcp-tools.js';
-import { projectDoc } from '../core/collab-doc.js';
-import { whyNotWritten } from '../core/collab-shared.js';
+import { projectDoc, putFile } from '../core/collab-doc.js';
+import { renameNotKept, whyNotWritten } from '../core/collab-shared.js';
 
 const BENCH = 'bench.circ.json';
 let tmp, base, closeSrv;
@@ -51,19 +51,28 @@ test('#11641 whyNotWritten: a device with files renamed, in its case alone too; 
   assert.equal(whyNotWritten(doc, 'src/x.circ.json', bench(['A', 'one']), { files, was }), null, 'another circuit');
 });
 
+test('#11688 renameNotKept: what an editor is told of a device renamed, by the files it is shown; a move, one with no file, another drawing: nothing', () => {
+  const doc = projectDoc(), bench = (...parts) => ({ parts: parts.map(([id, label, x = 0]) => ({ id, label, type: 'fpga-basys2', x, y: 0 })) });
+  putFile(doc, 'd1/src/top.v', 'module top; endmodule\n');
+  const was = bench(['A', 'd1'], ['B', 'd2']), told = (now, path = BENCH, before = was) => renameNotKept(doc, path, before, now);
+  assert.equal(told(bench(['A', 'one'], ['B', 'd2'])), `${BENCH}: your change is not written, and is put back: ${why('d1')}`);
+  assert.deepEqual([told(bench(['A', 'd1', 90], ['B', 'd2'])), told(bench(['A', 'd1'], ['B', 'two'])), told(bench(['A', 'one']), 'src/x.circ.json'), told(bench(['A', 'one']), BENCH, null)], [null, null, null, null]);
+});
+
 test('#11641 shared live: an editor\'s rename of a device not written, said; a device added, and the owner\'s own rename with its folder', async () => {
   await ok('new_project', { name: 'p', start: 'multi' });
   await ok('edit_circuit', { project: 'p', path: BENCH, operations: ['d1', 'd2'].map((label, i) => ({ op: 'add', type: 'fpga-basys2', at: [i * 500, 0], label })) });
   for (const d of ['d1', 'd2']) await ok('write_file', { project: 'p', path: `${d}/src/top.v`, text: 'module top(input a, output y);\n  assign y = a;\nendmodule\n' });
   const { data: { editLink: link } } = await ok('share_project', { project: 'p', name: 'Ana', server: base, editors: true });
   const read = async () => JSON.parse((await ok('follow_project', { link, name: 'Bot', path: BENCH })).data.text);
-  const write = async change => { const m = await read(); change(m); await ok('follow_project', { link, write: { path: BENCH, text: JSON.stringify(m, null, 2) } }); };
+  const write = async change => { const m = await read(); change(m); return (await ok('follow_project', { link, write: { path: BENCH, text: JSON.stringify(m, null, 2) } })).text.split('\n').filter(l => /^WARNING/.test(l)); };
   const labels = m => m.parts.map(p => p.label), disk = async () => labels(JSON.parse(await P.readFile('p', BENCH)));
   const warnings = async () => (await ok('share_project', { project: 'p', action: 'status' })).data.warnings;
-  await write(m => { m.parts.push({ id: 'N1', type: 'arduino-uno', x: 1500, y: 0, label: 'uno' }); });
+  assert.deepEqual(await write(m => { m.parts.push({ id: 'N1', type: 'arduino-uno', x: 1500, y: 0, label: 'uno' }); }), []);
   await until(async () => (await disk()).includes('uno'), 'the device added');
   assert.deepEqual(await warnings(), []);
-  await write(m => { m.parts.find(p => p.label === 'd2').label = 'two'; });
+  // (the editor told the owner's reason, #11688)
+  assert.deepEqual(await write(m => { m.parts.find(p => p.label === 'd2').label = 'two'; }), [`WARNING: ${BENCH}: your change is not written, and is put back: ${why('d2')}.`]);
   await until(async () => (await warnings()).length, 'the refusal');
   assert.deepEqual(await warnings(), [`${BENCH}: an editor's change not written: ${why('d2')}`]);
   assert.deepEqual(await disk(), ['d1', 'd2', 'uno']);

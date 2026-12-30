@@ -22,7 +22,7 @@ import * as P from './projects.js';
 import { readProjectWhole } from './whole-read.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { projectDoc, publishProject, sharedPath, docProject, docFile, gatedDocFile, watchDoc, gateEdit, isShared } from '../core/collab-doc.js';
-import { whyNotWritten } from '../core/collab-shared.js';
+import { renameNotKept, whyNotWritten } from '../core/collab-shared.js';
 import { isTrusted, markEditedByEditor } from '../core/trust.js';
 import { applyEdits, sourceChange, setDescription, editQueue, generatedFiles } from '../core/collab-files.js';
 import { lateEdits } from '../core/collab-late.js';
@@ -558,8 +558,10 @@ export async function sharedRun(name, { steps, ok, warnings = [], lines = [] }) 
 // own), what changed in it since this client last read the file (#9374: core/collab-write.js; `cur.read`), so that the
 // others' changes meanwhile are kept; its lines: those kept, the ids changed, what it left out (its view settings, #4239)
 function writeShared({ session: { doc }, read }, path, text) {
+  const was = drawingModel(doc, path)?.model;
   const { others, renamed } = writeFrom(doc, path, text, read.get(path), { client: doc.clientID });
-  const out = [];
+  const kept = was && renameNotKept(doc, path, was, drawingModel(doc, path)?.model);   // (#11688)
+  const out = kept ? [`WARNING: ${kept}.`] : [];
   if (others) out.push(`${path}: what the others changed in it since you read it is kept.`);
   if (renamed.length) out.push(`${path}: its new objects' ids: ${renamed.map(([a, b]) => `${a} is ${b}`).join(', ')}.`);
   if (!liveDrawing(path)) { read.set(path, text); return out; }

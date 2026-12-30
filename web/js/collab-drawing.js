@@ -12,6 +12,7 @@
 //   bindDrawing(d, doc, path, { mine, say }) -> unbind()      keepDrawingsBound(bound, docs, doc, editable, opts)
 import * as Y from 'yjs';
 import { putDrawing, drawingModel, drawingMap, pruneDrawing, sameModel, withView } from '/core/collab-model.js';
+import { renameNotKept } from '/core/collab-shared.js';
 import { editorOf, modelOf } from './collab-editor.js';
 
 const RETRY_MS = 120, MERGE_MS = 1500;
@@ -59,6 +60,9 @@ function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () =
       if (closed) return;
       if (key === undefined || key !== lastKey) um.stopCapturing();
       lastKey = key ?? null;
+      // (an editor's rename of a device that has files, #11688: the owner's side puts it back; said here too)
+      const kept = mine ? null : renameNotKept(doc, path, last, model);
+      if (kept) say(`WARNING: ${kept}.`);
       const { renamed } = putDrawing(doc, path, model, { base: last, client: doc.clientID, origin });
       last = drawingModel(doc, path)?.model ?? last;
       if (renamed.size || !same(withView(path, last, modelOf(ed)), modelOf(ed))) apply({ renamed });
