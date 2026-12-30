@@ -1,12 +1,13 @@
 // A bench's real boards in the page (#9248, docs/SPECIFICATION.md "Hardware in the loop"): the devices set to real, each its
 // board on a Web Serial port. The port is asked for on the click that starts the run (the browser shows its chooser only
 // then), before anything is built, and kept for the next runs of the page; it is opened last, the bench ready in its worker
-// (web/js/bench-remote.js), the bytes both ways passed between the port and the worker.
+// (web/js/bench-remote.js), the bytes both ways passed between the port and the worker. A device set to run in QEMU (#9773) is
+// joined the same way, its QEMU's socket (web/js/bench-qemu.js) in the port's place.
 //
 //   const r = await choosePorts(sys, ids, { project });        // { ports: Map(device → port) } | { error } | null: none chosen
-//   const boards = await joinPorts(plan.real, ports, { onBytes, onEnd });   // { write(id, bytes), close(), said }
+//   const boards = await joinPorts(plan.real, ports, { onBytes, onEnd });   // { write(id, bytes), tell(id, m), close(), said, warned }
 import { isTrusted, untrustedMessage } from '../../core/trust.js';
-import { openReal, realText } from '../../core/bench-real.js';
+import { openReal, realText, qemuText, qemuOldText } from '../../core/bench-real.js';
 import { mcuBoard } from '../../core/bench-doc.js';
 import { SerialLine, portFilters, serialPortText, webSerialMissing } from '../../core/serial-line.js';
 
@@ -43,10 +44,19 @@ export async function choosePorts(sys, ids, { project, nav = globalThis.navigato
 }
 
 /** The boards of a run's plan (`list`: core/bench-real.js realPlan's) opened on their `ports`: onBytes(id, bytes) what each
- *  sends, onEnd(id, why) when it is gone; `sys` the run's. Throws when one does not open, the others closed. `signal`: the
+ *  sends, onEnd(id, why) when it is gone, onUnread(id, n) the bytes a QEMU's program did not read; `sys` the run's; `qemuSocket()`:
+ *  the socket of a QEMU, the local server's (null: none here). Throws when one does not open, the others closed. `signal`: the
  *  run over (its view closed, its worker failed), its ports closed at once, one still opening or waited for too. */
-export async function joinPorts(list, ports, { sys, project, onBytes, onEnd, signal = null, bootMs = BOOT_MS }) {
-  const said = [];
+export async function joinPorts(list, ports, { sys, project, onBytes, onEnd, onUnread = () => {}, signal = null, bootMs = BOOT_MS, qemuSocket = null }) {
+  const said = [], warned = [];
+  const openIn = async r => {
+    if (!qemuSocket) throw new Error('QEMU runs on the local server only');
+    const q = await (await import('./bench-qemu.js')).openQemu(await qemuSocket(), { project: project.name, machine: mcuBoard(sys.nodes.find(n => n.id === r.id).board).qemu, flash: r.qemu },
+      { signal, onBytes: b => onBytes(r.id, b), onEnd: why => onEnd(r.id, why), onUnread: n => onUnread(r.id, n) });
+    said.push(qemuText(r, q.version));
+    if (q.old) warned.push(qemuOldText(r.id, q.old));
+    return q;
+  };
   const open = async r => {
     const port = ports.get(r.id), node = sys.nodes.find(n => n.id === r.id);
     if (!port) throw new Error('its real board is not connected');
@@ -74,6 +84,6 @@ export async function joinPorts(list, ports, { sys, project, onBytes, onEnd, sig
       close,
     };
   };
-  const lines = await openReal(list, open);
-  return { said, write: (id, bytes) => lines[id]?.write(bytes), close: () => { for (const l of Object.values(lines)) l.close(); } };
+  const lines = await openReal(list, r => (r.qemu ? openIn(r) : open(r)));
+  return { said, warned, write: (id, bytes) => lines[id]?.write(bytes), tell: (id, m) => lines[id]?.tell?.(m), close: () => { for (const l of Object.values(lines)) l.close(); } };
 }

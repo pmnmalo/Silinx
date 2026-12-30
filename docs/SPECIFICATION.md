@@ -6328,7 +6328,7 @@ given alone, without a project, is the caller's own choice and is opened. **Real
 picks the port in the browser's chooser at each click.
 
 **Hardware in the loop** (#9248, `core/bench-real.js`): each device of a Simulate run is either simulated or real: its
-Properties' **In Simulate Bench** on the bench (Simulated, Real board), kept in the Simulation Properties
+Properties' **In Simulate Bench** on the bench (Simulated, Real board; an ESP32's In QEMU, below), kept in the Simulation Properties
 (`system.simulate.real`, the ids; the MCP's `set_process_properties`, `simulation: { real }`).
 
 - **What can be real**: a microcontroller or an FPGA board on the bench by one UART cable, 7 or 8 data bits. A cable of
@@ -6358,10 +6358,18 @@ Properties' **In Simulate Bench** on the bench (Simulated, Real board), kept in 
 **An ESP32 in QEMU** (#9773, `server/qemu-device.js`). In a Simulate run an ESP32 runs its behavioural MicroPython, or its
 real firmware (ESP-IDF's, Arduino's, MicroPython's own) in Espressif's QEMU on the local server. The Simulation Properties
 say which: `system.simulate.qemu`, `{ device: its flash image }`, set by the MCP's `set_process_properties`,
-`simulation: { qemu: { esp: "esp/flash.bin" } }`. The interface cannot choose it yet: a device set so says **In QEMU** at
-its Properties' In Simulate Bench, until Simulated or Real board is chosen there; its Simulate Bench runs the device's
-MicroPython, with a warning.
+`simulation: { qemu: { esp: "esp/flash.bin" } }`, or in the interface, by the device's Properties: **In Simulate Bench: In
+QEMU**, offered to a device QEMU can run, and its **Flash image** under it, a file of the project. The project's one `.bin`
+(none of `build/`) is taken; with none or several the image is asked for, and nothing is kept until it is named.
 
+- **In the interface** the bench runs in the page and the QEMU on the local server, joined by a WebSocket (`/api/qemu`,
+  `server/qemu-socket.js`), one for each device. It is opened with the server's token by the server's own page only: never with
+  the key of the shared projects' relay, nor by the pages of its origins. The server makes the checks of the MCP's run itself
+  (a trusted project, the image, the arguments its own). At most 32 KiB that the bench has not taken are on their way: from
+  there its QEMU's UART waits, and nothing is lost. The QEMU is paused while the run is, and ends with the simulation's tab,
+  with its page or with the server.
+- **The browser edition has no QEMU**: it does not offer it; a device set so elsewhere says In QEMU there, and its Simulate
+  Bench runs the device's MicroPython, with a warning.
 - **It joins the bench as a real board does**, and what is said above of one holds: one UART cable, its other pins left out
   with a warning, nothing of it built for the run, a trusted project only, the bench in real time, Try it without it. The
   same device cannot be both.

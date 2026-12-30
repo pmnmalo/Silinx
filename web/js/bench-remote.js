@@ -31,7 +31,7 @@ const bases = () => ({ jspi: micropythonJspiBase(), wasm: assetBase('/vendor/mic
 export function startSystemRun(system, inputs, { emulate = false, stimulus = null, triggers = [], joinReal = null, signal = null } = {}) {
   let w;
   try { w = spawn(); } catch (e) { return Promise.resolve({ error: `no Web Worker to run it in: ${e.message}` }); }
-  let n = 0, report = null, boards = null;   // (boards: its real ones, #9248)
+  let n = 0, report = null, boards = null, untold = [];   // (boards: its real ones, #9248; untold: what its worker told them before they were open, #9773)
   // (the run over, its view closed (`signal`), its close() or its worker failed: its real boards' ports closed)
   const over = new AbortController();
   if (signal?.aborted) over.abort(); else signal?.addEventListener('abort', () => over.abort(), { once: true });
@@ -43,6 +43,7 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
     w.onmessage = (e) => {
       const m = e.data;
       if (m.type === 'real') { boards?.write(m.node, m.bytes); return; }
+      if (m.type === 'tell') { if (boards) boards.tell(m.node, m.tell); else untold.push(m); return; }
       if (m.type === 'failed') { w.terminate(); resolve({ error: m.error }); return; }
       if (m.type === 'ready') {
         ready = { nodes: m.nodes, wires: m.wires, terminals: m.terminals, boards: m.boards, engines: m.engines ?? {}, signals: m.signals ?? null, fidelity: m.fidelity ?? {},
@@ -64,8 +65,9 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
           close: () => { over.abort(); w.terminate(); } };
         // (its real boards' ports opened last, the bench ready for what they send, #9248: web/js/bench-real-ports.js joinPorts)
         if (joinReal) {
-          joinReal({ signal: over.signal, onBytes: (node, bytes) => w.postMessage({ type: 'heard', node, bytes }), onEnd: (node, why) => w.postMessage({ type: 'gone', node, why }) })
-            .then(b => { boards = b; ready.said = b.said; resolve(ready); }, err => { w.terminate(); resolve({ error: err.message }); });
+          joinReal({ signal: over.signal, onBytes: (node, bytes) => w.postMessage({ type: 'heard', node, bytes }), onEnd: (node, why) => w.postMessage({ type: 'gone', node, why }),
+            onUnread: (node, bytes) => w.postMessage({ type: 'unread', node, bytes }) })
+            .then(b => { boards = b; for (const m of untold.splice(0)) b.tell(m.node, m.tell); ready.said = b.said; ready.warned = b.warned; resolve(ready); }, err => { w.terminate(); resolve({ error: err.message }); });
           return;
         }
         resolve(ready);
