@@ -212,6 +212,9 @@ still does, 2026-12-25), and an open input does not read 0 on the chip.
 On the GW5A, whose RAMs of 32 and 36 bits nextpnr divides into two only when they are read in the same width, one read in fewer bits is
 divided first (`src/gowin-mixed-widths.js`, #10630), a flip-flop and a LUT a bit choosing the half read; one with signals on its BLKSELB is
 an error that names it.
+A carry chain whose carry in is a signal (`a + b + cin`) begins, in nextpnr's routed design, with an ALU that turns it into a carry; the
+pinned package gives that ALU a carry out that also depends on its own carry in, left open. Silinx writes the right LUT in the routed
+design (`src/gowin-carry-in.js`, #11824), as nextpnr does since 6030081 (2026-09-13); the module goes when the package has it.
 The GateMate is the fourth (#2431, `src/open-flow-gatemate.js`, `src/ccf.js`): `@yowasp/nextpnr-himbaechel-gatemate` the same way
 (4 MB packed), `io.nextpnr.gatemate` with gmpack (`pack(config)`), the routed design Project Peppercorn's text configuration
 (`open/routed.cfg`), the bitstream `<top>.bit`; its constraints Cologne Chip's CCF (`NET` / `Pin_in` / `Pin_out` / `Pin_inout`,
