@@ -4,6 +4,7 @@
 // the same design written by hand with no interface, simulated with the same prints and proved equivalent by Yosys.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { parse } from '../core/verilog/parser.js';
 import { svInVerilogFiles } from '../core/hdl-check.js';
@@ -219,4 +220,22 @@ test('#10599 an interface\'s refused signal in its clocking block, used through 
   assert.deepEqual(errors(bus('logic y;', 'input x; output y;') + tb('v.cb.y <= 1;')), []);
   // (one the interface does not have: each error said in words)
   assert.deepEqual(errors(bus('', 'input x; output z;') + tb('v.cb.z <= 1;')).filter((e) => /internal error|undefined/.test(e)), []);
+});
+
+test('#11935 regression: the background load waits for the modules in evaluation (Firefox refuses one of their graph), then is made', async () => {
+  // (a process of its own, where nothing has loaded it: its timer held, no load; let go, the load)
+  const code = `const held = [], timer = globalThis.setTimeout;
+    globalThis.setTimeout = (f) => { held.push(f); };
+    const { interfacesLoaded } = await import(process.argv[1]);
+    globalThis.setTimeout = timer;
+    const wait = (ms) => new Promise((ok) => timer(ok, ms));
+    await wait(500);
+    const before = interfacesLoaded();
+    held.forEach((f) => f());
+    for (let k = 0; k < 400 && !interfacesLoaded(); k++) await wait(25);
+    console.log(JSON.stringify([held.length, before, interfacesLoaded()]));`;
+  const url = new URL('../packages/silinx-hdl/src/verilog/sv-interfaces-lazy.js', import.meta.url).href;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code, url], { encoding: 'utf8', timeout: 60000 });
+  assert.equal(r.stderr, '');
+  assert.deepEqual(JSON.parse(r.stdout), [1, false, true]);
 });

@@ -16,7 +16,9 @@ export async function loadInterfaces() {
 export function provideInterfaces(mod) { globalThis[KEY] ??= mod; }
 
 // (and loaded in the background from the start, off the start-up's path: a compile that awaits nothing has it by then)
-if (!globalThis[KEY]) loadInterfaces().catch(() => {});
+// (once the modules being evaluated are: it imports some of theirs, and Firefox refuses a module of a graph in evaluation,
+// the flow's worker then not started, #11935)
+if (!globalThis[KEY]) setTimeout(() => { if (!globalThis[KEY]) loadInterfaces().catch(() => {}); });
 
 /** SystemVerilog's classes (#8804: ../sv-class.js, re-exported by sv-interfaces.js and loaded with it); before, an Err. */
 export function svClasses(Err = Error, loc) {
