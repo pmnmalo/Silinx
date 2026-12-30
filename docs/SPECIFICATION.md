@@ -6883,7 +6883,7 @@ changes made outside is in [PROJECT.md](PROJECT.md).
 - **A document's save waits for the command** (#11868), a source's, a drawing's or the bench's: its autosave and its Ctrl+S, asked while a command, an Undo or a Redo runs, are made
   once that ends, or after 30 s if it does not; until then the tab shows the document as not saved. What saves at once, as with
   no command running: a command that saves the documents itself, a document or a project closed, the page hidden, and a project
-  shared live.
+  shared live. A Ctrl+S that waits is forgotten once nothing is left to save (what was typed undone, #11931).
 - **It is not asked** when a save finds on the disk what this page wrote there last: its own save, a command's, or, in a project
   shared live, an editor's change that the sharing writes on the owner's disk (#11393). That holds while the write is on its
   way, and when the file was read just before it: the file is read again. A write that does not answer is waited for 10 s, no

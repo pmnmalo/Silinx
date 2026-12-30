@@ -72,6 +72,30 @@ uiTest('#11868 Ctrl+S while a command runs: made at its end, not pressed again, 
   assert.deepEqual([await page.eval(() => window.__opts), await state(page), errors(page)], [[{ user: true }], SAVED, []]);
 }, { timeout: 60000 });
 
+uiTest('#11931 Ctrl+S while a command runs, then the typing undone: nothing saved, and the next autosave is not made as a Ctrl+S', E, async (page) => {
+  const N = 'HeldForgotten', had = await open(page, N);
+  await type(page);
+  await page.eval(() => {
+    const d = window.Silinx.active, save = d.save;
+    window.__opts = [];
+    d.save = (o) => { window.__opts.push(o); return save(o); };
+    d.editor.view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', ctrlKey: !/Mac/.test(navigator.platform), metaKey: /Mac/.test(navigator.platform), bubbles: true, cancelable: true }));
+  });
+  await pause(500);
+  assert.deepEqual(await state(page), UNSAVED);
+  await page.eval(() => window.Silinx.active.editor.exec('undo'));
+  assert.deepEqual(await state(page), SAVED);
+  await page.eval(() => window.__end('ends'));
+  assert.equal(await page.eval(() => window.__ran), 'ended');
+  await page.waitFor(() => window.SilinxApp.history.settled(), [], { what: 'settled' });
+  await pause(1000);
+  assert.deepEqual([disk(N), await page.eval(() => window.__opts)], [had, []]);
+  await type(page);
+  await saved(page);
+  assert.equal(disk(N), had + MINE);
+  assert.deepEqual([await page.eval(() => window.__opts), await state(page), errors(page)], [[{ auto: true }], SAVED, []]);
+}, { timeout: 60000 });
+
 uiTest('#11868 a command that saves the documents itself does so, not waiting for its own end', E, async (page) => {
   const N = 'HeldItself', had = await open(page, N, { body: true });
   await type(page);

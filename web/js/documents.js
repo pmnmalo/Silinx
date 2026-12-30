@@ -118,6 +118,7 @@ export function setDirty(doc, dirty, { user } = {}) {
   doc.tab.classList.toggle('dirty', dirty);
   clearTimeout(doc._autosave);
   if (dirty && doc.save) doc._autosave = setTimeout(() => flushDoc(doc, { auto: true }), 800);
+  if (!dirty) doc._asked = false;   // (its Ctrl+S held, nothing left to save: its next autosave is not one, #11931)
 }
 /** The page no longer seen (another tab or program in front, a tablet's screen off): its documents with changes saved at once, not
  *  after the autosave's wait; the system may end such a page with nothing asked, a tablet's above all (#11575). */
