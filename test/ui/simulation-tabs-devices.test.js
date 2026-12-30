@@ -38,7 +38,7 @@ uiTest('#11308 two devices\' test benches of one name: a simulation\'s tab each,
   await simulate(page, 'bb');
   assert.deepEqual(await tabs(page), [SIM('aa'), SIM('bb')]);
   // each its own device's result: a & b, a | b
-  assert.deepEqual(await page.eval(() => ['aa', 'bb'].map((d) => window.SilinxApp.findDoc(`isim:${d}/tb`).view.state.sim.log.map((e) => e.text).filter((t) => /^tb of/.test(t)).join())), ['tb of aa: 0', 'tb of bb: 1']);
+  assert.deepEqual(await page.eval(() => ['aa', 'bb'].map((d) => window.SilinxApp.findDoc(`isim:${d}/tb`).el.querySelectorAll('.isim-console .isim-ln')).map((d) => [...d].map((l) => l.textContent).filter((t) => /^tb of/.test(t)).join())), ['tb of aa: 0', 'tb of bb: 1']);
   // aa's again: its own replaced, bb's left as it was
   await page.eval(() => { window.SilinxApp.findDoc('isim:bb/tb').same = true; });
   await simulate(page, 'aa');
