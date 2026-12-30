@@ -41,7 +41,8 @@ test('#11680 of a component: its default, and the entity\'s for an input that it
   const decl = `component sub is generic (n : integer := 4); port (d : in ${S}(${D}); en : in std_logic := '1'; m : in ${S}(${D}) := "0101"; c : in integer range 0 to 7 := 1; q : out ${S}(${D})); end component;`;
   const v = verilog(design('u : sub port map (d => d, q => q);', decl));
   assert.deepEqual(portMap(v[0].text), ['d d', 'q q', "en 1'b1", "m 4'b0101", "c 3'd1", "e 1'b1"]);
-  assert.deepEqual(values(v), ['0110', '0101']);   // (as GHDL 6.1 --syn-binding takes the component's; Silinx's VHDL the entity's)
+  assert.deepEqual(values(design('u : sub port map (d => d, q => q);', decl)), ['0110', '0101']);   // (#11698; as GHDL 6.1 --syn-binding)
+  assert.deepEqual(values(v), ['0110', '0101']);
 });
 test('#11680 one with no default stays open, and an output; a default that reads what the file has not is refused', () => {
   const none = `${L}entity sub is port (d, f : in ${S}(3 downto 0); o : out std_logic; q : out ${S}(3 downto 0)); end; architecture a of sub is begin q <= d; o <= f(0); end;`;

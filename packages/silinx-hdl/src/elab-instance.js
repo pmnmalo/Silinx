@@ -25,6 +25,8 @@ import {
   readsOf, signedOnly, strVec, triggersOfReads, usesScope, vecT, vsize, writesOfL
 } from './elaborate.js';
 
+const lc = s => String(s ?? '').toLowerCase();
+
 // ---------------------------------------------------------------- instances
 // Whether the type t of a Verilog parameter gives its value a width: an expression is as wide as it, a carry kept (#11137, IEEE 1800-2017 10.8, 11.6.1)
 const sizes = t => !!t && ['logic', 'int', 'enum'].includes(t.kind) && !t.unconstrained && !t.signedOnly;
@@ -768,7 +770,8 @@ function elabChild(E, it) {
     const n = bindExpr(E, p.value, expect, it.loc);
     ov.set(pname, { val: constOf(E, n, it.loc), t: n.t, open: withBounds(n, p.value).t, text: n.strText, ...(E.lang === 'verilog' && { sized: sizedValue(E, p.value, p.loc ?? it.loc) }) });
   });
-  componentDefaults(E, it, mod, ov);
+  const component = componentDefaults(E, it, mod, ov);
+  componentInputs(component, it, mod, ov, portConns);
   // an array of instances (u [3:0] (…), IEEE 1364-2005 12.1.2): one instance per index, u[3] … u[0];
   // an actual as wide as the port goes to every instance, one n times as wide is split, its most
   // significant part to the leftmost index (arrayConn, when the port's width is known)
@@ -799,9 +802,7 @@ function elabChild(E, it) {
     for (const p of mod.ports) {
       // (a primitive's input left open on purpose in Verilog, `.B()` of a cascaded MULT18X18SIO: as XST, no warning, #893)
       if (E.lang === 'verilog' && String(mod.file || '').startsWith('<silinx>/') && openPorts.has(p.name)) continue;
-      // (VHDL: an input open whose component, declared in the architecture, gives it a default, #963)
-      if (E.lang === 'vhdl' && openPorts.has(p.name) && compDefault(E, it.component ?? it.module, p.name)) continue;
-      if (p.dir === 'in' && !portConns.has(p.name) && !p.default)
+      if (p.dir === 'in' && !portConns.has(p.name) && (!p.default || component?.ports.some(c => lc(c.name) === lc(p.name))))
         diag(E, `input port '${p.name}' of '${iname}' is not connected`, it.loc, 'warning');
     }
     E.inst.children.push(child);
@@ -829,10 +830,10 @@ function withDefparams(E, it, mod, iname, ov, ci) {
 // The generics the instance `it` does not map, of the values its component declares (#10893), added to the map `ov`; a default
 // that is not a constant here, or a generic the module has not, leaves the module's own; one with no default is refused.
 function componentDefaults(E, it, mod, ov) {
-  if (E.lang !== 'vhdl') return;
+  if (E.lang !== 'vhdl') return null;
   const packages = E.ctx.lib.packages;
   const of = componentOf(E.inst.mod, it, n => packages.get(n) || packages.get(String(n).toLowerCase()));
-  if (!of) return;
+  if (!of) return null;
   const CE = of.pkg ? { ...E, sc: packageScope(E.ctx, of.pkg.name, of.pkg.file), slvArith: of.pkg.slvArith, arith: of.pkg.arith } : E;
   for (const g of unmapped(of.component, it)) {
     const p = mod.params.find(x => !x.local && x.name.toLowerCase() === g.name.toLowerCase());
@@ -843,6 +844,23 @@ function componentDefaults(E, it, mod, ov) {
       ov.set(p.name, { val: constOf(CE, n, it.loc), t: n.t, open: withBounds(n, g.default).t, text: n.strText, byDefault: g.default });
     } catch (e) { if (!(e instanceof ElabError)) throw e; }
   }
+  return { E: CE, ports: of.component.ports, generics: of.component.generics };
+}
+
+// The inputs that an instance of a component leaves open, or does not name: connected to the component's default, not left to the entity's
+// (#11698, IEEE 1076-1993, 5.2.2, as in GHDL), with the generics that the instance has.
+function componentInputs(component, it, mod, ov, portConns) {
+  if (!component?.ports.some(p => p.dir === 'in' && p.default)) return;
+  const CE = { ...component.E, sc: new Scope(component.E.sc) };
+  for (const g of component.generics) {
+    const value = ov.get(mod.params.find(x => !x.local && lc(x.name) === lc(g.name))?.name);
+    if (value) CE.sc.def(g.name, { kind: 'const', val: value.val, t: value.t });
+  }
+  for (const c of component.ports) {
+    const p = mod.ports.find(x => lc(x.name) === lc(c.name));
+    if (c.dir !== 'in' || !c.default || p?.dir !== 'in' || portConns.has(p.name)) continue;
+    portConns.set(p.name, { node: bindExpr(CE, c.default, elabType(CE, c.type, true), it.loc), lnode: null, E: CE, loc: it.loc, text: exprText(c.default), expr: c.default });
+  }
 }
 
 // VHDL-93's actual of a port (#2565): an operator on a signal, or a signal's index, is an error (as in XST)
@@ -852,12 +870,6 @@ function vhdlActual(E, c, it) {
   if (!bad) return;
   const what = bad.kind === 'operator' ? 'the result of an operator on a signal' : 'indexed by a signal';
   diag(E, `port '${c.port}' of '${it.name}': the actual is ${what}, not a static signal name`, it.loc);
-}
-
-// Whether the component `comp` declared in the module being elaborated (VHDL) gives its port `port` a default
-function compDefault(E, comp, port) {
-  const c = (E.inst.mod?.components || []).find(d => d.name.toLowerCase() === String(comp).toLowerCase());
-  return !!c?.ports.find(q => q.name.toLowerCase() === port.toLowerCase())?.default;
 }
 
 // The bits of lvalue L from bit lo, w bits (a concatenation: the parts these bits fall in)

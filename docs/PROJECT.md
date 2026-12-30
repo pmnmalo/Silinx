@@ -928,6 +928,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   architecture's, or one of a package it uses. So do the simulation, the synthesis, the checks, the translation to Verilog and
   *Convert to Schematic*, whose instances are of the entity: they have the generic written. A component that
   does not name the generic leaves the entity's; one that names it with no default, in an instance that does not map it, is an error.
+  An input that the instance leaves `open`, or out of its port map, takes the component's default too (#11698), with the instance's generics; one that
+  the component gives no default is not connected, a warning, whatever the entity gives.
 * **A VHDL entity with several architectures** (#10264; `packages/silinx-hdl/src/architectures.js`): an instance takes the
   architecture it names, `entity work.t(rtl)`, or the last one analysed (its file's, then another file's, in the project's
   order) when it names none; so do the simulation, Check Syntax, what the synthesis reads, the files a top needs and the
