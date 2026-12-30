@@ -17,8 +17,9 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // ASM and FSM editors, SSim and the board emulator, projects from the examples, and Yosys
 // (WebAssembly in a Web Worker), the static editions under their Content-Security-Policy (#487), and a tablet
 // by touch (#1130: WebKit as an iPad's Safari), the 7-series' nextpnr in WebAssembly, its router2's memory (#3143), and
-// a shared project's WebRTC between two engines of one computer (#4494: in WebKit, a Chrome follower; skipped in Firefox, #4497)
-const CROSS_BROWSER = ['app', 'silinx', 'editing', 'diagrams', 'fsm', 'focus', 'sim-emu', 'projects', 'standalone', 'standalone-xc7', 'tablet', 'collab-engines']
+// a shared project's WebRTC between two engines of one computer (#4494: in WebKit, a Chrome follower; skipped in Firefox, #4497),
+// and the local server's flow worker, a module worker (the static editions' is one embedded script, #11935)
+const CROSS_BROWSER = ['app', 'silinx', 'editing', 'diagrams', 'fsm', 'focus', 'sim-emu', 'projects', 'standalone', 'standalone-xc7', 'tablet', 'collab-engines', 'flow-worker']
   .map((n) => `test/ui/${n}.test.js`);
 
 const args = process.argv.slice(2);
