@@ -2,6 +2,8 @@
 // device's fuses, written apart from Silinx's gowin_pack (of its modules only chipdb.js, which decodes Apicula 0.32's database),
 // so that a test compares what the .fs says with the database, not Silinx's writer with itself. The GW1N's and GW2A's, whose
 // lines are the fuses' rows; of the GW5A's, whose lines are the columns, only the pins' fuses (#11466, at the end).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { ATTRIDS } from '../packages/silinx-fpga/src/fpga/gowin/attrids.js';
 import { loadChipdb } from '../packages/silinx-fpga/src/fpga/gowin/chipdb.js';
 import { installedPackageFile } from '../packages/silinx-fpga/src/nextpnr-gowin-node.js';
@@ -63,18 +65,18 @@ export function withoutAttribute(db, info, tables, attr, val) {
 
 /** A .fs with more of a tile's fuses set ("row,col"), its lines' CRC (CRC-16/ARC) and the footer's checksum (the tiles' fuses in
  *  bytes, summed as 16-bit words) made again. */
-export function withFuses(text, db, row, col, fuses) {
+export function withFuses(text, db, row, col, fuses, value = '1') {
   const y0 = offset(db, 'y', row - 1), x0 = offset(db, 'x', col - 1);
-  return withBits(text, db.cmd_hdr.length, db.height, db.width, fuses.map(f => f.split(',').map(Number)).map(([y, x]) => [y0 + y, x0 + x]));
+  return withBits(text, db.cmd_hdr.length, db.height, db.width, fuses.map(f => f.split(',').map(Number)).map(([y, x]) => [y0 + y, x0 + x]), value);
 }
-// the text with more bits set, [line of the grid, bit of the line] each: `count` lines of `bits` bits after the header's `h`
-function withBits(text, h, count, bits, set) {
+// the text with more bits set (or cleared: value '0'), [line of the grid, bit of the line] each: `count` lines of `bits` bits after the header's `h`
+function withBits(text, h, count, bits, set, value = '1') {
   const lines = Buffer.from(text).toString('latin1').split('\n'), width = Math.ceil(bits / 8) * 8, bytes = s => s.match(/.{8}/g).map(b => parseInt(b, 2));
   const by = new Map();
   for (const [line, bit] of set) by.set(line, [...by.get(line) ?? [], bit]);
   for (const [line, own] of by) {
     const l = [...lines[h + line].slice(0, width)];
-    for (const bit of own) l[width - 1 - bit] = '1';
+    for (const bit of own) l[width - 1 - bit] = value;
     // (before the first line, the header's commands after its first three but D2; before another, the six bytes FF of the last)
     const before = line ? new Array(6).fill(0xFF) : lines.slice(3, h).map(bytes).filter(b => b[0] !== 0xD2).flat();
     let crc = 0;
@@ -92,8 +94,30 @@ function withBits(text, h, count, bits, set) {
   return lines.join('\n');
 }
 
+/** A .fs without the bits a later Apicula sets or clears, as Gowin's tools do, and 0.32 does not: `set` and `clear` ("line,bit" each, the lines
+ *  after the header, the bits from the right), which are to be so in it, put back. `columns`: its lines are the columns (the GW5A's). */
+function withoutBits(text, db, { set, clear }, columns = false) {
+  const h = db.cmd_hdr.length, [count, bits] = columns ? [db.width, db.height] : [db.height, db.width], width = Math.ceil(bits / 8) * 8;
+  const lines = Buffer.from(text).toString('latin1').split('\n'), [s, c] = [set, clear].map(list => list.map(b => b.split(',').map(Number)));
+  const not = value => ([line, bit]) => lines[h + line][width - 1 - bit] !== value;
+  assert.deepEqual([s.filter(not('1')), c.filter(not('0'))], [[], []], 'the bits the later Apicula sets, and clears');
+  return withBits(withBits(text, h, count, bits, s, '0'), h, count, bits, c, '1');
+}
+
+// a chip's database, by its name
+const chipDatabase = async chip => loadChipdb(await apyculaDatabase(i => installedPackageFile('@yowasp/nextpnr-himbaechel-gowin', gowinResourcePart(i)), chip));
 /** The GW5A-25A's database. */
-export const gw5aDatabase = async () => loadChipdb(await apyculaDatabase(i => installedPackageFile('@yowasp/nextpnr-himbaechel-gowin', gowinResourcePart(i)), 'GW5A-25A'));
+export const gw5aDatabase = () => chipDatabase('GW5A-25A');
+
+// (#11454, #11463) where Silinx departs from Apicula 0.32 as Gowin's tools write it, in the designs whose reference is 0.32's: the .fs's bits
+// Apicula at 2b32dffbbb0c changes, by its gowin_pack run on the same routed designs. (Here, not in gowin-pack-lib.mjs, which loads every
+// family's flow: a change to another's would then select the Gowin examples' tests, #9363.)
+const VENDOR = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-2b32dffb-bits.json', import.meta.url), 'utf8')).designs;
+/** A design's .fs (`name`: a primitive's, or "<board> <example>") as Apicula 0.32 writes it: those bits, checked to be in it, put back. */
+export async function asBefore(name, text) {
+  const v = VENDOR[name];
+  return v ? withoutBits(text, await chipDatabase(v.chip), v, v.chip === 'GW5A-25A') : text;
+}
 
 // Apicula's numbers (attrids.py) of what its gowin_pack 0.32 gives an unused configuration pin of the GW5A at LVCMOS33: IO_TYPE,
 // BANK_VCCIO 3.3, OPENDRAIN off, DRIVE 8, DRIVE_LEVEL 8, and by the pin's functions its input buffer, its pull or its output

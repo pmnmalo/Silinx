@@ -16,6 +16,16 @@ function byteEnables(ctx, typ, cell, a, ports, both) {
   return v;
 }
 const be = (a, typ, side, v) => { a[`${typ}${side}_BEHB`] = v; a[`${typ}${side}_BELB`] = v; };
+const WIDE = new Set([16, 18, 32, 36]);
+// the byte enables of a two-port block RAM's ports of 16 or 18 bits, when they are constants (#11463, left out by Apicula 0.32): Gowin's tools
+// mark them in port A and, by its width, in port B (Apicula's 517bc1f, from their bitstreams and code); in a dual port with two widths, in neither
+function narrowByteEnables(ctx, typ, cell, a, params) {
+  const [w0, w1] = [0, 1].map(k => (params[`BIT_WIDTH_${k}`] === undefined ? 32 : bin(params[`BIT_WIDTH_${k}`])));
+  if (w0 !== 16 && w0 !== 18) return;
+  const constant = side => byteEnables(ctx, typ, cell, a, [`AD${side}0`, `AD${side}1`]) === 'ENABLE';
+  if (typ === 'SDP' && constant('A')) { be(a, typ, 'A', 'ENABLE'); if (WIDE.has(w1)) be(a, typ, 'B', 'ENABLE'); }
+  if (typ === 'DP' && w0 === w1) for (const side of 'AB') if (constant(side)) be(a, typ, side, 'ENABLE');
+}
 
 /** set_bsram_attrs: the block SRAM's attribute codes. */
 export function bsramAttrs(ctx, cell, typ, params) {
@@ -69,7 +79,10 @@ export function bsramAttrs(ctx, cell, typ, params) {
       if (m && parm !== 'WRITE_MODE0') a[`${typ}B_MODE`] = m;
     }
   }
+  narrowByteEnables(ctx, typ, cell, a, params);
   const fin = new Set();
+  // (#11463, Apicula's 1506fe7: seven attributes with no name that Gowin's tools set on this chip, in these two kinds; their function is not known)
+  if (ctx.device === 'GW1NZ-1' && (typ === 'SP' || typ === 'SDP')) for (let k = 86; k <= 92; k++) addAttrVal(ctx.db, 'BSRAM', fin, k, 16);
   for (const [attr, v] of Object.entries(a)) addAttrVal(ctx.db, 'BSRAM', fin, ATTRIDS.bsram.ids[attr], ATTRIDS.bsram.vals[v]);
   return fin;
 }

@@ -109,6 +109,9 @@ export function pllAttrs(db, device, parms) {
     if (fvco < freqs[4] || fvco > freqs[3]) throw new Error(`gowin_pack: VCO = FCLKIN*(FBDIV_SEL+1)*ODIV_SEL/(IDIV_SEL+1) = ${fvco}MHz not in range ${freqs[4]} - ${freqs[3]}MHz`);
   }
   const [fclkinIdx, icp, rIdx] = pllPump(device, fclkin / idiv, (odiv * fbdiv * fclkin) / idiv);
+  // (a static output divider of 32, #11461: Gowin's tools set this for it alone, as Apicula's developers read in their bitstreams, a7ce2dd;
+  // what it does is not documented; Apicula 0.32 leaves it out)
+  if (odiv === 32 && inattrs.DYN_ODIV_SEL !== 'TRUE') a.SFTDLY = 1;
   a.ICPSEL = icp; a.LPR = `R${rIdx}`; a.FLDCOUNT = fclkinIdx;
   const fin = new Set();
   for (let i = 0; i < 16; i++) addAttrVal(db, 'PLL', fin, i, 0);

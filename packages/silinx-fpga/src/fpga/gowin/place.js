@@ -19,7 +19,11 @@ const DEFAULT_IOSTD = { IBUF: 'LVCMOS18', OBUF: 'LVCMOS18', TBUF: 'LVCMOS18', IO
   TLVDS_TBUF: 'LVDS25', TLVDS_IOBUF: 'LVDS25', ELVDS_IBUF: 'LVCMOS33D', ELVDS_OBUF: 'LVCMOS33D', ELVDS_TBUF: 'LVCMOS33D', ELVDS_IOBUF: 'LVCMOS33D' };
 const VCC_IOS = { LVCMOS10: '1.0', LVCMOS12: '1.2', LVCMOS15: '1.5', LVCMOS18: '1.8', LVCMOS25: '2.5', LVCMOS33: '3.3', LVDS25: '2.5', LVCMOS33D: '3.3',
   LVCMOS_D: '3.3', MIPI: '1.2', SSTL15: '1.5', SSTL18_I: '1.8', SSTL18_II: '1.8', SSTL25_I: '2.5', SSTL25_II: '2.5', SSTL33_I: '3.3', SSTL33_II: '3.3',
-  SSTL15D: '1.5', SSTL18D_I: '1.8', SSTL18D_II: '1.8', SSTL25D_I: '2.5', SSTL25D_II: '2.5', SSTL33D_I: '3.3', SSTL33D_II: '3.3' };
+  SSTL15D: '1.5', SSTL18D_I: '1.8', SSTL18D_II: '1.8', SSTL25D_I: '2.5', SSTL25D_II: '2.5', SSTL33D_I: '3.3', SSTL33D_II: '3.3',
+  // (Apicula's since 0.33, #11454)
+  LVDS25E: '2.5', PCI33: '3.3', LVTTL33: '3.3', HSTL15: '1.5', HSTL15_I: '1.5', HSTL18_I: '1.8', HSTL18_II: '1.8', HSTL15D: '1.5', HSTL15D_I: '1.5', HSTL18D_I: '1.8',
+  HSTL18D_II: '1.8', LVCMOS12D: '1.2', LVCMOS15D: '1.5', LVCMOS18D: '1.8', LVCMOS25D: '2.5', MINILVDS: '2.5', PPLVDS: '2.5', RSDS: '2.5', RSDS25: '2.5', RSDS25E: '2.5',
+  BLVDS25: '2.5', BLVDS25E: '2.5', MLVDS25: '2.5', MLVDS25E: '2.5', LVPECL33: '3.3', LVPECL33E: '3.3' };
 const INIT_IO_ATTRS = {
   IBUF: { PADDI: 'PADDI', HYSTERESIS: 'NONE', PULLMODE: 'UP', SLEWRATE: 'SLOW', DRIVE: '0', CLAMP: 'OFF', OPENDRAIN: 'OFF', DIFFRESISTOR: 'OFF', VREF: 'OFF', LVDS_OUT: 'OFF' },
   OBUF: { ODMUX_1: '1', PULLMODE: 'UP', SLEWRATE: 'FAST', DRIVE: '8', HYSTERESIS: 'NONE', CLAMP: 'OFF', SINGLERESISTOR: 'OFF', BANK_VCCIO: '1.8', LVDS_OUT: 'OFF',
@@ -165,7 +169,7 @@ function placeIob(ctx, t, parms, attrs, num, row, col, name, cell) {
     throw e;
   }
   if (!ctx.banks.has(bank)) ctx.banks.set(bank, { iostd: null });
-  const flags = { mode, ...Object.fromEntries(Object.entries(parms).filter(([p]) => p.startsWith('NET_'))) };
+  const flags = { mode, mipi: 'MIPI_OBUF' in parms || 'MIPI_IBUF' in parms, ...Object.fromEntries(Object.entries(parms).filter(([p]) => p.startsWith('NET_'))) };
   if (bin(parms.IOLOGIC_IOB || '0')) flags.USED_BY_IOLOGIC = true;
   const desc = { pos: [row - 1, col - 1, num], attrs: {}, flags };
   if (!ctx.ioBels.has(bank)) ctx.ioBels.set(bank, new Map());
@@ -192,7 +196,7 @@ function placeIob(ctx, t, parms, attrs, num, row, col, name, cell) {
 }
 
 const IN_MODES = new Set(['IBUF', 'IOBUF', 'TLVDS_IBUF', 'TLVDS_IOBUF', 'ELVDS_IBUF', 'ELVDS_IOBUF']);
-const OUT_MODES = new Set(['OBUF', 'IOBUF', 'TLVDS_OBUF', 'TLVDS_IOBUF', 'TLVDS_TBUF', 'ELVDS_OBUF', 'ELVDS_IOBUF']);
+const OUT_MODES = new Set(['OBUF', 'TBUF', 'IOBUF', 'TLVDS_OBUF', 'TLVDS_IOBUF', 'TLVDS_TBUF', 'ELVDS_OBUF', 'ELVDS_TBUF', 'ELVDS_IOBUF']);
 const DIFF_IN = new Set(['TLVDS_IBUF', 'ELVDS_IBUF']);
 const TLVDS_OUT = new Set(['TLVDS_OBUF', 'TLVDS_TBUF', 'TLVDS_IOBUF']), ELVDS_OUT = new Set(['ELVDS_OBUF', 'ELVDS_TBUF', 'ELVDS_IOBUF']);
 
@@ -254,35 +258,43 @@ function knownDrive({ db, device }, name, { IO_TYPE, DRIVE }, ttyp, table) {
   if (has.length && !has.includes(DRIVE)) throw new Error(`gowin_pack: ${name}: the ${device} has no DRIVE=${DRIVE} at ${IO_TYPE}: ${has.join(', ')} (mA)`);
 }
 
+// A bank's voltage and standard, from its buffers, and its LVDS outputs' standards (#11454, Apicula's 81d10fd, as its developers measured
+// Gowin's tools; its 0.32 wrote 1.2 V for some LVDS outputs): the outputs' that are no pair, all at one voltage; else the LVDS outputs',
+// 1.2 V for MIPI's; with inputs alone 1.2 V, the GW5A's 3.3 V. An LVDS output takes its bank's voltage or less.
+function bankStandard(ctx, bank, ios) {
+  let single = null;
+  const pairs = [];
+  for (const [name, iob] of ios) {
+    const { mode, mipi } = iob.flags, std = iob.attrs.IO_TYPE, volts = VCC_IOS[std], pair = /^[TE]LVDS_/.test(mode);
+    // (a differential pair cannot be on a simplified row)
+    if (pair && ctx.db.simplio_rows.includes(iob.pos[0])) throw new Error(`gowin_pack: Differential IO cant be placed at special row ${iob.pos[0]}`);
+    if (IN_MODES.has(mode)) {
+      iob.attrs.IO_TYPE = iostdAlias(std);
+      if ((iob.attrs.SINGLERESISTOR ?? 'OFF') !== 'OFF') iob.attrs.DDR_DYNTERM = 'ON';
+    }
+    if (!OUT_MODES.has(mode)) continue;
+    if ('BANK_VCCIO' in iob.attrs && iob.attrs.BANK_VCCIO !== volts) throw new Error(`gowin_pack: Conflict bank VCC at ${name}.`);
+    if (pair) pairs.push({ name, std, mipi, volts: mipi ? '1.2' : volts });
+    else if (!single) single = { name, std, volts };
+    else if (single.volts !== volts) throw new Error(`gowin_pack: Different IO standard for bank ${bank}: ${single.name} sets ${single.std}, ${name} sets ${std}.`);
+  }
+  const most = pairs.reduce((m, p) => (!m || Number(p.volts) > Number(m.volts) ? p : m), null);
+  if (single && most && !most.mipi && Number(most.volts) > Number(single.volts)) {
+    throw new Error(`gowin_pack: bank ${bank} is at ${single.volts} V, its output ${single.name}'s (${single.std}), and its LVDS output ${most.name} needs ${most.volts} V: `
+      + `set IO_TYPE=LVCMOS${most.volts.replace('.', '')} on the bank's other outputs, or move them to another bank`);
+  }
+  const vccio = (single ?? most)?.volts ?? (GW5A.has(ctx.device) ? '3.3' : '1.2');
+  return { vccio, iostd: single?.std ?? `LVCMOS${vccio.replace('.', '')}`, lvds: pairs.filter(p => !p.mipi).map(p => iostdAlias(p.std)) };
+}
+
 /** The I/O banks' standards and the I/O buffers' fuses; then the configuration pins' (place's last part). */
 function ioBanks(ctx) {
   const { db } = ctx;
   let inBank = {};
   for (const [bank, ios] of ctx.ioBels) {
-    inBank = {};
-    let vccio = null, iostd = null;
-    for (const [name, iob] of ios) {
-      const { mode } = iob.flags;
-      // (a differential pair cannot be on a simplified row)
-      if (db.simplio_rows.includes(iob.pos[0]) && (mode.startsWith('ELVDS') || mode.startsWith('TLVDS'))) throw new Error(`gowin_pack: Differential IO cant be placed at special row ${iob.pos[0]}`);
-      if (IN_MODES.has(mode)) {
-        iob.attrs.IO_TYPE = iostdAlias(iob.attrs.IO_TYPE);
-        if ((iob.attrs.SINGLERESISTOR ?? 'OFF') !== 'OFF') iob.attrs.DDR_DYNTERM = 'ON';
-      }
-      if (OUT_MODES.has(mode)) {
-        if (mode === 'ELVDS_OBUF' || mode === 'ELVDS_IOBUF') inBank.BANK_VCCIO = '1.2';
-        if ('BANK_VCCIO' in iob.attrs && iob.attrs.BANK_VCCIO !== VCC_IOS[iob.attrs.IO_TYPE]) throw new Error(`gowin_pack: Conflict bank VCC at ${name}.`);
-        if (!vccio) {
-          if (!iob.attrs.IO_TYPE.startsWith('LVDS')) { iostd = iob.attrs.IO_TYPE; vccio = VCC_IOS[iostd]; }
-        } else if (vccio !== VCC_IOS[iob.attrs.IO_TYPE] && !iob.attrs.IO_TYPE.startsWith('LVDS')) {
-          const fst = [...ios].find(([, x]) => x.attrs.IO_TYPE === iostd)[0];
-          throw new Error(`gowin_pack: Different IO standard for bank ${bank}: ${fst} sets ${iostd}, ${name} sets ${iob.attrs.IO_TYPE}.`);
-        }
-      }
-    }
-    if (!vccio) iostd = GW5A.has(ctx.device) ? 'LVCMOS33' : 'LVCMOS12';
-    if (!('BANK_VCCIO' in inBank)) inBank.BANK_VCCIO = VCC_IOS[iostd];
-    ctx.banks.get(bank).iostd = iostd;
+    const standard = bankStandard(ctx, bank, ios);
+    inBank = { BANK_VCCIO: standard.vccio };
+    Object.assign(ctx.banks.get(bank), standard);
     for (const [name, iob] of ios) {
       const [row, col, idx] = iob.pos, gw5 = GW5A.has(ctx.device);
       const [io, b, lvds] = iobAttrs(ctx, iob, inBank);
@@ -313,6 +325,8 @@ function ioBanks(ctx) {
     for (const [k, v] of Object.entries(inBank)) {
       if (k in ATTRIDS.iob.ids && ['BANK_VCCIO', 'IO_TYPE', 'LVDS_OUT', 'DRIVE', 'OPENDRAIN', 'PULL_STRENGTH'].includes(k)) addAttrVal(db, 'IOB', bankAttrs, ATTRIDS.iob.ids[k], need(ATTRIDS.iob.vals, v, k));
     }
+    // (each LVDS output's standard in the bank's fuses, whatever buffer comes last)
+    for (const std of standard.lvds) addAttrVal(db, 'IOB', bankAttrs, ATTRIDS.iob.ids.IO_TYPE, need(ATTRIDS.iob.vals, std, 'IO_TYPE'));
     const ttyp = db.tileAt(brow, bcol).get('ttyp');
     setBits(ctx.tilemap.get(`${brow},${bcol}`), [...bankFuses(db, ttyp, bankAttrs, 'BANK', bank), ...bankIoFuses(db, ttyp, bankAttrs)]);
   }
@@ -334,7 +348,7 @@ function ioBanks(ctx) {
     const gw5 = GW5A.has(ctx.device);
     if (!ctx.banks.has(bank)) {
       const ioStd = gw5 ? 'LVCMOS33' : 'LVCMOS18';
-      ctx.banks.set(bank, { iostd: ioStd });
+      ctx.banks.set(bank, { iostd: ioStd, vccio: VCC_IOS[ioStd] });
       const [brow, bcol] = db.bankTiles.get(bank);
       const bankAttrs = new Set();
       // (gowin_pack.py adds the bank's VCCIO once for each attribute of the last bank's: none when it had none)
@@ -342,8 +356,8 @@ function ioBanks(ctx) {
       const ttyp = db.tileAt(brow, bcol).get('ttyp');
       setBits(ctx.tilemap.get(`${brow},${bcol}`), [...bankFuses(db, ttyp, bankAttrs, 'BANK', bank), ...bankIoFuses(db, ttyp, bankAttrs)]);
     }
-    const ioStd = ctx.banks.get(bank).iostd;
-    const attrs = { IO_TYPE: ioStd, BANK_VCCIO: VCC_IOS[ioStd] };
+    const { iostd: ioStd, vccio } = ctx.banks.get(bank);
+    const attrs = { IO_TYPE: ioStd, BANK_VCCIO: vccio };
     if (gw5) {
       const drive = ioStd === 'LVCMOS10' ? '4' : '8';
       Object.assign(attrs, { OPENDRAIN: 'OFF', DRIVE: drive, DRIVE_LEVEL: drive }, pullupIo(cfg));

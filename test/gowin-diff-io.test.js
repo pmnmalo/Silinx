@@ -3,9 +3,11 @@
 // Nano 9K: the true LVDS (IOR11, pins 62 / 61) and emulated (IOT12, pins 80 / 79) outputs, tristates and inputs, the emulated
 // bidirectional buffer, an ODDR on an LVDS pair, MIPI's output and input, I3C's buffer, and the user flash; their .fs byte for
 // byte Apicula's. An LVDS input's cell has two fuses fewer than Apicula 0.32's (#11460): with them put back, Apicula's byte for byte;
+// the LVDS outputs' bank is at their voltage (#11454), Apicula 0.32's with the fuses of that put back;
 // a pin's drive never another cell's matter (#11455), read back from the .fs by test/gowin-fs-lib.mjs. A pair on the wrong pins refused with Apicula's messages. A pair's IO_LOC on its P port with both pins (#4351).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { DIFF_IO } from './fixtures/gowin-pack/designs.mjs';
 import { REF, sha, cellCounts, checkDesign, build, database } from './gowin-pack-lib.mjs';
 import { readFs, tileFuses, withFuses } from './gowin-fs-lib.mjs';
@@ -13,7 +15,24 @@ import { gowinPack } from '../packages/silinx-fpga/src/fpga/gowin/pack.js';
 
 // (#11460) the fuses of an unused LVCMOS12 pin, which Apicula 0.32 adds to a differential input's: the cell, the fuses
 const UNUSED = { tlvdsi: [11, 47, ['13,62', '23,63']], elvdsi: [1, 12, ['0,48', '3,5']] };
+// (#11454) the outputs' bank voltage, 1.2 V in Apicula 0.32: with the fuses that say so put back (Apicula 2b32dffb's reference), its own
+const VENDOR = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-2b32dffb-fuses.json', import.meta.url), 'utf8')).designs;
+async function checkOutput(name, d) {
+  const { r, log, files } = await build(name, d), routed = files['open/routed.json'], db = await database();
+  assert.ok(r.ok, r.error);
+  assert.deepEqual(cellCounts(routed, Object.keys(d.cells)), d.cells);
+  assert.deepEqual(log.filter(l => /warning/i.test(l)), d.warnings || []);
+  assert.equal(sha(routed), REF[name].routed, `${name}: the routed design is not the reference's`);
+  let text = files[`${name}.fs`];
+  for (const [tile, { set, clear }] of Object.entries(VENDOR[name].tiles)) {
+    const [, row, col] = /^R(\d+)C(\d+)$/.exec(tile).map(Number);
+    if (set.length) text = withFuses(text, db, row, col, set, '0');
+    if (clear.length) text = withFuses(text, db, row, col, clear);
+  }
+  assert.equal(sha(text), REF[name].fs, `${name}: the .fs is not Apicula's but for the bank's voltage`);
+}
 async function check(name, d) {
+  if (VENDOR[name]) return checkOutput(name, d);
   if (!UNUSED[name]) return checkDesign(name, d);
   const { r, log, files } = await build(name, d), routed = files['open/routed.json'], text = files[`${name}.fs`], db = await database();
   assert.ok(r.ok, r.error);
