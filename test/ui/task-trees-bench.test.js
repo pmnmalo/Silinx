@@ -89,3 +89,17 @@ uiTest('#7660 a multi-device project: the bench the top row of each task\'s tree
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });
+
+uiTest('#11689 chips with no board beside each other: their part and package beside their names in the three trees', E, async (page) => {
+  const part = (id, type, label, x, more = {}) => ({ id, type, x, y: 0, label, ...more });
+  await makeProject(env, { name: 'TreeChips', start: 'multi', top: '', files: { 'c/src/top.v': 'module top(input a, output y);\n  assign y = a;\nendmodule\n',
+    'bench.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', wires: [],
+      parts: [part('U1', 'chip:xc3s250e-cp132', 'c', 0, { module: 'top', lang: 'verilog' }), part('U2', 'chip:atmega328p-pdip28', 'm', 400)] }, null, 2) } });
+  await page.openProject('TreeChips');
+  await go(page, 'edit');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'm'), [], { what: 'the Design pane' });
+  const named = (list) => ['c', 'm'].map((l) => row(list, l)?.[3] ?? null), want = ['(XC3S250E CP132)', '(ATMEGA328P PDIP28)'];
+  assert.deepEqual(named(await rows(page, '#hier')), want, 'the Design pane');
+  for (const v of ['sim', 'impl']) assert.deepEqual(named(await view(page, v)), want, v);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+});
