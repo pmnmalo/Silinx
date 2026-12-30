@@ -8,6 +8,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
+import { problems } from './console-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -319,3 +320,44 @@ uiTest('#8601 FPGA view: the out-of-date notice at the toolbar\'s right end, no 
   assert.equal((await look()).note, null);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
+
+// two Basys2 whose tops have one name, `u1` in each an instance of another module: aa's of alpha, bb's of beta (the routed design
+// the same fixture's, in each one's build folder: the names are the sources')
+uiTest('#11308 two devices\' tops of one name: each one\'s FPGA view names its own modules, and selects them in its own rows', E, async (page) => {
+  const NAME = 'FpgaTwins', of = { aa: 'alpha', bb: 'beta' }, ids = Object.keys(of);
+  await makeProject(env, { name: NAME, template: 'uart-two-fpga' });
+  const at = (p) => `/api/projects/${NAME}/file?path=${encodeURIComponent(p)}`, put = (p, text) => env.server.api('PUT', at(p), text);
+  const { cables: _, ...own } = JSON.parse(await env.server.api('GET', at('bench.circ.json'), undefined, { text: true }));
+  await put('bench.circ.json', JSON.stringify({ ...own, parts: ids.map((label, k) => ({ id: `N${k + 1}`, type: 'fpga-basys2', x: k * 400, y: 0, label, module: 'top' })), wires: [] }, null, 2));
+  for (const id of ids) {
+    await put(`${id}/src/top.vhd`, TOP.replace('work.sub', `work.${of[id]}`));
+    await put(`${id}/src/${of[id]}.vhd`, SUB.replaceAll('sub', of[id]));
+    const build = path.join(env.server.workspace, NAME, 'build', 'nodes', id, 'build'), old = new Date(Date.now() - 60000);
+    await fs.mkdir(build, { recursive: true });
+    await fs.writeFile(path.join(build, 'top.ncd'), 'NCD');
+    await fs.utimes(path.join(build, 'top.ncd'), old, old);
+    for (const f of ['top.xdl', 'device.xdlrc']) await fs.copyFile(path.join(ROOT, 'packages', 'silinx-fpga', 'test', 'fixtures', 'fpga', f), path.join(build, f));
+  }
+  await page.openProject(NAME);
+  await page.implementation();
+  for (const id of ids) {
+    const row = `#procs li[data-proc="impl-fpgaview-${id}"] > .row`;
+    await page.waitFor((r) => document.querySelector(r), [row], { what: `${id}'s View Implemented Design` });
+    await page.eval((r) => document.querySelector(r).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), row);
+    await page.waitFor((d) => window.Silinx.active?.id === `fpgaview:${d}` && window.Silinx.active.el.querySelector('.fv-site'), [id], { what: `${id}'s FPGA view`, timeout: 60000 });
+  }
+  const seen = (sel) => page.eval((ds, q) => ds.map((d) => [...window.SilinxApp.findDoc(`fpgaview:${d}`).el.querySelectorAll(q)].map((e) => e.textContent)), ids, sel);
+  assert.deepEqual(await page.eval((ds) => ds.map((d) => window.SilinxApp.findDoc(`fpgaview:${d}`).title), ids), ['FPGA (aa: top)', 'FPGA (bb: top)']);
+  assert.deepEqual(await seen('.fv-mod-name'), [['u1 — alpha', 'top (top level)'], ['u1 — beta', 'top (top level)']]);
+  // chip -> hierarchy: the device's own row; hierarchy -> chip: the device's own view alone
+  const chosen = () => page.eval(() => document.querySelector('#hier .row.sel')?.dataset.key ?? null);
+  for (const id of ids) {
+    await page.eval((d) => window.SilinxApp.findDoc(`fpgaview:${d}`).el.querySelector('.fv-mod').click(), id);
+    assert.equal(await chosen(), `m:${id}:top/u1`);
+  }
+  await page.eval((ds) => { for (const d of ds) window.SilinxApp.findDoc(`fpgaview:${d}`).view.highlightModule(null); }, ids);
+  await page.eval(() => document.querySelector('#hier .row[data-key="m:aa:top/u1"] > .lbl').click());
+  await page.waitFor(() => window.SilinxApp.findDoc('fpgaview:aa').el.querySelector('.fv-mod.sel'), [], { what: 'u1 on aa\'s chip' });
+  assert.deepEqual(await seen('.fv-mod.sel .fv-mod-name'), [['u1 — alpha'], []]);
+  assert.deepEqual(await problems(page), []);
+}, { timeout: 180000 });
