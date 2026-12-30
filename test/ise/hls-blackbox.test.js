@@ -1,7 +1,8 @@
 // Silinx HLS's RTL blackbox with Xilinx ISE 14.7 (#2341, opt-in, as test/ise/examples.test.js: it needs ISE's Docker image):
 // the HLS module whose C function calls a hand-written module in the other language (a VHDL machine and a Verilog module,
 // a Verilog machine and a VHDL module, test/fixtures/hls-blackbox), its HDL made by Silinx HLS, built by ISE (XST,
-// translate, map, place & route, timing, bitgen) on every device of the Silinx toolchain, with no warning.
+// translate, map, place & route, timing, bitgen) on every device of the Silinx toolchain, with no warning, but the Atlys's
+// one of its switches, SW7 at 1.8 V and the others at 3.3 V (Place:838, #10539, #11833).
 //
 //   SILINX_ISE_TESTS=1 SILINX_ISE_HOST=user@host node --test test/ise/hls-blackbox.test.js
 //   SILINX_ISE_HOST=local: the image on this machine (the self-hosted runner, .github/workflows/ise.yml)
@@ -11,7 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { TARGETS, targetName } from '../examples-lib.mjs';
-import { DESIGNS, blackboxProject } from '../hls-blackbox-lib.mjs';
+import { DESIGNS, blackboxProject, iseWarningsFor } from '../hls-blackbox-lib.mjs';
 import { iseExamplesConfig } from '../ise-examples-config.mjs';
 
 const IMAGE = process.env.SILINX_ISE_IMAGE || 'xilinx/ise:14.7';
@@ -36,7 +37,7 @@ const iseWarnings = lines => [...new Set(lines.filter(l => /^WARNING:/.test(l)).
 
 for (const lang of DESIGNS) {
   for (const t of TARGETS) {
-    test(`#2341 ISE builds the ${lang} HLS module with a blackbox for the ${targetName(t)}, no warning`, { skip, timeout: 30 * 60000 }, async () => {
+    test(`#2341 ISE builds the ${lang} HLS module with a blackbox for the ${targetName(t)}, ${iseWarningsFor(t).length ? 'its switches\' warning alone (Place:838)' : 'no warning'}`, { skip, timeout: 30 * 60000 }, async () => {
       const { createJob } = await import('../../server/jobs.js');
       const { runImplementation } = await import('../../server/ise.js');
       const { dir, project } = await blackboxProject(lang, t, tmp);
@@ -46,7 +47,7 @@ for (const lang of DESIGNS) {
       assert.ok(fs.existsSync(path.join(dir, 'build', 'bb_top.bit')));
       // (the module the blackbox names, synthesized by XST from its own language's file)
       assert.match(job.lines.join('\n'), /adder_rtl/i);
-      assert.deepEqual(iseWarnings(job.lines), []);
+      assert.deepEqual(iseWarnings(job.lines), iseWarningsFor(t));
     });
   }
 }
