@@ -116,7 +116,7 @@ const list = (v, ok) => Array.isArray(v) && v.every(ok);
 const isText = v => typeof v === 'string';
 // the description's fields a command's change may set, with what each may hold: Rename Module's (any other is the moves' own)
 const isName = v => v === undefined || v === null || isText(v);
-const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isName], ['board', isName], ['stimuli', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))], ['system', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))]]);
+const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isName], ['board', isName], ['preferredLanguage', isName], ['vhdlStandard', isName], ['verilogStandard', isName], ['stimuli', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))], ['system', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))]]);
 // a place's id (core/module-places.js), and a source's entry in the project's list (core/project-entries.js fileEntry), no other field
 const isPlace = v => isText(v) && !v.includes('/') && ownPath(v);
 const isEntry = f => !!f && typeof f === 'object' && ownPath(f.path) && !!hdlLangOf(f.path) && Object.keys(f).every(k => k === 'path' || (k === 'lang' && ['vhdl', 'verilog'].includes(f.lang)) || (k === 'role' && ['design', 'sim'].includes(f.role)));

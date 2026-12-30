@@ -12,6 +12,7 @@ const NOUN_PT = {
 export const RESOURCES_PT = {
   'Device Change': 'Mudança de Dispositivo',
   'Change Device': 'Mudar o Dispositivo',
+  'Change Language': 'Mudar a Linguagem',
   'The device can still be changed: change the design (or choose another device) before running the flow.':
     'O dispositivo pode ser mudado na mesma: altere o projeto (ou escolha outro dispositivo) antes de executar o fluxo.',
 };

@@ -10,6 +10,7 @@ import { renamePath } from '../../core/file-rename.js';
 import { changeNode, changeNoted, changeProcessor, storeHooks } from '../../core/device-change-apply.js';
 import { changedBenchPart } from '../../core/device-change.js';
 import { changedProcessorPart } from '../../core/device-change-mcu.js';
+import { changeDeviceLanguage } from '../../core/device-language.js';
 import { compile, elaborate } from '../../core/compile.js';
 import { renameNode } from '../../core/bench-node.js';
 import { renamedDevicePart } from '../../core/device-folder.js';
@@ -101,7 +102,13 @@ const toProcessor = board => (m, p) => ({ op: changeProcessor, r: changedProcess
 const withTop = async (P, n) => { await kept(traffic([]))(P, n); await onBench(P, n, m => { m.parts.find(p => p.label === 'basys2').module = 'top'; }); };
 const built = async (P, n) => { await programs(P, n); await P.writeFile(n, 'uno/build/other.hex', ':00000001FF\n'); };
 
+// (#11714: a device's language changed in its Properties)
+const inLanguage = (label, make, fields) => ({ issue: 11714, make, what: `the change of the device ${label}`, run: async (P, n) => changeDeviceLanguage(P, n, JSON.parse(await P.readFile(n, BENCH)).parts.find(p => p.label === label).id, fields) });
+
 export const CASES = {
+  // (`again`: its last write the project's settings as they are already, its bench holding its language: nothing left to finish)
+  'Language of a device alone': { ...inLanguage('basys2', async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); }, { lang: 'verilog' }), again: true },
+  'Language of an FPGA beside others': inLanguage('basys2', withTop, { lang: 'verilog' }),
   'Change of an FPGA beside others for another board': changed('basys2', withTop, toBoard({ board: 'nexys2' })),
   'Change of an FPGA beside others for another family, in Verilog': changed('basys2', withTop, toBoard({ board: 'basys3' }, { lang: 'verilog' })),
   'Change of the language of an FPGA beside others': changed('basys2', withTop, (m, p) => toBoard({ board: 'basys2' }, { lang: 'verilog' })(m, p)),
