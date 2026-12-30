@@ -24,6 +24,7 @@ import { padsResult } from './pad-readers.js';
 import { declaredPorts } from './nextpnr-ports.js';
 import { withBitStarts } from './synth-bit-starts.js';
 import { s6SynthCommands, BRAMS_S6_FILE, BRAMS_S6 } from './synth-brams-s6.js';
+import { S6_STARTS_FILE, S6_STARTS, namesStarts } from './synth-s6-starts.js';
 import { DSP_FILES } from './synth-dsp.js';
 import { romsInLuts } from './synth-rom.js';
 import { cmpStep, cmpSet, probeComparisons, cmpChoice, CMP_FILE, CMP_MAP, CMP_SET_FILE } from './synth-cmp.js';
@@ -128,12 +129,12 @@ export function longestCarryChain(json, top) {
   for (const c of byOut.values()) m = Math.max(m, len(c));
   return m;
 }
-export function synthCommands(top, family, { srl = true, premap = null, muxCount = true, lutram = false, csel = null, cmp = null, roms = [] } = {}) {
+export function synthCommands(top, family, { srl = true, premap = null, muxCount = true, lutram = false, csel = null, cmp = null, roms = [], starts = false } = {}) {
   const fam = YOSYS_FAMILY[family];
   if (!fam) throw new Error(`open synthesis: no Yosys mapping for the device family '${family}'`);
   const synth = `synth_xilinx -family ${fam} -ise -flatten -top ${top}`;
   // (the Spartan-6's inferred block RAMs whole, #2130)
-  if (!LUT4_FAMILIES.has(fam)) return fam === 'xc6s' ? s6SynthCommands(synth, roms) : synth;
+  if (!LUT4_FAMILIES.has(fam)) return fam === 'xc6s' ? s6SynthCommands(synth, roms, starts) : synth;
  // (the variable taps, #5: xilinx_srl -variable must see the word-level $shiftx, before synth_xilinx's
   // fine step maps it to multiplexers: memory_map (a shift-chain array's words as flip-flops), then
   // xilinx_srl and the map to SRL16E (before map_cells, whose own map writes SRLC32E), then the step;
@@ -386,7 +387,7 @@ export function yosysScript(top, family, opts = {}) {
 
 /** The files yosysScript reads: the flat module, Silinx's shift-register map and cells and the Spartan-6's block-RAM rule
  *  (and its carry-select map, opts.csel; the comparisons mapped as logic and their map, opts.cmp, #3097). */
-export const yosysFiles = (top, text, opts = {}) => ({ [`${top}_syn.v`]: text, [SRL_MAP_FILE]: SRL_MAP, [SRL_CELLS_FILE]: SRL_CELLS, [BRAMS_S6_FILE]: BRAMS_S6, ...DSP_FILES, ...(opts.csel && { [CSEL_FILE]: CSEL_MAP }),
+export const yosysFiles = (top, text, opts = {}) => ({ [`${top}_syn.v`]: text, [SRL_MAP_FILE]: SRL_MAP, [SRL_CELLS_FILE]: SRL_CELLS, [BRAMS_S6_FILE]: BRAMS_S6, [S6_STARTS_FILE]: S6_STARTS, ...DSP_FILES, ...(opts.csel && { [CSEL_FILE]: CSEL_MAP }),
   ...(opts.cmp?.length && { [CMP_FILE]: CMP_MAP, [CMP_SET_FILE]: cmpSet(top, opts.cmp) }) });
 /** The comparisons with a constant to map as logic (#3097, synth-cmp.js probeComparisons): none on a 6-input-LUT family. */
 export const cmpProbe = (top, text, family, run) => probeComparisons(top, text, LUT4_FAMILIES.has(YOSYS_FAMILY[family]) ? YOSYS_FAMILY[family] : null, run,
@@ -551,7 +552,7 @@ async function synthesizeOnce(input, { family = 'spartan3e', run, onLine = () =>
   const speed = withSpeed && depth && lut4;
   let tryDepth = !normal && depth && lut4;
   // (Normal: the design as it is before the LUT mapping written too, for High's mappings if it is deep)
-  const opts = { ...((tryDepth || (normal && depth && lut4) || (withSopb !== false && lut4)) && { premap: PREMAP_FILE, ...(!depth && { muxCount: false }) }), ...(carrySelect && { csel: carrySelect }), ...(cmp?.length && { cmp }), ...(!lut4 && { roms: romsInLuts(text) }) };
+  const opts = { ...((tryDepth || (normal && depth && lut4) || (withSopb !== false && lut4)) && { premap: PREMAP_FILE, ...(!depth && { muxCount: false }) }), ...(carrySelect && { csel: carrySelect }), ...(cmp?.length && { cmp }), ...(!lut4 && { roms: romsInLuts(text), starts: namesStarts(text) }) };
   const log = [];
   const quiet = l => QUIET.some(re => re.test(l));
   const line = l => { if (!quiet(l)) { log.push(l); onLine(l); } };

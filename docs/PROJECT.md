@@ -639,6 +639,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **On the Spartan-3E, the 7-series and the Zynq-7000, a flip-flop or a latch with no `INIT` written powers up at its library's default** (#11726, #11740), as with ISE on the Spartan-3E: 1 with a preset or a set (`FDP`, `FDS`, `FDPE`, `FDSE`, `LDP`…), 0 with a clear or a reset, or with neither. It holds for an instance and for a register
   that the synthesis makes, in the slices and in the I/O blocks, in the bitstream and in the simulation models; an `INIT` written, 0 or 1, is kept. On the 7-series and the Zynq-7000 it holds for flip-flops alone:
   a design with a latch is refused there (#9964).
+* **On the Spartan-6, a flip-flop's or a latch's set or reset and its start are one setting of the device**, so an instance with the opposite `INIT` written (`FDP` with 0, `FDR` with 1) is made of more than one cell, as ISE makes `FDP` and `FDS` with 0
+  and as a register of the source is (#11738). With neither (`FD`, `FDE`, `LD`, `LDE`): one flip-flop or latch that starts at `INIT`. With a synchronous set or reset: a flip-flop that starts at `INIT`, the set or the reset in its data's logic. With an asynchronous one: two flip-flops (or latches) and a latch that says which is read, with a
+  warning that names the instance.
 * **Each Verilog module's time unit is that of the `` `timescale `` in force where it is declared** (#11116; IEEE 1364-2005, 19.8), an `` `include ``d file's too; a module before a file's first one is in ns.
 * **A Verilog gate takes a `z` on an input as an `x`** (#11117; IEEE 1364-2005, 7.2): only a disabled tri-state gate gives `z`.
 * **A Verilog value in a condition and widened** (#11141, #11136): a `real` is true unless it is 0.0, an infinity and 0.3 too; a signed value whose top bit is `z` is extended with `z` (IEEE 1800-2017, 11.8.4).
