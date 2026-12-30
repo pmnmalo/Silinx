@@ -2,6 +2,7 @@
 // exit and a next (SystemVerilog's break and continue), and the loops they leave. Synthesis needs structured code: each
 // raises a flag, which guards what comes after it in its blocks and its loops' later turns (a loop is unrolled whole).
 import * as V from './values.js';
+import { movesItself, turnsOf } from './synth-for.js';
 
 /** What of the statement s leaves it: 'return', '' (an exit or a next of the loop around it), the label of the loop left. */
 export function leaves(s, out = new Set()) {
@@ -11,7 +12,7 @@ export function leaves(s, out = new Set()) {
     case 'blk': for (const x of s.stmts) leaves(x, out); break;
     case 'if': for (; s?.k === 'if'; s = s.else) leaves(s.then, out); leaves(s, out); break;   // (#2577)
     case 'case': for (const it of s.items) leaves(it.body, out); leaves(s.def, out); break;
-    case 'forrange': case 'for': for (const x of leaves(s.body)) if (x !== '' && x !== s.label) out.add(x); break;
+    case 'forrange': case 'for': case 'turns': for (const x of leaves(s.body)) if (x !== '' && x !== s.label) out.add(x); break;
     default:
   }
   return out;
@@ -49,7 +50,7 @@ const retFlag = ctx => ctx.ret ?? (ctx.fn ? '__ret' : null);
 /** The flags raised when a statement of a block of the loop `loop` has left it: what guards the rest of the block. */
 export const leaveFlags = (ctx, loop) => [retFlag(ctx), loop?.brk, loop?.cont].filter(Boolean).join(' || ');
 
-/** The statements of mountStatements that leave others: { forrange, vlogFor, exit, ret, procedure }. A loop is { brk, cont,
+/** The statements of mountStatements that leave others: { forrange, vlogFor, ownTurns, exit, ret, procedure }. A loop is { brk, cont,
  *  label, up }: its two flags, and the loop around it. */
 export function mountLeave({ e, fail, fit, isMem, keep, localName, stmt, truth, untabled, warn, wOf }) {
   let flagN = 0;
@@ -70,6 +71,7 @@ export function mountLeave({ e, fail, fit, isMem, keep, localName, stmt, truth, 
 
   // Verilog for: init / cond / step on a loop variable, unrolled by Yosys
   function vlogFor(s, ctx, ind, mode, loop) {
+    if (movesItself(s)) return ownTurns(turnsOf(s, fail), ctx, ind, mode, loop);
     const [init, step] = [s.init, s.step].map(x => untabled(() => stmt(x, ctx, '', mode)).trim().replace(/;$/, ''));
     const head = `for (${init}; ${untabled(() => truth(s.cond, ctx))}; ${step}) begin\n`;
     if (!leaves(s.body).size) return `${ind}${head}${stmt(s.body, ctx, `${ind}  `, mode, loop)}${ind}end\n`;
@@ -78,6 +80,14 @@ export function mountLeave({ e, fail, fit, isMem, keep, localName, stmt, truth, 
     if (!i) return `${ind}${lp.brk} = 0;\n${ind}${head}${turn(lp, body, ind)}${ind}end\n`;
     const at = keep(ctx, '0', s.step.target?.t.w ?? 32, ind);
     return `${ind}${lp.brk} = 0;\n${at.text}${ind}${head}${turn(lp, `${body}${ind}    if (${lp.brk}) ${at.name} = ${i};\n`, ind)}${ind}end\n${ind}if (${lp.brk}) ${i} = ${at.name};\n`;
+  }
+
+  // one whose body changes its variable (#11780): its turns one after another, the variable an ordinary one
+  function ownTurns(s, ctx, ind, mode, loop) {
+    const init = stmt(s.init, ctx, ind, mode), step = inside => stmt(s.step, ctx, inside, mode);
+    if (!leaves(s.body).size) return init + s.turns.map(x => stmt(x, ctx, ind, mode, loop) + step(ind)).join('');
+    const lp = loopOf(s, ctx, loop);
+    return `${init}${ind}${lp.brk} = 0;\n${s.turns.map(x => `${turn(lp, stmt(x, ctx, `${ind}    `, mode, lp), ind)}${ind}  if (!${lp.brk}) begin\n${step(`${ind}    `)}${ind}  end\n`).join('')}`;
   }
 
   // an exit or a next, of a loop around the innermost one too (its label): those inside it are left
@@ -123,5 +133,5 @@ export function mountLeave({ e, fail, fit, isMem, keep, localName, stmt, truth, 
     return text;
   }
 
-  return { exit, forrange, procedure, ret, starts, vlogFor };
+  return { exit, forrange, ownTurns, procedure, ret, starts, vlogFor };
 }

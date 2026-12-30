@@ -770,6 +770,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   done, nor in the loop's later turns, in the synthesis as in the simulation: a priority encoder gives its first match.
   An `out` parameter that a path through its procedure does not assign has its type's first value after the call, as VHDL has
   it, not the variable's value before it; the synthesis warns of it, at the call's line.
+* **A Verilog `for` whose body changes its own variable** (#11780) does in the circuit what it does in the simulation, through a
+  task too, where each change is known at the synthesis: by constants, the loops' variables and what the loop computes of
+  them. One that the circuit's inputs decide, by its value or a condition, is an error of the synthesis at its line, and so
+  are one by a function, one by a variable given its value before the loop and a loop of more than 10000 turns; a change's error
+  names the variable. The simulation and Check Syntax take them all. It is so on every family: XST does the same for the Spartan-6, but
+  for the Spartan-3E it ignores such a change without a word, a fault that Silinx does not follow.
 * **A variable that keeps its value** (#10745): in a combinational process, one that some path leaves unassigned is a latch, and
   what reads it after its assignments has the latch's output, in the synthesis as in the simulation, in VHDL and in Verilog
   (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
