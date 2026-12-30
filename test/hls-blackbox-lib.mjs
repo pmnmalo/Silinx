@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, targetName } from './examples-lib.mjs';
+import { ATLYS_SW_ISE_WARNINGS, ROOT, targetName } from './examples-lib.mjs';
 import { compile, elaborate } from '../core/compile.js';
 import { boardAutoAssign } from '../packages/silinx-fpga/src/ucf.js';
 import { boardConstraintsText } from '../packages/silinx-fpga/src/board-constraints.js';
@@ -13,6 +13,9 @@ import { viewSources } from '../server/ise.js';
 
 export const DESIGNS = ['vhdl', 'verilog'];
 export const FIXTURES = path.join(ROOT, 'test', 'fixtures', 'hls-blackbox');
+
+/** ISE's warnings on them for a target: none; on the Atlys, whose eight switches the top's `sw` takes, SW7 at 1.8 V, its one (#10539, #11833). */
+export const iseWarningsFor = target => (target.board === 'atlys' ? ATLYS_SW_ISE_WARNINGS : []);
 
 /** A fixture's sources: the project, its HDL files and the HDL of its C source, as the build makes it. */
 export async function blackboxSources(lang, dir = path.join(FIXTURES, lang)) {

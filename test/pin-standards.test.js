@@ -4,6 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { BOARDS, findFamily, familyOf, resolveBoard } from '../core/devices.js';
 import { compile, elaborate } from '../core/compile.js';
 import { boardConstraintsFile, ucfPort } from '../core/board-constraints.js';
@@ -205,14 +207,30 @@ test('an example on a chip with no board: its standards kept, but those the chip
   assert.deepEqual(await of('ep4ce22', 'f17'), { none: 6 });
 });
 
+// a UCF's buses with more than one I/O standard: [[bus, its standards]] (ISE's Place:838)
+function mixedBuses(text) {
+  const buses = {};
+  for (const [, bus, std] of text.matchAll(/^NET "(\w+)<\d+>".*IOSTANDARD = (\w+)/gm)) (buses[bus] ??= new Set()).add(std);
+  return Object.entries(buses).filter(([, stds]) => stds.size > 1).map(([bus, stds]) => [bus, [...stds]]);
+}
+
 test('the examples whose UCF gives one bus two I/O standards, on the boards the ISE tests build: the Atlys\'s with eight switches, ISE\'s Place:838', async () => {
   const { EXAMPLES, S3E_TARGETS, S6_TARGETS, ATLYS_SW_EXAMPLES, ATLYS_SW_ISE_WARNINGS, exampleUcf, targetName } = await import('./examples-lib.mjs');
   const mixed = [];
-  for (const t of [...S3E_TARGETS, ...S6_TARGETS]) for (const name of EXAMPLES) {
-    const buses = {};
-    for (const [, bus, std] of exampleUcf(name, t).text.matchAll(/^NET "(\w+)<\d+>".*IOSTANDARD = (\w+)/gm)) (buses[bus] ??= new Set()).add(std);
-    for (const [bus, stds] of Object.entries(buses)) if (stds.size > 1) mixed.push([name, targetName(t), bus, [...stds]]);
-  }
+  for (const t of [...S3E_TARGETS, ...S6_TARGETS]) for (const name of EXAMPLES) mixed.push(...mixedBuses(exampleUcf(name, t).text).map(m => [name, targetName(t), ...m]));
   assert.deepEqual(mixed, ATLYS_SW_EXAMPLES.map(n => [n, 'atlys', 'sw', ['LVCMOS33', 'LVCMOS18']]));
   assert.deepEqual(ATLYS_SW_ISE_WARNINGS, ['WARNING:Place:838 - An IO Bus with more than one IO standard is found.']);
+});
+
+test('#11833 the HLS modules with a blackbox, which the ISE tests build on the same boards: one bus with two I/O standards on the Atlys alone, where ISE\'s Place:838 is expected', async () => {
+  const { TARGETS, targetName, ATLYS_SW_ISE_WARNINGS } = await import('./examples-lib.mjs');
+  const { DESIGNS, blackboxProject, iseWarningsFor } = await import('./hls-blackbox-lib.mjs');
+  const into = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-pin-standards-'));
+  try {
+    for (const lang of DESIGNS) for (const t of TARGETS) {
+      const { dir, project } = await blackboxProject(lang, t, into), mixed = mixedBuses(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
+      assert.deepEqual(mixed, t.board === 'atlys' ? [['sw', ['LVCMOS33', 'LVCMOS18']]] : [], `${lang} ${targetName(t)}`);
+      assert.deepEqual(iseWarningsFor(t), mixed.length ? ATLYS_SW_ISE_WARNINGS : [], `${lang} ${targetName(t)}`);
+    }
+  } finally { fs.rmSync(into, { recursive: true, force: true }); }
 });
