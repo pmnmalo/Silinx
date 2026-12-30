@@ -105,6 +105,24 @@ test('#11944 types of packages, and a generic and a port of one', () => {
   }), ['3123333', 'T']);
 });
 
+test("#11944 a package's type is one type in every entity: ports of one instantiated twice, by entity and by component, a deferred constant, two architectures' own types beside it", () => {
+  assert.deepEqual(said({
+    units: `package p is type st is (run, load, idle); constant d : st; type stv is array (natural range <>) of st; function nxt(s : st) return st; end;
+      package body p is constant d : st := idle; function nxt(s : st) return st is begin if s = idle then return run; elsif s = run then return load; end if; return idle; end; end;
+      use work.p.all; entity c is generic (g : st := idle); port (i : in st; o : out st; n : out integer; same : out boolean); end;
+      architecture r of c is type own is (idle, busy, run); signal l : own := run; signal k : st := idle; begin
+        o <= nxt(i); same <= i = idle and l = run and k = d and g = idle; n <= st'pos(i) * 10 + own'pos(l); l <= idle when i = load else busy when i = run else run; end;
+      use WORK.P.ALL; entity m is port (i : in st; o : out st); end; architecture r of m is signal x : st; begin
+        a : entity work.c port map (i => i, o => x, n => open, same => open); b : entity work.c generic map (g => load) port map (i => x, o => o, n => open, same => open); end;`,
+    use: 'use work.p.all;',
+    d: `component c is generic (g : st := idle); port (i : in st; o : out st; n : out integer; same : out boolean); end component;
+      signal s, o1, o2, o3 : st; signal n1, n2 : integer; signal b1, b2 : boolean; signal pair : stv(0 to 1) := (idle, d); signal z : e := idle;`,
+    c: `u1 : c port map (i => s, o => o1, n => n1, same => b1); u2 : entity work.c generic map (g => idle) port map (i => idle, o => o2, n => n2, same => b2); u3 : entity work.m port map (i => o1, o => o3);`,
+    s: `s <= idle; wait for 1 ns; ${say("st'image(o1)", "st'image(o2)", "st'image(o3)", int('n1'), int('n2'), "boolean'image(b1)", "boolean'image(b2)")}
+      s <= run; wait for 1 ns; ${say("st'image(o1)", "st'image(o3)", int('n1'), "boolean'image(b1)")} ${yes("o2 = run and s /= idle and pair(0) = d and pair(1) = idle and z = idle and nxt(idle) = run")}`,
+  }), ['runrunidle2222truetrue', 'loadrun1false', 'T']);
+});
+
 test('#11944 an inner declaration: a constant hides the literals, a type adds its own', () => {
   assert.deepEqual(said({
     d: 'signal a : e := idle;',
