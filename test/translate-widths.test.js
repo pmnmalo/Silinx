@@ -39,17 +39,17 @@ function valuesOf(path, text, inputs, n) {
 const u = w => `unsigned(${w - 1} downto 0)`, s = w => `signed(${w - 1} downto 0)`;
 const CASES = [
   // a sum compared: its carry is not VHDL's
-  [bool('a + b > 100'), "8'(a + b) > 100 ? 1'b1 : 1'b0", { a: 200, b: 100 }, 0],
-  [bool('a + 1 = 0'), "8'(a + 1) == 0 ? 1'b1 : 1'b0", { a: 255 }, 1],
-  [bool('not a = 0'), "8'(~a) == 0 ? 1'b1 : 1'b0", { a: 255 }, 1],
+  [bool('a + b > 100'), "low_8(a + b) > 100 ? 1'b1 : 1'b0", { a: 200, b: 100 }, 0],
+  [bool('a + 1 = 0'), "low_8(a + 1) == 0 ? 1'b1 : 1'b0", { a: 255 }, 1],
+  [bool('not a = 0'), "low_8(~a) == 0 ? 1'b1 : 1'b0", { a: 255 }, 1],
   [bool('p + 1 = 0'), "(p + 1 & {N{1'b1}}) == 0 ? 1'b1 : 1'b0", { a: 255 }, 1],
   // divided, converted, resized
-  [{ type: u(8), text: '(a + b) / 2' }, "8'(a + b) / 2", { a: 200, b: 100 }, 22],
-  [{ type: s(16), text: 'signed(a * b)' }, "$signed(16'(a) * b)", { a: 200, b: 100 }, 20000],
-  [{ type: s(9), text: 'resize(c + d, 9)' }, "9'($signed(c + d))", { c: -5, d: -6 }, -11],
+  [{ type: u(8), text: '(a + b) / 2' }, 'low_8(a + b) / 2', { a: 200, b: 100 }, 22],
+  [{ type: s(16), text: 'signed(a * b)' }, '$signed(low_16(a) * b)', { a: 200, b: 100 }, 20000],
+  [{ type: s(9), text: 'resize(c + d, 9)' }, 'low_9_signed($signed(c + d))', { c: -5, d: -6 }, -11],
   // (its carry lost at its own 8 bits, before the resize: #11197)
-  [{ type: s(9), text: 'resize(c + c, 9)' }, "9'($signed(c + c))", { c: -92 }, 72],
-  [{ type: s(13), text: 'resize(shift_left(g, to_integer(h)), 13)' }, "13'($signed(g << h))", { g: -1, h: 4 }, 0],
+  [{ type: s(9), text: 'resize(c + c, 9)' }, 'low_9_signed($signed(c + c))', { c: -92 }, 72],
+  [{ type: s(13), text: 'resize(shift_left(g, to_integer(h)), 13)' }, 'low_13_signed($signed(g << h))', { g: -1, h: 4 }, 0],
   [{ type: s(16), text: 'resize(c, 16) + 1' }, "{{8{c[7]}}, c} + 1", { c: -3 }, -2],
   // (a unary operator's operand is a primary: #11198)
   [{ type: u(8), text: 'not (not a)' }, '~(~a)', { a: 5 }, 5],
@@ -63,7 +63,7 @@ const CASES = [
   // integers, of the few bits of their range
   [bool('i - 1 < 0'), "$signed(i - 1) < 0 ? 1'b1 : 1'b0", { h: 0 }, 1],
   [bool('k < i'), "k < $signed({1'b0, i}) ? 1'b1 : 1'b0", { h: 1, g: -1 }, 1],
-  [bool('i * i > i + i'), "32'(i) * i > 32'(i) + i ? 1'b1 : 1'b0", { h: 4 }, 1],
+  [bool('i * i > i + i'), "low_32(i) * i > low_32(i) + i ? 1'b1 : 1'b0", { h: 4 }, 1],
   // nothing to change: no cast
   [{ type: u(8), text: 'a + b + 1' }, 'a + b + 1', { a: 200, b: 100 }, 45],
   [{ type: u(16), text: 'a * b' }, 'a * b', { a: 200, b: 100 }, 20000],

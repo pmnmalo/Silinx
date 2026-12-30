@@ -10,6 +10,7 @@ import { asRange, boundsOf, down, readsBounds, sameBounds } from './translate-bo
 import { liftBlocks } from './util.js';
 import { assignedInProcesses, holdInitial, signalsRead } from './translate-reads.js';
 import { openInputs } from './translate-open-inputs.js';
+import { cutFunctions } from './translate-ver-cut.js';
 import { driversOf } from './translate-drivers.js';
 import { assignedFirst, loopInteger, startOf, writes } from './translate-starts.js';
 import { renameShared } from './translate-blocks.js';
@@ -73,7 +74,9 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   const ports = (mod.ports || []).map(p => portV(cx, p, regs));
   const head = [`module ${outName(cx, mod.name)}${params.length ? ` #(\n${indent(params.map((p, i) => p + (i < params.length - 1 ? ',' : ''))).join('\n')}\n)` : ''} (`,
     ...indent(ports.map((p, i) => p + (i < ports.length - 1 ? ',' : ''))), ');'];
-  const lines = [...head, ...indent([...pkg, ...body, ...cx.extraDecls, ...initialV(cx.inits)]), '', ...indent([...items, ...idle.flatMap(p => ['', `assign ${outName(cx, p.name)} = ${givenV(cx, p.default, cx.names.get(p.name).type)};`])]), 'endmodule'];
+  const own = [...pkg, ...body, ...cx.extraDecls, ...initialV(cx.inits)], given = idle.flatMap(p => ['', `assign ${outName(cx, p.name)} = ${givenV(cx, p.default, cx.names.get(p.name).type)};`]);
+  const { lines, functions } = cutFunctions(cx, [...head, ...indent([...own, '', ...items, ...given]), 'endmodule']);
+  lines.splice(head.length, 0, ...indent(functions));
   return { text: lines.join('\n').replace(/\n{3,}/g, '\n\n'), renamed: cx.renamed, timescale: cx.timescale };
 }
 

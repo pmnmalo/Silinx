@@ -3,7 +3,7 @@
 // beside a vector takes its length, a product is as long as its operands together, a comparison reads each operand at its
 // own length. Verilog (IEEE 1364-2005 5.4, 5.5): an operand takes the width of the whole expression it is in, an integer
 // is 32 bits, and one unsigned operand makes the expression unsigned. An operand is cast only where the two differ:
-// 8'(a + 1) == 0, but y = a + 1. Isomorphic ES module.
+// low_8(a + 1) == 0, but y = a + 1. Isomorphic ES module.
 //
 // An expression's result: { c: its text, p: its precedence, t: its kind } as core/translate-to-verilog.js makes it, and
 //   w, s     its VHDL width ({ n: a number or null, c: its text }) and sign (null: a literal's, the other operand's)
@@ -19,6 +19,7 @@
 // A result with no w (a time, a string, a width not known) is left as it is.
 import { isIdent } from './ident.js';
 import { cannot } from './translate-util.js';
+import { cutTo } from './translate-ver-cut.js';
 
 export const PREC = { '**': 11, '*': 10, '/': 10, '%': 10, '+': 9, '-': 9, '<<': 8, '>>': 8, '<<<': 8, '>>>': 8, '<': 7, '<=': 7, '>': 7, '>=': 7,
   '==': 6, '!=': 6, '&': 5, '^': 4, '~^': 4, '|': 3, '&&': 2, '||': 1 };
@@ -67,15 +68,15 @@ const larger = ws => ws.reduce((a, b) => (atLeast(a, b) ? a : atLeast(b, a) ? b 
 const holds = (V, w) => atLeast(V, w) || !!V?.of?.some(x => atLeast(x, w));
 const own = rs => larger(rs.map(r => r.V));
 
-/** What a value of its own (a name, a literal, a cast) is: its VHDL width and sign, and Verilog's when they differ. */
+/** What a value of its own (a name, a literal, one cut) is: its VHDL width and sign, and Verilog's when they differ. */
 export const leaf = (r, w, s, more = {}) => (w ? { ...r, w, s, V: w, S: !!s, low: false, tight: false, short: false, leaf: false, deep: false, frag: false, int: false, nn: false, wide: null, ...more } : r);
 export const intLeaf = (r, more = {}) => leaf(r, W32, true, { int: true, ...more });
 const boolLeaf = (c, p) => leaf({ c, p, t: 'bool' }, bits(1), false);
 
 const parens = c => (/^\w+$/.test(c) ? c : `(${c})`);
-// at w bits: a size cast; of a generic's width, which a cast cannot take, a concatenation or a mask of w ones
+// at w bits: its low bits, by a function of the module's or a part-select (#11675); of a generic's width, a concatenation or a mask of w ones
 function castTo(r, w) {
-  if (w.n != null) return leaf({ c: `${w.n}'(${r.c})`, p: ATOM, t: r.t }, w, r.s, { S: r.S, int: r.int, nn: r.nn });
+  if (w.n != null) return leaf({ c: cutTo(r, w.n), p: ATOM, t: r.t }, w, r.s, { S: r.S, int: r.int, nn: r.nn });
   if (same(r.V, w)) return leaf(r.s ? { c: `$signed(${r.c})`, p: ATOM, t: r.t } : { c: `{${r.c}}`, p: ATOM, t: r.t }, w, r.s, { int: r.int, nn: r.nn });
   // (the ones of the mask are unsigned: what they would extend by its sign would get zeros, #11217)
   if (!w.c || r.S && !holds(r.V, w)) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
@@ -95,7 +96,7 @@ const least = w => (w.n != null ? `${w.n}'sb1${'0'.repeat(w.n - 1)}` : `$signed(
 /** The signed value r given w bits as numeric_std's resize does, whether it is made wider or narrower: its sign and its low bits. */
 function signAndLow(r, w) {
   const c = r.nn ? `${wrap(r, PREC['&'])} & ~${least(w)}` : `${wrap(r, PREC['<'])} < 0 ? ${wrap(r, PREC['|'])} | ${least(w)} : ${wrap(r, PREC['&'])} & ~${least(w)}`;
-  return leaf({ c: `${w.n != null ? `${w.n}'` : '$signed'}(${c})`, p: ATOM, t: 'vec' }, w, true, w.n != null ? {} : { V: { n: null, c: null, of: [w] } });
+  return leaf({ c: w.n != null ? cutTo({ c }, w.n, true) : `$signed(${c})`, p: ATOM, t: 'vec' }, w, true, w.n != null ? {} : { V: { n: null, c: null, of: [w] } });
 }
 // the same expression, its own width w (its first operand extended)
 function widen(r, w) {
@@ -398,7 +399,7 @@ export function resizeOf(x, w, name) {
     return { ...y, w, s: x.s, tight: false, leaf: up, low: !up, short: up, frag: y.S, wide: null };
   }
   if (w.n < from.n) {
-    const cut = n => (name ? `${x.c}[${n - 1}:0]` : `${n}'(${x.short && x.deep ? widen(x, x.w).c : x.short && x.V.n < n ? widen(x, bits(n)).c : x.c})`);
+    const cut = n => (name ? `${x.c}[${n - 1}:0]` : cutTo(x.short && x.deep ? widen(x, x.w) : x.short && x.V.n < n ? widen(x, bits(n)) : x, n, x.S));
     if (!s) return vec(cut(w.n), !name && x.S);
     const sign = name ? `${x.c}[${from.n - 1}]` : binaryOf('<', x, intLeaf({ c: '0', p: ATOM, t: 'int' }, { nn: true }), 'bool').c;
     return vec(w.n === 1 ? sign : `{${sign}, ${cut(w.n - 1)}}`, false);
@@ -406,9 +407,8 @@ export function resizeOf(x, w, name) {
   const k = w.n - from.n, y = sizedOf(x), fill = b => (k === 1 ? b : `{${k}{${b}}}`);
   if (!s) return vec(`{${fill("1'b0")}, ${y.c}}`, false);
   if (name) return vec(`{${fill(`${x.c}[${from.n - 1}]`)}, ${x.c}}`, false);
-  // (an operation computed at its own width first: in the cast it would be at the cast's, its carry kept, #11197)
-  const z = signed(y);
-  return vec(`${w.n}'(${z.p === ATOM ? z.c : `$signed(${z.c})`})`, true);
+  // (an operation computed at its own width first: at the wider one its carry would be kept, #11197)
+  return vec(cutTo(signed(y), w.n, true), true);
 }
 /** An integer x given w bits (to_unsigned, to_signed: s), its low bits or its value extended. */
 export function convertOf(x, w, s) {

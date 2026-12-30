@@ -46,6 +46,6 @@ test('#11313 a product with an integer cut to the vector\'s width, signed and un
 
 test('#11313 the text: what fits stays as it was written, a constant that does not is given its value', () => {
   const y = (text, generic, signed) => /y = (.*);/.exec(translated(text, 8, generic, signed))[1];
-  assert.deepEqual([y('x * 100', false, true), y('x * 300', false, true), y('x * 200', false, true)], ["40'(16'(x * 100))", "40'(16'(x * 44))", "40'(16'(x * -56))"]);
-  assert.deepEqual([y('x * 200', false, false), y('x * 300', false, false), y('x * 300', true, false)], ["{{24{1'b0}}, 16'(x * 200)}", "{{24{1'b0}}, 16'(x * 44)}", "{{(N+N)-N{1'b0}}, x} * (300 & {N{1'b1}})"]);
+  assert.deepEqual([y('x * 100', false, true), y('x * 300', false, true), y('x * 200', false, true)], ['low_40_signed(low_16_signed(x * 100))', 'low_40_signed(low_16_signed(x * 44))', 'low_40_signed(low_16_signed(x * -56))']);
+  assert.deepEqual([y('x * 200', false, false), y('x * 300', false, false), y('x * 300', true, false)], ["{{24{1'b0}}, low_16(x * 200)}", "{{24{1'b0}}, low_16(x * 44)}", "{{(N+N)-N{1'b0}}, x} * (300 & {N{1'b1}})"]);
 });

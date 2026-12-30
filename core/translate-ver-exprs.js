@@ -163,7 +163,8 @@ export function exprV(cx, e, want = null) {
         if (e.name === 'true' || e.name === 'false') return { c: e.name === 'true' ? "1'b1" : "1'b0", p: ATOM, t: 'bool' };
         return cannot(`the name '${cx.spell(e.name)}' (not declared in this unit: a package's?)`, e);
       }
-      return typed(cx, { c: n.as || outName(cx, e.name), p: ATOM, t: n.type?.k || 'int' }, n.type);
+      // (bits: a variable's or a loop's integer, whose low bits a part-select gives; not a genvar)
+      return typed(cx, { c: n.as || outName(cx, e.name), p: ATOM, t: n.type?.k || 'int', bits: n.type?.k === 'int' && /^(var|loop)$/.test(n.kind) && !cx.genvars.has(e.name) }, n.type);
     }
     case 'apply': return applyV(cx, e, want);
     case 'index': { const b = exprV(cx, e.base); return typed(cx, { c: `${wrap(b, ATOM)}[${selfV(cx, e.index)}]`, p: ATOM, t: 'bit' }, { k: 'bit' }); }

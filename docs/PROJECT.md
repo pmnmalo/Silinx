@@ -805,9 +805,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   source, a part's logic) computes what the source computes, by each language's own rules, or is refused with its reason
   and line. **VHDL to Verilog** (#9688, `core/translate-verilog-width.js`): each expression has the width and the sign
   VHDL gives it (numeric_std: a sum its longest operand's, an integer beside a vector the vector's, a product both
-  operands'), where Verilog would take its context's; a cast (`8'(a + 1) == 0`, `$signed({1'b0, i})`; a generic's width, a
+  operands'), where Verilog would take its context's; a cut (`low_8(a + 1) == 0`, below; `$signed({1'b0, i})`; a generic's width, a
   concatenation or a mask) is written where the value would change, none elsewhere (`y = a + 1`); a signed operation resized to
-  more bits is computed at its own width first (`9'($signed(c + d))`: in the cast alone it would keep its carry, #11197); a signed value resized to a
+  more bits is computed at its own width first (`low_9_signed($signed(c + d))`: at the wider one it would keep its carry, #11197); a signed value resized to a
   generic's width, or from one to a number, keeps its sign and its low bits as `resize` does, for every value of the generic, made wider or narrower: `resize(c, N + 1)` is `c`, and where it may be made narrower, `resize(g, N)` of 4 bits, the text
   puts the sign back (`g < 0 ? g | 1000… : g & 0111…`); an unsigned of a generic's width read as signed has its left bit as its sign; what it cannot say so is refused with its line (#11217); `mod` has the divisor's
   sign. A `/` or a `mod` of a signed vector of a generic's width and an integer is written so that it is the package's (#11206) for every value of the generic, whether the integer fits or not (#11223). The integer that multiplies a vector is cut to the vector's width where it may not fit it, as the package cuts it (`c * 300` of a `signed(7 downto 0)` is `c * 44`, #11313). An `integer` generic that gives a vector its width is taken as a positive one. **An array of vectors assigned or
@@ -974,6 +974,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A process's variables in a translated generate** (#11693): a variable of a process in a `for generate`, or in an `if generate`, is a reg of the
   generate's block, one for each turn, as VHDL has it; so is the `initial` block of an array declared there. Those of any other process are the
   module's. A loop's integer is the module's, as each block gives it a value before reading it.
+* **An expression cut to a number of bits in a translated file** (#11675, `core/translate-ver-cut.js`): the Verilog has no size cast (`4'(x - 30)`),
+  which is SystemVerilog's and which ISE, Yosys and Icarus Verilog refuse in a `.v`. The module declares a function for each width and sign it needs,
+  before its other declarations, `function [3:0] low_4(input [31:0] value);`, and calls it, `low_4(x - 30)`; `low_4_signed` keeps the sign. Its input
+  is of 32 bits, or of the expression's own when it is longer (`low_4_of_40`), so that no tool warns of bits lost at the call. The name is one that
+  the unit has not (`low_4_2`). A process's variable or a loop's integer has a part-select, `n[3:0]`.
 * **What drives a signal in a translated file** (#11671, #11690, `core/translate-drivers.js`), in the forms that every tool builds, XST for the
   Spartan-3E being the one that loses a value in the others:
   * constants given to signals, or to parts of constant bounds, each bit once: an `assign` each (`assign y[3:1] = 3'b101;`);
