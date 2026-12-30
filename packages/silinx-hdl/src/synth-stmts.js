@@ -7,6 +7,7 @@ import { againstMessage, bitpos, opposed, psliceLo } from './interp.js';
 import { lengthOf } from './elab-sign.js';
 import { overSpan } from './elab-length.js';
 import { ownArguments } from './synth-arguments.js';
+import { holds } from './synth-latch.js';
 import { leaveFlags, leaves, mountLeave } from './synth-leave.js';
 import { lit, sameExpr, sized, sumWidth, within } from './synth-verilog.js';
 
@@ -93,6 +94,25 @@ function writeMoving({ moving: { b, lo, len } }, to, val, ctx, ind) {
 // unique0 parallel, priority full (its values matching no item don't cares, its items' order not kept)
 const CASE_ATTRS = Object.assign(Object.create(null), { unique: '(* full_case, parallel_case *) ', unique0: '(* parallel_case *) ', priority: '(* full_case *) ' });
 const caseAttrs = s => CASE_ATTRS[s.q] ?? '';
+
+/** The items of the case s, of an expression of w bits, where they are all its values, a default or not (#11900): Yosys takes an operation
+ *  on a sized part, 2'(c >> 0) & s, at the part's 8 bits, and at the choices' 32 one given plain numbers, where they are not all; a cast of its
+ *  own, 2'(…), says that the other bits are 0. null: any other case, one whose expression leaves its width at the choices' too. */
+function fullItems(s, w) {
+  const at = Math.max(s.cw ?? w, w);
+  if (w > 16 || (at > w && !holds(s.sel, w))) return null;
+  const given = new Set(), items = [];
+  for (const it of s.items) {
+    const choices = [];
+    for (const ch of it.choices) {
+      if (ch.k !== 'c' || ch.range || typeof ch.val?.v !== 'bigint' || ch.val.x) return null;
+      const n = V.toBig(V.withSign(V.resize(V.withSign(ch.val, !!s.ss), at), !!s.ss)), own = BigInt.asUintN(w, n);
+      if (n === (s.ss ? BigInt.asIntN(w, own) : own)) { given.add(own); choices.push(ch); }
+    }
+    if (choices.length) items.push({ ...it, choices });
+  }
+  return given.size === 2 ** w ? items : null;
+}
 
 /** The items of the Verilog case s, its selector of w bits extended with its sign to its choices' width, with the choices that match one of the
  *  selector's values alone: written at the selector's own width, Yosys sees when they are all its values, not in the extended one's
@@ -253,7 +273,10 @@ export function mountStatements(ctx) {
         const vl = s.ss !== undefined;
         const atOwn = vl && s.ss && s.cw > sel.w ? ownWidthItems(s, sel.w) : null;   // (extended with its sign: written at its own width)
         if (atOwn && !atOwn.length) return s.def ? stmt(s.def, ctx, ind, mode, loop) : '';
+        const own = vl ? s.sel.t.w : sel.w, operation = /^[({]/.test(sel.x);
+        const full = !atOwn && (vl && s.cw > own ? ['bin', 'un', 'cond'].includes(s.sel.k) : operation) ? fullItems(s, own) : null;
         if (atOwn) s = { ...s, items: atOwn, variant: 'case' };
+        else if (full) { sel = { x: sel.w === own ? `${own}'(${sel.x})` : fit(sel.x, sel.w, sel.s, own), w: own, s: s.ss }; s = { ...s, items: full, variant: 'case' }; }
         else if (vl && s.cw > sel.w) sel = { x: fit(sel.x, sel.w, s.ss, s.cw, sel.s), w: s.cw, s: s.ss };
         const choiceVal = v => (vl ? V.resize(V.withSign(v, s.ss), sel.w) : V.resize(v, Math.max(sel.w, v.w)));
         const hasRange = s.items.some(it => it.choices.some(ch => ch.range));
@@ -268,7 +291,7 @@ export function mountStatements(ctx) {
           return out;
         }
         if (s.variant === 'casez' || s.variant === 'casex') {
-          let out = `${ind}${caseAttrs(s)}${s.variant} (${sel.x})\n`;
+          let out = `${ind}${caseAttrs(s)}${s.variant} (${operation ? `${sel.w}'(${sel.x})` : sel.x})\n`;
           for (const it of s.items) out += `${ind}  ${it.choices.map(ch => { const v = e(ch, ctx); return fit(v.x, v.w, vl ? s.ss : v.s, sel.w, v.s); }).join(', ')}: begin\n${stmt(it.body, ctx, `${ind}    `, mode, loop)}${ind}  end\n`;
           out += `${ind}  default: begin\n${s.def ? stmt(s.def, ctx, `${ind}    `, mode, loop) : ''}${ind}  end\n${ind}endcase\n`;
           return out;
