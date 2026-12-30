@@ -157,9 +157,13 @@ export async function shareProjectDialog({ module = null, view = null, via = und
   return share ? (module ? withTop(share.link, module) : share.link) : null;
 }
 
+// the project as it is on the disk: never as an opening, which would migrate it, its bench written in the middle of a
+// command of the owner's or before its Undo (#11854)
+const asIs = name => api.project(name, { asIs: true });
+
 // the project as the API gives it, and its files' texts: { project, files }
 async function readAll(name) {
-  const pj = await api.project(name);
+  const pj = await asIs(name);
   const files = {};
   for (const p of pj.fileTree || []) {
     if (!sharedPath(p)) continue;
@@ -428,7 +432,7 @@ async function onEdits(s, ev) {
   const trash = !api.standalone || api.keepsTrash;
   let kept = trash;
   const store = {
-    read: async () => { const { fileTree, ...json } = await api.project(s.project); return { json, fileTree }; },
+    read: async () => { const { fileTree, ...json } = await asIs(s.project); return { json, fileTree }; },
     write: async (path, text, opts) => {
       await quietly(() => s.orig.writeFile(s.project, path, text, opts));
       for (const d of docsState.docs) if (d.path === path && d.editor?.getValue() === text) { d.editor.markClean?.(); app.setDirty(d, false); }
@@ -464,7 +468,7 @@ async function onEdits(s, ev) {
 // console with the Trust Project button, as an imported project's when it opens
 async function untrustEdited(s) {
   if (S.project?.name === s.project && !isTrusted(S.project)) return;
-  const { fileTree, ...pj } = await api.project(s.project);   // eslint-disable-line no-unused-vars
+  const { fileTree, ...pj } = await asIs(s.project);   // eslint-disable-line no-unused-vars
   if (!isTrusted(pj)) return;
   const next = markEditedByEditor(pj);
   await quietly(() => s.orig.saveProject(s.project, next));
@@ -529,7 +533,7 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null, last = as
   if (sameDrawing(text, s.bases.get(path))) { if (edited) s.late.written(path); return true; }   // (the disk has it, by a save of the owner's: #11391)
   let gated;
   try {
-    const why = edited ? whyNotWritten(s.doc, path, text, { files: (await api.project(s.project)).fileTree ?? [], was: s.bases.get(path) }) : null;
+    const why = edited ? whyNotWritten(s.doc, path, text, { files: (await asIs(s.project)).fileTree ?? [], was: s.bases.get(path) }) : null;
     if (why) throw new Error(why);
     gated = gateEdit(path, text);
   } catch (e) { collabLog(`WARNING: ${path}: an editor's change not written: ${e.reason || e.message}.`, 'warn'); return false; }

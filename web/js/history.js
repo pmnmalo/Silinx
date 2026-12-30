@@ -56,7 +56,7 @@ function withOthers(before, after, touched, own) {
 function settingsStep(e, after) {
   if (!e.pj || !after || after === e.pj) return null;
   const before = e.own.server ? e.pj : withOthers(e.pj, after, [...e.files.keys()], e.own);
-  return before !== e.pj && canon(JSON.parse(before)) === canon(JSON.parse(after)) ? null : { before, after };
+  return canon(JSON.parse(before)) === canon(JSON.parse(after)) ? null : { before, after };   // (the same in another order of keys: no step, #11854)
 }
 
 /** The api's calls that tell the command's own changes of the list of files (#10532), `raw` the api's as they were;

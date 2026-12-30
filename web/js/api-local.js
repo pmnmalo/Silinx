@@ -465,7 +465,7 @@ export const api = {
   // an example's description and files ({ project, files: { path: text } }, #2826)
   exampleFiles: async given => { const name = exampleName(given); return (Object.hasOwn(EXAMPLES, name) ? { project: structuredClone(EXAMPLES[name].json), files: { ...EXAMPLES[name].files } } : fail(`unknown example '${name}'`)); },
   createProject: p => ops.create(p),
-  project: async name => { const pj = await ops.project(name); saves.read(name, ops.etagOf(pj), pj); return pj; },
+  project: async (name, o) => { const pj = await ops.project(name, o); saves.read(name, ops.etagOf(pj), pj); return pj; },
   saveProject: async (name, pj) => changedProject(name, await saves.save(name, pj)),
   // what another program changes in the project's folder on the disk, as the local server's events (web/js/folder-watch.js);
   // the browser's own storage: nothing to tell
