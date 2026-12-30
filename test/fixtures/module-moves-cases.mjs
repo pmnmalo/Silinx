@@ -7,7 +7,8 @@ import { removeCopied } from '../../core/remove-copied.js';
 import { convertModuleToSchematic, writeConversion } from '../../core/hdl-to-sch.js';
 import { renameDevices } from '../../core/device-rename.js';
 import { renamePath } from '../../core/file-rename.js';
-import { changeNode, changeNoted, changeProcessor, storeHooks } from '../../core/device-change-apply.js';
+import { changeNode, changeNoted, changeProcessor, changeSingle, storeHooks } from '../../core/device-change-apply.js';
+import { setTarget } from '../../core/design-target.js';
 import { changedBenchPart } from '../../core/device-change.js';
 import { changedProcessorPart } from '../../core/device-change-mcu.js';
 import { changeDeviceLanguage } from '../../core/device-language.js';
@@ -99,10 +100,12 @@ const portsIn = (P, n) => async (top) => {
 const changed = (label, make, how) => ({ issue: 11713, make, what: `the change of the device ${label}`, run: async (P, n) => {
   const m = normalizeCircuit(JSON.parse(await P.readFile(n, BENCH))), p = m.parts.find(x => x.label === label), { op, r } = how(m, p), said = [];
   if (r.error) throw new Error(r.error);
-  const out = await changeNoted(op, P, n, m, p, r, W => ({ say: (...l) => said.push(...l), ports: portsIn(W, n), ...storeHooks(W, n) }));
+  const out = await changeNoted(op, P, n, m, p, r, W => ({ say: (...l) => said.push(...l), ports: portsIn(W, n), ...storeHooks(W, n), setSingle: x => setTarget(W, n, x), chipLine: true }));
   return { ...out, said };
 } });
 const toBoard = (target, more = {}) => (m, p) => ({ op: changeNode, r: changedBenchPart(m, p.id, target, more) });
+const alone = (target, more = {}) => (m, p) => ({ op: changeSingle, r: changedBenchPart(m, p.id, target, { wasLang: 'vhdl-93', ...more }) });
+const example = template => async (P, n) => { await P.createProject({ name: n, template }); };
 const toProcessor = board => (m, p) => ({ op: changeProcessor, r: changedProcessorPart(m, p.id, board, { taken: [] }) });
 const withTop = async (P, n) => { await kept(traffic([]))(P, n); await onBench(P, n, m => { m.parts.find(p => p.label === 'basys2').module = 'top'; }); };
 const built = async (P, n) => { await programs(P, n); await P.writeFile(n, 'uno/build/other.hex', ':00000001FF\n'); };
@@ -137,6 +140,12 @@ export const CASES = {
   'Change of an FPGA beside others for another board': changed('basys2', withTop, toBoard({ board: 'nexys2' })),
   'Change of an FPGA beside others for another family, in Verilog': changed('basys2', withTop, toBoard({ board: 'basys3' }, { lang: 'verilog' })),
   'Change of the language of an FPGA beside others': changed('basys2', withTop, (m, p) => toBoard({ board: 'basys2' }, { lang: 'verilog' })(m, p)),
+  'Change of an FPGA for another board, a device alone': changed('basys2', example('traffic-fpga'), alone({ board: 'nexys2' })),
+  'Change of an FPGA for another family, in Verilog, a device alone': changed('basys2', example('traffic-fpga'), alone({ board: 'basys3' }, { lang: 'verilog' })),
+  'Change of an FPGA, its LEDs and switches inverted, a device alone': changed('basys2', example('gates-fpga'), alone({ board: 'mimas-v2' })),
+  'Change of an FPGA, its pixels\' clock a PLL\'s, a device alone': changed('basys2', example('vga-fpga'), alone({ board: 'icestick-vga' })),
+  'Change of an FPGA for its own chip, a device alone': changed('basys2', example('blinky-fpga'), alone({ device: { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' } })),
+  'Change of the language of an FPGA, a device alone': { ...changed('basys2', example('traffic-fpga'), alone({ board: 'basys2' }, { lang: 'verilog' })), again: true },
   'Change of a microcontroller beside others': changed('uno', built, toProcessor('arduino-mega')),
   'Change of a microcontroller alone': changed('uno', async (P, n) => { await P.createProject({ name: n, template: 'regs-avr' }); await P.writeFile(n, 'uno/build/regs.hex', ':00000001FF\n'); await onBench(P, n, m => { m.parts.find(p => p.label === 'uno').firmware = 'uno/build/regs.hex'; }); }, toProcessor('arduino-mega')),
   'Rename of the program a microcontroller runs': { ...named('uno/src/other.asm', 'uno/src/prog.asm'), make: programs },

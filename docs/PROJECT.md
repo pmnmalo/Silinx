@@ -1768,12 +1768,14 @@ device basys2 to main, stopped halfway, was finished." A bench or a drawing that
 paths has the rename taken back; with the new ones, it is finished. Neither is written over. Two renames in one save where a device takes a name another had just before, and an
 `edit_circuit` that also places, copies or removes a part or changes a device's language, are made step by step, all or nothing, and not noted.
 
-**Change… of a device** (#7604, #11713, `core/device-change-apply.js` `changeNoted`), an FPGA beside other devices or a processor board, alone or not, and the MCP's `change_device`, is
+**Change… of a device** (#7604, #11713, `core/device-change-apply.js` `changeNoted`), an FPGA or a processor board, alone on its bench or beside other devices, and the MCP's `change_device`, is
 one noted change in the same way: the bench with the new board, its folder with its new name, its constraints file, its top's generics, its drawings' HDL in its new language, and the
 firmware built for the old chip deleted. Its lines are said only once it is written. Its note is `{ "op": "change", "from": <the device's name>, "to": <its name now>, … }`. It is
 settled as above, and the console says "Project "A": the change of the device basys2, stopped halfway, was finished." A bench, a drawing, a source or a constraints file that
-another program changed since and that still has what the change takes out of it has the change taken back; it is not written over. An FPGA alone on its bench, whose change sets
-what Design Properties does, is changed step by step, all or nothing, and not noted.
+another program changed since and that still has what the change takes out of it has the change taken back; it is not written over. Of an FPGA alone on its bench the change also sets
+what Design Properties does (`core/design-target.js` `setTarget`): the project's board, device, toolchain and language, its device's folder, gates-fpga's inverters and stimuli, vga-fpga's
+pixels' clock, and an example's bench made again. The documents open in the project's folders are saved and closed before, and opened again after. Design Properties itself (the dialog, and the MCP's
+`set_design_properties`) is made step by step, and not noted; so is a change in a project shared live.
 
 **A device's language** (#7192, #11714, `core/device-language.js`), changed in its Properties on the project's bench, is a command of the project, **Change Language**, and one noted
 change in the same way, `{ "op": "change", "from": <the device's name>, "to": <the same>, … }`: the bench with the new language and its drawings' files made again in it. The bench's

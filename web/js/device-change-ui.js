@@ -20,6 +20,7 @@ import { appLog, commandError } from './console.js';
 import { t } from './i18n.js';
 import { field, select } from './wizards.js';
 import { boardOptions, devicePicker } from './device-picker.js';
+import { docsState } from './state-docs.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { projectLib } from './top-sources.js';
@@ -59,19 +60,22 @@ const uiHooks = () => ({
   setSingle, chipLine: true,
 });
 
-/** The change `op` (core/device-change-apply.js's changeNode, changeProcessor) of the part `p` of the bench `m` as `r`, in the page: one noted change
+/** The change `op` (core/device-change-apply.js's changeNode, changeSingle, changeProcessor) of the part `p` of the bench `m` as `r`, in the page: one noted change
  *  (#11713), its device's folder's open documents saved and closed before and opened again where they are; in a project shared live, step by step. */
 export async function changeOnPage(op, m, p, r) {
   const A = await import('/core/device-change-apply.js'), name = S.project.name, P = pageStore();
   if (!P.commitChange) return A[op](P, name, m, p, r, uiHooks());
   const ui = uiHooks(), dir = named(p), moves = [[dir, dir]];   // (where its folder goes, known once the change is worked out)
+  // (a lone device's: its language is every drawing's, the Library's too: the documents of the other folders as its own)
+  if (op === 'changeSingle') for (const d of docsState.docs) { const at = d.path?.includes('/') && d.path.split('/')[0]; if (at && !moves.some(([a]) => a === at)) moves.push([at, at]); }
+  const { setTarget } = await import('/core/design-target.js');
   return aroundFolders(moves, async () => {
-    const out = await A.changeNoted(A[op], P, name, m, p, r, (W) => ({ say: ui.say, ports: ui.ports, ...A.storeHooks(W, name) }));
+    const out = await A.changeNoted(A[op], P, name, m, p, r, (W) => ({ say: ui.say, ports: ui.ports, ...A.storeHooks(W, name), setSingle: (x) => setTarget(W, name, x, { standalone: api.standalone }), chipLine: true }));
     moves[0][1] = out.device;
   }, { asIs: true });
 }
 
-// a single device's target and language as Design Properties sets them (`r` changedBenchPart's): its board or device,
+// in a project shared live, step by step: a single device's target and language as Design Properties sets them (`r` changedBenchPart's): its board or device,
 // toolchain and language, its drawings' HDL, its folder with its board, its top's generics; said as it goes
 async function setSingle(r) {
   const pj = S.project, before = structuredClone(pj), tg = r.target;
@@ -158,8 +162,7 @@ export async function changeDevicePart(ed, id) {
     if (r.error) { commandError('Change Device', r.error); return; }
     // (its steps core/device-change-apply.js's, the MCP's change_device's too, #7731)
     const part = now.parts.find((x) => x.id === id);
-    if (systemOnBench(S.project)) await changeOnPage('changeNode', now, part, r);
-    else await (await import('/core/device-change-apply.js')).changeSingle(pageStore(), S.project.name, now, part, r, uiHooks());
+    await changeOnPage(systemOnBench(S.project) ? 'changeNode' : 'changeSingle', now, part, r);
     await (await import('./project.js')).reloadProject();
   });
 }

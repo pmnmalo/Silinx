@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import * as T from '../core/design-target.js';
 import { resolveBoard } from '../core/devices.js';
+import { changedBenchPart } from '../core/device-change.js';
+import { normalizeCircuit } from '../core/circuit.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-design-target-'); });
@@ -76,4 +78,26 @@ test('#11713 genericsOfProject: the clock of the board in the top\'s generic; no
   await P.updateProject('Blink', (pj) => ({ ...pj, top: null }));
   assert.equal(await T.genericsOfProject(store, 'Blink', resolveBoard('basys2')), null);
   assert.deepEqual(did, []);
+});
+
+test('#11713 setTarget: a lone device another board and language: its fields, its folder, its drawings, its lines in order; the language alone; its own chip', async () => {
+  const change = async (name, to, more) => { const m = normalizeCircuit(JSON.parse(await P.readFile(name, 'bench.circ.json'))); return changedBenchPart(m, m.parts.find((p) => p.label === 'basys2').id, to, { wasLang: 'vhdl-93', ...more }); };
+  const make = (name, template) => P.createProject({ name, template });
+  await make('Set', 'gates-fpga');
+  assert.deepEqual(await T.setTarget(P, 'Set', await change('Set', { board: 'mimas-v2' }, { lang: 'verilog' })), [
+    'Preferred Language: Verilog (1 drawing(s) now in it, their HDL made again in it).',
+    'basys2/src/gates.sch.json: its HDL is now in Verilog, basys2/src/gates.v (basys2/src/gates.vhd removed)',
+    'Its device\'s folder basys2/ renamed mimas_v2/ with its board.',
+    'Device set to xc6slx9-2-csg324 (board mimas-v2).',
+    "mimas_v2/src/gates.sch.json: an inverter, inv_sw, after the switches, which read '0' when on on the Numato Mimas V2; its test bench and its stimuli inverted with it.",
+  ]);
+  const pj = await P.readProject('Set');
+  assert.deepEqual([pj.synthTool, pj.preferredLanguage, pj.files.map((f) => f.path).filter((f) => !f.startsWith('mimas_v2/'))], ['silinx', 'verilog', []]);
+  await make('Lang', 'gates-fpga');
+  const { did, store } = counted();
+  assert.deepEqual(await T.setTarget(store, 'Lang', await change('Lang', { board: 'basys2' }, { lang: 'verilog' })), ['Preferred Language: Verilog (1 drawing(s) now in it, their HDL made again in it).', 'basys2/src/gates.sch.json: its HDL is now in Verilog, basys2/src/gates.v (basys2/src/gates.vhd removed)']);
+  assert.ok(!did.some((d) => d.startsWith('renameFile')), did.join(', '));
+  await make('Chip', 'blinky-fpga');
+  const lines = await T.setTarget(P, 'Chip', await change('Chip', { device: { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' } }));
+  assert.deepEqual(lines, ['Its device\'s folder basys2/ renamed xc3s500e/ with its device.', 'Device set to xc3s500e-4-fg320.']);
 });

@@ -6,11 +6,15 @@
 // (vga-fpga's pixels' clock, #10609; gates-fpga's inverters, #9753; the defaults of its generics, #3710). Each step gives what
 // it did: its lines are said by its caller, in its own order. Isomorphic module.
 import { BENCH_PATH } from './bench-doc.js';
-import { topForBoard } from './board-generics.js';
+import { topForBoard, topForBoardText } from './board-generics.js';
 import { constraintsFor } from './device-change.js';
-import { folderForTarget, renamedBenchDevice, renamedBenchPaths } from './device-folder.js';
+import { folderForTarget, folderMovedLine, renamedBenchDevice, renamedBenchPaths } from './device-folder.js';
 import { VIEW_RE, drawingText } from './drawing-kinds.js';
+import { resolveBoard } from './devices.js';
+import { drawingsInLanguage } from './drawing-sync.js';
 import { toolchainsFor } from './family-profile.js';
+import { languageName, setLanguage } from './preferred-language.js';
+import { deviceLabel } from '../packages/silinx-fpga/src/parts.js';
 
 /** The fields of the project `pj` for the target `target` ({ board, device }, core/device-change.js resolveTarget's): its
  *  board, its device, its toolchain (its own where the device offers it), its constraints file in the device's format.
@@ -78,4 +82,27 @@ export async function genericsOfProject(P, name, board) {
   const top = topForBoard(files.filter((f) => f.path in texts).map((f) => ({ path: f.path, lang: f.lang, text: texts[f.path] })), pj.top, board);
   if (top) await P.writeFile(name, top.path, top.text);
   return top || null;
+}
+
+/** A lone device's target and language as Design Properties sets them (`r` core/device-change.js changedBenchPart's), in the
+ *  project `name`: its board or device, toolchain and language, its drawings' HDL, its folder with its board, its top for the
+ *  board: the lines that say it. `standalone`: targetFields'. */
+export async function setTarget(P, name, r, { standalone = false } = {}) {
+  const before = await P.readProject(name), t = r.target, lines = [];
+  await P.updateProject(name, (pj) => { const next = r.same ? { ...pj } : { ...pj, ...targetFields(pj, t, { standalone }) }; if (r.lang) setLanguage(next, r.lang); return next; });
+  if (r.lang) {
+    const { changed, messages } = await drawingsInLanguage(P, name, r.lang);
+    lines.push(`Preferred Language: ${languageName(r.lang)}${changed.length ? ` (${changed.length} drawing(s) now in it, their HDL made again in it)` : ''}.`, ...messages);
+  }
+  if (r.same) return lines;
+  const move = await folderWithTarget(P, name, before, { board: t.board?.id ?? null, device: t.device });
+  if (move) lines.push(folderMovedLine(move, !!t.board));
+  lines.push(`Device set to ${deviceLabel(t.device)}${t.board ? ` (board ${t.board.id})` : ''}.`);
+  if (!t.board) return lines;
+  const board = resolveBoard(t.board.id, { part: t.device.part });
+  lines.push(...await (await import('./example-clock.js')).clockOfProject(P, name, board));
+  const gates = await gatesOfProject(P, name, board), top = await genericsOfProject(P, name, board);
+  if (gates) lines.push(...(await import('./example-levels.js')).gatesForBoardLines(gates, t.board.name));
+  if (top) lines.push(topForBoardText(top, t.board.name));
+  return lines;
 }

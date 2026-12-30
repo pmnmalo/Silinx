@@ -9,7 +9,6 @@
 // board its silinx.json's too. A version of the project is kept first (server/mcp-versions.js).
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
-import { wholeCommand } from './command-store.js';
 import { LANGUAGE_IDS } from '../core/preferred-language.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
@@ -64,17 +63,11 @@ function hooks(P, name, lines) {
   };
 }
 
-// a change applied as one noted change (#11713), its lines: a device's beside others, a processor board's
+// a change applied as one noted change (#11713), its lines: a device's, alone or beside others, a processor board's
 async function noted(op, name, ...args) {
   const lines = [], { changeNoted } = await import('../core/device-change-apply.js'), store = await (await import('./mcp-library-moves.js')).noted();
   try { return { ...await changeNoted(op, store, name, ...args, (W) => hooks(W, name, lines)), lines }; } catch (e) { throw e.toolError ? e : toolError(e.message); }
 }
-// a change applied (core/device-change-apply.js's `op`), all of it or nothing (#9369), its lines; a refusal the tool's error
-async function applied(op, name, ...args) {
-  const lines = [];
-  try { return { ...await wholeCommand(name, (p) => op(p, name, ...args, hooks(p, name, lines))), lines }; } catch (e) { throw e.toolError ? e : toolError(e.message); }
-}
-
 // a processor board changed (#7604's second part, core/device-change-mcu.js)
 async function changeProcessor(name, m, p, board, runtime) {
   const M = await import('../core/device-change-mcu.js');
@@ -96,7 +89,7 @@ async function changeSingle(name, m, p, target, lang) {
   const { languageOf } = await import('../core/preferred-language.js');
   const r = (await import('../core/device-change.js')).changedBenchPart(m, p.id, target, { lang, wasLang: languageOf(await readProject(name)) });
   if (r.error) throw toolError(r.error);
-  return applied((await import('../core/device-change-apply.js')).changeSingle, name, m, p, r);
+  return noted((await import('../core/device-change-apply.js')).changeSingle, name, m, p, r);
 }
 
 export const DEVICE_CHANGE_TOOLS = [

@@ -1,5 +1,5 @@
 // gates-fpga on a board whose switches read '0' when on, or whose LEDs light at '0' (#9753, core/example-levels.js,
-// server/example-levels.js): its drawing with an inverter after the port sw on the Mimas V2, the Elbert V2 and the Certus-NX
+// core/design-target.js): its drawing with an inverter after the port sw on the Mimas V2, the Elbert V2 and the Certus-NX
 // Versa only, and with one before the port led on the boards whose own LEDs, its first, light at '0' (#9792), in VHDL and in Verilog; the board emulated, its LEDs lit for the primes with each number set on its switches; its own test bench
 // passing, its Try it stimuli inverted; the board changed to and from such a one (change_device, set_design_properties),
 // the example's files back byte for byte; the browser edition's project the server's; the user's own drawing left alone.
