@@ -5,8 +5,9 @@
 // that starts at it. Here: which ones they are, by going through the process's statements, its loops of constant bounds turn
 // by turn; the others are left as they are (one assigned on every path, or not read after its assignments).
 import * as V from './values.js';
-import { bitpos, caseHit, evalE, psliceLo } from './interp.js';
+import { bitpos, caseHit, evalE, opposed, psliceLo } from './interp.js';
 import { collectRW, walk } from './bound-walk.js';
+import { movesItself } from './synth-for.js';
 import { leaves } from './synth-leave.js';
 import { sameExpr } from './synth-verilog.js';
 
@@ -31,13 +32,45 @@ const keyOf = n => (n.k === 'sig' ? n.sig : n.up == null ? n.i : null);
 /** Whether the value v may be the object L itself: b <= d when g = '1' else b; */
 const keepsIn = (v, L) => sameExpr(v, L) || (v.k === 'conv' && v.t.w === v.a.t.w && keepsIn(v.a, L)) || (v.k === 'cond' && (keepsIn(v.a, L) || keepsIn(v.b, L)));
 
+/** Whether what the procedure fn calls names fn's own parameter q. */
+function reached(fn, q, body = fn.body, seen = new Set()) {
+  let is = false;
+  walk(body, x => {
+    if (x.k === 'loc' && x.i === q.i && x.up != null && x.up === fn.level) is = true;
+    if ((x.k === 'call' || x.k === 'task') && x.fn?.body && !seen.has(x.fn)) { seen.add(x.fn); is ||= reached(fn, q, x.fn.body, seen); }
+    return true;
+  });
+  return is;
+}
+
+/** Whether the procedure fn assigns its own parameter q, or what it calls may. */
+function changes(fn, q) {
+  let is = reached(fn, q);
+  const hit = L => (L?.k === 'cat' ? L.parts.forEach(hit) : (n => { if (n?.k === 'loc' && n.i === q.i && n.up == null) is = true; })(rootOf(L)));
+  walk(fn.body, x => { if (x.k === 'asg') hit(x.target); x.outTargets?.forEach(hit); return !is; });
+  return is;
+}
+
+const passed = new WeakMap();   // fn -> { its constant arguments: what each parameter gets }
+/** What a call of the procedure fn assigns of its inout parameter q, consts its constant arguments (slot -> value): { n, some, def, read },
+ *  its parts, those that some path and that every path assigns, and whether it is read after an assignment (#11819). None where a
+ *  procedure or a function of its own reaches it by name. */
+function inoutOf(fn, q, consts, depth) {
+  const key = Array.from(consts, ([i, v]) => `${i}:${v.w}${v.s ? 's' : 'u'}${v.v}`).join();
+  if (!passed.has(fn)) passed.set(fn, new Map());
+  const of = passed.get(fn);
+  if (!of.has(key)) of.set(key, depth > 50 || reached(fn, q) ? null : keptValues({ body: fn.body }, { later: true, env: consts, depth }).of);
+  return of.get(key)?.(q) ?? null;
+}
+
 /** { kept, latched } of the process p: the nodes of the variables, and of the signals assigned at once (Verilog's =), that some path
  *  leaves unassigned (latched), and those of them that are read after an assignment (kept). None where it cannot tell.
- *  later: the signals assigned with <= too, and what a procedure's body assigns, gone through at each call; partly: those with a part that some path assigns and another does not. */
-function keptValues(p, { later = false } = {}) {
-  const none = { kept: [], latched: [], blocking: [], partly: [] };
+ *  A procedure's body is gone through at each call (#11841). later: the signals assigned with <= too; unread: the latched ones whose value of before nothing reads (a loop's variable); partly: those with a part that some path assigns and another does not.
+ *  of(q): of a procedure's body, what its parameter q gets (inoutOf). env, depth: the constants known at its start, the calls around it. */
+function keptValues(p, { later = false, env: known = new Map(), depth = 0 } = {}) {
+  const none = { kept: [], latched: [], unread: [], blocking: [], partly: [], of: null };
   const parts = n => (n.t.kind === 'array' ? n.t.len : n.t.kind === 'int' ? 32 : n.t.w);   // (an array's words, a vector's bits)
-  const objects = new Map(), risky = new Set(), some = new Map();   // (some: the parts of each that some path assigns)
+  const objects = new Map(), risky = new Set(), early = new Set(), some = new Map();   // (some: the parts of each that some path assigns; early: read before any is on every path)
   let steps = 0, lost = false, call = null, calls = 0, nested = 0;   // (call: the procedure's call whose body is gone through, its variables apart)
   const slot = i => (call === null ? i : `${call}:${i}`);
   const keyIn = n => (n.k === 'sig' || call === null ? keyOf(n) : n.up == null ? slot(n.i) : n.up === 0 ? n.i : null);
@@ -69,10 +102,12 @@ function keptValues(p, { later = false } = {}) {
   /** The value v as an object of the type t holds it: cut to its width, with its sign; null for an array's, a real's or a string's. */
   const heldIn = (t, v) => (v && t.w > 0 && HELD.has(t.kind) ? V.resize(v, t.w, !!t.s) : null);
 
+  const readEarly = (key, st) => { if (key !== null && !st.def.get(key)) early.add(key); };
   const read = (n, st) => walk(n, x => {
     if (!later && x.k === 'call' && x.fn?.body) for (const s of collectRW(x.fn.body).reads) if (st.set.has(s)) lost = true;   // (read by name in a function's text)
     const key = isVar(x) ? keyIn(x) : null;
     if (key !== null && st.set.has(key) && st.def.get(key) !== objects.get(key).full) risky.add(key);
+    readEarly(key, st);
     return true;
   });
 
@@ -93,16 +128,44 @@ function keptValues(p, { later = false } = {}) {
     const [x, y] = [bitpos(b.t, l), bitpos(b.t, r)];
     return x < y ? 0n : at(y, x - y + 1);
   };
-  const write = (L, st) => {
-    if (L.k === 'cat') { for (const x of L.parts) write(x, st); return; }
+  // (part: what an inout parameter gives of L, inoutOf's)
+  const write = (L, st, part = null) => {
+    if (L.k === 'cat') { for (const x of L.parts) write(x, st, part && { n: 0, some: null, def: 0n, read: part.read }); return; }
     for (let x = L; x.base; x = x.base) for (const i of [x.index, x.left, x.right, x.start]) if (i) read(i, st);
     const root = rootOf(L), key = root && track(root);
     if (key == null) return;
-    const known = written(L, st.env);
+    const whole = written(L, st.env), known = part ? partOf(part, 'def', L, root, whole) : whole;
+    if (part?.read && st.def.get(key) !== objects.get(key).full) { risky.add(key); readEarly(key, st); }   // (given whole before the call: what the procedure reads is that)
     st.set.add(key);
-    some.set(key, (some.get(key) ?? 0n) | (known ?? objects.get(key).full));
+    some.set(key, (some.get(key) ?? 0n) | ((part ? partOf(part, 'some', L, root, whole) : known) ?? objects.get(key).full));
     st.def.set(key, (st.def.get(key) ?? 0n) | (known ?? 0n));
   };
+
+  // the parts of L's object, whole those that L is, for the parts of the parameter in part[which]; not known one by one: none, or all
+  const partOf = (part, which, L, root, whole) => {
+    if (whole !== null && part.some !== null) {
+      if (isVar(L) && part.n === parts(root)) return part[which];
+      const low = whole & -whole;
+      if (root.t.kind === 'logic' && low && whole / low === all(part.n)) return part[which] * low;
+    }
+    return which === 'def' ? 0n : whole;
+  };
+  // what the call s gives back: an out parameter whole (what no path assigns starts at its type's first value, synth-leave.js), an inout
+  // one, which is its actual itself in the text, what the procedure's paths assign, and so a static Verilog task's output (#11819)
+  const got = (s, k, st) => {
+    const consts = new Map(s.fn.params.flatMap((x, i) => { const v = x.alias || x.dir !== 'in' || !s.args[i] || changes(s.fn, x) ? null : heldIn(x.t, valueOf(s.args[i], st.env)); return v === null ? [] : [[x.i, v]]; }));
+    return inoutOf(s.fn, s.fn.params[k], consts, depth + 1);
+  };
+  const giveBack = (s, st) => s.outTargets?.forEach((L, k) => {
+    const q = s.fn?.params[k];
+    if (!L) return;
+    if (!s.fn?.body || !(q.dir === 'inout' || s.fn.static)) { write(L, st); return; }
+    const of = got(s, k, st), full = of && of.def === all(of.n);
+    if (of && !of.some) return;
+    // (an array turned round is a copy, given back whole, #10271)
+    if (q.t.kind === 'array' && opposed(q.t, L.t)) { write(L, st); return; }
+    write(L, st, full && !of.read ? null : of ?? { n: 0, some: null, def: 0n, read: true });
+  });
 
   const run = (s, st) => {
     if (!s || lost) return;
@@ -176,25 +239,16 @@ function keptValues(p, { later = false } = {}) {
         run(s.init, st);
         const L = s.init?.k === 'asg' && isVar(s.init.target) ? keyIn(s.init.target) : null, T = s.init?.target?.t, a = L === null ? null : heldIn(T, valueOf(s.init.value, st.env));
         const next = i => new Map([...st.env, [L, i]]), step = s.step?.k === 'asg' && isVar(s.step.target) && keyIn(s.step.target) === L ? s.step.value : null;
-        const after = i => heldIn(T, valueOf(step, next(i))), known = a !== null && step && num(s.cond, next(a)) !== null && after(a) !== null;
+        const after = i => heldIn(T, valueOf(step, next(i))), known = a !== null && step && !movesItself(s) && num(s.cond, next(a)) !== null && after(a) !== null;
         const turns = function* () { for (let i = a; i !== null && num(s.cond, next(i)) && steps <= MAX_STEPS; i = after(i)) { steps++; yield i; } };
         read(s.cond, st);
-        loop(s, st, L, known ? turns() : null);
+        loop(s, st, L, known ? turns() : null, a !== null && !!num(s.cond, next(a)));
         return read([s.cond, s.step], st);
       }
       case 'task': {
-        for (const a of s.args) if (a) read(a, st);
-        if (later && s.fn?.body) return through(s, st);
-        const rw = s.fn?.body ? collectRW(s.fn.body) : null;
-        // (a signal this process assigns, in its body; and the process's own variables: assigned or not, and read)
-        if (rw) for (const k of [...rw.reads, ...rw.writes]) if (objects.has(k)) lost = true;
-        if (rw) walk(s.fn.body, x => {
-          const key = x.k === 'loc' && x.up === 0 ? track({ ...x, up: null }) : null;
-          if (key !== null) { st.set.add(key); st.def.set(key, st.def.get(key) ?? 0n); risky.add(key); }
-          return true;
-        });
-        for (const L of s.outTargets ?? []) if (L) write(L, st);
-        return;
+        // (a variable given as an inout is read where the procedure reads it: giveBack)
+        s.args.forEach((a, k) => { if (a && !(isVar(a) && s.fn?.body && s.fn.params[k]?.dir === 'inout')) read(a, st); });
+        return s.fn?.body ? through(s, st) : giveBack(s, st);
       }
       default: return read(s, st);
     }
@@ -203,19 +257,21 @@ function keptValues(p, { later = false } = {}) {
   const through = (s, st) => {
     if (nested >= 50) { lost = true; return; }   // (one that calls itself)
     nested++;
-    const from = call, env = st.env, given = s.fn.params.map((q, k) => (q.alias || q.dir !== 'in' || !s.args[k] ? null : heldIn(q.t, valueOf(s.args[k], env))));
+    const from = call, env = st.env, given = s.fn.params.map((q, k) => (q.alias || q.dir !== 'in' || !s.args[k] || changes(s.fn, q) ? null : heldIn(q.t, valueOf(s.args[k], env))));
     call = calls++;
     st.env = new Map([...env, ...s.fn.params.flatMap((q, k) => (given[k] == null ? [] : [[slot(q.i), given[k]]]))]);
     run(s.fn.body, st);
     call = from;
     nested--;
     st.env = env;
-    for (const L of s.outTargets ?? []) if (L) write(L, st);
+    giveBack(s, st);
   };
-  // (turns: the values of its variable, one by one; null: not known, some turns or none)
-  const loop = (s, st, key, turns) => {
+  // (turns: the values of its variable, one by one; null: not known, some turns or none; first: there is one at least.
+  //  One that is left early is on some paths, its first turn too: Yosys sees a latch under the exit's flag, and what reads it needs its output)
+  const loop = (s, st, key, turns, first = false) => {
     const left = leaves(s.body).size > 0;
     if (!turns) {
+      if (first && !left) run(s.body, st);
       for (let k = 0; k < 2; k++) { const way = copy(st); run(s.body, way); join(st, [copy(st), way]); }   // (twice: what a turn assigns, the next one reads)
       return;
     }
@@ -228,12 +284,15 @@ function keptValues(p, { later = false } = {}) {
     }
   };
 
-  const end = { def: new Map(), set: new Set(), env: new Map() };
+  const end = { def: new Map(), set: new Set(), env: known };
   run(p.body, end);
   if (lost) return none;
-  const latched = [...end.set].filter(k => end.def.get(k) !== objects.get(k).full), nodes = ks => ks.map(k => objects.get(k).node);
-  return { kept: nodes(latched.filter(k => risky.has(k))), latched: nodes(latched), blocking: nodes([...end.set].filter(k => objects.get(k).node.k === 'sig')),
-    partly: nodes([...end.set].filter(k => typeof k !== 'string' && (some.get(k) ?? 0n) & ~end.def.get(k))) };
+  const set = [...end.set].filter(k => typeof k !== 'string'), whole = k => end.def.get(k) === objects.get(k).full,
+    own = k => early.has(k) && whole(k) && objects.get(k).node.k === 'loc',   // (a variable given whole, but from what it was: w := v; v := w;)
+    latched = set.filter(k => own(k) || !whole(k)), nodes = ks => ks.map(k => objects.get(k).node);   // (not a call's own variables)
+  return { kept: nodes(latched.filter(k => own(k) || risky.has(k))), latched: nodes(latched), unread: nodes(latched.filter(k => !early.has(k) && !risky.has(k))), blocking: nodes(set.filter(k => objects.get(k).node.k === 'sig')),
+    partly: nodes(set.filter(k => (some.get(k) ?? 0n) & ~end.def.get(k))),
+    of: q => ({ n: parts({ t: q.t }), some: some.get(q.i) ?? 0n, def: end.def.get(q.i) ?? 0n, read: risky.has(q.i) || early.has(q.i) }) };
 }
 
 /** What the combinational process p keeps in latches, with a part that some path assigns and another does not: { signals, slots }, its
@@ -247,11 +306,14 @@ export function latchedOf(p) {
  *  read after it is assigned, the process works on a copy of it that starts at the kept value, which a block of its own
  *  writes (ctx.keptBlocks): the same statements, what else they assign in names nothing reads. */
 export const mountKept = ({ blockOf, isMem, localName, sigName, stmt, uniq, wiredDrv }) => function comb(p, ctx) {
-  const { kept, latched, blocking } = keptValues(p);
+  const { kept, latched, unread, blocking } = keptValues(p);
   if (!kept.length || blocking.some(n => wiredDrv.has(n.sig))) return stmt(p.body, ctx, '    ', 'proc');
   const own = n => (n.k === 'sig' ? sigName.get(n.sig) : localName(ctx, n.i, n.t));
   const names = new Map(latched.map(n => [n, own(n)]));
-  const starts = (to, from, t) => (isMem(t) ? Array.from({ length: t.len }, (_, k) => `    ${to}[${k}] = ${from}[${k}];\n`).join('') : `    ${to} = ${from};\n`);
+  const starts = (to, from, t) => {
+    const of = k => (from === null ? '0' : `${from}${k}`);
+    return isMem(t) ? Array.from({ length: t.len }, (_, k) => `    ${to}[${k}] = ${of(`[${k}]`)};\n`).join('') : `    ${to} = ${of('')};\n`;
+  };
   // the statements with the objects `as` (node -> its name there) in place of their own
   const write = (c, as) => {
     const was = new Map();
@@ -268,7 +330,7 @@ export const mountKept = ({ blockOf, isMem, localName, sigName, stmt, uniq, wire
     for (const n of [...latched, ...blocking.filter(b => !latched.includes(b))]) {
       if (n === r) continue;
       as.set(n, declare(c, n, uniq(`${c.base}_${plain(own(n))}`)));
-      if (names.has(n)) pre += starts(as.get(n), names.get(n), n.t);
+      if (names.has(n)) pre += starts(as.get(n), unread.includes(n) ? null : names.get(n), n.t);   // (at 0: Yosys would see a latch of one whose value is read)
     }
     const text = pre + write(c, as);
     for (const n of as.keys()) if (n.k === 'loc') c.locals.delete(n.i);
