@@ -7042,6 +7042,8 @@ of the same name has (#11532): the interface's check, the check as it is typed, 
 - A pin goes to one bit: a whole bus given one in an LPF, a CST, a CCF, a PDC, a QSF or an XDC is warned of, as no port of one bit (#10807).
 - An XDC's pin set again is judged by its last command. With pins set in a loop, a condition or by a filter, which are not read, none is
   said to be missing.
+- A Zynq's ports that the top Silinx writes joins to its processor need no pin (#11742): its register map's registers, their
+  strobes, its interrupt, and `clk` when no pin has it. A port that top brings out of the chip needs one.
 - The time of the check grows with the file's length, not with its square (#11417): a file of 5000 lines takes under 0.1 s.
 - A UCF also reports a whole bus given a pin with no bit, a bit out of the bus's range, a missing `;`, a timing group nothing
   defines and a wildcard that matches no port (errors), and an attribute it does not know (warning).

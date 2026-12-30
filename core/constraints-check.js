@@ -99,8 +99,9 @@ function boardPins(board) {
 /** The diagnostics of a constraints text of format `id` (pcf, lpf, cst, ccf, xdc, qsf): [{ severity, line, message }].
  *  ports: the top's (ucfPort's: name, width, msb, lsb), its names checked; top: its name, the ports with no pin warned;
  *  device: its package's pins checked; board: its resources' pins and their banks' voltages; iostandards: the family's (a QSF's
- *  and an XDC's checked against them, #5376, #10807); pinNames: the package's pins (core/package-pin-names.js), null: their names' form alone. */
-export function constraintsDiagnostics(id, text, { ports = [], top = null, device = null, board = null, iostandards = null, pinNames = null } = {}) {
+ *  and an XDC's checked against them, #5376, #10807); pinNames: the package's pins (core/package-pin-names.js), null: their names' form alone;
+ *  joined: the names of the ports a Zynq's top joins to its processor, which need no pin (core/zynq-joined-ports.js, #11742). */
+export function constraintsDiagnostics(id, text, { ports = [], top = null, device = null, board = null, iostandards = null, pinNames = null, joined = [] } = {}) {
   const format = FORMATS[id];
   let model;
   try { model = format.read(text); } catch (e) {
@@ -126,7 +127,8 @@ export function constraintsDiagnostics(id, text, { ports = [], top = null, devic
     for (const n of [...new Set(nets)].filter(x => !ofPorts(x))) out.push({ severity: 'warning', message: `${command} ${toNextpnr(n)}: the top has no such port`, line: lineOf(toNextpnr(n)) });
     // (as checkUcf: only when the file places pins at all)
     const placed = new Set(Object.entries(model.assignments || {}).filter(([, a]) => a?.loc).map(([n]) => toModel(n)));
-    const missing = [...known].filter(n => !placed.has(n));
+    const inside = new Set(bitsOf(ports.filter(p => joined.includes(p.name))));
+    const missing = [...known].filter(n => !placed.has(n) && !inside.has(n));
     // (an XDC's pin a loop, a condition or a filter sets is not read: none said missing)
     const unread = id === 'xdc' && model.other.some(o => /\bget_ports\b/.test(o) && /\b(PACKAGE_PIN|LOC)\b/i.test(o));
     if (top && !unread && placed.size && missing.length) {

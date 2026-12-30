@@ -10,7 +10,7 @@ import { confirmDlg } from './ui.js';
 import { textReport } from './status-line.js';
 import { elaborate } from '/core/compile.js';
 import { severityOf } from '/core/log-severity.js';
-import { builtTop, flowTop } from '/core/project-devices.js';
+import { builtTop, flowTop, psTopped } from '/core/project-devices.js';
 import { countEvent } from './analytics.js';
 import { S, closeDoc, findDoc, openDoc, projectBoard, refreshSummary, setDirty } from './app.js';
 import { appText, log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
@@ -111,9 +111,11 @@ export async function ucfDiagnostics(text, file, target = null) {
   const { ports, iostandards } = constraintsData(target), lang = moduleAt(pj.top, target?.node)?.lang || 'vhdl';
   const { packagePinNames } = await import('/core/package-pin-names.js');
   const { inputOnlyPins } = await import('/core/input-only-pins.js');   // (#10335: on first use, not at start-up)
+  // (a Zynq's ports joined to its processor need no pin, #11742)
+  const joined = psTopped(pj) ? await (await import('/core/zynq-joined-ports.js')).psJoinedPorts(pj, { ports, text, read: f => api.readFile(S.project.name, f) }) : [];
   // (the top, its package's pins, its board's pins and their banks, #2296; core/constraints-diagnostics.js, the MCP's
   // check_constraints's, #4732)
-  return constraintsFileDiagnostics(file, text, { top: pj.top || null, ports, lang, device: pj.device, board: projectBoard(pj), iostandards, inputOnly: await inputOnlyPins(pj.device), pinNames: await packagePinNames(pj.device) });
+  return constraintsFileDiagnostics(file, text, { top: pj.top || null, ports, lang, device: pj.device, board: projectBoard(pj), iostandards, inputOnly: await inputOnlyPins(pj.device), pinNames: await packagePinNames(pj.device), joined });
 }
 
 /** A System's FPGA node's target for the constraints file `path`, as Check Constraints and the MCP's check it: { top,

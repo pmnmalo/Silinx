@@ -11,6 +11,7 @@ import { constraintsExtOf, standardOnPin } from '../packages/silinx-fpga/src/par
 import { nodeBoard, nodeDevice, nodeConstraints } from './bench-fpga-project.js';
 import { BOARD_PARTS } from './circuit-boards.js';
 import { CONSTRAINTS_FILE } from './flow-files.js';
+import { psTopped } from './project-devices.js';
 
 /** Whether the bench node `n` is an FPGA device (#8301: the devices with a constraints file). */
 export const isFpga = n => n?.kind === 'fpga';
@@ -57,12 +58,13 @@ export function nodeConstraintsIn(n, tree = []) {
 }
 
 /** The target a System's FPGA node checks its constraints file `path` against: { top (its module), node (its id:
- *  the device whose module of the name it is, #11532), board, device (its board's) }, or null (no node's file). `sys`: the System (readBenchModel's). Check Constraints' (the MCP's), the editor's
+ *  the device whose module of the name it is, #11532), board, device (its board's), and a Zynq's psMap, psFn and psEmio when
+ *  Silinx writes its top, #11742 }, or null (no node's file). `sys`: the System (readBenchModel's). Check Constraints' (the MCP's), the editor's
  *  live check and completion (#6476). */
 export function nodeConstraintsTarget(sys, path) {
   const n = constraintsNodeOf(sys, path);   // (a node naming no constraints file, its folder's, #8301)
   const board = n && nodeBoard(n);
-  return board ? { top: n.module, node: n.id, board: n.board, device: board.device } : null;
+  return board ? { top: n.module, node: n.id, board: n.board, device: board.device, ...(psTopped(n) ? { psMap: n.psMap, psFn: n.psFn, psEmio: n.psEmio } : {}) } : null;
 }
 
 /** The pins ({ port: package pin }) of the constraints text `text` of the FPGA node `n` (its board's format), or
