@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { compile, elaborate } from '../core/compile.js';
 import { synthesisInput } from '../core/synth-front.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
+import { diffSynth } from './diff-synth.js';
 
 const flat = async (lang, text, top) => {
   const lib = compile([{ path: lang === 'vhdl' ? 't.vhd' : 't.v', lang, text }]), d = elaborate(lib, top);
@@ -45,3 +46,23 @@ test('#11115 its own signal read after it is written is no reason to wait; one t
     assert.ok(files['o.v'], body);
   }
 });
+
+// a statement after a return, or a turn after a next, is under a flag that Yosys takes for a condition: it sees a latch of what is given
+// there, though none is made, and refuses it in an always_comb (#11870)
+const LOOP = "for i in 0 to 1 loop if i = 0 then z(1) <= '1'; else z(0) <= '1'; end if; next; end loop;";
+for (const [name, decl, body, said] of [
+  ['a statement after a return', "procedure p is begin z <= \"00\"; w <= '0'; return; z <= \"11\"; end;", 'p;', []],
+  ['a signal given only after a return', "procedure p is begin z <= \"01\"; return; w <= '1'; end;", 'p;', ['w']],
+  ['the same, with a variable given', "variable v : std_logic; procedure p is begin v := '0'; return; w <= '1'; end;", "p; z <= v & '1';", ['w']],
+  ['a loop left early', `procedure p is begin w <= '0'; ${LOOP} return; end;`, 'p;', ['z [0]', 'z [1]']],
+  ['a loop left early, a variable given', `variable v : std_logic; procedure p is begin v := '0'; ${LOOP} return; end;`, 'p; w <= v;', ['z [0]', 'z [1]']],
+]) {
+  test(`#11870 a process that reads no signal is built: ${name}`, { timeout: 120000 }, async () => {
+    const text = `library ieee; use ieee.std_logic_1164.all;
+entity t is port (a : in std_logic; w : out std_logic; z : out std_logic_vector(1 downto 0)); end;
+architecture x of t is begin process (all) ${decl} begin ${body} end process; end;`;
+    const r = await diffSynth({ name: 't', sources: [{ path: 't.vhd', lang: 'vhdl', text }], top: 't', sim: { cycles: 50 }, seed: 1 });
+    assert.deepEqual([r.status, r.reason ?? null, Object.keys(r.cells).filter(c => /^LD/.test(c))], ['pass', null, []]);
+    assert.deepEqual(r.warnings.map(w => /Latch inferred for signal `\\t\.\\(.+?)' from/.exec(w)?.[1] ?? w), said);
+  });
+}
