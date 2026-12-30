@@ -91,13 +91,14 @@ test('#11044 the header, <xc.h>, the linker script and the configuration bytes\'
   assert.match(gld, /__YDATA_BASE = 0x9000;\n__YDATA_END = 0xDFFF;\n__DMA_BASE = 0xD000;\n__DMA_END = 0xDFFF;/);
   assert.equal(MU810.yData[0], CHIP.ySpace[0]);
   assert.equal(config, configurationData(CONFIG));
-  assert.ok(config.includes('CWORD:00F8000A:000000FF:000000FF\n') && config.includes('CSETTING:00000080:FWDTEN:') && config.includes('CVALUE:00000000:OFF:Watchdog Timer Enable'));
+  assert.ok(config.includes('CWORD:00F8000A:000000FF:00FFFFFF\n') && config.includes('CSETTING:00000080:FWDTEN:') && config.includes('CVALUE:00000000:OFF:Watchdog Timer Enable'));
 });
 
 test('#11044 the configuration bytes\' settings, as the emulator reads them', () => {
   const read = (set) => readMu810Config((a) => {
     const [name, [, def, settings]] = Object.entries(CONFIG).find(([, [at]]) => at === a);
-    return (set[name] ?? []).reduce((v, [s, value]) => { const [, b, w, values] = settings.find((x) => x[0] === s); return (v & ~(((1 << w) - 1) << b)) | values[value] << b; }, def);
+    if (!set[name]) return 0xffffff;   // (a word the program sets none of: erased)
+    return set[name].reduce((v, [s, value]) => { const [, b, w, values] = settings.find((x) => x[0] === s); return (v & ~(((1 << w) - 1) << b)) | values[value] << b; }, def);
   });
   assert.deepEqual((({ watchdog, jtag, oscillator }) => [watchdog, jtag, oscillator.source])(read({})), ['on', true, 'FRCDIV']);
   const off = read({ FWDT: [['FWDTEN', 'OFF']], FICD: [['JTAGEN', 'OFF']] });

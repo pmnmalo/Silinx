@@ -103,6 +103,8 @@ test('the sizes the builds\' outputs say', () => {
   assert.equal(arduinoRam('Sketch uses 924 bytes (2%) of program storage space. Maximum is 32256 bytes.\nGlobal variables use 9 bytes (0%) of dynamic memory, leaving 2039 bytes for local variables. Maximum is 2048 bytes.'), 9);
   assert.equal(arduinoRam('no sizes'), null);
   assert.equal(xc16Ram('Total program memory used (bytes):          0x15c (348) <1%\n\nTotal data memory used (bytes):           0x210 (528) 1%\n'), 528);
+  // (#11729: XC16's own line, and @silinx/xc16's: the memory's name in quotes)
+  assert.equal(xc16Ram('                 Total "program" memory used (bytes):          0x408  (1032) <1%\n                 Total "data" memory used (bytes):          0x20a  (522) <1%\n'), 522);
   assert.equal(xc16Ram(''), null);
 });
 

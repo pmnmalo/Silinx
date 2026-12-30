@@ -55,7 +55,7 @@ uiTest('#7946 Try it on an untrusted clock-pic24\'s bench: its C built by Silinx
     'pic: its firmware pic/build/clock.hex, 477 program word(s).',
     'Memory of pic (PIC24FJ1024GB610, Explorer 16/32):',
     '  Flash: 477 of 352256 program words (0%)',
-    '  RAM: not known (32768 bytes): not reported by its build',
+    '  RAM: 520 of 32768 bytes (2%), its static data (its global variables)',
     'Process "Build (pic)" completed successfully',
     'Try it: bench: compiling…',
     'pic: not simulated: the PMP\'s pin waveforms; SPI\'s and I²C\'s slave modes.',   // (#10220)

@@ -67,6 +67,15 @@ test('#11044 each example\'s C built by Silinx\'s XC16: no error, no warning; it
   }
 });
 
+// (Microchip's XC16 lets the stack grow above 0x7FFF and warns where a local array's address is taken, by its index too: "may require an
+// extended pointer"; seen with XC16 v2.10 itself, which @silinx/xc16 does not repeat)
+test('#11731 no example\'s C has a local array, whose address Microchip\'s XC16 warns of on this chip', () => {
+  const LOCAL = /^[ \t]+(?!static\b|return\b|extern\b)(?:const |volatile |unsigned |signed )*\w+ \*?\w+\[[^\]]*\](?: *=[^;]*)?;/m;
+  assert.match('void f(void) {\n    char d[5];\n}\n', LOCAL);
+  assert.doesNotMatch('static char d[5];\nvoid f(void) {\n    static const char e[2] = "a";\n    return d[1];\n}\n', LOCAL);
+  for (const n of NAMES) for (const f of fs.readdirSync(path.join(EX(n), 'dspic')).filter((x) => x.endsWith('.c'))) assert.doesNotMatch(text(n, `dspic/${f}`), LOCAL, `${n}: ${f}`);
+});
+
 // the LCD's R/W is on PMRD and its E on PMWR (DS70616G, registers 28-1 and 28-2): Master Mode 1, both strobes enabled, active high
 test('#11227 the examples\' parallel port drives a real LCD: Master Mode 1, its R/W and its E active high', () => {
   for (const n of NAMES) {

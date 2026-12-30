@@ -44,47 +44,49 @@ export const VECTORS = {
 
 const on = (zero, one) => ({ [zero]: 0, [one]: 1 });
 const powers = (prefix, n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`${prefix}${2 ** i}`, i]));
-/** The configuration bytes (tables 29-1 and 29-2), as config.mjs's CONFIG has the PIC24's words: [address, an erased one, settings]. */
+/** The configuration bytes (tables 29-1 and 29-2), as config.mjs's CONFIG has the PIC24's words: [address, its bits where a program that
+ *  sets the word leaves them out, settings]. The names, the values and those bits are XC16 v2.10's, by its own builds (#11730): the
+ *  segments' keys and JTAGEN 0 there, not the erased byte's ones. */
 export const CONFIG = {
-  FGS: [0xf80004, 0xff, [
+  FGS: [0xf80004, 0xffffcf, [
     ['GWRP', 0, 1, on('ON', 'OFF'), 'General Segment Write-Protect'],
     ['GSS', 1, 1, on('ON', 'OFF'), 'General Segment Code-Protect'],
-    ['GSSK', 4, 2, { ON: 0, OFF: 3 }, 'General Segment Key'],
+    ['GSSK', 4, 2, { OFF: 0, ON: 3 }, 'General Segment Key'],
   ]],
-  FOSCSEL: [0xf80006, 0xff, [
+  FOSCSEL: [0xf80006, 0xffffff, [
     ['FNOSC', 0, 3, { FRC: 0, FRCPLL: 1, PRI: 2, PRIPLL: 3, SOSC: 4, LPRC: 5, FRCDIV16: 6, FRCDIVN: 7 }, 'Initial Oscillator Source Selection'],
     ['IESO', 7, 1, on('OFF', 'ON'), 'Two-speed Oscillator Start-up'],
   ]],
-  FOSC: [0xf80008, 0xff, [
+  FOSC: [0xf80008, 0xffffff, [
     ['POSCMD', 0, 2, { EC: 0, XT: 1, HS: 2, NONE: 3 }, 'Primary Oscillator Mode Select'],
     ['OSCIOFNC', 2, 1, on('ON', 'OFF'), 'OSC2 Pin Function'],
     ['IOL1WAY', 5, 1, on('OFF', 'ON'), 'Peripheral Pin Select Configuration'],
-    ['FCKSM', 6, 2, { CSECME: 0, CSECMD: 1, CSDCMD: 3 }, 'Clock Switching Mode'],
+    ['FCKSM', 6, 2, { CSECME: 0, CSECMD: 1, CSDCMD: 2 }, 'Clock Switching Mode'],
   ]],
-  FWDT: [0xf8000a, 0xff, [
+  FWDT: [0xf8000a, 0xffffff, [
     ['WDTPOST', 0, 4, powers('PS', 16), 'Watchdog Timer Postscaler'],
     ['WDTPRE', 4, 1, on('PR32', 'PR128'), 'Watchdog Timer Prescaler'],
     ['PLLKEN', 5, 1, on('OFF', 'ON'), 'PLL Lock Wait Enable'],
     ['WINDIS', 6, 1, on('ON', 'OFF'), 'Watchdog Timer Window'],
     ['FWDTEN', 7, 1, on('OFF', 'ON'), 'Watchdog Timer Enable'],
   ]],
-  FPOR: [0xf8000c, 0xff, [
+  FPOR: [0xf8000c, 0xffffff, [
     ['FPWRT', 0, 3, Object.fromEntries([1, 2, 4, 8, 16, 32, 64, 128].map((ms, i) => [`PWR${ms}`, i])), 'Power-on Reset Timer Value (PWR1: none)'],
     ['BOREN', 3, 1, on('OFF', 'ON'), 'Brown-out Reset Enable'],
     ['ALTI2C1', 4, 1, on('ON', 'OFF'), 'Alternate Pins for I2C1'],
     ['ALTI2C2', 5, 1, on('ON', 'OFF'), 'Alternate Pins for I2C2'],
   ]],
-  FICD: [0xf8000e, 0xff, [
-    ['ICS', 0, 2, { PGD3: 1, PGD2: 2, PGD1: 3 }, 'Debugger Pins Select'],
+  FICD: [0xf8000e, 0xffffdf, [
+    ['ICS', 0, 2, { NONE: 0, PGD3: 1, PGD2: 2, PGD1: 3 }, 'Debugger Pins Select'],
     ['RSTPRI', 2, 1, on('AF', 'PF'), 'Reset Target Vector Select'],
     ['JTAGEN', 5, 1, on('OFF', 'ON'), 'JTAG Port Enable'],
   ]],
-  FAS: [0xf80010, 0xff, [
+  FAS: [0xf80010, 0xffffcf, [
     ['AWRP', 0, 1, on('ON', 'OFF'), 'Auxiliary Segment Write-Protect'],
     ['APL', 1, 1, on('ON', 'OFF'), 'Auxiliary Segment Code-Protect'],
-    ['APLK', 4, 2, { ON: 0, OFF: 3 }, 'Auxiliary Segment Key'],
+    ['APLK', 4, 2, { OFF: 0, ON: 3 }, 'Auxiliary Segment Key'],
   ]],
-  FUID0: [0xf80012, 0xff, [['FUID0', 0, 8, {}, 'User Unit ID Byte 0']]],
+  FUID0: [0xf80012, 0xffff, [['UID0', 0, 8, {}, 'User Unit ID Byte 0']]],
 };
 
 /** The device as gen-runtime.mjs takes one (its RAM, the Y data space's and the DMA's parts of it: figure 4-3). */
