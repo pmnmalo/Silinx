@@ -485,6 +485,7 @@ test('the examples: every end, endcase, endmodule… and every ";" at the end of
     "micro80-fpga/src/micro80_top.vhd:74: unexpected 'entity' in sequential statement",
     "micro80-fpga/src/micro80_top.vhd:118: unexpected 'entity' in sequential statement",
     "pong-fpga/src/pong.v:156: unexpected 'else' in module body",
+    "reaction-chip/sim/tb_reaction.vhd:40: unexpected 'process' in sequential statement",
     "selftest-fpga/src/selftest.vhd:102: expected 'then' but found 'generate'",
     "stopwatch-fpga/src/stopwatch.vhd:115: unexpected 'entity' in sequential statement",
     "traffic-fpga/src/top.vhd:97: unexpected 'entity' in sequential statement",
