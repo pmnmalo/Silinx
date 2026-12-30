@@ -33,7 +33,7 @@
 //   others: { type: count }   the cells on sites of their own (I/O buffers, BUFG, RAMB8BWER / RAMB16BWER, DSP48A1…)
 //   stats:  { slices, X, L, M, luts, ffs, and2l (storage elements used as gates), carry4, f7, f8, lutram, srl, others }   (X / L / M: the slices that need that
 //            kind at least: an X fits any slice, an L a SLICEL or SLICEM, an M a SLICEM)
-//   warnings: [] }
+//   warnings: [], held (a storage element kept off a carry stage's constant, #11904: nextpnr's packer would put it there) }
 // checkSlice(slice, nl) -> [errors]: every rule above, for the tests (and the placer, #729).
 import { paramInt } from '../netlist.js';
 
@@ -122,6 +122,8 @@ function packSlices(nl, combine) {
   const ix = indexOf(nl);
   const cells = nl.cells;
   const slices = [], chains = [], others = {}, warnings = [];
+  // (a pin that a carry stage needs is kept for it where nextpnr's packer, a port of this one without the rule, gives it to another net, #11904)
+  let held = false;
   const where = new Map();   // cell -> slice index
   const put = (ci, s) => { if (where.has(ci)) throw new PackError(`the cell ${cells[ci].name} packed twice`); where.set(ci, s); };
   const lutOf = net => { const d = ix.driver(net); return d && isLut(cells[d.cell]) && !where.has(d.cell) ? d.cell : null; };
@@ -155,17 +157,17 @@ function packSlices(nl, combine) {
         // LUT's inputs, its only load the carry: O5 has no way out of the slice but the multiplexed output, which
         // the carry's sum may need) or from the bypass input (DI the net S takes: through the route-through of S, O5
         // passing it, A6 high; but S a LUT's output, by the bypass input, which the position's flip-flop then cannot
-        // take, #2291)
+        // take, #2291; a constant DI is O5's, but beside a LUT of six inputs the bypass input's, #7515, held for it, #11904)
         const di = c.pins[`DI<${i}>`] ?? 0, o6 = s.pos[p].o6;
         const dl = di > 1 && ix.loads(di).every(l => l.cell === ci) ? lutOf(di) : null;
         if (dl !== null && typeof o6 === 'number' && new Set([...lutInputs(cells[o6]), ...lutInputs(cells[dl])]).size <= 5 && lutInputs(cells[dl]).length <= 5) {
           s.pos[p].o5 = dl; put(dl, si);
-        } else if (di > 1 && (di !== c.pins[`S<${i}>`] || typeof o6 === 'number')) s.pos[p].x = di;
+        } else if (di > 1 ? di !== c.pins[`S<${i}>`] || typeof o6 === 'number' : typeof o6 === 'number' && lutInputs(cells[o6]).length > 5) s.pos[p].x = di;
       });
       carryGates(s, c, cells, ix);
       // CYINIT from AX when it is a signal (a constant is a setting)
       const cy = c.pins.CYINIT ?? 0;
-      if (cy > 1 && !below.has(ci)) cyinitOnAx(s, c, cy, cells, warnings);
+      if (cy > 1 && !below.has(ci) && cyinitOnAx(s, c, cy, cells)) { where.delete(s.pos.A.o6); s.pos.A.o6 = `thru:${c.pins['S<0>']}`; held = true; }
     }
     chains.push(chain);
   }
@@ -304,6 +306,8 @@ function packSlices(nl, combine) {
     if (!isLut(cells[q.o6])) return false;
     return new Set([...lutInputs(cells[q.o6]), net]).size <= 5;
   };
+  // (a carry stage's constant DI is O5's: a 5FF that takes O5 leaves it the bypass input, which must then be free, #11904)
+  const constDi = (s, p) => { const di = s.carry === null ? 2 : cells[s.carry].pins[`DI<${POS.indexOf(p)}>`] ?? 0; return di > 1 ? null : di; };
   for (const ci of rest) {
     if (placed.has(ci)) continue;
     const key = ctrlKey(cells[ci]), latch = ffKind(cells[ci].type).latch, dnet = cells[ci].pins.D ?? 0;
@@ -312,10 +316,13 @@ function packSlices(nl, combine) {
       const s = slices[si];
       if (!fits(s, key, latch)) continue;
       for (const p of POS) {
-        const pos = s.pos[p];
-        if (pos.x !== null && pos.x !== dnet) continue;
+        const pos = s.pos[p], di = constDi(s, p);
+        if (pos.x !== null && pos.x !== dnet) { held ||= pos.x === di && pos.ff === null; continue; }
         if (pos.ff === null) { placeFf(si, p, ci, false, dnet); done = true; break; }
-        if (!latch && pos.ff5 === null && pos.mux === null && fitsFf5(s, key) && o5Thru(pos, dnet) && !muxNeeded(si, p, ci)) { placeFf(si, p, ci, true); pos.o5 = `thru:${dnet}`; done = true; break; }
+        if (!latch && pos.ff5 === null && pos.mux === null && fitsFf5(s, key) && o5Thru(pos, dnet) && !muxNeeded(si, p, ci)) {
+          if (di !== null && pos.x !== null && pos.x !== di) { held = true; continue; }
+          placeFf(si, p, ci, true, di); pos.o5 = `thru:${dnet}`; done = true; break;
+        }
       }
     }
     if (!done) { const si = slice('X'); placeFf(si, 'A', ci, false, dnet); }
@@ -405,7 +412,7 @@ function packSlices(nl, combine) {
     others: Object.values(others).reduce((a, b) => a + b, 0),
   };
   const renum = new Map(slices.map((s, i) => [i, live.indexOf(s)]));
-  return { slices: live, chains: chains.map(ch => ch.map(i => renum.get(i))), others, stats, warnings };
+  return { slices: live, chains: chains.map(ch => ch.map(i => renum.get(i))), others, stats, warnings, held };
 }
 
 // the uses of a slice's multiplexed outputs, on the slices packed so far
@@ -450,14 +457,15 @@ function carryGates(s, c, cells, ix) {
 }
 
 // a chain's CYINIT on AX; DI<0>, which needed AX too, then through A's O5 as a route-through of its net (map's
-// PK_PACKTHRU, ACY0 = O5, A6 high: an adder's carry in, #2638) when O5 is free and the S LUT leaves it an input
-function cyinitOnAx(s, c, cy, cells, warnings) {
+// PK_PACKTHRU, ACY0 = O5, A6 high: an adder's carry in, #2638), a constant one as O5's constant. Returns whether the S LUT
+// leaves O5 no input: it goes to another slice then, its net through the position's O6 (#11904)
+function cyinitOnAx(s, c, cy, cells) {
   const a = s.pos.A, di = a.x;
-  if (di !== null && di !== cy) {
-    if (a.o5 === null && (typeof a.o6 !== 'number' || new Set([...lutInputs(cells[a.o6]), di]).size <= 5)) a.o5 = `thru:${di}`;
-    else warnings.push(`carry chain at ${c.name}: CYINIT and DI<0> both need the bypass input AX`);
-  }
   a.x = cy;
+  if (di === null || di === cy) return false;
+  const full = typeof a.o6 === 'number' && new Set([...lutInputs(cells[a.o6]), ...(di > 1 ? [di] : [])]).size > 5;
+  if (di > 1 && !(full && di === c.pins['S<0>'])) a.o5 = `thru:${di}`;
+  return full;
 }
 
 // a position's multiplexed output: one signal; a second one is the packer's error

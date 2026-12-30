@@ -85,8 +85,9 @@ export function mountNextpnrS6(ctx) {
     // them, its pads and clocks by its own rules (#3135, #3136); with spec.s6Map 'silinx' it places the sites of Silinx's
     // Map, the pads, the global buffers and the BSCANs fixed by Silinx's rules (#4776, fixedSitesS6: the ports without a
     // LOC too, on bonded pads, #4950), the rest (the block RAMs and DSP48A1s, #3137) as with its own Map
-    // (nextpnr's packer puts in one slice two RAMs that only their clock's edge tells apart: Silinx's Map then, #9905)
-    const byPacker = spec.s6Map !== 'silinx' && !memEdgesMixed(packed);
+    // (nextpnr's packer puts in one slice two RAMs that only their clock's edge tells apart, and a flip-flop's data on the
+    // bypass input that a carry stage's constant needs: Silinx's Map then, #9905, #11904)
+    const byPacker = spec.s6Map !== 'silinx' && !memEdgesMixed(packed) && !packed.held;
     let fixed = new Map();
     if (!byPacker) {
       let r;
