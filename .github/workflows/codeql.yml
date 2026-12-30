@@ -31,7 +31,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # the analysis takes 20 to 30 minutes, by the runner (#11864)
+    timeout-minutes: 60
     permissions:
       contents: read
       security-events: write    # the findings, to Security ▸ Code scanning
