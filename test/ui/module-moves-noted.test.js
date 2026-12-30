@@ -1,4 +1,4 @@
-// UI: a module's moves and copies, Implement in…, Remove with local copies (#11672) and Convert to Schematic (#11711), as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
+// UI: a module's moves and copies, Implement in…, Remove with local copies (#11672) Convert to Schematic (#11711) and a device's rename (#11712), as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
 // drawing moved to the bench and Make Local Copy each ask for their writes in one request, one step of Undo and Redo, the test bench
 // that leaves the project's list back in it; a move that a stop left halfway finished as the project opens, said, in Portuguese
 // too. (Each stop: test/module-moves-noted.test.js, test/change-note.test.js.)
@@ -221,5 +221,42 @@ uiTest('#11711 a conversion that a stop left with the module\'s code in no file:
   assert.deepEqual([JSON.parse(await readWs(env, 'HalfSch', SCH)).generatedFile, /module g1/.test(await readWs(env, 'HalfSch', 'basys2/src/g1.v'))], ['basys2/src/g1.v', true]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [CONVERTED.pt], { what: CONVERTED.pt });
+  assert.deepEqual(await problems(page), []);
+});
+
+uiTest('#11712 a device alone renamed: one request, its folder with it, its open file open at its new path; renamed again', E, async (page) => {
+  await CASES['Rename of a device alone'].make(P, 'Alone');
+  await page.openProject('Alone');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await count(page);
+  const part = JSON.parse(await readWs(env, 'Alone', BENCH)).parts.find((p) => p.label === 'basys2').id;
+  await page.eval(async (id) => (await import('/js/device-rename.js')).renameSingleDevice({ id, label: 'basys2' }, 'main', { show: false }), part);
+  await settled(page, 'main/src/top.vhd', true);
+  assert.deepEqual(await sent(page), ['POST /change']);
+  const at = async () => [JSON.parse(await readWs(env, 'Alone', BENCH)).parts.map((p) => p.label), JSON.parse(await readWs(env, 'Alone', 'silinx.json')).files.map((f) => f.path.split('/')[0]).filter((d, i, l) => l.indexOf(d) === i), await page.eval(() => window.Silinx.docs.map((d) => d.path).filter((f) => /top\.vhd$/.test(f ?? '')))];
+  assert.deepEqual(await at(), [['main'], ['main'], ['main/src/top.vhd']]);
+  assert.match(await page.consoleText(), /^The device basys2 renamed main, its folder with it\.$/m);
+  await page.eval(async (id) => (await import('/js/device-rename.js')).renameSingleDevice({ id, label: 'main' }, 'lights', { show: false }), part);
+  await settled(page, 'lights/src/top.vhd', true);
+  assert.deepEqual(await at(), [['lights'], ['lights'], ['lights/src/top.vhd']]);
+  assert.deepEqual(await problems(page), []);
+});
+
+const NAMED = { en: 'Project "HalfNamed": the rename of the device basys2 to main, stopped halfway, was finished.', pt: 'Projeto "HalfNamed": a mudança de nome do dispositivo basys2 para main, parada a meio, foi terminada.' };
+uiTest('#11712 a rename that a stop left with its folder moved and its bench not: finished as the project opens, said once, in Portuguese too', E, async (page) => {
+  const c = CASES['Rename of a device alone'], { noteText } = await import('../../server/change-note.js');
+  await c.make(P, 'HalfNamed');
+  let change = null;
+  await c.run({ ...P, commitChange: async (n, x) => { change = x; } }, 'HalfNamed');
+  await P.renameFile('HalfNamed', 'basys2', 'main');
+  const dir = path.join(env.server.workspace, 'HalfNamed', '.silinx');
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, 'command.json'), await noteText('HalfNamed', { change }, '.silinx/command.json'));
+  await page.openProject('HalfNamed');
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [NAMED.en], { what: NAMED.en });
+  assert.equal((await page.consoleText()).split(NAMED.en).length, 2, 'said once');
+  assert.deepEqual([JSON.parse(await readWs(env, 'HalfNamed', BENCH)).parts.map((p) => p.label), await page.eval(() => window.Silinx.fileTree.filter((f) => f.includes('/') && !f.startsWith('main/')))], [['main'], []]);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [NAMED.pt], { what: NAMED.pt });
   assert.deepEqual(await problems(page), []);
 });

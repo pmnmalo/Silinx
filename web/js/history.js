@@ -91,9 +91,15 @@ function listCalls(api, raw, command) {
  *  recorded as those of its writes one by one. */
 const changeCall = (raw, note, command) => async (name, change) => {
   const e = command(name);
-  await note(name, [...change.moves.flat(), ...change.writes.map(w => w.path), ...change.removes.map(r => r.path)]);
+  // (the folders it moves, one after another: the files in them, before and after)
+  const folders = change.folders ?? [], follow = (tree, each) => { for (const [a, b] of folders) for (const f of [...tree]) if (within(f, a)) { tree.delete(f); tree.add(movedPath(f, a, b)); each?.(f, movedPath(f, a, b)); } };
+  const inside = [];
+  if (e) follow(new Set(e.tree), (...l) => inside.push(...l));
+  await note(name, [...folders.flat(), ...inside, ...change.moves.flat(), ...change.writes.map(w => w.path), ...change.removes.map(r => r.path)]);
   const r = await raw.commitChange(name, change);
   if (!e) return r;
+  for (const [a, b] of folders) { e.moves.push({ from: a, to: b, folder: true }); e.dirs.after.push(b); e.dirs.before.push(a); }
+  follow(e.tree);
   for (const [a, b] of change.moves) { e.moves.push({ from: a, to: b, folder: false }); e.tree.delete(a); e.tree.add(b); }
   for (const w of change.writes) e.tree.add(w.path);
   for (const x of change.removes) e.tree.delete(x.path);

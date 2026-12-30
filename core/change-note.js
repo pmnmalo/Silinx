@@ -1,10 +1,10 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // What the console says of a change that a stop of Silinx left halfway, once it is finished or taken back (#11406, #11407, #11517,
-// server/change-note.js), Rename Module's too (#11544, core/whole-change.js) a module's moves and copies between places (#11608, #11619) Implement in…, Remove with local copies (#11672) and Convert to Schematic (#11711). Isomorphic.
+// server/change-note.js), Rename Module's too (#11544, core/whole-change.js) a module's moves and copies between places (#11608, #11619) Implement in…, Remove with local copies (#11672) Convert to Schematic (#11711) and a device's rename (#11712). Isomorphic.
 import { placeText } from './module-places.js';
 
 // (a module's rename that keeps its name moves its file alone)
-const what = n => (n.op === 'convert' ? `the conversion of the module ${n.from} to a schematic` : n.op === 'remove' ? `the removal of ${n.from}, with local copies` : n.op === 'implement' ? `the implementation of the module ${n.from} in ${n.to}` : n.op === 'move' ? `the ${n.moves?.length ? 'move' : 'copy'} of the module ${n.from} to ${placeText(n.to)}` : n.op === 'module' && n.from === n.to && n.moves?.length ? `the rename of ${n.moves[0].join(' to ')}` : n.op === 'module' ? `the rename of the module ${n.from} to ${n.to}` : n.op === 'delete' ? `the deletion of ${n.path}` : n.op === 'add' ? `the addition of ${n.path}` : `the rename of ${n.from} to ${n.to}`);
+const what = n => (n.op === 'device' ? `the rename of the device${/, /.test(n.from) ? 's' : ''} ${n.from} to ${n.to}` : n.op === 'convert' ? `the conversion of the module ${n.from} to a schematic` : n.op === 'remove' ? `the removal of ${n.from}, with local copies` : n.op === 'implement' ? `the implementation of the module ${n.from} in ${n.to}` : n.op === 'move' ? `the ${n.moves?.length ? 'move' : 'copy'} of the module ${n.from} to ${placeText(n.to)}` : n.op === 'module' && n.from === n.to && n.moves?.length ? `the rename of ${n.moves[0].join(' to ')}` : n.op === 'module' ? `the rename of the module ${n.from} to ${n.to}` : n.op === 'delete' ? `the deletion of ${n.path}` : n.op === 'add' ? `the addition of ${n.path}` : `the rename of ${n.from} to ${n.to}`);
 /** A file's or a folder's change `n` ({ op, from, to } or { op, path }: a deletion, a new file) finished. */
 export const changeFinished = (name, n) => `Project "${name}": ${what(n)}, stopped halfway, was finished.`;
 /** A file's or a folder's rename `n` taken back: `why` it could not be finished. */

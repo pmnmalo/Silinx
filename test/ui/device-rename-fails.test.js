@@ -77,18 +77,18 @@ uiTest('#9369 Rename Folder…, a link of a drawing refused: the folder its old 
   assert.equal(JSON.parse(Buffer.from(now['basys2/hdl/traffic.fsm.json'], 'hex')).generatedFile, 'basys2/hdl/traffic.vhd');
 }, { timeout: 120000 });
 
-uiTest('#9369 a single device\'s Id, a write refused after its folder\'s rename: its bench and its folder as they were, the bench open; tried again, done', E, async (page) => {
+uiTest('#9369 a single device\'s Id, its change refused: its bench and its folder as they were, the bench open; tried again, done', E, async (page) => {
   const was = await open(page, 'SingleBack', 'traffic-fpga', { emulate: { models: { basys2: 'postsynth' } } });
   const rename = () => page.eval(async () => {
     const p = window.Silinx.active.circuitEditor.getModel().parts.find((x) => x.label === 'basys2');
     await (await import('/js/device-rename.js')).renameSingleDevice(p, 'lights');
   });
-  await refuse(page, 'file\\?path=lights/', { renamed: true });
+  await refuse(page, '/change$');   // (one request, #11712; each of its steps refused: test/device-take-back.test.js)
   await rename();
   assert.equal(await page.eval(() => window.__refused), 1);
   assert.deepEqual(files('SingleBack'), was);
   const said = await lines(page);
-  assert.ok(said.some((l) => /^ERROR: Rename: .*no space left on the disk$/.test(l)) && said.filter((l) => l.includes(NOTHING)).length === 1, said.join('\n'));
+  assert.ok(said.some((l) => /^ERROR: Rename: .*no space left on the disk$/.test(l)), said.join('\n'));
   assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.some((x) => x.label === 'basys2')), true, 'the bench open, as it was');
   await rename();
   assert.ok(files('SingleBack')['lights/src/top.vhd'] && JSON.parse(Buffer.from(files('SingleBack')['bench.circ.json'], 'hex')).parts.some((p) => p.label === 'lights'));
@@ -98,7 +98,7 @@ uiTest('#9369 a single device\'s Id, a write refused after its folder\'s rename:
 
 uiTest('#9369 a node\'s Id, its bench refused as it is saved: its folder its old name until the bench can be written, then both', E, async (page) => {
   const was = await open(page, 'NodeBack', 'uart-avr', { emulate: { nodes: ['fpga'], models: { fpga: 'postsynth' } } });
-  await refuse(page, 'file\\?path=bench\\.circ\\.json', { renamed: true, times: 1000 });
+  await refuse(page, '/change$', { times: 1000 });
   await page.eval(async () => {
     const ed = window.Silinx.active.circuitEditor, id = ed.getModel().parts.find((p) => p.label === 'fpga').id;
     ed.select({ id });
