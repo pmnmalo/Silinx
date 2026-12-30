@@ -43,9 +43,11 @@ export class Bus {
     return this.add({ name, base: base >>> 0, size, bytes: data, view: new DataView(data.buffer, data.byteOffset, size), readOnly });
   }
 
-  /** A device's registers at `base`: read(offset, size) -> value, write(offset, size, value). */
-  device(name, base, size, { read = () => 0, write = () => {} } = {}) {
-    return this.add({ name, base: base >>> 0, size, read, write });
+  /** A device's registers at `base`: read(offset, size) -> value, write(offset, size, value); countRead(offset, size), when it
+   *  has one, asked first: the value of a register read with no effect and known with the tickers not caught up (a
+   *  timer's count, #11873), or undefined, for `read`. */
+  device(name, base, size, { read = () => 0, write = () => {}, countRead = null } = {}) {
+    return this.add({ name, base: base >>> 0, size, read, write, countRead });
   }
 
   /** Region `name` again at `base`. */
@@ -96,7 +98,12 @@ export class Bus {
       throw new BusError(address, false, 'no memory or device there');
     }
     const off = address - r.base;
-    if (r.read) { this.onDevice?.(); return r.read(off, size) >>> 0; }
+    if (r.read) {
+      const v = r.countRead?.(off, size);
+      if (v !== undefined) return v;
+      this.onDevice?.();
+      return r.read(off, size) >>> 0;
+    }
     if (off + size > r.size) throw new BusError(address, false, `past the end of ${r.name}`);
     if (size === 4) return r.view.getUint32(off, true);
     if (size === 2) return r.view.getUint16(off, true);

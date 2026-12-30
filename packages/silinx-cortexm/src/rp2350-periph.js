@@ -17,6 +17,7 @@ export class Peripheral {
     soc.bus.device(name, base, atomic ? 0x4000 : size, {
       read: (off, n) => this.access(off, n, null),
       write: (off, n, value) => this.access(off, n, value),
+      countRead: this.countRead ? (off, n) => this.countRead(off, n) : null,
     });
     this.atomic = atomic;
   }

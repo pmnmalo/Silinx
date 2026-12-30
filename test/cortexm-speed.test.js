@@ -4,7 +4,8 @@
 // lazily: the same pin changes, USART bytes and log at the same times (to a femtosecond: 72 MHz's 13888.9 ps per cycle
 // summed in other steps), the same cycles and instructions; on the Nucleo at 16 MHz (SysTick's interrupt, a busy wait on
 // its count, TIM3's PWM, USART2's bytes), on the Blue Pill at 72 MHz from its PLL (TIM2's PWM, USART1's), and on the
-// RP2350 at 150 MHz (TIMER0's alarm interrupt, SIO's pin, UART0's frames). The tickers told far fewer times than there
+// RP2350 at 150 MHz (TIMER0's alarm interrupt, SIO's pin, UART0's frames; a busy wait on its timers' raw counts, read with
+// no block told, #11873). The tickers told far fewer times than there
 // are instructions; the speed checked loosely (a slow machine's: the measure printed).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -149,6 +150,61 @@ test('#7099 the RP2350 at 150 MHz: the blocks told lazily, the same run as told 
   assert.ok(lazy.changes.some(([p]) => p === 'GP0'), 'UART0\'s frames');
   assert.deepEqual(lazy.log, []);
   assert.ok(lazy.ticks * 20 < lazy.instructions, `told ${lazy.ticks} times for ${lazy.instructions} instructions`);
+});
+
+// the SDK's busy_wait_until: TIMERAWH and TIMERAWL read over and over; the counts read summed (each value matters), TIMER0
+// from just before its low word's end, its alarm's interrupt on the way; TIMER1 counting clk_sys, then paused; a narrow
+// read and an alias's
+const WAITS = `${RP2350_H}
+volatile uint32_t fired, sum, held, paused, narrow, alias, after;
+void irq0_h(void) { REG(TIMER0 + 0x3c) = 1; fired++; REG(TIMER0 + 0x10) = REG(TIMER0 + 0x28) + 70; }
+static void wait_until(uint32_t hi, uint32_t lo) {
+  uint32_t h, l;
+  while ((h = REG(TIMER0 + 0x24)) < hi) sum = sum * 31 + h;
+  while (REG(TIMER0 + 0x24) == hi && (l = REG(TIMER0 + 0x28)) < lo) sum = sum * 31 + l;
+}
+int main(void) {
+  clocks_init();
+  held = REG(TIMER1 + 0x28);           /* (still in its reset: 0, said) */
+  unreset(B_IO_BANK0 | B_PADS_BANK0 | B_TIMER0 | B_TIMER1);
+  REG(IO + 8 * 25 + 4) = 5;
+  REG(PADS + 4 + 4 * 25) = 0x16;
+  REG(SIO + 0x38) = 1u << 25;
+  REG(TIMER0 + 0x04) = 0xfffffe0cu; REG(TIMER0) = 6;   /* 500 us before the low word's end */
+  REG(TIMER1 + 0x38) = 1;
+  REG(TIMER0 + 0x40) = 1;
+  REG(NVIC_ISER0) = 1;
+  REG(TIMER0 + 0x10) = REG(TIMER0 + 0x28) + 70;
+  wait_until(6, 0xffffff00u);
+  REG(SIO + 0x28) = 1u << 25;
+  wait_until(7, 3);
+  for (uint32_t t = 100;; t += 100) {
+    REG(SIO + 0x28) = 1u << 25;
+    wait_until(7, t);
+    sum = sum * 31 + REG(TIMER1 + 0x28);
+    narrow = *(volatile uint16_t *)(TIMER0 + 0x28);
+    alias = REG(TIMER0 + 0x2028);
+    if (t == 1000) { REG(TIMER1 + 0x30) = 1; paused = REG(TIMER1 + 0x28); }
+    after = REG(TIMER1 + 0x28);
+  }
+}`;
+
+test('#11873 the RP2350: a busy wait on TIMERAWL tells its blocks only at their events, every count read the same as told after each instruction', async () => {
+  const elf = await build({ c: WAITS }), at = (soc, name) => soc.cpu.bus.read(soc.sym(name), 4);
+  const parts = [boot(elf), eager(boot(elf))], [quick, old] = parts.map((soc) => record(soc, 3));
+  same(quick, old, 'RP2350');
+  assert.equal(Buffer.compare(Buffer.from(parts[0].sram.bytes), Buffer.from(parts[1].sram.bytes)), 0, 'the memory, the counts\' sum in it');
+  const [soc] = parts;
+  assert.ok(at(soc, 'sum') && at(soc, 'fired') >= 30, `${at(soc, 'fired')} alarms`);
+  assert.deepEqual([at(soc, 'held'), at(soc, 'after')], [0, at(soc, 'paused')], 'TIMER1 0 in its reset, still while paused');
+  assert.equal(at(soc, 'narrow'), at(soc, 'alias') & 0xffff);
+  assert.equal(quick.log.length, 1);
+  assert.match(quick.log[0], /^TIMER1 read while it is held in reset/);
+  // GP25 at the low word's end less 256 µs, 3 µs past it, then every 100 µs (each to the loop's microsecond)
+  const us = quick.changes.filter(([p]) => p === 'GP25').map(([, , t]) => t / 1e6), gaps = us.slice(-15).map((t, i, a) => (i ? Math.round(t - a[i - 1]) : 100));
+  assert.ok(gaps.every((g) => Math.abs(g - 100) <= 1), gaps.join());
+  // (at every read before, two in three of the loop's instructions)
+  assert.ok(quick.ticks * 20 < quick.instructions, `told ${quick.ticks} times for ${quick.instructions} instructions`);
 });
 
 test('#7099 the Nucleo\'s 16 MHz program runs near real time (loosely: a fifth of it at least)', async () => {
