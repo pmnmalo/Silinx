@@ -56,7 +56,7 @@ async function alike(page, what, of) {
 const act = (page, at, name, type = 'dblclick') => page.eval((a, n, t) => document.querySelector(`#task-sim-page li[data-proc="${a}"] li[data-bench="${n}"] > .row, #task-sim-page li[data-proc="sim-tb-${a}-${n}"] > .row`)
   .dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, clientX: 60, clientY: 200 })), at, name, type);
 // the simulation in front the test bench tb's whose unit under test is `uut`
-const simulated = (page, uut) => page.waitFor((u) => { const v = window.Silinx.active?.id === 'isim:tb' && window.Silinx.active.view; return v && !v.state.running && [...document.querySelectorAll('#task-sim-host .isim-tree .row.sel .lbl')].some((l) => l.textContent === `tb : ${u}`); }, [uut], { what: `tb of ${uut} simulated`, timeout: 60000 });
+const simulated = (page, uut) => page.waitFor((u) => { const v = /^isim:(\w+\/)?tb$/.test(window.Silinx.active?.id) && window.Silinx.active.view; return v && !v.state.running && [...document.querySelectorAll('#task-sim-host .isim-tree .row.sel .lbl')].some((l) => l.textContent === `tb : ${u}`); }, [uut], { what: `tb of ${uut} simulated`, timeout: 60000 });
 
 uiTest('#11282 one device: the three tabs\' rows alike, a process\'s mark right after its name; a narrow panel; Simulate Device', E, async (page) => {
   const LONG = 'a_module_whose_name_is_far_too_long_for_a_narrow_side_panel_of_the_window';
