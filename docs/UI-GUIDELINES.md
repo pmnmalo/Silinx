@@ -486,7 +486,8 @@ viewer of its own:
   the bench (no file named, #7593: `bench.circ.json` its tip) and its menu the project's; a project's modules with
   no device under it (no Design device), a lone FPGA's device row under it, a bench of several devices' boards
   under it. The Implementation and Simulation tabs' top row is the bench too (#7660, #11282), a device's row its
-  name then its board or part as meta.
+  name then its board or part as meta, the same in the three trees (a chip with no board: its part and package,
+  `c (XC3S250E CP132)`, #11689; `web/js/design-bench.js` nodeMeta).
 - **A tree's row is the same in every tree** (#11282, the maintainer's decision, 2026-12-27: this is always how it is shown):
   the Design pane's, the Simulation tab's and the Implementation tab's rows are drawn by one function
   (`web/js/tree-badges.js` `treeRow`) with one style.
