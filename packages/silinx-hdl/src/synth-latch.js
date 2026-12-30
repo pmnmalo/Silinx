@@ -14,6 +14,14 @@ const MAX_STEPS = 100000, MAX_WORDS = 4096;
 const all = n => (1n << BigInt(n)) - 1n;
 const OPS = new Set(['+', '-', '*', '<', '<=', '>', '>=', '==', '!=']);   // (the operators of a loop's bounds whose value is worked out)
 const HELD = new Set(['logic', 'int', 'bool', 'enum']);   // (the types whose value is one number)
+/** Whether a Verilog expression, worked out at a greater width, has no value that its own width w does not hold: s & m, not s + 1. */
+const holds = (n, w) => {
+  if (n.k === 'cond') return holds(n.a, w) && holds(n.b, w);
+  if (n.k === 'un' && (n.o === '~' || n.o === '-')) return n.o === '~' && n.es && holds(n.a, w);
+  if (n.k !== 'bin' || n.ew === undefined) return n.t.w <= w;
+  if (['&', '|', '^'].includes(n.o)) return holds(n.a, w) && holds(n.b, w);
+  return (n.o === '>>>' || (!n.es && ['>>', '/', '%'].includes(n.o))) && holds(n.a, w);
+};
 const isVar = n => n?.k === 'sig' || n?.k === 'loc';
 
 /** The object a target or a value is a part of: its node, a signal's or a variable's; null for others. */
@@ -148,7 +156,8 @@ function keptValues(p, { later = false } = {}) {
         const ways = s.items.map(it => { const way = copy(st); run(it.body, way); return way; });
         // (VHDL's choices are all the values; Verilog's, when every one is there)
         // (a choice counts as the value of the selector it matches: 4 is none of two bits', #11874)
-        const w = s.sel.t.w, given = new Set();
+        // (counted at the width the selector is worked out at, where s + 1 goes past its own, #11881)
+        const w = s.ss === undefined || holds(s.sel, s.sel.t.w) ? s.sel.t.w : s.sel.ew, given = new Set();
         if (s.ss !== undefined && w < 16) for (const c of s.items.flatMap(it => it.choices)) {
           const val = valueOf(c, new Map()), at = val && V.mk(w, val.v, 0n, !!s.sel.t.s);
           if (!val || caseHit(s, at, { k: 'c', val }, {})) given.add(at && at.v);
