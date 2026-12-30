@@ -78,9 +78,9 @@
     "@yowasp/nextpnr-machxo2": "0.11.825",
     "@yowasp/nextpnr-nexus": "0.11.825",
     "esbuild": "^0.28.2",
-    "highs": "1.16.0",
+    "highs": "1.16.1",
     "jsqr": "1.4.0",
-    "playwright": "1.66.0"
+    "playwright": "1.66.1"
   },
   "repository": {
     "type": "git",
