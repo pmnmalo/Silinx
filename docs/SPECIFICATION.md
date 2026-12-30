@@ -6976,6 +6976,10 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
   as a frequency in MHz.
 - A pin with no I/O standard of its own is written with its board's in an XDC (the pins changed), a QSF, a CST and a PDC. An I/O standard given
   by the user wins.
+- On a Gowin device but the GW5A, an input's PCI clamp is on, as Gowin's tools have it (#11835): a pin driven above its bank's supply lets
+  current through to it, so an input at 3.3 V on a 1.8 V bank needs a level shifter. `PCI_CLAMP=OFF` on the port's `IO_PORT` line turns it off.
+  An output's, an inout's and a differential pair's are off.
+- An `LSREN` of "FALSE" on a Gowin serialiser or deserialiser turns its reset off, and the 16-bit ones' reset works as the others' (#11835).
 - A UCF gets its board's I/O standards pin by pin, as each pin is given (#10539): the Atlys's buttons LVCMOS18, the Spartan-3E
   Starter Kit's LEDs LVTTL, nearly every other pin LVCMOS33. ISE and the Silinx toolchain build a pin with none as LVCMOS25,
   and a bank cannot hold 2.5 V and 3.3 V, so:

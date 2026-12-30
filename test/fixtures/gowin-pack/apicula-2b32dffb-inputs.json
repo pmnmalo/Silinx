@@ -1,0 +1,21 @@
+{
+  "apicula": "2b32dffbbb0c",
+  "note": "Each design's routed design (SHA-256; nextpnr-himbaechel-gowin 0.11.825, seed 1) and the .fs's bits (line after the header, bit from the right) that #11835 changes from Apicula 0.32's: as Apicula's gowin_pack at that commit (2026-12-22, its published data 0.0.0.dev) sets and clears them",
+  "designs": {
+    "inputs": {"routed": "dd5ca8a6feda64139aeb0fab1b7a15d49cb67c1e0e56163e4e1b0ca2c5ac02be", "set": ["709,635", "709,639"], "clear": []},
+    "input_off": {"routed": "c9c386ad0e315a380c09e5bca50cdb03d1a73093281ea66d60e1588930f5f659", "set": ["709,635"], "clear": []},
+    "inputs_20k": {"routed": "6b3cb71ed0658bcdae627d2a1b22e9e7faa7549363de5121f34c31945565bf61", "set": ["1339,339", "1339,455"], "clear": []},
+    "inputs_4k": {"routed": "957214b1df873cee3f8581127154ee10250be6649728664423b3a1bd4ddf4ba0", "set": ["401,2289", "408,2293"], "clear": []},
+    "inputs_1k": {"routed": "6a36b208b4e180d9106d6f8ee9ff21db79f38bcdc4eafc90dfb77cda7163193b", "set": [], "clear": []},
+    "inout": {"routed": "c458bb160c1aa9b02086f16eb2baac8e0c95d6483e05d169b1899e727e9bad8c", "set": ["709,635", "709,639"], "clear": []},
+    "tlvdsi": {"routed": "d02917691aca4ea1105e1c6a5440f99bc33399a9481a8ebe6c4678bb9840aeab", "set": ["401,2829"], "clear": []},
+    "ides4_no_reset": {"routed": "6ac4704ae78470f44afdfd602db6abfee29d6145109e77be0820803a84a72061", "set": ["401,2829", "709,455"], "clear": ["709,453"]},
+    "ides8_no_reset": {"routed": "fa2b7c8ceebe1ffb19f991986cf7c051727e2a97928421fe71f47aeab4d57a25", "set": ["401,2829", "709,455"], "clear": ["708,472", "709,453", "709,460"]},
+    "oser4_no_reset": {"routed": "98efbbf197ed28084e5b5d70c097ee9636cfce3f3260f25c5780e45d3ab5b8c5", "set": ["401,2829"], "clear": ["710,454"]},
+    "oser8_no_reset": {"routed": "73d10a5c4c9e25885397c42368c90e21e6b7f8f4dbc9ec086e67785fd310bd84", "set": ["401,2829"], "clear": ["710,460"]},
+    "ides16": {"routed": "0a0e46903e55907a6288d88b27bd44a265cf86f2efbb9f3a22928cdcb185b7ca", "set": ["401,2829", "709,453", "709,455", "709,460", "709,513"], "clear": ["708,472"]},
+    "oser16": {"routed": "7f97cb5af5c68152e15eadda75df7024b4e94dfc4085703a7fafc93780339f5e", "set": ["401,2829", "710,454", "710,460", "710,514"], "clear": []},
+    "iddr": {"routed": "32f9542e1f54a22c41cf264f2132fe2ff3186ea6100784312d92c33e334d83a7", "set": ["401,2829", "709,455"], "clear": []},
+    "iodelay": {"routed": "7bbdc5d4d289908176491b6d87e6e14a4d070a65fc31f8913a6c9a66d783951a", "set": ["401,2829", "709,455"], "clear": ["709,453", "710,452", "710,454"]}
+  }
+}

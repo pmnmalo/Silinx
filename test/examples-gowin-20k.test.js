@@ -4,7 +4,7 @@
 // byte Apicula 0.32's (test/fixtures/gowin-pack/apicula-0.32-gw2ar-18c.json: its SHA-256, and the routed design's it was made
 // from). vga on the Tang Nano 20K + VGA (#10936), built with no warning, no reference of Apicula's made for it. micro80's ROM, a 36-bit block SRAM, with no hold violation (#6847: nextpnr's chip
 // database corrected, test/gowin-chipdb-timing.test.js).
-// (#11463: stopwatch's two-port block RAM has two more bits, as Apicula 2b32dffb sets them; checked, then its .fs is 0.32's without them: asBefore)
+// (#11463: stopwatch's two-port block RAM has two more bits, as Apicula 2b32dffb sets them; checked, then its .fs is 0.32's without them: asBefore; #11835: the inputs' PCI clamp is on, off in 0.32: withoutClamp)
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { EXAMPLES, GOWIN_TARGETS, targetsFor, exampleBoard, exampleUcf, exampleProject, silinxFlow } from './examples-lib.mjs';
 import { routedSha } from './gowin-routed-sha.mjs';
-import { asBefore } from './gowin-fs-lib.mjs';
+import { asBefore, withoutClamp } from './gowin-fs-lib.mjs';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw2ar-18c.json', import.meta.url), 'utf8')).examples;
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -41,7 +41,7 @@ describe('the examples on the Tang Nano 20K', { concurrency: 2 }, () => {
       assert.ok(job.lines.includes('Device: gw2ar-18c-8qn88: nextpnr-himbaechel-gowin and gowin_pack.'), log.slice(0, 2000));
       // (the routed design Apicula's .fs was made from: when nextpnr or Yosys changes it, the reference is to be made again)
       assert.equal(routedSha(fs.readFileSync(path.join(dir, 'build', 'open', 'routed.json'))), REF[name].routed, `${name}: the routed design is not the reference's`);
-      assert.equal(sha(await asBefore(`tangnano20k ${name}`, fs.readFileSync(path.join(dir, 'build', `${project.top}.fs`)))), REF[name].fs, `${name}: the .fs is not Apicula's`);
+      assert.equal(sha(await asBefore(`tangnano20k ${name}`, await withoutClamp(fs.readFileSync(path.join(dir, 'build', `${project.top}.fs`)), fs.readFileSync(path.join(dir, 'build', 'open', 'routed.json'), 'utf8'), 'GW2A-18C'))), REF[name].fs, `${name}: the .fs is not Apicula's`);
       assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.fs \\(${REF[name].fsBytes} bytes, gowin_pack in `));
       if (name !== 'gates-fpga') assert.match(log, /Clock clk: [\d.]+ MHz \(met, 27 MHz asked\)/);
       assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);

@@ -15,6 +15,7 @@ import { GOWIN_IDCODES, gowinFsInfo, idHex } from '../core/open-bitstream.js';
 import { TANG4K_P6, TANG4K_P7, tang4kStandard } from '../core/boards-tangnano9k.js';
 import { BOARDS } from '../core/boards.js';
 import { PARTS as DEVICE_PARTS } from '../core/devices.js';
+import { withoutClamp } from './gowin-fs-lib.mjs';
 import { boardAutoAssign, boardConstraintsText, GOWIN_DEVICES, CST, runFlow, nextpnrGowinNode, yosysNode } from '../packages/silinx-fpga/src/node.js';
 
 // its headers, pin 1 at the HDMI's end (LiteX's P6 and P7, the pinout diagram's pins)
@@ -111,7 +112,8 @@ test('a project on the Tang Nano 4K: its .fs the GW1NS-4\'s, Apicula\'s byte for
     assert.deepEqual(r.report.par.fmax.map(f => [f.clock, f.constraint]), [['clk', 27]]);
     assert.ok(log.includes('Netlist of <top> read; constraints: top.cst, 6 pin location(s), 1 PERIOD constraint(s).'), log.join('\n'));
     assert.equal(sha(files['open/routed.json'] ?? ''), ROUTED);
-    assert.equal(sha(files['top.fs']), APICULA);
+    // (#11835: its inputs' PCI clamp on, off in Apicula 0.32)
+    assert.equal(sha(await withoutClamp(files['top.fs'], files['open/routed.json'], 'GW1NS-4')), APICULA);
     const info = gowinFsInfo(new TextDecoder().decode(files['top.fs']));
     assert.deepEqual([idHex(info.idcode), info.frames], ['0x0100981b', 510]);
   } finally {
