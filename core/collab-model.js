@@ -24,7 +24,7 @@
 //   drawingPathsOf(tr)                                  the drawings a transaction changed
 import * as Y from 'yjs';
 import { normalizeFsm } from './fsm.js';
-import { MAX_INPUTS, normalizeTable } from './logic.js';
+import { MAX_INPUTS, normalizeTable, valuesError } from './logic.js';
 import { normalizeModel as normalizeAsm } from './asm.js';
 import { normalizePetri } from './petri.js';
 import { normalizeDoc } from './schdoc.js';
@@ -51,9 +51,12 @@ function ttModel(sh) {
   const rows = 2 ** Math.min(arr(settings.inputs).length, MAX_INPUTS);   // (up to 16 inputs, #3939)
   const outs = outputs.map(o => ({ ...o, id: String(o.id) }));
   const of = f => Object.fromEntries(outs.filter(o => o[f] != null).map(o => [o.id, o[f]]));
+  // (a table of too many values: each column up to its last row given, as normalizeTable keeps it, #11803)
+  const many = valuesError(Math.log2(rows), outs.length);
+  const given = o => Object.keys(o).reduce((n, k) => (/^c\d+$/.test(k) ? Math.max(n, Math.min(rows, +k.slice(1) + 1)) : n), 0);
   const doc = {
     ...settings, outputs: outs.map(o => o.id),
-    table: Object.fromEntries(outs.map(o => [o.id, Array.from({ length: rows }, (_, r) => String(o[`c${r}`] ?? '0')).join('')])),
+    table: Object.fromEntries(outs.map(o => [o.id, Array.from({ length: many ? given(o) : rows }, (_, r) => String(o[`c${r}`] ?? '0')).join('')])),
     exprs: of('expr'), forms: of('form'), solutions: of('solution'),
   };
   return normalizeTable(ordered(doc, TT_KEYS));

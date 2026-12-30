@@ -513,6 +513,8 @@ in [PROJECT.md](PROJECT.md), its Try it in [SPECIFICATION.md](SPECIFICATION.md#a
 - A table has at most 2 097 152 values in all, outputs × 2^inputs: 32 outputs of 16 inputs, 2048 of 10 (#11424). A larger one
   opens, to be corrected, with the error "the truth table has 65536000 values (outputs × 2^inputs), more than the limit of
   2097152": no HDL, schematic or Try it is made of it. A change that would make one is refused, in the editor and in the MCP.
+  It is told before any column is filled, so that a small file takes little memory (#11803): such a table keeps the rows its file
+  gives, and those missing are 0 again once it is within the limit.
 - An input's or an output's name is a letter, then letters, digits and single `_`, not ending in `_`. So is the module's
   in VHDL; in Verilog it may have `__` or end in `_`.
   The module, the inputs and the outputs have different names, letter case ignored. A new
