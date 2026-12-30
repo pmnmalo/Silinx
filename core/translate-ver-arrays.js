@@ -74,3 +74,18 @@ export function arrayCompare(cx, e) {
   if (a.length !== b.length || !a.length) cannot('a comparison of arrays of different lengths', e);
   return { same, pairs: a.map((x, i) => ({ op: 'binary', o: e.o, a: x, b: b[i], loc: e.loc })) };
 }
+/** Whether an array of the type R has elements of one bit: with a value of its own it is one vector, whose elements are written the same, m[a];
+ *  XST for the Spartan-3E loses the first values of a memory of single bits (#11722). */
+export const ofBits = R => R?.k === 'array' && (R.elem.k === 'bit' || R.elem.k === 'bool' || (R.elem.k === 'enum' && R.elem.w === 1));
+/** The value v of such an array as one vector's, its left element first; text: an element's node in Verilog. */
+export function bitsValue(cx, R, v, node, text) {
+  while (v?.op === 'ref' && cx.names.get(v.name)?.kind === 'const') v = cx.names.get(v.name).value;   // (another constant: its value, there at the start)
+  const runs = [];
+  for (const e of valuesOf(cx, v, indices(R.range, 'the initial value of an array', node), node)) {
+    const c = text(e), last = runs.at(-1);
+    if (last?.c === c) last.n++; else runs.push({ c, n: 1 });
+  }
+  const n = runs.reduce((a, x) => a + x.n, 0);
+  if (n <= 64 && runs.every(x => /^1'b[01xz]$/.test(x.c))) return `${n}'b${runs.map(x => x.c.at(-1).repeat(x.n)).join('')}`;
+  return `{${runs.map(x => (x.n === 1 ? x.c : `{${x.n}{${x.c}}}`)).join(', ')}}`;
+}

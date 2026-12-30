@@ -978,6 +978,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A process's variables in a translated generate** (#11693): a variable of a process in a `for generate`, or in an `if generate`, is a reg of the
   generate's block, one for each turn, as VHDL has it; so is the `initial` block of an array declared there. Those of any other process are the
   module's. A loop's integer is the module's, as each block gives it a value before reading it.
+* **An array of one-bit elements with a value of its own, in a translated file** (#11722, `core/translate-ver-arrays.js`): one vector with the value in its
+  declaration, `reg [0:3] m = 4'b0110;` for a VHDL array of `std_logic`, `bit`, `boolean` or an enumeration of two values, a signal, a variable or a
+  constant, of the array's own range; its elements are written the same, `m[a]`. XST for the Spartan-3E loses the first values of a memory of single
+  bits. An array of vectors is a memory, given by an `initial` block, and so is one of bits with no value. Neither is given a value where assignments
+  drive it.
 * **An expression cut to a number of bits in a translated file** (#11675, `core/translate-ver-cut.js`): the Verilog has no size cast (`4'(x - 30)`),
   which is SystemVerilog's and which ISE, Yosys and Icarus Verilog refuse in a `.v`. The module declares a function for each width and sign it needs,
   before its other declarations, `function [3:0] low_4(input [31:0] value);`, and calls it, `low_4(x - 30)`; `low_4_signed` keeps the sign. Its input
