@@ -24,8 +24,8 @@ import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/bench-m
 import { emulatorProperties } from './mcp-emulator-view.js';
 import { boardOnBench } from './mcp-board-bench.js';
 import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, hdlOf, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
-import { folderForTarget, folderMovedLine, renamedBenchDevice, renamedBenchPaths } from '../core/device-folder.js';
-import { followLinks } from './bench-folders.js';
+import { folderMovedLine } from '../core/device-folder.js';
+import { folderWithTarget, gatesOfProject, genericsOfProject } from '../core/design-target.js';
 import { wholeCommand } from './command-store.js';
 import { VIEW_RE } from '../core/drawing-kinds.js';
 
@@ -315,13 +315,8 @@ export const SETTINGS_TOOLS = [
       }
       // (its device's folder renamed with its board, #7410: basys2/ to nexys2/, its drawings' links and its bench's device's
       // name with it; one the user renamed kept)
-      const move = changed ? folderForTarget(pj, { board: nextBoard, device: next }, await P.fileTree(name)) : null;
+      const move = changed ? await folderWithTarget(P, name, pj, { board: nextBoard, device: next }) : null;
       if (move) {
-        if (!move.empty) { await P.renameFile(name, move.from, move.to); await followLinks(name, move.from, move.to, P); }
-        else await (await import('../core/project-entries.js')).renameSettingsIn(P, name, [move]);   // (its Try it's model, #9826: with the folder else)
-        const rename = move.empty ? renamedBenchPaths : renamedBenchDevice;
-        const bench = (await P.fileTree(name)).includes('bench.circ.json') ? rename(await P.readFile(name, 'bench.circ.json'), move.from, move.to) : null;
-        if (bench) await P.writeFile(name, 'bench.circ.json', bench);
         languageLines.push(folderMovedLine(move, !!nextBoard));
         // (the lines said before it, a constraints file's, at their new place)
         for (const [i, w] of warnings.entries()) warnings[i] = w.split(`${move.from}/`).join(`${move.to}/`);
@@ -336,16 +331,12 @@ export const SETTINGS_TOOLS = [
         if (b) { if (b.text !== undefined) await P.writeFile(name, 'bench.circ.json', b.text); (/^WARNING: /.test(line) ? warnings : languageLines).push(line); }
       }
       // another board: its clock and its inputs' levels as the defaults of the top's generics (#3710), as the dialog does
-      // (written in the project's folder, not through the store: kept first)
-      if (changed && nextBoard) for (const f of after.files ?? []) if (f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang)) await P.keep(f.path);
-      const generics = changed && nextBoard && nextBoard !== (pj.board || null) ? await P.boardGenerics(P.projectDir(name), after) : null;
-      if (generics) languageLines.push(topForBoardText(generics, generics.board));
+      const newBoard = changed && nextBoard && nextBoard !== (pj.board || null) ? D.resolveBoard(nextBoard, { part: next.part }) : null;
+      const generics = newBoard && await genericsOfProject(P, name, newBoard);
+      if (generics) languageLines.push(topForBoardText(generics, newBoard.board.name));
       // (gates-fpga, a schematic with no generic: its switches' inverter drawn or taken away, #9753)
-      if (changed && nextBoard && nextBoard !== (pj.board || null)) {
-        const g = await (await import('./example-levels.js')).boardGates(P.projectDir(name), after, { keep: (f) => P.keep(f) });
-        if (g?.stimuli) await P.updateProject(name, (p) => ({ ...p, stimuli: g.stimuli }));
-        if (g) languageLines.push(...(await import('../core/example-levels.js')).gatesForBoardLines(g, g.board));
-      }
+      const gates = newBoard && await gatesOfProject(P, name, newBoard);
+      if (gates) languageLines.push(...(await import('../core/example-levels.js')).gatesForBoardLines(gates, newBoard.board.name));
       const pins = [];
       if (constraints) {
         await P.keep(after.constraints || `constraints/top${ext}`);

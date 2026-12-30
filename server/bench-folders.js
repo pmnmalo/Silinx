@@ -7,20 +7,7 @@
 // server/command-store.js), else the server's.
 import * as projects from './projects.js';
 import { nodeDir } from '../core/bench-layout.js';
-import { VIEW_RE } from '../core/view-hdl.js';
-import { drawingText } from '../core/drawing-kinds.js';
-
-/** The drawings linked to an HDL file of the renamed folder `a` (now `b`) follow it (as rename_file's, server/mcp-sources.js;
- *  a device's folder renamed with its board's, #7410). */
-export async function followLinks(name, a, b, P = projects) {
-  for (const f of (await P.fileTree(name)).filter(x => VIEW_RE.test(x))) {
-    let d;
-    try { d = JSON.parse(await P.readFile(name, f)); } catch { continue; }
-    if (!d?.generatedFile?.startsWith(`${a}/`)) continue;
-    d.generatedFile = b + d.generatedFile.slice(a.length);
-    await P.writeFile(name, f, drawingText(f, d));
-  }
-}
+import { followLinks } from '../core/design-target.js';
 
 /** The folders of `plan` ({ renames, removed }) applied to the project `name`: the lines that say what was done. Every
  *  folder named by a node's id (an identifier, nodeDir), joined by the project's safe join (renameFile, deleteFile). */

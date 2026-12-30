@@ -28,7 +28,6 @@ import { BENCH_PATH } from '/core/bench-doc.js';
 import { systemOnBench } from '/core/project-devices.js';
 import { partDefOf } from '/core/circuit-parts.js';
 import { elaborate } from '/core/compile.js';
-import { toolchainsFor } from '/core/family-profile.js';
 import { LANGUAGES, languageName, languageOf, setLanguage } from '/core/preferred-language.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import * as C from '/core/device-change.js';
@@ -77,9 +76,7 @@ export async function changeOnPage(op, m, p, r) {
 async function setSingle(r) {
   const pj = S.project, before = structuredClone(pj), tg = r.target;
   if (!r.same) {
-    const tc = toolchainsFor(tg.device, { standalone: api.standalone });
-    Object.assign(pj, { board: tg.board?.id ?? null, device: tg.device, synthTool: tc.only ?? (tc.ids.includes(pj.synthTool) ? pj.synthTool : tc.ids[0]) });
-    if (pj.constraints) pj.constraints = C.constraintsFor(pj.constraints, tg.device);
+    Object.assign(pj, (await import('/core/design-target.js')).targetFields(pj, tg, { standalone: api.standalone }));
   }
   if (r.lang) setLanguage(pj, r.lang);
   await saveProjectJson();

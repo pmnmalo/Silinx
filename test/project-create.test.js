@@ -22,7 +22,7 @@ after(() => fs.rm(root, { recursive: true, force: true }));
 const status = (code, re) => (e) => { assert.ok(e instanceof P.HttpError); assert.equal(e.status, code); assert.match(e.message, re); return true; };
 
 test('#9476 its names are server/projects.js\'s too, the same functions', () => {
-  assert.deepEqual(Object.keys(C).sort(), ['boardConstraints', 'boardGenerics', 'createProject']);
+  assert.deepEqual(Object.keys(C).sort(), ['boardConstraints', 'createProject']);
   for (const [k, f] of Object.entries(C)) assert.equal(P[k], f, k);
 });
 
@@ -62,7 +62,6 @@ test('#9476 refused: a name taken, in another case too, an unknown template, a n
   assert.deepEqual((await fs.readdir(process.env.SILINX_WORKSPACE)).filter((n) => /^x$/i.test(n)), []);
   const pj = await P.readProject('Blinky');
   await assert.rejects(C.boardConstraints(P.projectDir('Blinky'), { ...pj, constraints: 'silinx.json' }), status(400, /silinx\.json, the project's description$/));
-  assert.equal(await C.boardGenerics(P.projectDir('Blinky'), { ...pj, top: null }), undefined);
 });
 
 // `fn` run with each change of the disk in the workspace seen: after(file) once it is done

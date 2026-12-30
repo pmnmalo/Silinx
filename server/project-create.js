@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project made (New Project, an example's copy, the MCP's new_project): its folder, its description, its bench, its
-// files in its device's folder, its constraints file named after its top, and the board's values and pins written into
-// them (boardGenerics, boardConstraints). server/projects.js's (#9476), which exports them again: the two import each
+// files in its device's folder, its constraints file named after its top, and the board's pins written into
+// it (boardConstraints; its values, core/design-target.js genericsOfProject). server/projects.js's (#9476), which exports them again: the two import each
 // other's names, each read inside functions only.
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
@@ -11,13 +11,11 @@ import { primitiveSources } from '../core/unisim.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { boardConstraintsFile, topGenerics, ucfPort } from '../core/board-constraints.js';
 import { resolveBoard } from './devices.js';
-import { topForBoard } from '../core/board-generics.js';
 import { normalizePath } from '../core/import-gate.js';
 import { projectNameError } from '../core/project-name.js';
 import { createRefusal } from '../core/project-start.js';
 import { newProject, takenName, unknownTemplate } from '../core/project-create.js';
 import { exampleName } from '../core/examples.js';
-import { sameEncoding, textOfBytes } from '../core/file-bytes.js';
 import { takenBack } from '../core/take-back.js';
 import * as trustStore from './trust-store.js';
 import { parseDescription } from '../core/project-json.js';
@@ -93,22 +91,6 @@ async function recordMade(dir, { fromOutside, madeBy }) {
   if (fromOutside || madeBy === 'mcp') return;
   if (!trustStore.hasRecords()) await recordedTrust(dir, null);   // (the migration first: this project is not yet one)
   await trustStore.record(dir, null);
-}
-
-/** Writes the board's values (its clock, CLK_HZ; its buttons', switches' and LEDs' levels, BTN_LOW, SW_LOW, LED_LOW;
- *  its digit enables' level, AN_LOW, #3884) as the defaults of the generics of a project's top that has them (core/board-generics.js,
- *  #3710): topForBoard's result and the board's name, or null (nothing changed). */
-export async function boardGenerics(dir, pj) {
-  const r = resolveBoard(pj.board, { part: pj.device?.part });
-  if (!r || !pj.top) return;
-  const sources = [];
-  for (const f of pj.files || []) {
-    if (f.role === 'sim' || !/^(vhdl|verilog)$/.test(f.lang)) continue;
-    try { sources.push({ path: f.path, lang: f.lang, text: textOfBytes(await fs.readFile(safeJoin(dir, f.path))) }); } catch { /* missing (or outside the project): skipped */ }
-  }
-  const top = topForBoard(sources, pj.top, r);
-  if (top) await writeAtomic(safeJoin(dir, top.path), sameEncoding(top.text, await fs.readFile(safeJoin(dir, top.path))).data);   // (#9326)
-  return top ? { ...top, board: r.board.name } : null;
 }
 
 /** Writes a project's UCF from its board's pin table (ports matched by name: clk, led, sw, btn,
