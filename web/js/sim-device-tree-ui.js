@@ -27,7 +27,7 @@ export function simTree({ name, file = null, badges }) {
     const id = panes.selProc?.id;
     if (/^sim-tb-/.test(id) && ![...ids.values()].some(x => id === x || id.startsWith(`${x}#`))) panes.selProc = null;
     const defs = simulateProcesses();
-    renderProcessTree(host, row ? withSimulated(defs, { row, under: simOwnerRow(whose) }) : defs, { selected: ids.get(current) ?? row?.id });
+    renderProcessTree(host, row ? withSimulated(defs, { row, under: simOwnerRow(whose) }) : defs, { selected: ids.get(current) ?? row?.id, reveal: true });
   };
   return Object.assign(draw, { open });
 }
