@@ -30,6 +30,7 @@ const FOUND = [
   ['what an editor types just after opening a file is kept (#11983)', 'texts', 'p8', [10]],
   ['what is drawn just after opening a drawing is kept (#11983)', 'drawings', 'p8', [7]],
   ['the owner\'s save of a drawing keeps what an editor added meanwhile (#11984)', 'drawings', 'p60', [2, 3, 5, 6, 8, 10, 11]],
+  ['the owner\'s save over an editor\'s change written a moment before does not put that change twice (#11983)', 'drawings', 'c493', [1, 2, 4, 7]],
   ['another program\'s change of a drawing and what the owner draws at once are both kept (#11985)', 'programs', 'p31', [5, 6]],
   ['another program\'s write between a save and its merge with an editor\'s change is kept (#11985)', 'programs', 's109', [1, 2, 3, 5]],
   ['Load from Disk of a drawing is the disk\'s for everyone (#11986)', 'programs', 'p12', [3, 4, 5]],
