@@ -61,9 +61,13 @@ test('#6809 a board, a shield or an instrument on the bench alone: refused in an
   assert.equal(partRefusal('terminal', { parts: [] }), null, 'its path not known: no rule');
   // (one there already: kept, the Check's warning; none on the bench, none with its path not known)
   const m = normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'leds', parts: [UNO, { id: 'L1', type: 'led', x: 9, y: 0 }], wires: [] });
-  const warn = ONLY('A1 (Arduino Uno)', 'leds.circ.json');
+  // (a device by its name, its label, as Check Circuit's other messages, #11797)
+  const warn = ONLY('uno (Arduino Uno)', 'leds.circ.json');
   assert.deepEqual(benchOnlyWarnings(m, 'uno/src/leds.circ.json'), [{ severity: 'warning', message: warn, ref: { kind: 'part', id: 'A1' } }]);
   assert.deepEqual([benchOnlyWarnings(m, 'bench.circ.json'), benchOnlyWarnings(m, null)], [[], []]);
+  // (a shield is no device: its id; a board with no name, its id too)
+  const more = { parts: [{ id: 'S1', type: 'mfs', label: 'x' }, { id: 'F1', type: 'fpga-basys2' }] };
+  assert.deepEqual(benchOnlyWarnings(more, 'uno/src/leds.circ.json').map((d) => d.message), [ONLY('S1 (Multi-function Shield)', 'leds.circ.json'), ONLY('F1 (Digilent Basys2)', 'leds.circ.json')]);
   assert.ok(checkCircuit(m, undefined, { path: 'uno/src/leds.circ.json' }).some((d) => d.message === warn));
   assert.ok(!checkCircuit(m, undefined, { path: 'bench.circ.json' }).some((d) => /only the project's bench/.test(d.message)));
 });
