@@ -1,4 +1,4 @@
-// UI: a module's moves and copies, Implement in…, Remove with local copies (#11672) Convert to Schematic (#11711) and a device's rename (#11712), as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
+// UI: a module's moves and copies, Implement in…, Remove with local copies (#11672) Convert to Schematic (#11711), a device's rename (#11712) and its change (#11713), as one noted change (#11619, core/library-moves.js asMove, core/whole-change.js), from its row's menu: a
 // drawing moved to the bench and Make Local Copy each ask for their writes in one request, one step of Undo and Redo, the test bench
 // that leaves the project's list back in it; a move that a stop left halfway finished as the project opens, said, in Portuguese
 // too. (Each stop: test/module-moves-noted.test.js, test/change-note.test.js.)
@@ -258,6 +258,47 @@ uiTest('#11712 a rename that a stop left with its folder moved and its bench not
   assert.deepEqual([JSON.parse(await readWs(env, 'HalfNamed', BENCH)).parts.map((p) => p.label), await page.eval(() => window.Silinx.fileTree.filter((f) => f.includes('/') && !f.startsWith('main/')))], [['main'], []]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [NAMED.pt], { what: NAMED.pt });
+  assert.deepEqual(await problems(page), []);
+});
+
+uiTest('#11713 Change… of an FPGA beside others: one request, its folder and its open file with it, one step of Undo and Redo', E, async (page) => {
+  await CASES['Change of an FPGA beside others for another board'].make(P, 'Other');
+  await page.openProject('Other');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await count(page);
+  await page.eval(() => { import('/js/device-change-ui.js').then((m) => m.changeDevice({ id: 'basys2' })); });
+  await page.waitFor(() => document.querySelectorAll('.dlg-overlay .form-grid select').length === 6, [], { what: 'the Change dialog' });
+  await page.eval(() => { const s = document.querySelector('.dlg-overlay .form-grid select'); s.value = 'nexys2'; s.dispatchEvent(new Event('change')); });
+  await page.click('.dlg-overlay button', { text: 'Change' });
+  await settled(page, 'nexys2/src/top.vhd', true);
+  assert.deepEqual(await sent(page), ['POST /change']);
+  const at = async () => [JSON.parse(await readWs(env, 'Other', BENCH)).parts.filter((p) => /^(basys2|nexys2)$/.test(p.label)).map((p) => p.type), await page.eval(() => [...new Set(window.Silinx.fileTree.map((f) => f.split('/')[0]))].filter((d) => /basys2|nexys2/.test(d))), await page.eval(() => [...window.Silinx.docs].map((d) => d.path).filter((f) => /top\.vhd$/.test(f ?? '')))];
+  assert.deepEqual(await at(), [['fpga-nexys2'], ['nexys2'], ['nexys2/src/top.vhd']]);
+  await page.eval(() => window.SilinxApp.history.undo());
+  await settled(page, 'basys2/src/top.vhd', true);
+  assert.deepEqual((await at()).slice(0, 2), [['fpga-basys2'], ['basys2']]);
+  await page.eval(() => window.SilinxApp.history.redo());
+  await settled(page, 'nexys2/src/top.vhd', true);
+  assert.deepEqual((await at()).slice(0, 2), [['fpga-nexys2'], ['nexys2']]);
+  assert.deepEqual(await problems(page), []);
+});
+
+const CHANGED = { en: 'Project "HalfChanged": the change of the device basys2, stopped halfway, was finished.', pt: 'Projeto "HalfChanged": a troca do dispositivo basys2, parada a meio, foi terminada.' };
+uiTest('#11713 a change that a stop left with its folder moved and its bench not: finished as the project opens, said once, in Portuguese too', E, async (page) => {
+  const c = CASES['Change of an FPGA beside others for another board'], { noteText } = await import('../../server/change-note.js');
+  await c.make(P, 'HalfChanged');
+  let change = null;
+  await c.run({ ...P, commitChange: async (n, x) => { change = x; } }, 'HalfChanged');
+  await P.renameFile('HalfChanged', 'basys2', 'nexys2');
+  const dir = path.join(env.server.workspace, 'HalfChanged', '.silinx');
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, 'command.json'), await noteText('HalfChanged', { change }, '.silinx/command.json'));
+  await page.openProject('HalfChanged');
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [CHANGED.en], { what: CHANGED.en });
+  assert.equal((await page.consoleText()).split(CHANGED.en).length, 2, 'said once');
+  assert.ok(JSON.parse(await readWs(env, 'HalfChanged', BENCH)).parts.some((p) => p.type === 'fpga-nexys2' && p.label === 'nexys2'));
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((l) => document.querySelector('#console-log')?.textContent.includes(l), [CHANGED.pt], { what: CHANGED.pt });
   assert.deepEqual(await problems(page), []);
 });
 

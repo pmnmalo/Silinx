@@ -282,6 +282,37 @@ test('#11753 a file\'s rename stopped, the bench changed since by another progra
   }
 });
 
+test('#11713 a device\'s change stopped, a file changed since by another program: never written over, finished or taken back', async () => {
+  const c = CASES['Change of an FPGA beside others for another board'], BENCH = 'bench.circ.json', UCF = 'constraints/top.ucf', [T, F] = ['taken back', 'finished'];
+  const theirs = (t, f) => (f === BENCH ? JSON.stringify({ ...JSON.parse(t), note: 'theirs' }, null, 2) : `${t}# theirs\n`);
+  // (`now`: the file as the change leaves it, else as it was; `moved`: the folder is)
+  for (const [title, on, now, moved, end] of [
+    ['its bench, the old board', BENCH, false, true, T], ['its bench, the new board', BENCH, true, true, F],
+    ['its constraints file, the old pins', UCF, false, true, T], ['the old pins, its folder not moved', UCF, false, false, T], ['the new pins', UCF, true, true, F],
+  ]) {
+    const n = await project(c.make), was = Object.keys((await all(P, n)).files).length;
+    let x = null;
+    await c.run({ ...P, commitChange: async (m, y) => { x = y; } }, n);
+    assert.deepEqual(x.folders, [['basys2', 'nexys2']]);
+    if (moved) await P.renameFile(n, 'basys2', 'nexys2');
+    const at = on === BENCH ? BENCH : `${moved ? 'nexys2' : 'basys2'}/${on}`, w = x.writes.find(y => y.path === (on === BENCH ? BENCH : `nexys2/${on}`)), text = theirs(now ? w.text : w.was, on);
+    await P.writeFile(n, at, text);
+    await leaveNote(n, x);
+    assert.equal(await open(n), end === F ? `Project "${n}": ${c.what}, stopped halfway, was finished.` : `WARNING: Project "${n}": ${c.what}, stopped halfway, could not be finished (${at} changed since by another program): taken back.`, title);
+    const dir = end === F ? 'nexys2' : 'basys2', tree = await P.fileTree(n), board = JSON.parse(await P.readFile(n, BENCH)).parts.find(p => p.label === dir)?.type;
+    assert.equal(await P.readFile(n, on === BENCH ? BENCH : `${dir}/${on}`), text, title);
+    assert.deepEqual([board, tree.some(f => f.startsWith(end === F ? 'basys2/' : 'nexys2/')), tree.length], [`fpga-${dir}`, false, was], title);
+    assert.deepEqual([fs.existsSync(noteAt(n)), await open(n)], [false, null], title);
+  }
+});
+
+test('#11713 what a device\'s change may say in a note: one device, its own folder alone, no file moved besides', () => {
+  const c = { op: 'change', from: 'uno', to: 'mega', folders: [['uno', 'mega']], moves: [], writes: [{ path: 'bench.circ.json', was: '{}', text: '{ }' }], removes: [{ path: 'mega/build/a.hex', was: ':' }], left: [], aside: [], roles: {}, settings: { board: { was: 'arduino-uno', now: 'arduino-mega' } } };
+  assert.ok(readChange(c));
+  assert.ok(readChange({ ...c, to: 'uno', folders: [] }), 'its name kept');
+  for (const bad of [{ from: 'a, b', to: 'c, d', folders: [] }, { folders: [['two', 'mega']] }, { folders: [['uno', '../x']] }, { moves: [['mega/a', 'mega/b']] }, { aside: ['a'] }, { settings: { board: { was: 1, now: 'x' } } }, { settings: { trusted: { was: false, now: true } } }]) assert.equal(readChange({ ...c, ...bad }), null, JSON.stringify(bad));
+});
+
 test('#11712 what a device\'s rename may say in a note: its own folders alone, each name once, no file moved besides', async () => {
   const n = await project(CASES['Rename of a device alone'].make), C = { op: 'device', from: 'basys2, two', to: 'main, other', folders: [['basys2', 'main']], moves: [], writes: [], removes: [], left: [], aside: [], roles: {}, settings: {} };
   assert.deepEqual(readChange(C), C);
@@ -345,6 +376,20 @@ test('#11712 one step of Undo and Redo: a device renamed, its folder with it', a
   await h.run('Rename', () => c.run(pageOf(api), 'p'));
   const now = await all(X, 'p');
   assert.deepEqual([Object.keys(now.files).some(f => f.startsWith('basys2/')), now.files['main/src/top.vhd'], now.pj.system.emulate], [false, was.files['basys2/src/top.vhd'], { nodes: ['main', 'uno'], models: { main: 'fast' } }]);
+  await h.undo();
+  assert.deepEqual(await all(X, 'p'), was);
+  await h.redo();
+  assert.deepEqual(await all(X, 'p'), now);
+});
+
+test('#11713 one step of Undo and Redo: a microcontroller changed, its folder and its old firmware with it', async () => {
+  const c = CASES['Change of a microcontroller alone'], m = await inBrowser('browser', await project(c.make)), api = { ...m.ops, commitChange: m.ops.commitChange };
+  const X = pageOf(api), was = await all(X, 'p');
+  let files = (await m.ops.project('p')).fileTree;
+  const h = createHistory(api, { project: () => 'p', files: () => files, flush: async () => {}, restored: async () => { files = (await m.ops.project('p')).fileTree; } });
+  await h.run('Change Device', () => c.run(pageOf(api), 'p'));
+  const now = await all(X, 'p');
+  assert.deepEqual([Object.keys(was.files).includes('uno/build/regs.hex'), Object.keys(now.files).some(f => f.startsWith('uno/') || /\.hex$/.test(f)), now.pj.board], [true, false, was.pj.board && 'arduino-mega']);
   await h.undo();
   assert.deepEqual(await all(X, 'p'), was);
   await h.redo();
@@ -524,6 +569,11 @@ test('#11619 its lines in Portuguese', async () => {
   assert.equal(t(changeFinished('p', { ...D, from: 'basys2, two', to: 'main, other' })), 'Projeto "p": a mudança de nome dos dispositivos basys2, two para main, other, parada a meio, foi terminada.');
   assert.equal(t(changeTakenBack('p', D, why)), 'WARNING: Projeto "p": a mudança de nome do dispositivo basys2 para main, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
   assert.equal(t(changeUnsettled('p', D, why)), 'WARNING: Projeto "p": a mudança de nome do dispositivo basys2 para main, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure os dois nomes nos seus ficheiros.');
+  const G = { op: 'change', from: 'basys2', to: 'nexys2', moves: [] };
+  assert.equal(t(changeFinished('p', G)), 'Projeto "p": a troca do dispositivo basys2, parada a meio, foi terminada.');
+  assert.equal(t(changeTakenBack('p', G, why)), 'WARNING: Projeto "p": a troca do dispositivo basys2, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
+  assert.equal(t(changeUnsettled('p', G, why)), 'WARNING: Projeto "p": a troca do dispositivo basys2, parada a meio, não pôde ser terminada nem desfeita (alterado entretanto por outro programa: a.v): procure a sua placa na bancada, a sua pasta e o seu ficheiro de restrições.');
+  assert.equal(t("'a.v' was changed meanwhile (by another window, tab or tool): nothing was changed; try again"), "'a.v' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi alterado; tente de novo");
   const I = { op: 'implement', from: 'inv', to: 'two', moves: [] };
   assert.equal(t(changeFinished('p', I)), 'Projeto "p": a implementação do módulo inv em two, parada a meio, foi terminada.');
   assert.equal(t(changeTakenBack('p', I, why)), 'WARNING: Projeto "p": a implementação do módulo inv em two, parada a meio, não pôde ser terminada (alterado entretanto por outro programa: a.v): foi desfeita.');
