@@ -96,13 +96,32 @@ end;`);
   assert.deepEqual(presets.sort(), ['0', '0', 'x', 'x'], 'm(0) and v(0)');
 });
 
-// (the whole flow: a preset or set flip-flop with no INIT starts at its library's 1 there, #11726, so the bit's 0 is one written)
-test('#11567 the Spartan-3E\'s routed design: an internal bit with a preset or a set starts at 0, a std_logic and an output port at 1; no warning', { timeout: 300000 }, () => {
-  const dir = path.join(tmp, 'bit-starts'), out = path.join(tmp, 'bit-starts-out'), from = path.join(ROOT, 'test/fixtures/open-flow');
+// a VHDL design `top` through the whole flow, the ports of more than its LEDs at the pins given: the flow's result, and the start in
+// the routed design of the flip-flop or latch that each output is
+function routed(name, text, pins) {
+  const dir = path.join(tmp, name), out = path.join(tmp, `${name}-out`), from = path.join(ROOT, 'test/fixtures/open-flow');
   fs.mkdirSync(dir, { recursive: true });
   const project = JSON.parse(fs.readFileSync(path.join(from, 'feat_iob_ddr_v/silinx.json'), 'utf8'));
   fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ ...project, files: [{ path: 'top.vhd', lang: 'vhdl', role: 'design' }] }));
-  fs.writeFileSync(path.join(dir, 'top.vhd'), `library ieee; use ieee.std_logic_1164.all;
+  fs.writeFileSync(path.join(dir, 'top.vhd'), text);
+  const board = fs.readFileSync(path.join(from, 'basys2.ucf'), 'utf8').split('\n').filter(l => /"(clk|sw<[0-5]>|led<\d>)/.test(l) && text.includes(/"(\w+)/.exec(l)[1]) && !(/"led<(\d)>/.exec(l)?.[1] > /led : out std_logic_vector\((\d)/.exec(text)[1]));
+  fs.writeFileSync(path.join(dir, 'top.ucf'), `${board.join('\n')}\n${Object.entries(pins).map(([p, l]) => `NET "${p}" LOC = "${l}" | IOSTANDARD = LVCMOS33 ;\n`).join('')}`);
+  const r = openFlow(dir, out);
+  assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  const design = parseXdl(fs.readFileSync(path.join(out, 'routed.xdl'), 'utf8')), top = Object.values(JSON.parse(fs.readFileSync(path.join(out, 'top.json'), 'utf8')).modules).find(m => Number(m.attributes?.top));
+  const starts = new Map(design.insts.flatMap(i => i.cfg.filter(c => /^FF[XY]$/.test(c.attr) && /^#(FF|LATCH)$/.test(c.value)).map(c => [c.name, i.cfg.find(k => k.attr === `${c.attr}_INIT_ATTR`).value])));
+  const startOf = bit => {
+    const from = b => Object.entries(top.cells).find(([, k]) => k.connections[/^(FD|LD)/.test(k.type) ? 'Q' : 'O']?.[0] === b), [cell, c] = from(bit);
+    // (a variable's reader: a LUT, one input the latch)
+    if (/^LUT/.test(c.type)) return startOf(Object.entries(c.connections).find(([p, [b]]) => /^I\d/.test(p) && /^(FD|LD)/.test(from(b)?.[1].type))[1][0]);
+    return /^(FD|LD)/.test(c.type) ? starts.get(cell.replace(/:/g, '_')) : startOf(c.connections.I[0]);
+  };
+  return { warnings: r.warnings, startsOf: port => top.ports[port].bits.map(startOf) };
+}
+
+// (the whole flow: a preset or set flip-flop with no INIT starts at its library's 1 there, #11726, so the bit's 0 is one written)
+test('#11567 the Spartan-3E\'s routed design: an internal bit with a preset or a set starts at 0, a std_logic and an output port at 1; no warning', { timeout: 300000 }, () => {
+  const r = routed('bit-starts', `library ieee; use ieee.std_logic_1164.all;
 entity top is port (clk, p : in std_logic; sw : in std_logic_vector(5 downto 0); led : out std_logic_vector(4 downto 0); o_port : out bit); end;
 architecture a of top is signal b_pre, b_set, b_one : bit; signal l_pre, l_set : std_logic; begin
   process (clk, p) begin
@@ -111,18 +130,122 @@ architecture a of top is signal b_pre, b_set, b_one : bit; signal l_pre, l_set :
   process (clk) begin if rising_edge(clk) then if p = '1' then b_set <= '1'; l_set <= '1'; else b_set <= to_bit(sw(1)); l_set <= sw(3); end if; b_one <= to_bit(sw(4)); end if; end process;
   led <= (0 => to_stdulogic(b_pre), 1 => to_stdulogic(b_set), 2 => l_pre, 3 => l_set, 4 => to_stdulogic(b_one));
 end;
-`);
-  const pins = fs.readFileSync(path.join(from, 'basys2.ucf'), 'utf8').split('\n').filter(l => /"(clk|sw<[0-5]>|led<[0-4]>)/.test(l));
-  fs.writeFileSync(path.join(dir, 'top.ucf'), `${pins.join('\n')}\nNET "p" LOC = "G12" | IOSTANDARD = LVCMOS33 ;\nNET "o_port" LOC = "N13" | IOSTANDARD = LVCMOS33 ;\n`);
-  const r = openFlow(dir, out);
-  assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+`, { p: 'G12', o_port: 'N13' });
   assert.deepEqual(r.warnings, []);
-  // the start of the flip-flop on each output pad's net, of the routed design
-  const design = parseXdl(fs.readFileSync(path.join(out, 'routed.xdl'), 'utf8')), cells = Object.values(JSON.parse(fs.readFileSync(path.join(out, 'top.json'), 'utf8')).modules).find(m => Number(m.attributes?.top));
-  const starts = new Map(design.insts.flatMap(i => i.cfg.filter(c => /^FF[XY]$/.test(c.attr) && c.value === '#FF').map(c => [c.name, i.cfg.find(k => k.attr === `${c.attr}_INIT_ATTR`).value])));
-  const startOf = bit => {
-    const [name, c] = Object.entries(cells.cells).find(([, k]) => k.port_directions[/^FD/.test(k.type) ? 'Q' : 'O'] === 'output' && k.connections[/^FD/.test(k.type) ? 'Q' : 'O'][0] === bit);
-    return /^FD/.test(c.type) ? starts.get(name.replace(/:/g, '_')) : startOf(c.connections.I[0]);
-  };
-  assert.deepEqual([...cells.ports.led.bits, ...cells.ports.o_port.bits].map(startOf), ['INIT0', 'INIT0', 'INIT1', 'INIT1', 'INIT0', 'INIT1'], 'b_pre, b_set, l_pre, l_set, b_one, o_port');
+  assert.deepEqual([...r.startsOf('led'), ...r.startsOf('o_port')], ['INIT0', 'INIT0', 'INIT1', 'INIT1', 'INIT0', 'INIT1'], 'b_pre, b_set, l_pre, l_set, b_one, o_port');
+});
+
+// (XST 14.7 on the XC3S250E: LDP with INIT 0 for the bit, and with none, so 1, for the std_logic; the others 0)
+const LATCHES = `library ieee; use ieee.std_logic_1164.all;
+entity top is port (g, p : in std_logic; sw : in std_logic_vector(5 downto 0); led : out std_logic_vector(5 downto 0)); end;
+architecture a of top is signal b_pre, b_clr, b_non : bit; signal s_pre, s_clr, s_non : std_logic; begin
+  process (g, p, sw) begin if p = '1' then b_pre <= '1'; elsif g = '1' then b_pre <= to_bit(sw(0)); end if; end process;
+  process (g, p, sw) begin if p = '1' then b_clr <= '0'; elsif g = '1' then b_clr <= to_bit(sw(1)); end if; end process;
+  process (g, sw) begin if g = '1' then b_non <= to_bit(sw(2)); end if; end process;
+  process (g, p, sw) begin if p = '1' then s_pre <= '1'; elsif g = '1' then s_pre <= sw(3); end if; end process;
+  process (g, p, sw) begin if p = '1' then s_clr <= '0'; elsif g = '1' then s_clr <= sw(4); end if; end process;
+  process (g, sw) begin if g = '1' then s_non <= sw(5); end if; end process;
+  led <= s_non & s_clr & s_pre & to_stdulogic(b_non) & to_stdulogic(b_clr) & to_stdulogic(b_pre);
+end;
+`;
+const latchesSaid = warnings => warnings.map(w => /Latch inferred for signal `\\\w+\.\\([^']+)'/.exec(w)?.[1] ?? w).sort();
+test('#11567 the Spartan-3E\'s routed design: a latch of an internal bit starts at 0, with a preset too, a std_logic\'s with a preset at 1; the latches\' warnings alone', { timeout: 300000 }, () => {
+  const r = routed('bit-latches', LATCHES, { g: 'C11', p: 'G12' });
+  assert.deepEqual(latchesSaid(r.warnings), ['b_clr', 'b_non', 'b_pre', 's_clr', 's_non', 's_pre']);
+  assert.deepEqual(r.startsOf('led'), ['INIT0', 'INIT0', 'INIT0', 'INIT1', 'INIT0', 'INIT0'], 'b_pre, b_clr, b_non, s_pre, s_clr, s_non');
+});
+
+test('#11567 the latches listed are those the synthesis makes: some bits of a vector, one at a variable index, a case; a variable\'s; no signal assigned on every path, no port, none given a value', { timeout: 180000 }, async () => {
+  const d = design(`library ieee; use ieee.std_logic_1164.all;
+entity e is port (g, p : in std_logic; i : in integer range 0 to 3; d : in bit_vector(5 downto 0); q : out bit_vector(12 downto 0); o : out bit); end;
+architecture a of e is signal two, half : bit_vector(1 downto 0); signal dyn : bit_vector(3 downto 0); signal cas, full, w, self : bit; signal gv : bit := '1'; begin
+  process (d) begin two(0) <= d(0); end process;
+  process (d) begin two(1) <= d(1); end process;
+  process (g, d) begin half(0) <= d(2) xor d(3); if g = '1' then half(1) <= d(2); end if; end process;
+  process (g, d, i) begin if g = '1' then dyn(i) <= d(3); end if; end process;
+  process (i, d) begin case i is when 0 => cas <= d(4); when 1 => cas <= d(5); when others => null; end case; end process;
+  process (g, d) variable v : bit; begin full <= '0'; if g = '1' then full <= d(5); v := d(0); end if; q(12) <= v; end process;
+  w <= d(0) and d(5);
+  self <= d(1) when g = '1' else self;
+  process (g, p, d) begin if p = '1' then gv <= '0'; elsif g = '1' then gv <= d(1); end if; end process;
+  process (g, p, d) begin if p = '1' then o <= '1'; elsif g = '1' then o <= d(1); end if; end process;
+  q(11 downto 0) <= gv & self & w & full & cas & dyn & half & (two(1) xor two(0));
+end;`);
+  assert.deepEqual(synthesisInput(d).bitStarts.map(n => n.trim().replace(/^p\d+_/, '')).sort(), ['cas', 'dyn', 'half', 'self', 'v0']);
+  const r = await synthesizeOpen(d, { family: 'spartan3e', run: yosysNode });
+  const made = latchesSaid(r.warnings);
+  assert.deepEqual(made.filter(n => !/^p\d+_/.test(n)), ['cas', 'dyn [0]', 'dyn [1]', 'dyn [2]', 'dyn [3]', 'gv', 'half [1]', 'o', 'self']);
+  assert.equal(made.length, 10, 'and the variable\'s');
+});
+
+test('#11567 a vector with one bit latched and the other always assigned: the latch starts at 0, the other bit stays the logic it is; the latch\'s warning alone', { timeout: 180000 }, async () => {
+  const d = design(`library ieee; use ieee.std_logic_1164.all;
+entity e is port (g : in std_logic; d : in bit_vector(2 downto 0); q : out bit_vector(1 downto 0)); end;
+architecture a of e is signal half : bit_vector(1 downto 0); begin
+  process (g, d) begin half(0) <= d(0) xor d(1); if g = '1' then half(1) <= d(2); end if; end process;
+  q <= half;
+end;`);
+  assert.deepEqual(synthesisInput(d).bitStarts.map(n => n.trim()), ['half']);
+  const r = await synthesizeOpen(d, { family: 'spartan3e', run: yosysNode });
+  assert.deepEqual(latchesSaid(r.warnings), ['half [1]']);
+  const m = Object.values(JSON.parse(r.files['e.json']).modules).find(x => Number(x.attributes?.top)), cells = Object.values(m.cells);
+  const driver = bit => { const c = cells.find(k => k.connections.O?.[0] === bit || k.connections.Q?.[0] === bit); return c?.type === 'OBUF' ? driver(c.connections.I[0]) : c; };
+  const [free, kept] = m.ports.q.bits.map(driver);
+  assert.deepEqual([free.type, parseInt(free.parameters.INIT, 2), kept.type, parseInt(kept.parameters.INIT, 2)], ['LUT2', 6, 'LDCE', 0]);
+  assert.equal(cells.filter(c => /^(LUT|LD|FD)/.test(c.type)).length, 2);
+});
+
+// (XST 14.7 on the XC3S250E and the XC3S50A: INIT 0 for each of the bits, however its latch is written; none, so 1, for the std_logic)
+test('#11567 the Spartan-3E\'s routed design: a latch of a bit starts at 0 in a concurrent assignment, through a procedure, as a variable and in an array of bit, a variable too; a std_logic\'s at 1', { timeout: 300000 }, () => {
+  const r = routed('bit-latches-2', `library ieee; use ieee.std_logic_1164.all;
+entity top is port (g, p : in std_logic; sw : in std_logic_vector(5 downto 0); led : out std_logic_vector(7 downto 0)); end;
+architecture a of top is
+  type bits_t is array (0 to 1) of bit;
+  signal b_conc, b_par, b_own, o_var, o_avar : bit; signal b_arr : bits_t; signal s_conc : std_logic;
+  procedure w(signal s : out bit; v : in bit) is begin s <= v; end;
+begin
+  b_conc <= '1' when p = '1' else to_bit(sw(0)) when g = '1' else b_conc;
+  process (g, p, sw) begin if p = '1' then w(b_par, '1'); elsif g = '1' then w(b_par, to_bit(sw(1))); end if; end process;
+  process (g, p, sw)
+    procedure own(v : in bit) is begin b_own <= v; end;
+  begin if p = '1' then own('1'); elsif g = '1' then own(to_bit(sw(2))); end if; end process;
+  process (g, p, sw) variable v : bit; begin if p = '1' then v := '1'; elsif g = '1' then v := to_bit(sw(3)); end if; o_var <= v; end process;
+  process (g, p, sw) begin if p = '1' then b_arr <= "11"; elsif g = '1' then b_arr(0) <= to_bit(sw(4)); b_arr(1) <= to_bit(sw(5)); end if; end process;
+  s_conc <= '1' when p = '1' else sw(5) when g = '1' else s_conc;
+  process (g, p, sw) variable v : bits_t; begin if p = '1' then v := "11"; elsif g = '1' then v(0) := to_bit(sw(0) xor sw(1)); v(1) := '0'; end if; o_avar <= v(0); end process;
+  led <= to_stdulogic(o_avar) & s_conc & to_stdulogic(b_arr(1)) & to_stdulogic(b_arr(0)) & to_stdulogic(o_var) & to_stdulogic(b_own) & to_stdulogic(b_par) & to_stdulogic(b_conc);
+end;
+`, { g: 'C11', p: 'G12' });
+  // (the arrays' own warning: Yosys makes registers of their words; v0_now: the copy that the variable's process works on, #10745)
+  const arrays = r.warnings.filter(w => /Replacing memory/.test(w)).map(w => /Replacing memory \\(\S+)/.exec(w)[1].replace(/^p\d+_/, ''));
+  assert.deepEqual(arrays.sort(), ['b_arr', 'v0', 'v0_now']);
+  assert.deepEqual(latchesSaid(r.warnings.filter(w => !/Replacing memory/.test(w))).map(n => n.replace(/^p\d+_/, '')).sort(), ['b_arr[0]', 'b_arr[1]', 'b_conc', 'b_own', 'b_par', 's_conc', 'v0', 'v0[0]', 'v0[1]']);
+  assert.deepEqual(r.startsOf('led'), ['INIT0', 'INIT0', 'INIT0', 'INIT0', 'INIT0', 'INIT0', 'INIT1', 'INIT0'], 'b_conc, b_par, b_own, o_var, b_arr(0), b_arr(1), s_conc, o_avar');
+});
+
+test('#11567 no latch, no name: bits given on every path through procedures, their loops and a return, and a variable given first; a vector\'s bit that is a preset register of another type keeps its start', { timeout: 180000 }, async () => {
+  const d = design(`library ieee; use ieee.std_logic_1164.all;
+entity e is port (clk, g, p : in std_logic; d : in bit_vector(5 downto 0); q : out bit_vector(6 downto 0); y : out bit); end;
+architecture a of e is
+  type r_t is record f : bit; end record; signal r : r_t; signal s : std_logic; signal half, vec, m, n : bit_vector(1 downto 0); signal x, c : bit;
+  procedure put(signal s : out bit_vector; i : in integer; v : in bit) is begin s(i) <= v; end;
+  procedure fill(signal s : out bit_vector; v : in bit) is begin for i in s'range loop s(i) <= v; end loop; end;
+  procedure calc(signal s : out bit; v, w : in bit) is variable t : bit; begin t := not v; s <= t; if w = '1' then return; end if; s <= v and w; end;
+begin
+  process (clk, p) begin if p = '1' then r.f <= '1'; s <= '1'; elsif rising_edge(clk) then r.f <= d(0); s <= to_stdulogic(d(1)); end if; end process;
+  process (g, p, d, r) begin half(0) <= r.f; if p = '1' then half(1) <= '1'; elsif g = '1' then half(1) <= d(2); end if; end process;
+  vec(0) <= to_bit(s);
+  process (clk, p) begin if p = '1' then vec(1) <= '1'; elsif rising_edge(clk) then vec(1) <= d(3); end if; end process;
+  process (g, d) begin if g = '1' then put(m, 0, d(3)); put(m, 1, d(4)); else put(m, 1, '0'); put(m, 0, '1'); end if; end process;
+  process (g, d) begin fill(n, d(5)); if g = '1' then put(n, 0, '1'); end if; end process;
+  process (d) begin calc(c, d(1), d(4)); end process;
+  process (d) variable t : bit; begin t := d(1); x <= t xor d(2); end process;
+  q <= half & vec & m & (n(0) xor n(1)); y <= x xor c;
+end;`);
+  assert.deepEqual(synthesisInput(d).bitStarts.map(n => n.trim()).sort(), ['half', 'vec']);
+  const r = await synthesizeOpen(d, { family: 'spartan3e', run: yosysNode });
+  assert.deepEqual(latchesSaid(r.warnings), ['half [1]']);
+  const m = Object.values(JSON.parse(r.files['e.json']).modules).find(x => Number(x.attributes?.top)), cells = Object.values(m.cells);
+  const start = bit => { const c = cells.find(k => k.connections.O?.[0] === bit || k.connections.Q?.[0] === bit); return c.type === 'OBUF' ? start(c.connections.I[0]) : `${c.type} ${c.parameters.INIT}`; };
+  assert.deepEqual(m.ports.q.bits.slice(3).map(start), ['FDPE x', 'FDPE 0', 'FDPE x', 'LDPE 0'], 'vec(0), vec(1), half(0), half(1)');
 });

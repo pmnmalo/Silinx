@@ -1,5 +1,5 @@
 // Silinx toolchain - the start of a register of VHDL's type bit or bit_vector whose source writes no value (#11567). XST gives
-// an internal signal's, a process variable's and an array of bit's INIT 0 on the Spartan-3E and the Spartan-3A; none to a port's,
+// an internal signal's, a latch's too, a process variable's and an array of bit's INIT 0 on the Spartan-3E and the Spartan-3A; none to a port's,
 // a record's field's nor an array of bit_vector's, and none on the Spartan-6. So the front end names those registers beside the
 // Verilog (bitStarts) and leaves the text the same for every family; the zero is written here, at their declarations, before
 // any of the synthesis's candidates is made: with an asynchronous preset one would start at 1 with none.
