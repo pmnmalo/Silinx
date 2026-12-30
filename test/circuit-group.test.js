@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { circuitNets } from '../core/circuit-net.js';
 import { checkCircuit } from '../core/circuit-check.js';
 import { movePart, rotatePart, copyParts, pasteParts, deleteItem, cablesGoneText } from '../core/circuit-edit.js';
+import { cutItems, cablesBack, cablesBackLines } from '../core/circuit-cut.js';
 import { strayCables } from '../core/circuit-cables.js';
 import { moveItems, rotateItems, deleteItems, copyItems, itemsInBox, groupAnchor } from '../core/circuit-group.js';
 import { halfAdder } from './circuit-helpers.mjs';
@@ -145,4 +146,34 @@ test('#11685 the cables of a bench that name a device it has not', () => {
   const parts = [{ id: 'A', type: 'arduino-uno', x: 0, y: 0, label: 'Uno' }, { id: 'B', type: 'fpga-basys2', x: 40, y: 0 }];
   assert.deepEqual(strayCables({ parts, cables: [{ id: 'c1', a: 'uno.Serial', b: 'fpga.uart' }, { id: 'c2', a: 'uno.spi', b: 'b.spi' }] }), [{ id: 'c1', device: 'fpga' }]);
   assert.deepEqual(strayCables({ parts }), []);
+});
+
+test('#11685 a device cut has its cables and MQTT links again when it is pasted back; not on a taken end, nor under another name', () => {
+  const m = { name: 'bench', parts: [{ id: 'A', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'B', type: 'fpga-basys2', x: 200, y: 0, label: 'fpga' }, { id: 'C', type: 'fpga-basys2', x: 600, y: 0, label: 'fpga2' },
+    { id: 'K', type: 'mqtt-broker', x: 0, y: 400, label: 'broker', links: [{ id: 'm1', a: 'uno.mqtt', b: 'broker.mqtt' }, { id: 'm2', a: 'fpga2.mqtt', b: 'broker.mqtt' }] }], wires: [],
+    cables: [{ id: 'c1', a: 'uno.Serial', b: 'fpga.uart', shifter: true }, { id: 'c2', a: 'fpga2.u', b: 'fpga.v' }] };
+  const cut = (id, from = m) => cutItems(from, copyParts(from, id));
+  const ends = (r) => [(r.cables ?? []).map((c) => `${c.id} ${c.a} ${c.b}${c.shifter ? ' shifter' : ''}`), r.parts.flatMap((p) => p.links ?? []).map((l) => `${l.id} ${l.a} ${l.b}`)];
+  const paste = (at, clip) => { const r = pasteParts(at, clip); assert.equal(r.error, undefined); return cablesBack(r.model, clip, r.ids); };
+  const c = cut('A');
+  assert.deepEqual([ends(c.model), c.text], [[['c2 fpga2.u fpga.v'], ['m2 fpga2.mqtt broker.mqtt']], 'uno: its cables deleted with it: c1, m1']);
+  const r = paste(c.model, c.clip);
+  assert.deepEqual([ends(r.model), r.back, r.left], [[['c2 fpga2.u fpga.v', 'c1 uno.Serial fpga.uart shifter'], ['m2 fpga2.mqtt broker.mqtt', 'm1 uno.mqtt broker.mqtt']], ['c1', 'm1'], []]);
+  assert.deepEqual(cablesBackLines(r), [{ text: 'Paste: its cables put back with it: c1, m1', warn: false }]);
+  // (pasted once more: another device, no cable of its own)
+  const again = paste(r.model, c.clip);
+  assert.deepEqual([ends(again.model), cablesBackLines(again)], [ends(r.model), []]);
+  // (its other end on a cable made since, whose id is c1; the broker gone)
+  const since = { ...c.model, parts: c.model.parts.filter((p) => p.id !== 'K'), cables: [...c.model.cables, { id: 'c1', a: 'fpga2.x', b: 'fpga.uart' }] }, l = paste(since, c.clip);
+  assert.deepEqual([l.back, l.left, cablesBackLines(l)], [[], ['c1', 'm1'], [{ text: 'Paste: its cables not put back, an end gone or on another cable: c1, m1', warn: true }]]);
+  // (its id taken, its ends free: a new one)
+  assert.deepEqual(paste({ ...c.model, cables: [{ id: 'c1', a: 'fpga2.x', b: 'fpga.y' }] }, c.clip).model.cables.map((x) => [x.id, x.b]), [['c1', 'fpga.y'], ['c2', 'fpga.uart']]);
+  // (a broker, its links its part's; two devices cut together, the cable between them)
+  const k = cut('K');
+  assert.deepEqual([ends(k.model)[1], paste(k.model, k.clip).back], [[], ['m1', 'm2']]);
+  const both = cutItems(m, copyItems(m, ['A', 'B']));
+  assert.deepEqual([both.model.cables ?? [], paste(both.model, both.clip).back], [[], ['c1', 'c2', 'm1']]);
+  // (no cable: nothing kept nor said)
+  const none = cut('A', { ...m, cables: [], parts: m.parts.slice(0, 3) });
+  assert.deepEqual([none.clip.cables, none.clip.links, none.text], [undefined, undefined, null]);
 });
