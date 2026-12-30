@@ -506,6 +506,20 @@ test('#10637 related tests: a change to an engine\'s module runs the test of its
   assert.ok(REPO_WIDE.includes(warnings), 'every other engine\'s too');
 });
 
+// #11750: the tests that read the front end's, the core's or a package's modules from their folder: a change to one selected none of
+// them (the synthesis's new messages had no Portuguese on main, their pull request's check green)
+test('#11750 related tests: a change to a module that a test reads from its folder runs that test', () => {
+  const repo = sources();
+  for (const [changed, ...tests] of [['packages/silinx-hdl/src/synth-stmts.js', 'i18n-synth', 'i18n-hdl'], ['packages/silinx-hdl/src/vhdl/parse-expr.js', 'i18n-hdl-syntax'],
+    ['core/grade-new.js', 'texts-device', 'zip-trim', 'circuit-hdl-lazy', 'i18n-fidelity'], ['web/js/new-view.js', 'elk-lazy', 'asset-routes'], ['packages/silinx-riscv/src/new.js', 'silinx-riscv-package']]) {
+    const files = { ...repo, [changed]: repo[changed] ?? '' }, one = relatedTests(files, [changed]), all = withRepoWide(one, files);
+    for (const n of tests) {
+      assert.ok(!one.unit.includes(`test/${n}.test.js`), `${changed}: ${n} not through its imports`);
+      assert.ok(all.unit.includes(`test/${n}.test.js`), `${changed}: ${n}`);
+    }
+  }
+});
+
 // #5951: a change to an MCP tool's module selects the MCP tests that call its tools by name, through server/mcp.js
 test('#5951 related tests: an MCP tool module\'s change selects the MCP tests that call its tools', () => {
   assert.deepEqual(mcpTools("export const T = [{\n    name: 'new_source', title: 'New Source',\n  }, { name: 'a_b2',\n title: 'A' }];\n"

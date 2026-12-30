@@ -689,6 +689,7 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
  *  selects it); test/docs-drift.test.js, which imports the modules and names the files it checks (selected by them).
  *  The time of each, then what it scans: */
 export const REPO_WIDE = [
+  'test/asset-routes.test.js',          // 1.5 s: core/, web/js: every package's module that they import is served (#6341, #9232)
   'test/base64.test.js',                // 1 s: no module's own copy of base64 (#4772)
   'test/bench-name.test.js',            // 0.6 s: web/js, core/, server/: "assembly" only for the language (#6466, #9518)
   'test/board-emulator-leftovers.test.js', // 1 s: no text that names the Board Emulator (#8183)
@@ -699,17 +700,26 @@ export const REPO_WIDE = [
   'test/changelog.test.js',             // 1.1 s: CHANGELOG.md and the tags; the fragments of changes/ as a build's changes
   'test/check-pins.test.js',            // 0.3 s: every pin the tracked files declare (#5649)
   'test/circuit-coverage.test.js',      // 0.3 s: every circuit part checked against its datasheet, the tests' tables read (#4602)
+  'test/circuit-hdl-lazy.test.js',      // 1.3 s: core/, web/js, server/, scripts/: no caller of the circuits' HDL generator without its load (#9987)
   'test/code-size.test.js',             // 2 s: the size of every source and function (#405, #3542)
+  'test/collab-lines-pt.test.js',       // 0.4 s: web/js's git modules: every line of the Collaboration tab translated (#10710)
   'test/collab-log.test.js',            // 0.3 s: every collaboration module's messages by collabLog (#4632)
   'test/constraints-ext-lists.test.js', // 0.5 s: the sources' lists of the constraints formats, each naming them all (#6052, #9481)
   'test/docs-images.test.js',           // 0.2 s: docs/images, every picture a document shows (#4499)
   'test/docs.test.js',                  // 1.2 s: every Markdown file's links, paths and menus
   'test/drawing-kinds.test.js',         // 0.5 s: core/, web/js, server/, scripts/: no list of the drawings' kinds written by hand (#10703)
+  'test/elk-lazy.test.js',              // 0.4 s: web/js: every user of ELK waits for its load (#9577)
   'test/errors-tab-entries.test.js',    // 0.2 s: web/js: a failed or stopped job's lines written in one place (#9493)
   'test/family-conditions.test.js',     // 0.2 s: web/js's conditions on a family's name
+  'test/grade-text.test.js',            // 0.4 s: core/, server/: the grader's messages, each translated and still said (#9726)
   'test/helper-copies.test.js',         // 0.5 s: the tests: no new copy of their helpers, the MCP's tools and the console (#10944)
   'test/hex-colours.test.js',           // 0.2 s: web/js's hex colours, each file under its limit (#4763)
+  'test/i18n-avr-warnings.test.js',     // 0.3 s: core/: every warning of the Arduino's engine translated (#10192)
   'test/i18n-engine-warnings.test.js',  // 0.6 s: the emulators' packages' src/, each warning translated (#10637)
+  'test/i18n-fidelity.test.js',         // 0.7 s: core/: every fidelity note and left-out part's warning translated (#5499)
+  'test/i18n-hdl-syntax.test.js',       // 0.3 s: packages/silinx-hdl/src: the parsers' errors translated (#9995)
+  'test/i18n-hdl.test.js',              // 0.4 s: packages/silinx-hdl/src: the elaboration's and the simulator's messages translated (#9788)
+  'test/i18n-synth.test.js',            // 1.4 s: packages/silinx-hdl/src/synth-*.js: the synthesis's errors translated (#9654, #11750)
   'test/i18n-templates.test.js',        // 0.2 s: web/js's template-literal labels translated (#4748)
   'test/ident-escape.test.js',          // 1 s: the identifier rules', XML and RegExp escapes' copies, none written again (#4772):
                                         // it imports no module it scans (#8392)
@@ -731,9 +741,14 @@ export const REPO_WIDE = [
   'test/release-switches.test.js',      // 0.2 s: core/, web/, server/, scripts/, bin/: no build's channel nor release switch (#9159, #9527)
   'test/repo-files.test.js',            // 0.2 s: no copy of a file, no symbolic link tracked (#1645, #1792)
   'test/safe-output.test.js',           // 0.4 s: web/js, the pages, core/ and server/: markup from a value
+  'test/silinx-cortexa-package.test.js', // 0.1 s: its src/ imports nothing of the IDE (#4690)
+  'test/silinx-cortexm-package.test.js', // 0.1 s: as above
   'test/silinx-hdl-package.test.js',    // 0.3 s: core/'s old paths of the HDL package's modules (#1710)
+  'test/silinx-pic24-package.test.js',  // 0.2 s: as above
+  'test/silinx-riscv-package.test.js',  // 0.1 s: as above
   'test/silinx.test.js',                // 0.3 s: web/js, web/css: the colours written in the scripts, no ISE style rule (#6333)
   'test/success-patterns.test.js',     // 0.2 s: the tests' patterns of a run's success, none that a run with warnings passes (#6288)
+  'test/texts-device.test.js',          // 0.6 s: core/, server/, web/js, docs/: the texts a user reads say device, not node (#10939)
   'test/tool-reasons.test.js',          // 1.3 s: server/, web/js, core/: why a tool cannot be used, each message translated (#9542, #11022)
   'test/toolchain-boundary.test.js',    // 0.3 s: every source's imports (the package's API, #1678)
   'test/top-type-removed.test.js',      // 0.8 s: no code names the Top-Level Source Type (#5786)
@@ -753,6 +768,7 @@ export const REPO_WIDE = [
   'test/web-toasts.test.js',            // 0.3 s: web/js's toasts: a style each, none an error (#3540)
   'test/workflows-permissions.test.js', // 0.2 s: every workflow's token and install (#479)
   'test/workflows.test.js',             // 0.2 s: every workflow's hardening
+  'test/zip-trim.test.js',              // 1 s: the tracked files: no page nor code of the zip names a folder left out of it (#10422)
 ];
 
 /** The tests of a change and the repository's checks (REPO_WIDE, those of the repository's files). */
