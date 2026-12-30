@@ -37,12 +37,12 @@ function unconstrainedAggregate(E, e, expect, loc) {
     for (const ch of it.choices) {
       if (ch === 'others') throw new ElabError('aggregate with others needs a constrained target', loc);
       if (ch.range) {
-        const r = evalRange(E, ch.range);
+        const r = evalRange(E, ch.range, expect.ix);
         if (!r.isNull && Math.abs(r.left - r.right) >= MAX_ELEMENTS) throw new ElabError(`array too large (${Math.abs(r.left - r.right) + 1} elements)`, loc);
         if (r.isNull) continue;
         chosen.push(spanOf(r));
         for (let i = Math.min(r.left, r.right); i <= Math.max(r.left, r.right); i++) at.set(i, val);
-      } else { const i = V.toNum(constOf(E, bindExpr(E, ch, null, loc), loc)); chosen.push([i, i]); at.set(i, val); }
+      } else { const i = V.toNum(constOf(E, bindExpr(E, ch, expect.ix, loc), loc)); chosen.push([i, i]); at.set(i, val); }
     }
   }
   onceEach(E, chosen, loc);
@@ -135,13 +135,13 @@ export function bindAggregate(E, e, expect, loc) {
       for (const ch of it.choices) {
         if (ch === 'others') { for (let k = 0; k < slots.length; k++) if (!slots[k]) slots[k] = val; }
         else if (ch.range) {
-          const r = evalRange(E, ch.range);
+          const r = evalRange(E, ch.range, expect.ix);
           if (!r.isNull) chosen.push(spanOf(r));
           // (the array's elements only, #3555: a range past them is not walked)
           const hi = Math.min(Math.max(r.left, r.right), expect.lo + expect.len - 1);
           if (!r.isNull) for (let i = Math.max(Math.min(r.left, r.right), expect.lo); i <= hi; i++) slots[i - expect.lo] = val;
         } else {
-          const i = V.toNum(constOf(E, bindExpr(E, ch, null, loc), loc)), k = i - expect.lo;
+          const i = V.toNum(constOf(E, bindExpr(E, ch, expect.ix, loc), loc)), k = i - expect.lo;
           chosen.push([i, i]);
           if (k >= 0 && k < expect.len) slots[k] = val;
         }

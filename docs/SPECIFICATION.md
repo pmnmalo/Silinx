@@ -3532,6 +3532,10 @@ including file's messages name the including file.
 - **An overloaded VHDL subprogram given an expression** (#10477), `f(x and y)`, `f(not x)`, `f(x & y)` or a function's result, is the one of the operands' type (`std_logic_vector`, `bit_vector`, `unsigned`, `signed`), or of the function's declared one.
 - **A VHDL subtype of an enumeration, of boolean or of character** (#10472) keeps its range: the value its signals and variables start with (its left bound), its attributes,
   the loops over it and the arrays it indexes.
+- **A literal that two VHDL enumeration types have** (#11944; IEEE 1076-1993, 3.1.1 and 10.5), `idle` of two state machines, is the one of the type that its place asks for: a first value, an assignment,
+  either side of a comparison, a `case`'s choices, an aggregate's elements and an array's indexes, a range's bounds, `'pos` and `'image`, a qualified expression, a subprogram's argument (its overload too) and result,
+  a generic or a port. The types may be of a package or of an outer declaration. A constant, a signal or a variable of that name declared inside hides them all. Where nothing says which, `idle > run` of two types that both
+  have them or `for i in idle to run`, it is an error that names the types and the way to write it, `state'(idle)`.
 - **The initial values of a subprogram's variables and constants** (#10460) may read its parameters and what is declared before them, and are evaluated at each call.
   Bounds that depend on a parameter's value are refused ("expression is not constant"); its attributes (`w'range`) are taken.
 - **The start values of arrays and records** (#10465) are built as simulated: the declared ones, a process's or a subprogram's variables' too, and with none declared

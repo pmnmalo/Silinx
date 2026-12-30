@@ -1,6 +1,7 @@
 // Silinx elaboration - instances (#405: out of core/elaborate.js): a module's instance elaborated (its parameters,
 // ports and their connections, items, processes, tasks, children, generate loops and conditions).
 import { withBounds } from './elab-bounds.js';
+import { boundType, formalType, loopType } from './elab-literal.js';
 import { SimError, isStr, strToVal, turnVal } from './interp.js';
 import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
@@ -716,7 +717,7 @@ function elabChild(E, it) {
         portConns.set(c.port, { node: null, aggregate: c.expr, E, loc: it.loc, text: exprText(c.expr) });
         continue;
       }
-      node = bindExpr({ ...E, implicitNets: true }, c.expr, null, it.loc);
+      node = bindExpr({ ...E, implicitNets: true }, c.expr, formalType(E, mod, pdecl, c.expr), it.loc);
       if (E.lang === 'vhdl') vhdlActual(E, c, it);
       if (pdecl && pdecl.dir !== 'in' && isLvalueExpr(c.expr)) lnode = bindLvalue({ ...E, implicitNets: true }, c.expr, it.loc);
     } catch (e) {
@@ -762,9 +763,9 @@ function elabChild(E, it) {
     }
     // VHDL `G => (others => '0')`: an aggregate takes the generic's declared type (when it does not
     // depend on the instance's other generics)
-    let expect = null;
+    const pd = mod?.params.find(x => x.name === pname);
+    let expect = formalType(E, mod, pd, p.value);
     if (E.lang === 'vhdl' && p.value.op === 'aggregate') {
-      const pd = mod.params.find(x => x.name === pname);
       try { if (pd?.type) expect = elabType(E, pd.type); } catch (e) { if (!(e instanceof ElabError)) throw e; }
     }
     const n = bindExpr(E, p.value, expect, it.loc);
@@ -911,13 +912,14 @@ function arrayConn(E, conn, w, pname) {
 function elabGenFor(E, it) {
   const genScope = new Scope(E.sc);
   const GE0 = { ...E, sc: genScope, generated: true };
-  let i = constOf(GE0, bindExpr(GE0, it.init), it.loc);
+  const first = bindExpr(GE0, it.init, boundType(E, it.init, it.cond?.b, null, it.loc)), t = loopType(E, first.t, INT);
+  let i = constOf(GE0, first, it.loc);
   let guard = 0;
   const arr = { kind: 'genarr', elems: new Map() };
   if (it.label) E.sc.def(it.label, arr);
   for (;;) {
     const sc = new Scope(E.sc);
-    sc.def(it.var, { kind: 'const', val: V.resize(V.withSign(i, true), 32), t: INT, turn: true });
+    sc.def(it.var, { kind: 'const', val: V.resize(V.withSign(i, true), 32), t, turn: true });
     const GE = { ...E, sc, generated: true };
     if (!V.isTrue(constOf(GE, bindExpr(GE, it.cond), it.loc))) break;
     if (++guard > 4096) throw new ElabError('generate loop does not terminate', it.loc);

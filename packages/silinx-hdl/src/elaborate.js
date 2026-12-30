@@ -23,6 +23,7 @@ import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, s
 import { PAD_ATTRS } from './pad-attrs.js';
 import { withBounds } from './elab-bounds.js';
 import { outsideErrors, valueWithin } from './elab-turns.js';
+import { boundType, defLiterals, enumOf, markType, usedBoth } from './elab-literal.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 export { architectureOf, instanceModule, usedArchitectures } from './architectures.js';
@@ -294,7 +295,7 @@ export function usesScope(ctx, mod, lang) {
   const sc = new Scope(base);
   for (const u of mod.uses || []) {
     const ps = packageScope(ctx, u, mod.file, mod.loc, { ctx, file: mod.file });
-    if (ps) for (const [k, v] of ps.map) { const prev = sc.local(k); sc.def(k, vhdlFunc(prev) && vhdlFunc(v) ? mergeFuncs(prev, v) : v); }
+    if (ps) for (const [k, v] of ps.map) { const prev = sc.local(k); sc.def(k, vhdlFunc(prev) && vhdlFunc(v) ? mergeFuncs(prev, v) : usedBoth(ctx, prev, v)); }
   }
   return sc;
 }
@@ -309,8 +310,7 @@ export function bindDecl(E, d) {
         const w = Math.max(1, Math.ceil(Math.log2(n)));
         const t = { kind: 'enum', name: d.name, names: d.type.values, w, s: false, left: w - 1, right: 0, desc: true };
         E.sc.def(d.name, { kind: 'type', t });
-        d.type.values.forEach((nm, i) => E.sc.def(nm, { kind: 'const', val: V.fromInt(i, w, false), t }));
-        return;
+        return void defLiterals(E, t);
       }
       if (d.type.kind === 'array' && !d.type.range) {
         E.sc.def(d.name, { kind: 'type', t: null, unconstrained: d.type, name: d.name });
@@ -399,7 +399,7 @@ export function bindDecl(E, d) {
     // a VHDL file object: a name (procedures take it as a file parameter; textio writes are ignored)
     // (its value: the external file's name, with its open mode, for textio's readline / writeline)
     case 'file': E.sc.def(d.name, { kind: 'const', val: { str: d.ext ?? d.name, mode: d.mode || 'read_mode' }, t: STR, file: true }); return;
-    case 'subalias': defSubAlias(E, d.name, d.target); return;
+    case 'subalias': defSubAlias(E, d.name, d.target, d.result); return;
     case 'alias': {   // VHDL object alias: reads and writes go to the aliased object (or slice)
       // `alias f is g;` without a signature: an alias of subprogram g when g is one
       if (d.target.op === 'ref' && !d.type) {
@@ -538,9 +538,9 @@ function typeOf(E, ts, allowUnconstrained) {
       const elem = elabType(E, ts.elem);
       if (ts.range?.dyn) return svClasses(ElabError, ts.loc).queueType(E, ts.range, elem, ts.loc || E.inst?.loc);   // (a dynamic array, a queue: #8782)
       if (!ts.range) return { kind: 'array', unconstrained: true, elem, w: 0, ...indexStart(E, ts.index) };
-      const r = evalRange(E, ts.range), { left, right, desc } = r;
+      const r = evalRange(E, ts.range, ts.index && E.ctx.sharedLits ? indexStart(E, ts.index).ix : null), { left, right, desc } = r;
       const lo = Math.min(left, right), len = rangeLen(r);
-      return { kind: 'array', left, right, desc, lo, len, elem, w: elem.w };
+      return { kind: 'array', left, right, desc, lo, len, elem, w: elem.w, ...(r.ix && { ix: r.ix }) };
     }
     case 'named': {
       // (p::t written as one name, in a class's method: its package's, when no scope names it so, #8665)
@@ -581,7 +581,7 @@ function typeOf(E, ts, allowUnconstrained) {
 function indexStart(E, name) {
   const std = name && !E.sc.lookup(name) && stdTypeName(name);
   const it = !name ? null : std ? elabType(E, std) : elabType(E, { kind: 'named', name });
-  return it?.kind === 'int' ? { ileft: scalarBounds(it)[0], idesc: !!it.rdown } : { ileft: 0, idesc: false };
+  return it?.kind === 'int' ? { ileft: scalarBounds(it)[0], idesc: !!it.rdown } : { ileft: 0, idesc: false, ...(E.ctx.sharedLits && enumOf(it) && { ix: it }) };
 }
 
 export function stdTypeName(n) {
@@ -608,23 +608,23 @@ export function stdTypeName(n) {
   return null;
 }
 
-export function evalRange(E, r) {
-  const er = evalRange0(E, r);
+// (ix: the enumeration its bounds are of, where a design has literals of more than one, #11944; at: the one its place asks for)
+export function evalRange(E, r, at = null) {
+  const er = evalRange0(E, r, at);
   // VHDL null range (`-1 downto 0`, `0 to -1`, IEEE 1076-2008 5.2.1): no element (a Verilog range
   // takes its direction from its bounds, so it is never null)
   if (er.desc ? er.left < er.right : er.left > er.right) er.isNull = true;
   return er;
 }
 
-function evalRange0(E, r) {
+function evalRange0(E, r, at) {
   if (r.of && r.of.op === 'ref' && (E.sc.lookup(r.of.name)?.kind === 'type' || (!E.sc.lookup(r.of.name) && stdTypeName(r.of.name)))) {
     // the range of a (sub)type: integer subtypes, enumerations, constrained vectors
     const te = E.sc.lookup(r.of.name);
     const t = te ? te.t : elabType(E, stdTypeName(r.of.name));
     if (!t) throw new ElabError(`'${r.of.name}' has no range`, r.of.loc);
-    const scalar = ['int', 'enum', 'bool'].includes(t.kind), lr = scalar ? scalarBounds(t) : [t.left, t.right], desc = scalar ? !!t.rdown : t.desc;
-    if (r.reverse) return { left: lr[1], right: lr[0], desc: !desc };
-    return { left: lr[0], right: lr[1], desc };
+    const scalar = ['int', 'enum', 'bool'].includes(t.kind), lr = scalar ? scalarBounds(t) : [t.left, t.right], desc = scalar ? !!t.rdown : t.desc, ix = E.ctx.sharedLits ? enumOf(t) ?? t.ix : null;
+    return r.reverse ? { left: lr[1], right: lr[0], desc: !desc, ix } : { left: lr[0], right: lr[1], desc, ix };
   }
   if (r.of) {
     const n = bindExpr(E, r.of, null);
@@ -634,13 +634,12 @@ function evalRange0(E, r) {
     const slen = t.kind !== 'str' ? null : t.slen ?? (n.k === 'c' && typeof n.val?.str === 'string' ? n.val.str.length : null);
     if (slen !== null) return r.reverse ? { left: slen, right: 1, desc: true } : { left: 1, right: slen, desc: false };
     if (t.kind === 'str') throw new ElabError("'range of a string is not supported (use std_logic_vector)", r.of.loc);
-    if (r.reverse) return { left: t.right, right: t.left, desc: !t.desc };
-    return { left: t.left, right: t.right, desc: t.desc };
+    return r.reverse ? { left: t.right, right: t.left, desc: !t.desc, ix: t.ix } : { left: t.left, right: t.right, desc: t.desc, ix: t.ix };
   }
-  const left = V.toNum(constOf(E, bindExpr(E, r.left), r.left.loc));
-  const right = V.toNum(constOf(E, bindExpr(E, r.right), r.right.loc));
+  const ix = boundType(E, r.left, r.right, markType(E, r) ?? at, r.left.loc), bound = e => V.toNum(constOf(E, bindExpr(E, e, ix), e.loc));
+  const left = bound(r.left), right = bound(r.right);
   const desc = r.dir ? r.dir === 'downto' : left >= right;
-  return { left, right, desc };
+  return { left, right, desc, ix };
 }
 
 // The number of elements of an evaluated range (0 for a VHDL null range)
@@ -899,7 +898,7 @@ export function bindLvalue(E, e, loc) {
     case 'index': {
       const base = bindLvalue(E, e.base, loc);
       if (base.t.kind === 'assoc') return writeTarget(svClasses(ElabError, loc).queueElem(E, base, e.index, loc));   // (m[k][3:0] = v, #10467)
-      const index = vsize(E, bindExpr(base.t.kind === 'queue' ? { ...E, dollar: base } : E, e.index, null, loc));   // ($: a queue's last, #8782)
+      const index = vsize(E, bindExpr(base.t.kind === 'queue' ? { ...E, dollar: base } : E, e.index, base.t.ix, loc));   // ($: a queue's last, #8782)
       const chk = E.lang === 'vhdl' ? { chk: true } : {};
       if (base.t.packed) return packedElem(base, index);
       if (base.t.kind === 'array' || base.t.kind === 'queue') return { k: 'elem', base, index, t: base.t.elem, ...chk };
@@ -923,11 +922,11 @@ export function bindLvalue(E, e, loc) {
       // m(i, j) of a multi-dimensional array (an array of arrays): one index per dimension
       for (const a of args.slice(0, -1)) {
         if (base.t.kind !== 'array') throw new ElabError(`'${e.name}' indexed with ${args.length} indices`, loc);
-        base = { k: 'elem', base, index: bindExpr(E, a, null, loc), t: base.t.elem };
+        base = { k: 'elem', base, index: bindExpr(E, a, base.t.ix, loc), t: base.t.elem };
       }
       const a = args[args.length - 1];
       if (a.op === 'slice' && a.base == null) return sliceNode(E, base, a.left, a.right, loc, a.dir);
-      const index = bindExpr(E, a, null, loc);
+      const index = bindExpr(E, a, base.t.ix, loc);
       const chk = E.lang === 'vhdl' ? { chk: true } : {};
       if (base.t.kind === 'array') return { k: 'elem', base, index, t: base.t.elem, ...chk };
       if (base.t.kind === 'str') return { k: 'chr', base, index, t: CHAR };
