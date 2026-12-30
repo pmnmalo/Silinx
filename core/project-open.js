@@ -19,7 +19,7 @@ import { systemOnBench, devicesOnBench } from './project-devices.js';
 import { describedShape } from './project-migrations.js';
 import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH, FOLDER_BENCH_PATH } from './bench-doc.js';
 import { missingBench } from './project-bench.js';
-import { singleDeviceLayout, deviceFolderLine, EXERCISE_RE } from './device-folder.js';
+import { singleDeviceLayout, folderRenamed, deviceFolderLine, EXERCISE_RE } from './device-folder.js';
 import { migrateToBench } from './bench-migrate.js';
 import { VIEW_RE } from './view-hdl.js';
 import { reservedRenames } from './reserved-names.js';
@@ -212,17 +212,22 @@ async function moveIntoFolder(io, plan) {
       const f = back(w.path);
       if (wrote.has(w.path) && plan.texts[f] != null && !stayed.some((d) => f === d || f.startsWith(`${d}/`))) await undo(f, () => io.writeFile(f, plan.texts[f]));
     }
-    return `ERROR: Project "${io.name}": its files not moved into its device's folder, ${plan.folder}/ (${e?.message || e}): ${said('left as they were')}`;
+    return `ERROR: Project "${io.name}": ${plan.named ? `its device ${plan.named.from} not named ${plan.named.to}, as the folder that has its files` : `its files not moved into its device's folder, ${plan.folder}/`} (${e?.message || e}): ${said('left as they were')}`;
   }
+}
+
+// the part of the bench (its text) that is its one FPGA, or null
+function partOf(benchText) {
+  let m = null;
+  try { m = JSON.parse(benchText ?? ''); } catch { return null; }
+  return m && Array.isArray(m.parts) ? settingsPart(m) : null;
 }
 
 // whether the bench (its text) holds one FPGA whose files are not in its folder: its constraints file (its part's, else the
 // project `pj`'s), among the project's `files`, outside the folder its label names (#7925: a single device's project laid
 // out at its root, of any format, made where the device folders were off; a root src/ alone is the bench's, #7426)
 function rootLayout(benchText, pj, files) {
-  let m = null;
-  try { m = JSON.parse(benchText ?? ''); } catch { return false; }
-  const part = m && Array.isArray(m.parts) ? settingsPart(m) : null;
+  const part = partOf(benchText);
   const at = String(part ? part.constraints ?? pj?.constraints ?? '' : ''), label = String(part?.label ?? '');
   return !!at && !!label && !at.startsWith(`${label}/`) && files.includes(at);
 }
@@ -352,7 +357,14 @@ async function folderPlan(io, bench) {
   // there moved into its folder; one of any format whose single FPGA's files are at its root too, made where the device
   // folders were off, #7925: one layout)
   // (its bench read first: the rest only when it moves)
-  if ((io.version ? await io.version() : 1) >= 4 && !rootLayout(bench ? bench.text : io.files.includes(BENCH_PATH) ? await io.read(BENCH_PATH).catch(() => '') : '', io.project, io.files)) return null;
+  const four = (io.version ? await io.version() : 1) >= 4, now = bench ? bench.text : io.files.includes(BENCH_PATH) ? await io.read(BENCH_PATH).catch(() => '') : '';
+  // (its folder under another name than the device's: the device named by it, #11712, never the folder moved into another)
+  const part = four && !bench ? partOf(now) : null;
+  if (part && folderRenamed(io.project, part, io.files, { [BENCH_PATH]: now })) {
+    const t = await texts(io, io.files.filter((f) => f === BENCH_PATH || VIEW_RE.test(f)));
+    return { ...folderRenamed(io.project, part, io.files, t), texts: t };
+  }
+  if (four && !rootLayout(now, io.project, io.files)) return null;
   const t = await texts(io, io.files.filter((f) => f === BENCH_PATH || VIEW_RE.test(f) || EXERCISE_RE.test(f)));   // (an exercise's: its files with it, #7349)
   if (bench) t[bench.path] = bench.text;
   const plan = singleDeviceLayout(io.project, bench ? [...io.files, bench.path] : io.files, t);

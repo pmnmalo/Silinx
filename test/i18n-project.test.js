@@ -128,3 +128,10 @@ test('#10490 web/js/i18n.js\'s patterns of several free parts: translated, and i
     assert.ok(ms.long < 64 * ms.short, `${en}: ${ms.short.toFixed(2)} ms, 16 times as long ${ms.long.toFixed(1)} ms`);
   }
 });
+
+test('#11712 a lone device named by its folder as the project opens, translated', () => {
+  const at = 'its device basys2', as = 'as the folder that has its files';
+  assert.equal(t(`Project "A": ${at} named main, ${as}, its version before kept.`), 'Projeto "A": o seu dispositivo basys2 passou a chamar-se main, como a pasta que tem os seus ficheiros, guardada antes a sua versão.');
+  assert.equal(t(`ERROR: Project "A": ${at} not named main, ${as} (no room): left as they were, its version before kept.`), 'ERROR: Projeto "A": o seu dispositivo basys2 não passou a chamar-se main, como a pasta que tem os seus ficheiros (no room): ficaram como estavam, guardada antes a sua versão.');
+  assert.equal(t(`ERROR: Project "A": ${at} not named main, ${as} (no room): not all put back, main/src/a.fsm.json (no room), its version before kept.`), 'ERROR: Projeto "A": o seu dispositivo basys2 não passou a chamar-se main, como a pasta que tem os seus ficheiros (no room): nem tudo foi reposto, main/src/a.fsm.json (no room), guardada antes a sua versão.');
+});

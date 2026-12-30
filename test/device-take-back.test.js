@@ -285,15 +285,17 @@ for (const kind of ['workspace folder', 'browser storage']) test(`#9369 ${kind}:
   const { name, ops } = await copied(kind, 'traffic-fpga');
   await ops.trustProject(name);   // (one from outside is opened as it is)
   await ops.project(name);
-  // (the device's folder renamed and its constraints' path, its part's name not yet: a project of before to the opening, its files
-  // outside its device's folder)
+  // (the device's folder renamed and its constraints' path, its part's name not yet: the opening names the device by its folder,
+  // moving nothing, #11712; the read in the middle of a command does not)
   await ops.renameFile(name, 'basys2', 'lights');
   const m = JSON.parse(await ops.readFile(name, BENCH));
   m.parts.find((p) => p.label === 'basys2').constraints = 'lights/constraints/top.ucf';
   await ops.writeFile(name, BENCH, JSON.stringify(m, null, 2));
-  const as = (await ops.project(name, { asIs: true })).fileTree;
+  const as = (await ops.project(name, { asIs: true })).fileTree, named = async () => JSON.parse(await ops.readFile(name, BENCH)).parts.map((p) => p.label);
   assert.ok(as.includes('lights/src/top.vhd') && !as.some((f) => f.startsWith('basys2/')), as.join(' '));
-  assert.ok((await ops.project(name)).fileTree.includes('basys2/lights/src/top.vhd'));
+  assert.deepEqual(await named(), ['basys2'], 'as the command left it');
+  assert.deepEqual((await ops.project(name)).fileTree, as, 'nothing moved, never into another folder');
+  assert.deepEqual(await named(), ['lights']);
 });
 
 test('#10365 the bench not written, said after the error\'s own words, before what was taken back', () => {

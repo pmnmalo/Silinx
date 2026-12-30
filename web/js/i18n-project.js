@@ -87,6 +87,10 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+): on its bench now: (.+)\.$/, (_, n, d) => `${n}: na sua bancada agora: ${d === 'no device' ? 'nenhum dispositivo' : d}.`],
   // (its files moved into its device's folder as it opened, #7013: core/device-folder.js deviceFolderLine)
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],
+  // (its device named by the folder that has its files, #11712: core/device-folder.js folderRenamed)
+  [/^Project "(.+)": its device (\S+) named (\S+), as the folder that has its files, its version before kept\.$/, 'Projeto "$1": o seu dispositivo $2 passou a chamar-se $3, como a pasta que tem os seus ficheiros, guardada antes a sua versão.'],
+  [/^ERROR: Project "(.+)": its device (\S+) not named (\S+), as the folder that has its files \((.+)\): left as they were, its version before kept\.$/, 'ERROR: Projeto "$1": o seu dispositivo $2 não passou a chamar-se $3, como a pasta que tem os seus ficheiros ($4): ficaram como estavam, guardada antes a sua versão.'],
+  [/^ERROR: Project "(.+)": its device (\S+) not named (\S+), as the folder that has its files \((.+?)\): not all put back, (.+), its version before kept\.$/, 'ERROR: Projeto "$1": o seu dispositivo $2 não passou a chamar-se $3, como a pasta que tem os seus ficheiros ($4): nem tudo foi reposto, $5, guardada antes a sua versão.'],
   // (a change that a stop left halfway, #11406, #11407: core/change-note.js)
   [/^Project "([^"]+)": the (rename|deletion|addition) of (.+), stopped halfway, was finished\.$/, (_, p, k, w) => `Projeto "${p}": ${halfway(k, w)}, parada a meio, foi terminada.`],
   [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada (${halfwayWhy(why)}): foi desfeita.`],
