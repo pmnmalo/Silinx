@@ -431,7 +431,7 @@ const BOARD_ROWS = [
     pinsUsed: { PA9: 'USART1\'s TX (its bootloader\'s)', PA10: 'USART1\'s RX (its bootloader\'s)', PA11: 'the USB connector\'s D-', PA12: 'the USB connector\'s D+ (pulled up)',
       PC14: 'the 32 kHz crystal\'s', PC15: 'the 32 kHz crystal\'s' },
     memory: { flash: bytes(64 * 1024), ram: bytes(20 * 1024) },
-    usbIds: [usb('0483', '3748')], serialUsbIds: [] },   // (its ST-Link V2 dongle, its programmer, which has no serial port)
+    usbIds: [usb('0483', '3748')], serialUsbIds: [], dongle: true },   // (its ST-Link V2 dongle, its programmer, which has no serial port; moved from board to board, #11752)
   // (#10122: the Black Pill, WeAct Studio's MiniSTM32F4x1 V3.1, its schematic's: its LED on PC13 (on at 0), KEY on PA0 (0
   // pressed, no pull-up of the board's: the program's, `pullups`), its 25 MHz crystal, its USB-C the STM32F411CE's own (PA11,
   // PA12, not simulated), its bootloader's USART1, SPI1 and I2C1 as the Blue Pill's)
@@ -443,7 +443,7 @@ const BOARD_ROWS = [
     pinsUsed: { PA9: 'USART1\'s TX (its bootloader\'s)', PA10: 'USART1\'s RX (its bootloader\'s)', PA11: 'the USB connector\'s D-', PA12: 'the USB connector\'s D+',
       PC14: 'the 32 kHz crystal\'s', PC15: 'the 32 kHz crystal\'s' },
     memory: { flash: bytes(512 * 1024), ram: bytes(128 * 1024) },
-    usbIds: [usb('0483', '3748')], serialUsbIds: [] },   // (its ST-Link V2 dongle too)
+    usbIds: [usb('0483', '3748')], serialUsbIds: [], dongle: true },   // (its ST-Link V2 dongle too)
   // (an Arduino Uno R4 Minima, #10124: its RA4M1 on silinx-cortexm, its programs in C on Silinx's ra4m1.h, started after
   // Arduino's bootloader; `build`: core/bench-plan.js nodeRa4m1; an Arduino in New Project (`type`). Its pins at 5 V, its
   // part's supply; its LED L on D13, its TX and RX LEDs on P012 and P013, on at 0 (from its 5 V: its schematic,

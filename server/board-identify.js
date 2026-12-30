@@ -17,7 +17,7 @@ import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { projectSystemOf } from './bench-plan.js';
 import { listUsbDevices } from './usb-devices.js';
 import { setLocalSerial, storedBoardsNow, withStoredBoards } from './board-serials.js';
-import { matchBoards, nodeUsbIds, deviceText, boardKey, fitsUsbId as fits } from '../core/bench-usb.js';
+import { matchBoards, storedElsewhere, nodeUsbIds, deviceText, boardKey, fitsUsbId as fits } from '../core/bench-usb.js';
 import { toolBoard } from '../core/bench-program.js';
 import { nodeBoard } from '../core/bench-fpga-project.js';
 import { mcuBoard } from '../core/bench-doc.js';
@@ -65,7 +65,7 @@ export async function identifyCandidates(name, node) {
   const { model, n } = await systemNode(name, node);
   const devices = await listUsbDevices();
   const ids = nodeUsbIds(n);
-  const match = matchBoards(model, devices);
+  const match = matchBoards(model, devices, { node });
   const of = d => match.nodes.find(r => r.device === d)?.id ?? null;
   const mine = devices.filter(d => ids.some(id => fits(d, id)));
   let refused = null, resolved = null, how;
@@ -143,10 +143,12 @@ export async function startIdentify(name, { node, serial = null, number = null }
 /** The device `node`'s board stored on this computer: `serial` (Remember: its programming takes that board without
  *  asking), or null (Forget: any board of its kind; the project's own serial number ignored too). -> { node, serial }. */
 export async function rememberBoard(name, { node, serial }) {
-  const { pj } = await systemNode(name, node);
+  const { pj, model } = await systemNode(name, node);
   if (serial != null) {
     const why = usbError({ serial });
     if (why) throw new P.HttpError(400, `${node}: ${why}`);
+    const other = storedElsewhere(model.nodes, node, String(serial).trim());   // (#11752)
+    if (other) throw new P.HttpError(400, `${node}: ${other}`);
   }
   const { projectDeviceParts } = await import('./device-identity.js');
   await setLocalSerial(pj, name, node, serial == null ? null : String(serial).trim(), (await projectDeviceParts(name))[node] ?? null);

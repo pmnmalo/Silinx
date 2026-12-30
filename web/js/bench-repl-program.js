@@ -8,6 +8,7 @@
 import { api } from './api.js';
 import { REPL_BAUD, replFiles, replUpload } from '/core/raw-repl.js';
 import { serialTransport } from '/core/stk500.js';
+import { movedProgrammer } from '/core/bench-usb.js';
 import { portFilters, serialPortText, webSerialMissing } from '/core/serial-line.js';
 
 /** The programmer's name, as the summary says it. */
@@ -17,7 +18,7 @@ export const REPL_WEB_PROGRAMMER = 'its raw REPL (Web Serial)';
  * The program of the node `node` (its plan's entry `e`: its image, its sources) written on its board over Web Serial;
  * `log(line, cls)` the run's. Whether it ended well; its errors logged (`ERROR: <id>: …`).
  */
-export async function programReplHere({ project, node, e, log, nav = globalThis.navigator }) {
+export async function programReplHere({ project, node, e, log, nav = globalThis.navigator, boards = null }) {
   const fail = why => { log(`ERROR: ${node.id}: ${why}`, 'err'); return false; };
   const missing = webSerialMissing(nav);
   if (missing) return fail(missing);
@@ -30,6 +31,8 @@ export async function programReplHere({ project, node, e, log, nav = globalThis.
   try { port = await nav.serial.requestPort({ filters: portFilters(node) }); } catch (err) {
     return fail(err?.name === 'NotFoundError' ? 'no serial port chosen' : err.message);
   }
+  const taken = boards?.take(node.id, port, serialPortText(port.getInfo?.()), movedProgrammer(node));   // (another device's of the run, #11752)
+  if (taken) return fail(taken);
   const where = serialPortText(port.getInfo?.());
   log(`${node.id}: writing ${files.map(f => (f.name === 'main.py' ? `${f.path} as main.py` : f.name)).join(', ')} on ${where} over its raw REPL (${REPL_BAUD} baud, Web Serial).`);
   let t;

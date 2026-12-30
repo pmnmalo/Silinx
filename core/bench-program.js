@@ -23,15 +23,34 @@ export { programRefusal } from './bench-plan.js';   // (its module's: what the p
 /** The connected board `key` names (a serial number, or a serial port's address) among `devices`, or null. */
 export const deviceByKey = (devices, key) => devices.find(d => boardKey(d, devices) === key) || devices.find(d => d.port === key) || null;
 
+/** Why the board `text` (deviceText's, or a serial port's) is not another device's in the same run: it is `who`'s (#11752). */
+const takenText = (who, text, moved) => (moved ? `its programmer (${text}) is ${who}'s in this run: move it to this device's board and program it alone` : `its board (${text}) is ${who}'s already: a board holds one device's program`);
+
+/** The boards of one run of Program (#11752), each one device's: take(id, board, text, moved) takes it, or says
+ *  why not (`moved`: core/bench-usb.js movedProgrammer's); has(board); of(board), whose it is. */
+export function runBoards() {
+  const by = new Map();
+  return {
+    has: board => by.has(board),
+    of: board => by.get(board) ?? null,
+    take(id, board, text, moved = false) {
+      if (by.has(board) && by.get(board) !== id) return takenText(by.get(board), text, moved);
+      by.set(board, id);
+      return null;
+    },
+  };
+}
+
 /**
  * The programming steps (`plan`: systemBuildPlan's; `match`: matchBoards's; `devices`: the connected ones): one a node of
  * the plan (`node`: its id alone, or '*'), in its order: { id, kind, programmer, image, device (the board it is
  * programmed on, or null), warning (out of date, or a board chosen by hand), refused (why it is not programmed, or
  * null), choose (true: its board missing or not told apart, one the user may pick), candidates (then: the connected boards of
  * its kind no node took), stale (its stored serial number, not connected) }. `chosen`: { id: a board's serial number or port } in place of the match.
+ * A board is one step's alone: another's that has it too is refused (#11752).
  */
 export function programSteps(plan, match, devices = [], { node = '*', chosen = {} } = {}) {
-  const out = [];
+  const out = [], boards = runBoards();
   for (const e of plan.nodes) {
     if (node !== '*' && e.id !== node) continue;
     const s = { id: e.id, kind: e.kind, programmer: e.programmer, image: e.image, ...(e.usb ? { usb: e.usb } : {}), device: null, warning: null, refused: programRefusal(e) };
@@ -60,7 +79,15 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
     const shared = !PROGRAMMERS[e.programmer]?.port && s.device.serial && boardKey(s.device, devices) !== s.device.serial && devices.includes(s.device);
     if (shared) { s.refused = `its board's serial number ${s.device.serial} is another connected board's too: its programmer cannot pick it (${deviceText(s.device)})`; continue; }
     if (PROGRAMMERS[e.programmer]?.port && !s.device.port) { s.refused = `its board (${deviceText(s.device)}) has no serial port: arduino-cli's board list does not see it`; continue; }
+    const taken = boards.take(e.id, s.device, deviceText(s.device), !!m?.moved);
+    if (taken) { s.refused = taken; continue; }
     if (e.state === 'out of date') s.warning = [s.warning, `out of date (${e.reason}): its last build is programmed`].filter(Boolean).join('; ');
+  }
+  // (none left for one whose every candidate another device of the run took, #11752)
+  for (const s of out) {
+    if (!s.choose || !s.candidates?.length || !s.candidates.every(d => boards.has(d))) continue;
+    s.refused = match.nodes.find(x => x.id === s.id)?.moved && s.candidates.length === 1 ? takenText(boards.of(s.candidates[0]), deviceText(s.candidates[0]), true)
+      : `no board left for it: ${s.candidates.map(d => `${boards.of(d)} has ${deviceText(d)}`).join('; ')}`;
   }
   return out;
 }

@@ -4,6 +4,8 @@
 // server/board-serials.js and server/device-identity.js. Loaded when a board is asked for, a build recorded or a git command run.
 import { benchFileOf } from '../../core/bench-doc.js';
 import { REWRITTEN, deviceBuildDir } from '../../core/bench-device-moves.js';
+import { benchFpgaModel } from '../../core/bench-fpga-build.js';
+import { storedElsewhere, withSerials } from '../../core/bench-usb.js';
 import { boardsFor, deviceParts, recordWithPart, withBoard, withBoardParts } from '../../core/device-identity.js';
 
 const CIRCUIT = /\.circ\.json$/i;
@@ -22,7 +24,12 @@ export async function boardsNow(name, { load, read }) {
 
 /** The device `node`'s board kept in this browser: `serial`, or null (any board of its kind). */
 export async function rememberHere(name, node, serial, { load, read, write }) {
-  const part = partsOf((await load(name)).files)[node] ?? null;
+  const { json, files } = await load(name), parts = partsOf(files), part = parts[node] ?? null;
+  if (serial != null) {   // (another device's, #11752: the local server's rule)
+    const paths = Object.keys(files), { model } = benchFpgaModel(json, name, { files: paths, texts: Object.fromEntries(paths.filter((f) => CIRCUIT.test(f) && !f.startsWith('build/')).map((f) => [f, files[f] ?? ''])) });
+    const own = boardsFor(read(name), parts), why = storedElsewhere(withSerials(model ?? { nodes: [] }, own.serials, own.ask).nodes, node, String(serial).trim());
+    if (why) throw new Error(`${node}: ${why}`);
+  }
   write(name, withBoard(read(name), node, serial, part));
   return { node, serial };
 }

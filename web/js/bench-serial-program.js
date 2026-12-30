@@ -9,7 +9,7 @@
 import { api } from './api.js';
 import { readFirmware } from '/core/avr-firmware.js';
 import { BOOTLOADERS, imageBytes, serialTransport, stk500Upload } from '/core/stk500.js';
-import { adapterNote } from '/core/bench-usb.js';
+import { adapterNote, movedProgrammer } from '/core/bench-usb.js';
 import { portFilters, serialPortText, webSerialMissing } from '/core/serial-line.js';
 
 /** Whether this browser has Web Serial (the Choose the Board dialog's Web Serial…). */
@@ -19,7 +19,7 @@ export const hasWebSerial = (nav = globalThis.navigator) => !webSerialMissing(na
  * The firmware `image` (a project file: .hex or .elf) of the System node `node` (an Arduino's) loaded on its board over
  * Web Serial; `log(line, cls)` the run's. Whether it ended well; its errors logged (`ERROR: <id>: …`).
  */
-export async function programOverWebSerial({ project, node, image, log, nav = globalThis.navigator }) {
+export async function programOverWebSerial({ project, node, image, log, nav = globalThis.navigator, boards = null }) {
   const fail = why => { log(`ERROR: ${node.id}: ${why}`, 'err'); return false; };
   const boot = BOOTLOADERS[node.board];
   if (node.board === 'arduino-mega') return fail('Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini: an Arduino Mega 2560 is programmed by the local server, with arduino-cli');
@@ -37,6 +37,8 @@ export async function programOverWebSerial({ project, node, image, log, nav = gl
   try { port = await nav.serial.requestPort({ filters: portFilters(node) }); } catch (e) {
     return fail(e?.name === 'NotFoundError' ? 'no serial port chosen' : e.message);
   }
+  const taken = boards?.take(node.id, port, serialPortText(port.getInfo?.()), movedProgrammer(node));   // (another device's of the run, #11752)
+  if (taken) return fail(taken);
   log(`${node.id}: loading ${image} (${fw.size} bytes) on ${serialPortText(port.getInfo?.())} through its bootloader (STK500, ${boot.baud} baud, Web Serial).`);
   let t;
   try { t = await serialTransport(port, boot.baud); } catch (e) { return fail(`${serialPortText(port.getInfo?.())} did not open: ${e.message}`); }
