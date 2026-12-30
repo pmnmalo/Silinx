@@ -93,3 +93,52 @@ test('#10745 a variable assigned on every path, or not read after its assignment
   assert.equal(blocks(verilog('reg [3:0] r;', 'case (c[0]) 0: r = c[7:4]; 1: r = c[3:0]; endcase q = r; p = r;')), 1);
   assert.equal(blocks(vhdl(R, "if c(0) = '1' then r := c(7 downto 4); end if; q <= r; p <= r;")), 2);
 });
+
+// the loops and the cases of Verilog whose turns, or choices, depend on a width or on a sign: [name, its variable, the statement]; r is
+// given by the condition before it, or keeps its value
+const NO_TURN = [
+  ['a first value cut to no turn', 'reg [1:0] i;', 'for (i = 4; i > 0; i = i - 1) r = c[3:0];'],
+  ['a negative value in an unsigned variable', 'reg [2:0] i;', 'for (i = -1; i < 0; i = i + 1) r = c[3:0];'],
+  ['a value past the sign', 'reg signed [2:0] i;', 'for (i = 5; i > 0; i = i - 1) r = c[3:0];'],
+  ['a byte past its sign', 'byte i;', 'for (i = 200; i > 0; i = i - 1) r = c[3:0];'],
+  ['an unsigned comparison of a negative value', 'integer i;', "for (i = -1; i < 4'd4; i = i + 1) r = c[3:0];"],
+  ['a step that wraps', 'reg [1:0] i;', 'for (i = 3; i != 1; i = i + 1) if (i == 4) r = c[3:0];'],
+];
+for (const [name, decl, body] of NO_TURN) {
+  test(`#11871 a loop that leaves the variable as it was: ${name}`, async () => {
+    const files = verilog(`reg [3:0] r; ${decl}`, `if (c[0]) r = c[7:4]; ${body} q = r; p = ~r;`);
+    assert.deepEqual(designOf(files, 't').diags, []);
+    assert.deepEqual(await differences(files), []);
+    assert.deepEqual(await latches(files), ['r']);
+    assert.deepEqual(toVerilog(designOf(files, 't')).warnings, []);
+  });
+}
+
+const NOT_ALL = [
+  ['a choice wider than the selector', 'c[1:0]', '0: r = c[7:4]; 1: r = c[3:0]; 3: r = c[5:2]; 4: r = 4\'d0;'],
+  ['a negative choice of an unsigned selector', 'c[1:0]', '0: r = c[7:4]; 1: r = c[3:0]; -1: r = 4\'d0; 2\'d3: r = c[5:2];'],
+  ['a choice said twice, by its sign', '$signed(c[1:0])', "2'sd0: r = c[7:4]; 2'sd1: r = c[3:0]; -1: r = c[5:2]; 2'sd3: r = 4'd0;"],
+];
+for (const [name, sel, items] of NOT_ALL) {
+  test(`#11874 a case that leaves the variable as it was: ${name}`, async () => {
+    const files = verilog('reg [3:0] r;', `case (${sel}) ${items} endcase q = r; p = ~r;`);
+    assert.deepEqual(await differences(files), []);
+    assert.deepEqual(await latches(files), ['r']);
+    assert.deepEqual(toVerilog(designOf(files, 't')).warnings, []);
+  });
+}
+
+test('#11871, #11874 a loop whose turns come, a case with every value of its selector: the variable assigned on every path, no latch', async () => {
+  for (const [decl, body] of [
+    ['reg [1:0] i;', 'for (i = 5; i < 2; i = i + 1) r = c[3:0];'],
+    ['reg signed [2:0] i;', 'for (i = 5; i < 0; i = i + 1) r = c[3:0];'],
+    ['reg [1:0] i;', 'for (i = 2; i != 1; i = i + 1) if (i == 0) r = c[3:0];'],
+    ['', "case ($signed(c[1:0])) 2'sd0: r = c[7:4]; 2'sd1: r = c[3:0]; 2'sd3: r = c[5:2]; 2'sd2: r = 4'd0; endcase"],
+    ['', "case (c[1:0]) 0: r = c[7:4]; 1: r = c[3:0]; 2: r = c[5:2]; 3: r = 4'd0; 4: r = 4'd1; endcase"],
+  ]) {
+    const files = verilog(`reg [3:0] r; ${decl}`, `${body} q = r; p = ~r;`);
+    assert.deepEqual(await differences(files), [], body);
+    assert.deepEqual(await latches(files), [], body);
+    assert.equal(toVerilog(designOf(files, 't')).text.match(/always @\*/g).length, 1, body);
+  }
+});

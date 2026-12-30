@@ -249,3 +249,17 @@ end;`);
   const start = bit => { const c = cells.find(k => k.connections.O?.[0] === bit || k.connections.Q?.[0] === bit); return c.type === 'OBUF' ? start(c.connections.I[0]) : `${c.type} ${c.parameters.INIT}`; };
   assert.deepEqual(m.ports.q.bits.slice(3).map(start), ['FDPE x', 'FDPE 0', 'FDPE x', 'LDPE 0'], 'vec(0), vec(1), half(0), half(1)');
 });
+
+test('#11871 a procedure\'s constant argument, a boolean, an enumeration\'s value or an integer, is known in its body: what it always assigns is no latch, what it never assigns none', () => {
+  for (const [type, on, off, is] of [['boolean', 'true', 'false', 'x'], ['mode', 'run', 'idle', 'x = run'], ['integer', '3', '-3', 'x = 3'], ['bit', "'1'", "'0'", "x = '1'"]]) {
+    const starts = (first, second) => synthesisInput(design(`library ieee; use ieee.std_logic_1164.all;
+entity e is port (g : in std_logic; d : in bit; q : out bit_vector(1 downto 0)); end;
+architecture a of e is type mode is (idle, wait_1, run); signal s, t : bit; begin
+  process (g, d) procedure p(x : in ${type}; signal o : out bit) is begin if ${is} then o <= d; end if; end; begin
+    ${first} if g = '1' then ${second} end if; end process;
+  q <= s & t;
+end;`)).bitStarts.map(n => n.trim()).sort();
+    assert.deepEqual(starts(`p(${on}, s);`, `p(${on}, t);`), ['t'], `${type}: s on every path, t on one`);
+    assert.deepEqual(starts(`p(${on}, s); p(${off}, s);`, `p(${off}, t); p(${on}, t);`), ['t'], `${type}: with a call that assigns nothing`);
+  }
+});

@@ -5,13 +5,15 @@
 // that starts at it. Here: which ones they are, by going through the process's statements, its loops of constant bounds turn
 // by turn; the others are left as they are (one assigned on every path, or not read after its assignments).
 import * as V from './values.js';
-import { bitpos, psliceLo } from './interp.js';
+import { bitpos, caseHit, evalE, psliceLo } from './interp.js';
 import { collectRW, walk } from './bound-walk.js';
 import { leaves } from './synth-leave.js';
 import { sameExpr } from './synth-verilog.js';
 
 const MAX_STEPS = 100000, MAX_WORDS = 4096;
 const all = n => (1n << BigInt(n)) - 1n;
+const OPS = new Set(['+', '-', '*', '<', '<=', '>', '>=', '==', '!=']);   // (the operators of a loop's bounds whose value is worked out)
+const HELD = new Set(['logic', 'int', 'bool', 'enum']);   // (the types whose value is one number)
 const isVar = n => n?.k === 'sig' || n?.k === 'loc';
 
 /** The object a target or a value is a part of: its node, a signal's or a variable's; null for others. */
@@ -45,16 +47,19 @@ function keptValues(p, { later = false } = {}) {
     for (const k of st.set) st.def.set(k, ways.reduce((m, w) => m & (w.def.get(k) ?? 0n), -1n));
   };
 
-  // the value of a constant expression, of one of the loops' variables too; null for others
-  const OPS = { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '<': (a, b) => +(a < b), '<=': (a, b) => +(a <= b), '>': (a, b) => +(a > b),
-    '>=': (a, b) => +(a >= b), '==': (a, b) => +(a === b), '!=': (a, b) => +(a !== b) };
-  const num = (n, env) => {
-    if (n.k === 'c') return n.val.x || n.val.str !== undefined || n.val.real !== undefined || Array.isArray(n.val) ? null : V.toNum(n.val);
+  // the value of a constant expression, of one of the loops' variables too, as the simulator works it out: at its width, with its
+  // sign (#11871); null for others
+  const valueOf = (n, env) => {
+    const known = v => (v == null || v.x || typeof v.v !== 'bigint' || v.real !== undefined ? null : v);
+    if (n.k === 'c') return known(n.val);
     if (isVar(n)) return env.get(keyIn(n)) ?? null;
-    if (n.k === 'conv') { const a = num(n.a, env); return a !== null && a >= 0 && a < 2 ** Math.min(n.t.w, 31) ? a : null; }
-    const op = n.k === 'bin' && OPS[n.o], a = op ? num(n.a, env) : null, b = a === null ? null : num(n.b, env);
-    return b === null ? null : op(a, b);
+    if (n.k !== 'conv' && !(n.k === 'bin' && OPS.has(n.o))) return null;
+    const a = valueOf(n.a, env), b = n.k === 'conv' ? a : a && valueOf(n.b, env), c = (x, val) => ({ k: 'c', t: x.t, val });
+    return b && known(evalE({ ...n, a: c(n.a, a), ...(n.k === 'bin' ? { b: c(n.b, b) } : {}) }, { frame: [], sim: null, probe: true, hardware: true }));
   };
+  const num = (n, env) => { const v = valueOf(n, env); return v && V.toNum(v); };
+  /** The value v as an object of the type t holds it: cut to its width, with its sign; null for an array's, a real's or a string's. */
+  const heldIn = (t, v) => (v && t.w > 0 && HELD.has(t.kind) ? V.resize(v, t.w, !!t.s) : null);
 
   const read = (n, st) => walk(n, x => {
     if (!later && x.k === 'call' && x.fn?.body) for (const s of collectRW(x.fn.body).reads) if (st.set.has(s)) lost = true;   // (read by name in a function's text)
@@ -142,23 +147,28 @@ function keptValues(p, { later = false } = {}) {
         for (const it of s.items) read(it.choices, st);
         const ways = s.items.map(it => { const way = copy(st); run(it.body, way); return way; });
         // (VHDL's choices are all the values; Verilog's, when every one is there)
-        const given = new Set(s.items.flatMap(it => it.choices.map(c => num(c, new Map()))));
-        const every = s.ss === undefined || s.q === 'unique' || s.q === 'priority' || (s.sel.t.w < 16 && !given.has(null) && given.size === 2 ** s.sel.t.w);
+        // (a choice counts as the value of the selector it matches: 4 is none of two bits', #11874)
+        const w = s.sel.t.w, given = new Set();
+        if (s.ss !== undefined && w < 16) for (const c of s.items.flatMap(it => it.choices)) {
+          const val = valueOf(c, new Map()), at = val && V.mk(w, val.v, 0n, !!s.sel.t.s);
+          if (!val || caseHit(s, at, { k: 'c', val }, {})) given.add(at && at.v);
+        }
+        const every = s.ss === undefined || s.q === 'unique' || s.q === 'priority' || (w < 16 && !given.has(null) && given.size === 2 ** w);
         if (s.def || !every) { const way = copy(st); run(s.def, way); ways.push(way); }
         return ways.length ? join(st, ways) : undefined;
       }
       case 'forrange': {
         read([s.from, s.to], st);
         const a = num(s.from, st.env), b = num(s.to, st.env), by = s.down ? -1 : 1;
-        const turns = function* () { for (let i = a; s.down ? i >= b : i <= b; i += by) yield i; };
+        const turns = function* () { for (let i = a; s.down ? i >= b : i <= b; i += by) yield V.fromInt(i, s.varT.w, s.varT.s); };
         return loop(s, st, slot(s.var), a === null || b === null ? null : turns());
       }
       case 'for': {
         run(s.init, st);
-        const L = s.init?.k === 'asg' && isVar(s.init.target) ? keyIn(s.init.target) : null, a = L === null ? null : num(s.init.value, st.env);
+        const L = s.init?.k === 'asg' && isVar(s.init.target) ? keyIn(s.init.target) : null, T = s.init?.target?.t, a = L === null ? null : heldIn(T, valueOf(s.init.value, st.env));
         const next = i => new Map([...st.env, [L, i]]), step = s.step?.k === 'asg' && isVar(s.step.target) && keyIn(s.step.target) === L ? s.step.value : null;
-        const known = a !== null && step && num(s.cond, next(a)) !== null && num(step, next(a)) !== null;
-        const turns = function* () { for (let i = a; i !== null && num(s.cond, next(i)) && steps <= MAX_STEPS; i = num(step, next(i))) { steps++; yield i; } };
+        const after = i => heldIn(T, valueOf(step, next(i))), known = a !== null && step && num(s.cond, next(a)) !== null && after(a) !== null;
+        const turns = function* () { for (let i = a; i !== null && num(s.cond, next(i)) && steps <= MAX_STEPS; i = after(i)) { steps++; yield i; } };
         read(s.cond, st);
         loop(s, st, L, known ? turns() : null);
         return read([s.cond, s.step], st);
@@ -184,7 +194,7 @@ function keptValues(p, { later = false } = {}) {
   const through = (s, st) => {
     if (nested >= 50) { lost = true; return; }   // (one that calls itself)
     nested++;
-    const from = call, env = st.env, given = s.fn.params.map((q, k) => (q.alias || q.dir !== 'in' || !s.args[k] ? null : num(s.args[k], env)));
+    const from = call, env = st.env, given = s.fn.params.map((q, k) => (q.alias || q.dir !== 'in' || !s.args[k] ? null : heldIn(q.t, valueOf(s.args[k], env))));
     call = calls++;
     st.env = new Map([...env, ...s.fn.params.flatMap((q, k) => (given[k] == null ? [] : [[slot(q.i), given[k]]]))]);
     run(s.fn.body, st);
