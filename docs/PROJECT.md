@@ -1673,6 +1673,14 @@ the file they come from. It is settled as above, and the console says "Project "
 finished." An HDL file that another program changed since and that still has the module as it was written, or a schematic of that name made meanwhile, has
 the conversion taken back; a file that has the module no more has it finished. Neither is written over.
 
+**A device renamed** (#7529, #6683, #11712, `core/device-rename.js`), alone or beside others, in its Properties, by Rename Folder on a lone device's folder, and by the MCP's
+`edit_circuit` and `rename_file`, is one noted change in the same way: its folder moved whole, the drawings' links to its HDL files, what the project keeps by its name (its
+ticks, its model, the stimulus files) and the bench, so that its folder never has one name and the bench another. Its note is `{ "op": "device", "from": <the device's name>, "to":
+<its new name>, "folders": [[from, to]], … }`, several devices renamed in one save as "a, b" to "c, d". It is settled as above, and the console says "Project "A": the rename of the
+device basys2 to main, stopped halfway, was finished." A bench or a drawing that another program changed since and that still has the device's old name or its old
+paths has the rename taken back; with the new ones, it is finished. Neither is written over. Two renames in one save where a device takes a name another had just before, and an
+`edit_circuit` that also places, copies or removes a part or changes a device's language, are made step by step, all or nothing, and not noted.
+
 A file that another program changed is never written over: not at the settling, nor by a rename or a move whose files change while it is worked out, which is
 refused with nothing done. In a project shared live the rename, the move or the copy is made step by step, into the shared document, and is not noted; nor is one of
 more than 8 million characters, its texts of before and after together.

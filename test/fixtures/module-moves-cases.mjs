@@ -1,10 +1,13 @@
-// The moves and copies of a module between a project's places, Implement in…, Remove with local copies (#11672) and Convert to Schematic (#11711), tried stopped halfway (#11619: test/module-moves-noted.test.js,
+// The moves and copies of a module between a project's places, Implement in…, Remove with local copies (#11672) Convert to Schematic (#11711) and a device's rename (#11712), tried stopped halfway (#11619: test/module-moves-noted.test.js,
 // test/change-note.test.js's server): each its project (`make`), the command on a store (`run`) and what the console says of it.
 import { moveModule, copyModule } from '../../core/module-moves.js';
 import { makeLocalCopy, moveToLibrary } from '../../core/library-moves.js';
 import { implementIn } from '../../core/implement-in-apply.js';
 import { removeCopied } from '../../core/remove-copied.js';
 import { convertModuleToSchematic, writeConversion } from '../../core/hdl-to-sch.js';
+import { renameDevices } from '../../core/device-rename.js';
+import { renameNode } from '../../core/bench-node.js';
+import { renamedDevicePart } from '../../core/device-folder.js';
 import { useProjectParts } from '../../core/circuit-kicad.js';
 import { normalizeCircuit } from '../../core/circuit.js';
 import { addPart, addWire } from '../../core/circuit-edit.js';
@@ -57,7 +60,21 @@ const files = texts => async (P, n) => { await P.createProject({ name: n, board:
 const ENTITY = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g1 is port (a, b : in std_logic; y : out std_logic); end g1;\n', ARCH = 'architecture r of g1 is begin y <= a and b; end r;\n';
 const removal = m => `the removal of ${m}, with local copies`;
 
+// (#11712: a device alone, its paths on its part; beside others, its node with it; `renames`: [[from, to]])
+const lone = (from, to) => async (P, n) => { const m = JSON.parse(await P.readFile(n, BENCH)); m.parts = m.parts.map(p => (p.label === from ? renamedDevicePart(p, from, to) : p)); return renameDevices(P, n, [{ from, to }], JSON.stringify(m, null, 2)); };
+export const beside = (...renames) => async (P, n) => {
+  let m = normalizeCircuit(JSON.parse(await P.readFile(n, BENCH)));
+  for (const [from, to] of renames) { const r = renameNode(m, m.parts.find(p => p.label === from).id, to, { path: BENCH }); if (r.error) throw new Error(r.error); m = normalizeCircuit(r.model); }
+  return renameDevices(P, n, renames.map(([from, to]) => ({ from, to })), JSON.stringify(m, null, 2));
+};
+// (what the project keeps by its devices' names: ticks, models)
+const kept = make => async (P, n) => { await make(P, n); await P.updateProject(n, pj => ({ ...pj, system: { ...pj.system, emulate: { nodes: ['basys2', 'uno'], models: { basys2: 'fast' } } } })); };
+export const withFile = async (P, n) => { await kept(traffic([]))(P, n); await P.writeFile(n, 'two/src/x.v', 'module x(input a, output y);\n  assign y = a;\nendmodule\n'); };
+
 export const CASES = {
+  'Rename of a device alone': { issue: 11712, make: async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); }, run: lone('basys2', 'main'), what: 'the rename of the device basys2 to main' },
+  'Rename of a device beside others': { issue: 11712, make: kept(traffic([])), run: beside(['basys2', 'main']), what: 'the rename of the device basys2 to main' },
+  'Rename of two devices at once': { issue: 11712, make: withFile, run: beside(['basys2', 'main'], ['two', 'other']), what: 'the rename of the devices basys2, two to main, other' },
   'a drawing to another device': { make: gates, run: (P, n) => moveModule(P, n, 'gates', 'two', {}), what: 'the move of the module gates to two' },
   'a drawing to the bench': { make: gates, run: (P, n) => moveModule(P, n, 'gates', 'bench', {}), what: 'the move of the module gates to the bench' },
   'a drawing of the bench to a device': { make: async (P, n) => { await gates(P, n); await moveModule(P, n, 'gates', 'bench', {}); }, run: (P, n) => moveModule(P, n, 'gates', 'two', {}), what: 'the move of the module gates to two' },

@@ -9,7 +9,7 @@ import { t } from './i18n.js';
 const counts = (s) => s.replace(/(\d+) source file\(s\)/g, '$1 ficheiro(s) de fonte').replace(/(\d+) other file\(s\)/g, '$1 outro(s) ficheiro(s)')
   .replace(/(\d+) file\(s\)/g, '$1 ficheiro(s)');
 // a part of Rename's line: a module renamed, or a file moved (core/rename-module.js, web/js/rename.js)
-const halfway = (kind, what) => (/^the module /.test(what) ? `a mudança de nome do módulo ${what.slice(11).replace(' to ', ' para ')}` : kind === 'deletion' ? `a eliminação de ${what}` : kind === 'addition' ? `a adição de ${what}` : `a mudança de nome de ${what.replace(' to ', ' para ')}`);
+const halfway = (kind, what) => (/^the devices? /.test(what) ? `a mudança de nome ${what.startsWith('the devices') ? 'dos dispositivos' : 'do dispositivo'} ${what.replace(/^the devices? /, '').replace(' to ', ' para ')}` : /^the module /.test(what) ? `a mudança de nome do módulo ${what.slice(11).replace(' to ', ' para ')}` : kind === 'deletion' ? `a eliminação de ${what}` : kind === 'addition' ? `a adição de ${what}` : `a mudança de nome de ${what.replace(' to ', ' para ')}`);
 const halfwayMove = (kind, m, to) => `${kind === 'copy' ? 'a cópia' : 'a passagem'} do módulo ${m} para ${to === 'the Library' ? 'a Biblioteca' : to === 'the bench' ? 'a bancada' : to}`;
 const halfwayWhy = why => why.replace(/^(.+) changed since by another program$/, 'alterado entretanto por outro programa: $1');
 // (what the person does for a change left halfway to be finished, #10853: core/change-note.js toFinish)

@@ -8,7 +8,7 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf, benchIds } from './mcp-util.js';
 import { isNodePart } from '../core/bench-doc.js';
 import { benchTexts } from './bench-texts.js';
-import { benchNotWritten, wholeCommand } from './command-store.js';
+import { benchNotWritten, untrash, wholeCommand } from './command-store.js';
 
 const SERVER = P;   // (the store of a function given none: no command's, #9369)
 
@@ -308,6 +308,23 @@ async function findParts(all, query) {
   });
 }
 
+// edit_circuit's operations `fn(store, did)` on the project `name`, all of them or nothing (#9369); those that rename a device and
+// change nothing else but the bench, one noted change (core/whole-change.js, #11712: `did(renames)` says which), settled when a stop
+// leaves it halfway; with a device placed, copied or removed, or its language changed, step by step
+const BESIDE = ['add', 'copy', 'delete', 'template'];
+async function editWhole(name, operations, fn) {
+  const ops = Array.isArray(operations) ? operations : [];
+  if (!ops.some((op) => op?.op === 'set' && 'label' in op) || ops.some((op) => BESIDE.includes(op?.op) || (op?.op === 'set' && ['lang', 'vhdlStandard', 'verilogStandard'].some((k) => k in op)))) return wholeCommand(name, fn);
+  let renames = null;
+  const { asOneChange } = await import('../core/whole-change.js');
+  const { emptyFolder, renameNote } = await import('../core/device-rename.js');
+  const { commitChange } = await import('./change-note.js');
+  const commit = async (n, c) => { try { return await commitChange(n, c); } catch (e) { throw toolError(benchNotWritten(e)); } };
+  const r = await asOneChange({ ...SERVER, untrash, commitChange: commit }, name, () => (renames ? renameNote(renames) : null), (P) => fn(P, (l) => { renames = l; }));
+  if (renames) await emptyFolder(SERVER, name, renames);
+  return r;
+}
+
 export const CIRCUIT_TOOLS = [
   {
     name: 'circuit_parts', title: 'The parts of a digital circuit',
@@ -369,11 +386,12 @@ export const CIRCUIT_TOOLS = [
     }, required: ['project', 'path', 'operations'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     // (all of it or nothing, #9369: a device renamed or removed, its folder and silinx.json with it)
-    run: ({ project: name, path: rel, operations, delete_folders: deleteFolders = false }) => wholeCommand(name, async (P) => {
+    run: ({ project: name, path: rel, operations, delete_folders: deleteFolders = false }) => editWhole(name, operations, async (P, did = () => {}) => {
       await readProject(name);
       if (!/\.circ\.json$/i.test(rel)) throw toolError(`${rel}: not a circuit (.circ.json)`);
       if (!Array.isArray(operations) || !operations.length) throw toolError('operations: a list of { op, … }');
       const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
+      const renamed = async (l, said) => { did(l); try { return (await (await import('../core/device-rename.js')).renameFolders(P, name, l, m)).folders; } catch (e) { throw toolError(said(e)); } };
       const C = await import('../core/circuit.js');
       const E = await import('../core/circuit-edit.js');
       await (await import('../core/circuit-kicad.js')).useProjectParts(P, name);   // (its KiCad parts, #4280)
@@ -506,17 +524,11 @@ export const CIRCUIT_TOOLS = [
       if (benchOnly) {
         const { layoutPlan } = await import('../core/bench-layout.js');
         const plan = layoutPlan(D.readBenchModel(text, { path: rel }).system, D.readBenchModel(JSON.stringify(m), { path: rel }).system, renames);
-        try { lines.push(...await (await import('./bench-folders.js')).applyNodeFolders(name, plan, { deleteFolders, P })); } catch (e) { throw toolError(`${benchNotWritten(e)}`); }
-        // (what the project keeps by their names, #9826: their ticks, models, triggers)
-        if (plan.renames.length) await (await import('../core/project-entries.js')).renameSettingsIn(P, name, plan.renames, m);
+        // (what the project keeps by their names too, #9826: their ticks, models, triggers; one noted change when it is alone, #11712)
+        if (plan.renames.length) lines.push(...(await renamed(plan.renames, benchNotWritten)).map(([a, b]) => `folder ${a}/ renamed ${b}/`));
+        try { lines.push(...await (await import('./bench-folders.js')).applyNodeFolders(name, { renames: [], removed: plan.removed }, { deleteFolders, P })); } catch (e) { throw toolError(`${benchNotWritten(e)}`); }
       }
-      if (singleMove) {
-        try { await P.renameFile(name, singleMove.from, singleMove.to); } catch (e) { throw toolError(`${singleMove.from}/ cannot be renamed ${singleMove.to}/: ${benchNotWritten(e)}`); }
-        await (await import('./bench-folders.js')).followLinks(name, singleMove.from, singleMove.to, P);
-        // (its description's paths with it: its constraints, its excluded files, its PS program, #7529)
-        const { renameEntries } = await import('../core/project-entries.js'), { from: a, to: b } = singleMove;
-        await P.updateProject(name, (pj) => ({ ...renameEntries(pj, a, b), ...(String(pj.ps ?? '').startsWith(`${a}/`) ? { ps: b + pj.ps.slice(a.length) } : {}) }));
-      }
+      if (singleMove) await renamed([singleMove], (e) => `${singleMove.from}/ cannot be renamed ${singleMove.to}/: ${benchNotWritten(e)}`);
       // (a device copied: its files its own, #11299; its name and the original's as the operations after it left them)
       if (copied.length) {
         const now = (id) => { const p = m.parts.find((x) => x.id === id); return p ? String(p.label || p.id) : null; };

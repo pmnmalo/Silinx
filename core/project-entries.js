@@ -93,6 +93,7 @@ export function renameEntries(pj, from, to) {
     return np === null ? f : { ...f, path: np, lang: hdlLangOf(np) || f.lang };
   });
   if (pj.constraints) pj.constraints = remap(pj.constraints) ?? pj.constraints;
+  if (pj.ps) pj.ps = remap(pj.ps) ?? pj.ps;   // (a Zynq's PS program, #7529)
   if (pj.excluded) pj.excluded = pj.excluded.map(p => remap(p) ?? p);
   if (pj.sourceLanguage) pj.sourceLanguage = Object.fromEntries(Object.entries(pj.sourceLanguage).map(([p, l]) => [remap(p) ?? p, l]));
   if (pj.stimuli) pj.stimuli = stimuliMoved(pj.stimuli, from, to);   // (#11308)
