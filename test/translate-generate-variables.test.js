@@ -48,6 +48,6 @@ test('#11693 generates in one another, two processes in one, and an if generate'
     ['1111', '0000', '1111']), /begin : g reg v; always/);
 });
 test('#11693 the initial value of an array declared in a generate is given in its block, after it', () => {
-  assert.match(check("g : for j in 0 to 1 generate type m_t is array (0 to 1) of std_logic; signal m : m_t := ('0', '1'); begin y(j) <= m(j); end generate; y(3 downto 2) <= s(1 downto 0);",
-    ['0110', '0010', '1110']), /begin : g reg m \[0:1\]; assign y\[j\] = m\[j\]; initial begin m\[0\] = 1'b0; m\[1\] = 1'b1; end end/);
+  assert.match(check('g : for j in 0 to 1 generate type m_t is array (0 to 1) of std_logic_vector(1 downto 0); signal m : m_t := ("10", "11"); begin y(2 * j + 1 downto 2 * j) <= m(j); end generate;',
+    ['1110', '1110', '1110']), /begin : g reg \[1:0\] m \[0:1\]; assign y\[2 \* j \+: 2\] = m\[j\]; initial begin m\[0\] = 2'b10; m\[1\] = 2'b11; end end/);
 });

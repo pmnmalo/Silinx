@@ -15,7 +15,7 @@ import { driversOf } from './translate-drivers.js';
 import { assignedFirst, loopInteger, startOf, writes } from './translate-starts.js';
 import { renameShared } from './translate-blocks.js';
 import { selfOf, signed } from './translate-verilog-width.js';
-import { arrayAssigns, arrayNamed } from './translate-ver-arrays.js';
+import { arrayAssigns, arrayNamed, bitsValue, ofBits } from './translate-ver-arrays.js';
 import { chosenOf, functionsOf } from './translate-vhdl-types.js';
 import { componentOf, unmappedDefaults } from '../packages/silinx-hdl/src/vhdl-components.js';
 import { exprText } from './elaborate.js';
@@ -128,7 +128,7 @@ function declV(cx, d, regs) {
       cx.declared.add(outName(cx, d.name));
       const reg = regs.has(d.name) || d.net === 'variable';
       const first = cx.drivers?.noStart.has(d.name) ? null : d.init;   // (given by what drives it)
-      if (R.k === 'array' && first) fillArray(cx, outName(cx, d.name), R, first, d);
+      if (R.k === 'array' && first) return [arrayV(cx, outName(cx, d.name), R, first, d, reg)];
       const init = reg && first && R.k !== 'array' ? ` = ${givenV(cx, first, R)}` : '';
       return [`${declText(typeDecl(cx, R, reg), outName(cx, d.name))}${init};`];
     }
@@ -147,9 +147,13 @@ function declV(cx, d, regs) {
 }
 // a constant array (a ROM table): a memory, filled by an initial block
 function tableV(cx, d, R) {
-  const name = outName(cx, d.name);
-  fillArray(cx, name, R, d.value, d);
-  return [`${declText(typeDecl(cx, R, true), name)};`];
+  return [arrayV(cx, outName(cx, d.name), R, d.value, d)];
+}
+// the declaration of an array with a value of its own: a memory, filled by the initial block; one of single bits is a vector (#11722)
+function arrayV(cx, name, R, v, d, reg = true) {
+  if (reg && ofBits(R)) return `reg ${rangeV(cx, R.range)} ${name} = ${bitsValue(cx, R, v, d, e => givenV(cx, e, R.elem))};`;
+  if (reg) fillArray(cx, name, R, v, d);   // (what drives a wire gives its value from the start)
+  return `${declText(typeDecl(cx, R, reg), name)};`;
 }
 // an array's initial value (an aggregate, another array): the initial block's assignments, or the first ones of the function `o`
 function fillArray(cx, name, R, v, d, o = moduleOf(cx)) {
@@ -341,8 +345,7 @@ function processV(cx, p) {
     const R = resolveType(cx, d.type);
     declare(cx, d.name, d.kind === 'const' ? 'const' : 'var', R, { as, value: d.value });
     const init = d.init ?? d.value;
-    if (R.k === 'array' && init) fillArray(cx, as, R, init, d);
-    (cx.vars ?? cx.extraDecls).push(`${declText(typeDecl(cx, R, true), as)}${init && R.k !== 'array' ? ` = ${givenV(cx, init, R)}` : ''};`);
+    (cx.vars ?? cx.extraDecls).push(R.k === 'array' && init ? arrayV(cx, as, R, init, d) : `${declText(typeDecl(cx, R, true), as)}${init ? ` = ${givenV(cx, init, R)}` : ''};`);
   }
   const out = processBody(cx, p);
   for (const [n, e] of hidden) cx.names.set(n, e);
