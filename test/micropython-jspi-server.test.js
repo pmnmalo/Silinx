@@ -26,8 +26,8 @@ before(async () => {
 after(() => { delete process.env.SILINX_MICROPYTHON_JSPI_CACHE; fs.rmSync(dir, { recursive: true, force: true }); });
 
 test('#5658 the build\'s files: the release\'s module and WebAssembly, each pinned by its SHA-256 and declared', () => {
-  assert.equal(MICROPYTHON_JSPI_RELEASE, 'micropython-wasm-v1.29.0-1');
-  assert.deepEqual(MICROPYTHON_JSPI_FILES.map(f => [f.file, f.url]), ['micropython.mjs', 'micropython.wasm'].map(f => [f, `https://github.com/pmnmalo/Silinx/releases/download/micropython-wasm-v1.29.0-1/${f}`]));
+  assert.equal(MICROPYTHON_JSPI_RELEASE, 'micropython-wasm-v1.29.0-2');
+  assert.deepEqual(MICROPYTHON_JSPI_FILES.map(f => [f.file, f.url]), ['micropython.mjs', 'micropython.wasm'].map(f => [f, `https://github.com/pmnmalo/Silinx/releases/download/micropython-wasm-v1.29.0-2/${f}`]));
   for (const f of MICROPYTHON_JSPI_FILES) assert.match(f.sha256, /^[0-9a-f]{64}$/);
   assert.deepEqual(PINNED.map(p => [p.kind, p.url, p.sha256]), MICROPYTHON_JSPI_FILES.map(f => ['sha256', f.url, f.sha256]));
 });
