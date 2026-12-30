@@ -8,6 +8,7 @@ import { partDef, partDefOf } from './circuit-parts.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { systemOnBench } from './project-devices.js';
 import { deviceDir } from './import-source.js';
+import { nameOf } from './part-names.js';
 
 const kindOf = (type) => partDef(type)?.kind ?? null;
 
@@ -41,5 +42,5 @@ export function partRefusal(type, m = null, path = null, { inBench = benchPlace(
 export function benchOnlyWarnings(m, path, inBench = benchPlace(path)) {
   if (path == null || inBench) return [];
   return (m?.parts ?? []).filter((p) => BENCH_ONLY.includes(kindOf(p.type)))
-    .map((p) => ({ severity: 'warning', message: `${p.id} (${partDefOf(p)?.title ?? p.type}): ${benchOnlyText(path)}`, ref: { kind: 'part', id: p.id } }));
+    .map((p) => ({ severity: 'warning', message: `${nameOf(p)} (${partDefOf(p)?.title ?? p.type}): ${benchOnlyText(path)}`, ref: { kind: 'part', id: p.id } }));
 }
