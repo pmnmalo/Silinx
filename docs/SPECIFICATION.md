@@ -4781,6 +4781,15 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
 
 - The sketch is the device's folder's `.ino`, C and C++ files, hand-written or generated from its drawings (#5486: their
   units and the device's sketch, made again first). Its main `.ino` is the one named as the device's firmware, else the first. It is compiled in `build/nodes/<id>/firmware/`.
+- **A program set as the top that is not there** (#11753, `core/bench-layout.js` `missingProgram`: renamed or deleted outside
+  Silinx, a pull) is refused by its name, never another file of the folder in its place: `ERROR: uno: its program 'other' is not in
+  its folder uno/ (its firmware is uno/build/other.hex): put it back, or set another program as its top`. Its Build, Build All
+  (that device failed, the others built), a run (the bench's or the device's Try it, Simulate Bench, the MCP's `simulate`: not
+  started), Program (that device not programmed, the others are) and grading all say so; its earlier `.hex`, though there, is
+  neither run, programmed nor written over. The program set is known by the name of the device's firmware in its folder's `build/`
+  (an `.ino`, an `.asm`, a PIC24's assembly; an Arduino's `.asm` set as the top and there, a sketch beside it: the sketch is built, as below), a Python board's by its own path. A device that never had one set
+  (no firmware, `<id>/build/<id>.hex`, a `.hex` kept outside `build/`) finds its program as before: the first of its folder. A
+  program in C, or a micro:bit's, is every source of the folder: its firmware's name chooses none.
 - The compiler's errors and warnings go to the console as `ERROR: uno/blink.ino:12:3: …` lines, by the project's file
   and line, and the Errors and Warnings tabs' rows open the file there. gcc's notes and quoted lines are left out.
 - The `.hex` is written to the device's folder: over the device's firmware when that is a `.hex`, else to

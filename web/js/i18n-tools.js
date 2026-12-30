@@ -63,6 +63,9 @@ const PROGRAM_LINES = [
   // (why it is not programmed)
   [/^it has nothing to program \((.+)\)$/, (m, r) => `não tem nada para programar (${t(r)})`],
   [/^not built yet \((.+)\): Build All first$/, (m, r) => `ainda não construído (${t(r)}): primeiro, Construir Tudo`],
+  // (its program set as its top not there, #11753: a run's, a Build's; its reason alone, the plan's)
+  [/^((?:\w+: )?)its program '(.+)' is not in its folder (\S+)\/(?: \(its firmware is (\S+)\))?: put it back, or set another program as its top$/,
+    (m, id, p, dir, fw) => `${id}o seu programa '${p}' não está na sua pasta ${dir}/${fw ? ` (o seu firmware é ${fw})` : ''}: reponha-o, ou defina outro programa como o seu topo`],
   [/^it cannot be programmed: ([\s\S]+)$/, (m, r) => `não pode ser programado: ${t(r)}`],
   [/^no connected board with the serial number or port (.+)$/, 'nenhuma placa ligada com o número de série ou a porta $1'],
   [/^its board's serial number (\S+) is another connected board's too: its programmer cannot pick it \((.+)\)$/, (m, n, d) => `o número de série ${n} da sua placa é também o de outra placa ligada: o seu programador não a consegue escolher (${usb(d)})`],

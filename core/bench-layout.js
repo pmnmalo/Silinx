@@ -89,6 +89,21 @@ export const reservedNameError = (id) => (RESERVED_NAMES.includes(String(id ?? '
  *  node's build/ out, as git's .gitignore of a project does): made when it is needed, never shipped. */
 export const builtFirmwarePath = (id, name) => `${id}/build/${name}.hex`;
 
+const programName = f => String(f).split('/').pop().replace(/\.\w+$/, '');
+/**
+ * Why the microcontroller node `node`'s program is not one of its `sources` (those its build chooses among, #11753), or null: the
+ * program set as its top is known by its firmware's name in its folder's build/ (core/bench-top.js programFirmware), a Python
+ * board's by its own path; no other source of the folder is built or run in its place. None set (no firmware, the build's default
+ * <id>/build/<id>.hex, a .hex kept elsewhere, core/bench-plan.js isGivenFirmware; a micro:bit's .hex, every .py of its folder)
+ * or no source there: null, as before.
+ */
+export function missingProgram(node, sources) {
+  const fw = String(node?.firmware ?? ''), py = /\.py$/i.test(fw), name = programName(fw);
+  if (!sources.length || !(py ? relInNode(fw, node.id) != null : /\.hex$/i.test(fw) && /^build\/[^/]+$/i.test(relInNode(fw, node.id) ?? '') && name !== node.id && !/\.py$/i.test(sources[0]))) return null;
+  if (sources.some(f => (py ? f === fw : programName(f) === name))) return null;
+  return `${node.id}: its program '${py ? fw : name}' is not in its folder ${node.id}/${py ? '' : ` (its firmware is ${fw})`}: put it back, or set another program as its top`;
+}
+
 /** A node's folder (its id), or throws when the id is no identifier (#5446: a node's id names its folders). */
 export function nodeDir(id) {
   if (!isName(String(id ?? ''))) throw new Error(`'${id}' is not a device's id: a letter, then letters, digits and _`);

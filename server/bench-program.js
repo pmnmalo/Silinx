@@ -209,7 +209,7 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
   if (was?.status === 'running') throw new P.HttpError(409, `the boards of '${name}' are already being programmed (job ${was.id}); wait for it or cancel it`);
   const job = createJob('program', async j => {
     // (its microcontrollers' firmware built first when not built or out of date, #7787: the plan then read again)
-    const first = await (await import('./firmware-first.js')).buildFirmwareFirst(name, sys.model, node === '*' ? null : [node]);
+    const first = await (await import('./firmware-first.js')).buildFirmwareFirst(name, sys.model, node === '*' ? null : [node], { run: false });
     for (const l of first.lines) j.log(l);
     if (first.error) throw new Error(first.error);
     if (first.lines.length) ({ sys, steps } = await programPlan(name, { node, chosen }));

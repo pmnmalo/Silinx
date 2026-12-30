@@ -71,3 +71,37 @@ uiTest('#7787 Try it builds a node\'s missing firmware first, then runs it, its 
   assert.deepEqual([...new Set(await said(page))], WARNINGS, 'its one warning (the console redrawn in English)');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 240000 });
+
+const GONE = "ERROR: uno: its program 'hello' is not in its folder uno/ (its firmware is uno/build/hello.hex): put it back, or set another program as its top";
+// (its row's Try it, not waited for: the run does not start)
+const start = async (page) => {
+  await page.waitFor(async () => !!(await import('/js/design-bench.js')).shownSystem()?.system?.nodes.some((n) => n.id === 'uno'), [], { what: 'the bench\'s device', timeout: 60000 });
+  await page.eval(async () => { const s = (await import('/js/design-bench.js')).shownSystem(); await (await import('/js/try-it.js')).tryIt({ node: s.system.nodes.find((n) => n.id === 'uno') }); });
+};
+uiTest('#11753 Try it of a device whose program set as its top is gone: refused by its name, its earlier .hex not run nor written over; the browser edition, Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'FwGone', template: 'uart-avr' });
+  const dir = path.join(env.server.workspace, 'FwGone'), hex = path.join(dir, 'uno/build/hello.hex');
+  // (renamed outside Silinx, its last build's .hex there)
+  fs.mkdirSync(path.dirname(hex), { recursive: true });
+  fs.writeFileSync(hex, ':00000001FF\n');
+  fs.renameSync(path.join(dir, 'uno/hello.asm'), path.join(dir, 'uno/other.asm'));
+  await page.openProject('FwGone');
+  await start(page);
+  await nth(page, GONE, 1);
+  await page.eval(browserEdition, true);
+  try {
+    await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
+    await start(page);
+    await nth(page, GONE, 2);
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+    await start(page);
+    await page.waitConsole(/uno: o seu programa 'hello' não está na sua pasta uno\/ \(o seu firmware é uno\/build\/hello\.hex\): reponha-o, ou defina outro programa como o seu topo$/m, { timeout: 60000 });
+  } finally {
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+    await page.eval(browserEdition, false);
+  }
+  assert.equal(await count(page, DONE), 0, 'nothing built');
+  assert.equal(fs.readFileSync(hex, 'utf8'), ':00000001FF\n');
+  assert.deepEqual([...new Set(await said(page))], [GONE]);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 240000 });

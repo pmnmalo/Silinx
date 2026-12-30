@@ -30,9 +30,9 @@ export function nodeProgramOf(node, files) {
     return asm ? of('pic24-asm', asm) : of('pic24-c', nodeProgram(node, files));
   }
   const asm = nodeAssembly(node, files);
-  if (asm) return { kind: 'avr-asm', prog: asm };
+  if (asm) return of('avr-asm', asm);
   const sketch = nodeSketch(node, files);
-  return sketch.error ? null : { kind: 'sketch', prog: sketch };
+  return sketch.error && !sketch.missing ? null : of('sketch', sketch);
 }
 
 /**

@@ -11,7 +11,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { mcuBoard } from './bench-doc.js';
-import { relInNode } from './bench-layout.js';
+import { missingProgram, relInNode } from './bench-layout.js';
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, isXc16 } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
@@ -31,7 +31,8 @@ function program(n, files) {
   const own = mine(files, n.id);
   // (a Python board's, its board's languages': core/bench-doc.js MCU_BOARDS; a Pico's in C its C's, below, #9231)
   if (isPythonNode(n)) {
-    const py = own.filter(f => /\.py$/i.test(f));
+    const py = own.filter(f => /\.py$/i.test(f)), missing = missingProgram(n, py);
+    if (missing) return { error: missing };
     const f = py.find(x => x === n.firmware) || py.find(x => /\/main\.py$/i.test(x)) || py.find(x => /\/code\.py$/i.test(x)) || py[0];
     return f ? { file: f } : { error: `${n.id}: no .py in its folder ${n.id}/ to try` };
   }
@@ -56,6 +57,7 @@ function program(n, files) {
     return { file: c.find(f => /\/main\.c$/i.test(f)) || c[0] || s[0] };
   }
   const asm = nodeAssembly(n, files);
+  if (asm?.error) return asm;
   if (asm) return { file: asm.main };
   const sketch = nodeSketch(n, files);
   return sketch.error ? sketch : { file: sketch.main };

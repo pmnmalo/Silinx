@@ -9,11 +9,11 @@
 // Isomorphic ES module, no DOM.
 import { needsBuild, planLine, planLines } from './bench-plan.js';
 
-/** The entries of `plan` a build of the project `name` builds: `node` '*', those not up to date (Build All); a device's id,
+/** The entries of `plan` a build of the project `name` builds: `node` '*', those not up to date (Build All; one whose program set is not there fails, #11753); a device's id,
  *  that one, whatever its state: { chosen }, or { error } (no such device, nothing to build). */
 export function chosenBuilds(plan, name, node) {
   if (!plan.nodes.length) return { error: `the bench of '${name}' has no FPGA or microcontroller to build` };
-  if (node === '*') return { chosen: plan.nodes.filter((e) => needsBuild(e)) };
+  if (node === '*') return { chosen: plan.nodes.filter((e) => needsBuild(e) || e.missing) };
   const one = plan.nodes.find((e) => e.id === node);
   if (!one) return { error: `no device '${node}' to build on the bench of '${name}' (${plan.nodes.map((e) => e.id).join(', ')})` };
   if (!one.build) return { error: `${one.id}: nothing to build: ${planLine(one).slice(one.id.length + 2)}` };
@@ -33,8 +33,9 @@ export async function buildByPlan(plan, chosen, { log, build, isStop = () => fal
   for (const l of planLines(plan)) log(l);
   const built = [], failed = [];
   for (const e of chosen) {
-    log(`${e.id}: building (${e.state}).`);
+    if (!e.missing) log(`${e.id}: building (${e.state}).`);
     try {
+      if (e.missing) throw new Error(e.missing);
       const image = await build(e) ?? e.image;
       built.push(e.id);
       log(`${e.id}: built, ${image}.`);

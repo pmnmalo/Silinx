@@ -10,12 +10,12 @@
 // way (programExpected). Isomorphic.
 import { mcuBoard, newSystem } from './bench-doc.js';
 import { addNode } from './bench-edit.js';
-import { baseLang, relInNode, listedDrawings, sourceLang, LANG_NAMES, VIEW_RE } from './bench-layout.js';
+import { baseLang, relInNode, missingProgram, listedDrawings, sourceLang, LANG_NAMES, VIEW_RE } from './bench-layout.js';
 import { nodeSketch } from './avr-compile.js';
 import { compileProgram, nodeProgramOf } from './device-program-build.js';
 import { drawingC, isCodeFile, nodeCodeOpts } from './drawing-code.js';
 import { listedCode } from './listed-code.js';
-import { buildPythonNode, isPythonNode, pythonNodeFiles } from './python-build.js';
+import { buildPythonNode, isPythonNode, pythonNodeFiles, pythonSources } from './python-build.js';
 import { checkPython } from './py-check.js';
 import { systemInputs, systemFromInputs, loadEngines } from './bench-run.js';
 import { emulationBoards, withBoards, watchBoards } from './bench-emu.js';
@@ -79,6 +79,8 @@ async function pythonProgram(node, files, preferred) {
   const { id } = node, paths = [...files.keys()], read = async f => files.get(f);
   const set = node.firmware && /\.py$/i.test(node.firmware) && relInNode(node.firmware, id) != null && files.has(node.firmware);
   const name = node.runtime === 'circuitpython' ? 'code.py' : 'main.py', main = set ? node.firmware : `${id}/${name}`;
+  const missing = missingProgram(node, pythonSources(paths, id));   // (the one set, not another, #11753)
+  if (missing && node.firmware !== main) return { r: { ok: false, lines: [`ERROR: ${missing}`] } };
   if (!files.has(main)) return { r: { ok: false, lines: [`ERROR: ${id}: no ${name} in its folder ${id}/`] } };
   const r = await buildPythonNode({ ...node, firmware: main }, paths, read, async (text, file) => {
     const d = await checkPython(text, file);
