@@ -90,7 +90,7 @@ uiTest('#4627 #8545 Tasks: the side panel resized by its edge, on its Simulation
   await page.click('#task-view [data-act="max"]');
   assert.ok(near((await side(page)).width, w), 'open again: the width kept');
   // a simulation open: SSim's Instances and Objects in the tab, as wide, dragged by the same handle (SSim's own splitter not shown)
-  await page.click('#task-sim-panel .task-sim-bench .row.sel');
+  await page.click('#task-sim-panel .task-sim-bench .row.sel > .lbl');
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim .isim-wavewin') && /Sim Time: 1,000,000 ps/.test(document.querySelector('.doc:not([hidden]) .isim-st-time')?.textContent || '')
     && !window.Silinx.active.view.state.running, [], { what: 'ISim ran', timeout: 30000 });
   const gs = await side(page);

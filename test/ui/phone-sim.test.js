@@ -36,7 +36,7 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
     assert.deepEqual(await pane(page), ['side', ['side', 'doc', 'console']]);
     const panel = await box(page, '#task-sim-panel');
     assert.ok(panel.x === 0 && panel.w === w, JSON.stringify(panel));
-    await page.tap('#task-sim-panel .task-sim-bench .row.sel');
+    await page.tap('#task-sim-panel .task-sim-bench .row.sel > .lbl');
     await ran(page);
     // the waves: the Document pane, the whole width; the names and values narrower, the waves most of it
     assert.deepEqual(await pane(page), ['doc', ['side', 'doc', 'console']]);

@@ -96,7 +96,8 @@ uiTest('#1422 #8051 Tasks: no Emulate task; with no top module the device\'s Try
   assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), !!document.getElementById('task-emu-panel')]), [false, false]);
   await page.leftTab('design');
   const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
-  assert.equal((await rowItems(page, '#hier', dev))[0], 'Try it (disabled)');
+  const tryIt = async () => (await rowItems(page, '#hier', dev)).filter((i) => /^Try it( \(disabled\))?$/.test(i));   // (by its name: Open is first, #11304)
+  assert.deepEqual(await tryIt(), ['Try it (disabled)']);
   await page.implementation();
   await page.waitFor(() => !!document.querySelector('#procs .task-no-top')?.getClientRects().length, [], { what: 'the note' });
   await page.click('#procs .task-no-top button');
@@ -106,7 +107,7 @@ uiTest('#1422 #8051 Tasks: no Emulate task; with no top module the device\'s Try
   await page.waitFor(() => window.Silinx.project.top === 'top' && document.querySelector('#procs li[data-proc="pins"]')?.getClientRects().length > 0, [], { what: 'its processes (no Try it row, #8444)' });
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.leftTab('design');
-  assert.equal((await rowItems(page, '#hier', dev))[0], 'Try it');
+  assert.deepEqual(await tryIt(), ['Try it']);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV });
 

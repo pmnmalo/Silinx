@@ -37,7 +37,7 @@ async function tapTask(page, task) {
 }
 async function tapAction(page) {
   // (the task's page: its design-flow button, no action button in the task's bar since #1292)
-  if (await page.eval(() => !!document.getElementById('task-sim-panel')?.getClientRects().length)) await page.tap('#task-sim-panel .task-sim-bench .row.sel');   // (Simulate's side panel, #1376)
+  if (await page.eval(() => !!document.getElementById('task-sim-panel')?.getClientRects().length)) await page.tap('#task-sim-panel .task-sim-bench .row.sel > .lbl');   // (Simulate's side panel, #1376)
   else await page.eval(() => document.querySelector(`#toolbar .m-step[data-step="${document.getElementById('left').dataset.page === 'impl' ? 'implement' : 'simulate'}"]`).click());
 }
 // a box on the screen, wholly (a button a finger reaches)
