@@ -66,6 +66,7 @@ jobs:
           [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::the build number: digits ($BUILD)"; exit 1; }
           MP=$(sed -nE 's/^MICROPYTHON_TAG="(v[0-9.]+)".*/\1/p' scripts/micropython-wasm/build.sh)
           TAG="micropython-wasm-$MP-$BUILD"
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "MicroPython $MP for Silinx (build $BUILD)" \
+          # (never the repository's latest release, which is Silinx's: the download links go to it, #11882)
+          gh release create "$TAG" --latest=false --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "MicroPython $MP for Silinx (build $BUILD)" \
             --notes "MicroPython $MP's webassembly port built for the ESP32 node's JSPI back end (#5658) by .github/workflows/micropython-wasm.yml at $GITHUB_SHA. MicroPython: MIT (LICENSE-micropython); the module silinx_jspi and silinx-api.js: AGPL-3.0-only (LICENSE). SHA-256s: SHA256SUMS." \
             out/micropython.mjs out/micropython.wasm out/LICENSE-micropython out/LICENSE out/SHA256SUMS

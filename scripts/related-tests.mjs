@@ -730,6 +730,7 @@ export const REPO_WIDE = [
   'test/imports-exist.test.js',         // 2 s: every module imported by its path exists, the page's too (#9578)
   'test/interface-ids.test.js',         // 1.4 s: the interfaces' ids of before nowhere (#2451)
   'test/kind-conditions.test.js',       // 0.4 s: no architecture nor node kind tested by its name (#6051)
+  'test/latest-release.test.js',        // 0.3 s: every workflow that makes a release: the latest is Silinx's (#11882)
   'test/layering.test.js',              // 0.7 s: every source's imports (the research)
   'test/mcp-tools-size.test.js',        // 0.2 s: every MCP tool's descriptions, of server/mcp.js's TOOLS (#4752): a tool's module
                                         // changed (server/mcp-board.js) selects it through no import (#5096)
