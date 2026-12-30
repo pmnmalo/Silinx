@@ -26,7 +26,7 @@ export function renderTtTable(host, { M, out, select, cycle, readOnly = false, n
     const bits = r.toString(2).padStart(n, '0');
     return h('tr', { class: r === now() ? 'tt-now' : '', 'data-r': String(r) }, h('td', { class: 'tt-idx' }, String(r)), ...[...bits].map(b => h('td', { class: 'tt-in' }, b)),
       ...M.outputs.map(o => {
-        const c = M.table[o][r];
+        const c = M.table[o][r] ?? '0';   // (a table of too many values has only the rows its file gives, #11803)
         return h('td', { class: `tt-cell v${c}${o === out ? ' sel' : ''}`, 'data-out': o, 'data-row': String(r), onclick: () => cycle(o, r) }, c);
       }));
   };

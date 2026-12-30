@@ -28,7 +28,7 @@ import { ttDivider } from './tt-divider.js';
 import { ICON, toolWide } from './editor-icons.js';
 import { setChoice, toolbarMenu } from './toolbar-menu.js';
 import {
-  normalizeTable, shapeTable, analyzeOutput, parseExpr, exprColumn,
+  normalizeTable, normColumn, shapeTable, analyzeOutput, parseExpr, exprColumn,
   kmapLayout, kmapRects, MAX_EDIT_INPUTS, MAX_KMAP_INPUTS, setOutputLogic, formOf,
 } from '/core/logic.js';
 import { cellText, placeKmap } from './tt-kmap3d.js';
@@ -224,8 +224,8 @@ export function mountTtEditor(container, opts = {}) {
   const changed = (user) => { if (readOnly) { M = normalizeTable(JSON.parse(hist[hi])); render(); return; }   // (read only: nothing changes)
     snap(); render(); opts.onChange?.(M, user ? { user: true } : undefined); };   // (user: in a dialog, the main toolbar's Undo's, #2505)
   const cycle = (o, r) => {
-    const c = M.table[o][r];
-    M.table[o] = M.table[o].slice(0, r) + NEXT[c] + M.table[o].slice(r + 1);
+    const col = normColumn(M.table[o], M.inputs.length);   // (whole: a table of too many values has only the rows given, #11803)
+    M.table[o] = col.slice(0, r) + NEXT[col[r]] + col.slice(r + 1);
     delete M.exprs[o]; delete M.solutions?.[o];   // the column no longer comes from the typed expression; its first minimal solutions (#2950)
     changed();
   };
@@ -269,7 +269,7 @@ export function mountTtEditor(container, opts = {}) {
       L.colCodes.forEach((c, j) => svg.append(sv('text', { x: ox + j * C + C / 2, y: oy - 6, class: 'tt-k-code', 'text-anchor': 'middle' }, bits(c, L.colVars.length))));
       L.rowCodes.forEach((c, i) => svg.append(sv('text', { x: ox - 6, y: oy + i * C + C / 2 + 4, class: 'tt-k-code', 'text-anchor': 'end' }, bits(c, L.rowVars.length))));
       for (let i = 0; i < rowsN; i++) for (let j = 0; j < colsN; j++) {
-        const mt = L.minterm(mi, i, j), v = M.table[out][mt];
+        const mt = L.minterm(mi, i, j), v = M.table[out][mt] ?? '0';
         const g = sv('g', { class: `tt-kcell v${v}`, 'data-row': mt });
         g.append(sv('rect', { x: ox + j * C, y: oy + i * C, width: C, height: C }));
         g.append(sv('text', { x: ox + j * C + 3, y: oy + i * C + 10, class: 'tt-k-m' }, mt));
@@ -295,7 +295,7 @@ export function mountTtEditor(container, opts = {}) {
       svg.append(gl);
       svg.append(sv('rect', { x: ox, y: oy, width: gw, height: gh, class: 'tt-k-frame' }));
     });
-    placeKmap({ host: kmapHost, options: grpSel, svg, changed: () => renderKmap(), d3, layout: L, col: M.table[out], terms: res.terms, groups, colors: COLORS, onCell: mt => cycle(out, mt), title: c => `${vn(L.mapVars)} = ${bits(c, L.mapVars.length)}` });   // (3D: #1407)
+    placeKmap({ host: kmapHost, options: grpSel, svg, changed: () => renderKmap(), d3, layout: L, col: normColumn(M.table[out], M.inputs.length), terms: res.terms, groups, colors: COLORS, onCell: mt => cycle(out, mt), title: c => `${vn(L.mapVars)} = ${bits(c, L.mapVars.length)}` });   // (3D: #1407)
     // legend: one line per group
     const leg = h('div', { class: 'tt-legend' }, picker || null);
     res.terms.forEach((t, ti) => {

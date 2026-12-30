@@ -291,12 +291,10 @@ export function formatExpr(e, notation = 'textbook') {
 
 // ===================================================================== columns, canonical forms
 export function normColumn(col, n) {
-  const s = String(col ?? '').toUpperCase().replace(/-/g, 'X');
-  const len = 1 << n;
-  let out = '';
-  for (let r = 0; r < len; r++) { const c = s[r]; out += c === '1' || c === '0' || c === 'X' ? c : '0'; }
-  return out;
+  return givenColumn(col, n).padEnd(1 << n, '0');
 }
+// a column's rows as they are given, those missing at its end left out (read as 0)
+const givenColumn = (col, n) => String(col ?? '').toUpperCase().replace(/-/g, 'X').slice(0, 1 << n).replace(/[^01X]/g, '0');
 
 const idxOf = (col, ch) => { const o = []; for (let r = 0; r < col.length; r++) if (col[r] === ch) o.push(r); return o; };
 
@@ -589,7 +587,9 @@ export function normalizeTable(d) {
   doc.outputs = (Array.isArray(doc.outputs) ? doc.outputs : []).map(String);
   const n = doc.inputs.length;
   const t = doc.table && typeof doc.table === 'object' ? doc.table : {};
-  doc.table = Object.fromEntries(doc.outputs.map(o => [o, normColumn(t[o], n)]));
+  // (a table of too many values, an error of validateTable's: its columns not filled, only the rows it gives, #11803)
+  const column = valuesError(n, doc.outputs.length) ? givenColumn : normColumn;
+  doc.table = Object.fromEntries(doc.outputs.map(o => [o, column(t[o], n)]));
   const ex = doc.exprs && typeof doc.exprs === 'object' ? doc.exprs : {};
   doc.exprs = Object.fromEntries(doc.outputs.filter(o => typeof ex[o] === 'string' && ex[o].trim()).map(o => [o, ex[o]]));
   doc.notes = String(doc.notes ?? '');
@@ -601,7 +601,7 @@ export function normalizeTable(d) {
 }
 
 /** Why a table of so many inputs and outputs is refused, or null: more values than MAX_VALUES (#11424). */
-const valuesError = (nIn, nOut) => {
+export const valuesError = (nIn, nOut) => {
   const n = nOut * 2 ** nIn;
   return n > MAX_VALUES ? `the truth table has ${n} values (outputs × 2^inputs), more than the limit of ${MAX_VALUES}` : null;
 };
