@@ -6891,7 +6891,8 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
 
 - There is one row per port bit. A bus's bit is `led<3>`, as in a UCF; the other formats write `led[3]`.
 - In a UCF, `x[1]` and `x(1)` of a bus of the top are read as `x<1>`, and written so when they change. Another name in brackets stays as
-  it is written; a file written whole marks it `# not a port of the top module`.
+  it is written, with no comment added to its line, and Check Constraints says it is no port; a file written whole marks it
+  `# not a port of the top module`.
 - In a UCF an escaped Verilog name and a VHDL extended identifier take the name XST gives them: `\opcode[0]` is
   `_opcode[0]_`, `\Mixed\` is `_Mixed_`.
 
@@ -6943,7 +6944,9 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
   each time the set of such pins changes: *pins assigned more than once: M5, P11.* Where two parts of the board are on the pin (#10932), it
   names them: *20: LED4 and SW4 are both on it, and a design uses only one of them*. On a pin of more than two parts (the OrangeCrab's 0) they are
   those of the ports given to it.
-- **Clear All** takes every port off its pin. Undo and Redo cover the pins and the file's text together.
+- **Clear All** takes every port off its pin, its other properties and its clock's period with it, in a file written by hand too. A property given
+  to several pins (`led<*>`, a whole bus) stays (#11733); a line that gives several pins one pin (`NET "led*" LOC`) is refused, with its
+  number, in a UCF and an XDC. `pin_planning`'s `clear` is the same. Undo and Redo cover the pins and the file's text together.
 
 ### Auto-assign from Board
 

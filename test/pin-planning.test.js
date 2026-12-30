@@ -102,6 +102,41 @@ test('a pin given leaves the rest of a file written by hand: its comments (#1080
   }
 });
 
+test('#11733 Clear All of a file with a property of several pins: every port off its pin, that line kept, in each format', () => {
+  const cleared = (id, text, more) => { const b = boardOf(id); return planPins({ device: b.device, board: b, top: 'top', ports: PORTS, text, clear: true, ...more }); };
+  const ucf = '# mine\nNET "clk" LOC = "B8" | IOSTANDARD = LVCMOS33 ;\nNET "clk" TNM_NET = "clk" ;\nTIMESPEC "TS_clk" = PERIOD "clk" 20 ns HIGH 50% ;\n'
+    + 'INST "r_0" IOB = TRUE ;\nNET "led<*>" SLEW = SLOW ;\nNET "led<0>" LOC = "M5" | SLEW = FAST ;\n';
+  const u = cleared('basys2', ucf);
+  assert.equal(u.text, '# mine\n# NET "clk" LOC = "" ;  # unassigned\nINST "r_0" IOB = TRUE ;\nNET "led<*>" SLEW = SLOW ;\n# NET "led<0>" LOC = "" ;  # unassigned\n');
+  assert.deepEqual(u.unassigned, ['clk', 'sw<1>', 'sw<0>', 'led<1>', 'led<0>']);
+  // (then the board's pins, or one given)
+  const auto = cleared('basys2', ucf, { auto: true });
+  assert.deepEqual([auto.unassigned, auto.text.includes('\nNET "led<*>" SLEW = SLOW ;\n')], [[], true]);
+  assert.match(cleared('basys2', ucf, { pins: { 'led<1>': 'M11' } }).text, /^NET "led<1>" LOC = "M11" \| IOSTANDARD = LVCMOS33 ;$/m);
+  // [a pin's statements, the line of several pins], a bus's name and a pattern's
+  const of = { ulx3s: ['LOCATE COMP "led[0]" SITE "B2";', n => `IOBUF PORT "${n}" IO_TYPE=LVCMOS33 DRIVE=4;`], tangnano9k: ['IO_LOC "led[0]" 10;', n => `IO_PORT "${n}" IO_TYPE=LVCMOS18 PULL_MODE=UP;`],
+    'de10-lite': ['set_location_assignment PIN_A8 -to led[0]', n => `set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to ${n}`],
+    'crosslink-nx-evn': ['ldc_set_location -site {E17} [get_ports {led[0]}]', n => `ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports {${n}}]`] };
+  for (const [id, [pin, several]] of Object.entries(of)) for (const n of ['led', 'led[*]']) assert.equal(cleared(id, `${pin}\n${several(n)}\n`).text, `${several(n)}\n`, `${id} ${n}`);
+  for (const n of ['led', '{led[*]}', '*']) {
+    const x = `set_property IOSTANDARD LVCMOS33 [get_ports ${n}]\n`, r = cleared('basys3', `set_property PACKAGE_PIN U16 [get_ports {led[0]}]\n${x}`).text;
+    assert.ok(r.startsWith(`${x}\n# Configuration\n`), r);
+    assert.doesNotMatch(r, /PACKAGE_PIN/);
+  }
+  // (each pin's own statement alone in a PCF and a CCF)
+  assert.equal(cleared('icebreaker', '# a\nset_io led[0] 11\n').text, '# a\n');
+  assert.equal(cleared('gatemate-evb', '# a\nNET "led[0]" Loc = "IO_EB_B1";\n').text, '# a\n');
+  // (one line that puts several ports on a pin: refused, with its line; a pin given to a whole bus in an LPF, no port's, goes)
+  assert.throws(() => cleared('basys2', 'NET "led*" LOC = "M5" | SLEW = SLOW ;\nNET "clk" LOC = "B8" ;\n'), /^Error: line 1: clk, led\* cannot be changed without changing led<0>: change them in the text$/);
+  assert.equal(cleared('ulx3s', 'LOCATE COMP "led" SITE "B2";\nIOBUF PORT "led" IO_TYPE=LVCMOS33;\n').text, 'IOBUF PORT "led" IO_TYPE=LVCMOS33;\n');
+});
+
+test('#11733 a UCF\'s bracket name that is no port, and a bus bit\'s x[1], stay as written, no comment added', () => {
+  const text = 'NET "opcode[1]" LOC = "L3" ;\nNET "led[1]" LOC = "M11" ;\n';
+  assert.equal(plan({ text, pins: { clk: 'B8' } }).text, `${text}NET "clk"    LOC = "B8" ;\n`);
+  assert.equal(plan({ text, pins: { 'led<1>': 'P7' } }).text, 'NET "opcode[1]" LOC = "L3" ;\nNET "led<1>" LOC = "P7" ;\n');
+});
+
 test('a port named __proto__ is a net as any other (#3553)', () => {
   const r = plan({ ports: [{ name: '__proto__', dir: 'in', width: 1, msb: null, lsb: null }], pins: JSON.parse('{"__proto__": "P11"}'), attributes: JSON.parse('{"__proto__": {"pull": "up"}}') });
   assert.deepEqual(Object.keys(r.assignments), ['__proto__']);

@@ -13,7 +13,7 @@
 // and a phone's (#5121): its notice at the right end of its toolbar, the assignments shown, nothing changed (Auto-assign
 // and Clear All hidden, the table's fields disabled, no port dragged nor taken off its pin).
 import { constraintsExt } from './constraints-format.js';
-import { readToEdit } from '/core/constraints-edit.js';
+import { clearedPins, readToEdit } from '/core/constraints-edit.js';
 import { pinAttrsOf } from '/core/constraints-check.js';
 import { topGenerics } from '/core/board-constraints.js';
 import { toolWide } from './editor-icons.js';
@@ -198,7 +198,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   const portsBtn = panelToggle(root, h('button', { type: 'button', class: 'asm-btn asm-wide', title: 'Show / hide the ports panel' }, '☰ Ports'), { cls: 'ports-open', key: PORTS_KEY });
   // (Check before Clear All, #5642: Check Constraints, read only too)
   const checkBtn = toolWide('check', 'Check', 'Check the constraints file: its syntax, the top module\'s ports, the board\'s pins (Check Constraints)', () => check(), 'pp-check');
-  const clearBtn = toolWide('del', 'Clear All', 'Remove every pin assignment', () => { textView.sync(); asg = {}; clocks = []; if (changed()) render(); }, 'pp-clear');
+  const clearBtn = toolWide('del', 'Clear All', 'Remove every pin assignment', () => { textView.sync(); asg = clearedPins(pj.device, asg, ports); clocks = []; if (changed()) render(); }, 'pp-clear');
   autoBtn.hidden = clearBtn.hidden = readOnly;
   const editing = h('div', { class: 'asm-group' }, autoBtn, checkBtn, clearBtn);
   const bar = h('div', { class: 'asm-toolbar pp-bar' },

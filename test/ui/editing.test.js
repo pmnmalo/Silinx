@@ -2,7 +2,7 @@
 // the Design hierarchy, the processes that do not need ISE, I/O Pin Planning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject, readWs, tick } from './harness.js';
+import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -438,7 +438,10 @@ uiTest('I/O Pin Planning: assign from the board resources, auto-assign, saved UC
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelector('.pp-status')?.textContent === '9/9 I/Os assigned');
   await page.click('.pp-bar .asm-btn', { text: 'Clear All' });
   await page.waitFor(() => document.querySelector('.pp-status').textContent === '0/9 I/Os assigned');
-  await tick(100);
+  // (saved so, the line of several pins and the others still there, #11733)
+  await page.waitFor(async () => !/^NET .*LOC/m.test(await (await fetch('/api/projects/PinPj/file?path=basys2/constraints/top.ucf')).text()), [], { what: 'the pins off in the file' });
+  const cleared = await readWs(env, 'PinPj', 'basys2/constraints/top.ucf');
+  for (const line of ['NET "led<*>" SLEW = SLOW ;', 'INST "r_0" IOB = TRUE ;', 'NET "sw<0>" OFFSET = IN 5 ns BEFORE "clk" ;']) assert.ok(cleared.includes(line), `kept: ${line}\n${cleared}`);
 });
 
 // #34: escaped Verilog port names (the EPFL benchmarks' \opcode[0] ) are XST's in the UCF: _opcode[0]_
@@ -479,8 +482,8 @@ uiTest('I/O Pin Planning and Check Constraints: escaped port names (\\opcode[0] 
 });
 
 // #63: a hand-written NET "opcode[1]" (the HDL name of the escaped port \opcode[1] , not a bus bit)
-// stays as written; the bits of a bus written x[1] / x(1) are the planner's x<1>
-uiTest('I/O Pin Planning keeps a hand-written bracket name that is not a bus bit (opcode[1]) as written; x[1] of a bus is x<1>', E, async (page) => {
+// stays as written; the bits of a bus written x[1] / x(1) are the planner's x<1>, their lines as written until they change (#10805)
+uiTest('I/O Pin Planning keeps the bracket names of a hand-written file as written: opcode[1], no bus bit, and x[1], read as x<1>; Check Constraints says the first is no port', E, async (page) => {
   const V = 'module top(input [1:0] x, input \\opcode[1] , output y);\n  assign y = ^x ^ \\opcode[1] ;\nendmodule\n';
   await makeProject(env, { name: 'BrPj', top: 'top', board: 'basys2', constraints: 'basys2/constraints/top.ucf',
     files: { 'basys2/src/top.v': V, 'basys2/constraints/top.ucf': 'NET "opcode[1]" LOC = "L3" ;\nNET "x[1]" LOC = "P11" ;\nNET "x(0)" LOC = "K3" ;\n' } });
@@ -490,23 +493,21 @@ uiTest('I/O Pin Planning keeps a hand-written bracket name that is not a bus bit
   const rows = await page.eval(() => [...document.querySelectorAll('.pp-table tr')].slice(1).map((r) => `${r.cells[0].textContent}=${r.cells[3].querySelector('input').value}`));
   assert.deepEqual([...rows].sort(), ['_opcode[1]_=', 'x<0>=K3', 'x<1>=P11', 'y=']);
   assert.equal(await page.eval(() => document.querySelector('.pp-status').textContent), '2/4 I/Os assigned');
-  // an edit saves the UCF: opcode[1] as written (not opcode<1>), the bus bits as x<i>
+  // an edit saves the UCF: the lines of nothing that changed as they were, no comment added (#11733)
   await page.eval(() => { const r = [...document.querySelectorAll('.pp-table tr')].find((x) => x.cells[0]?.textContent === 'y'); const inp = r.cells[3].querySelector('input'); inp.value = 'M5'; inp.dispatchEvent(new Event('change')); });
   await page.waitFor(() => document.querySelector('.pp-status').textContent === '3/4 I/Os assigned');
   await page.waitFor(async () => /NET "y"\s+LOC = "M5"/.test(await (await fetch('/api/projects/BrPj/file?path=basys2/constraints/top.ucf')).text()), [], { what: 'pin planning saved' });
   const ucf = await readWs(env, 'BrPj', 'basys2/constraints/top.ucf');
-  assert.match(ucf, /^NET "opcode\[1\]"\s+LOC = "L3" ; {2}# not a port of the top module$/m);
-  assert.match(ucf, /^NET "x<1>"\s+LOC = "P11" ;$/m);
-  assert.match(ucf, /^NET "x<0>"\s+LOC = "K3" ;$/m);
-  assert.doesNotMatch(ucf, /opcode<1>/);
+  assert.equal(ucf, 'NET "opcode[1]" LOC = "L3" ;\nNET "x[1]" LOC = "P11" ;\nNET "x(0)" LOC = "K3" ;\nNET "y"    LOC = "M5" ;\n');
   // Check Constraints names the port as ngdbuild finds it
   await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/top.ucf');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
-  await page.waitConsole(/Process "Check Constraints" failed \(1 error\(s\), 1 warning\(s\)\)/);
+  await page.waitConsole(/Process "Check Constraints" failed \(1 error\(s\), 3 warning\(s\)\)/);
   const log = await page.eval(() => window.__console());
-  assert.ok(log.includes('ERROR:ConstraintSystem - "basys2/constraints/top.ucf" Line 7: NET "opcode[1]" is not found by ISE: XST names the port \'opcode[1]\' _opcode[1]_ in its netlist (use NET "_opcode[1]_")'), log);
-  assert.ok(log.includes('WARNING:ConstraintSystem - "basys2/constraints/top.ucf" Line 7: 1 port bit(s) of \'top\' have no LOC: _opcode[1]_'), log);
+  for (const [line, bit] of [[2, 1], [3, 0]]) assert.ok(log.includes(`WARNING:ConstraintSystem - "basys2/constraints/top.ucf" Line ${line}: use x<${bit}> for a bus bit in UCF`), log);
+  assert.ok(log.includes('ERROR:ConstraintSystem - "basys2/constraints/top.ucf" Line 1: NET "opcode[1]" is not found by ISE: XST names the port \'opcode[1]\' _opcode[1]_ in its netlist (use NET "_opcode[1]_")'), log);
+  assert.ok(log.includes('WARNING:ConstraintSystem - "basys2/constraints/top.ucf" Line 4: 1 port bit(s) of \'top\' have no LOC: _opcode[1]_'), log);
 });
 
 // #65: VHDL extended identifiers are XST's _Mixed_ in the UCF, their case kept
