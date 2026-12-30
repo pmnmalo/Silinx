@@ -16,6 +16,7 @@ import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, withBounds } from './elab-bounds.js';
+import { boundType, enumOf, oneResult, sharedLiteral } from './elab-literal.js';
 import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -173,7 +174,8 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
       return fold({ k: 'rfn', f: name, a: ra[0], b: ra[1], t: REAL });
     }
     case 'minimum': case 'maximum': {
-      const a = besideSigned(A(0), A(1)), b = besideSigned(A(1), a);
+      const as = boundType(E, args[0], args[1], null, loc), B = i => (as ? bindExpr(E, given(args, i, name, loc), as, loc) : A(i));
+      const a = besideSigned(B(0), B(1)), b = besideSigned(B(1), a);
       const c = { k: 'bin', o: name === 'minimum' ? '<' : '>', a, b, t: BOOL, meta: true };
       return fold({ k: 'cond', c, a, b, t: a.t });
     }
@@ -382,6 +384,9 @@ export function vectorRule(E, a, b) {
 
 const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');
 
+/** Is the expression x (the parser's) a character literal? */
+export const isChar = x => !!(x && ((x.op === 'str' && x.char) || (x.op === 'lit' && x.scalar && x.ch)));
+
 // VHDL overloaded subprogram: the alternative whose parameter types fit the actuals (first
 // exactly - signedness, type marks -, then by kind of type); the last declared one otherwise.
 export function pickOverload(E, entry, rawArgs, loc) {
@@ -390,7 +395,8 @@ export function pickOverload(E, entry, rawArgs, loc) {
   try {
     acts = rawArgs.map(a => {
       const x = a?.named !== undefined ? a.value : a;
-      return a == null ? null : x.op === 'aggregate' ? { named: a.named, items: x.items } : { named: a.named, n: bindExpr(E, x, null, loc) };
+      const lits = sharedLiteral(E, x);
+      return a == null ? null : x.op === 'aggregate' ? { named: a.named, items: x.items } : lits ? { named: a.named, lits } : { named: a.named, n: bindExpr(E, x, null, loc) };
     });
   } catch (e) {
     if ((e instanceof ElabError || e instanceof SimError) && !e.callNesting) return entry;
@@ -414,6 +420,8 @@ export function pickOverload(E, entry, rawArgs, loc) {
   const own = new Map();   // (an item's expression -> its node, with no context's type; null: it has none of its own)
   const itemFits = (x, pt, strict) => {
     if (x.op === 'aggregate') return aggFits(x.items, pt, strict);
+    const lits = sharedLiteral(E, x);
+    if (lits) return lits.some(l => fitsType(l, pt, strict));
     if (!own.has(x)) { let n = null; try { n = bindExpr(E, x, null, loc); } catch (e) { if (!(e instanceof ElabError || e instanceof SimError) || e.callNesting) throw e; } own.set(x, n); }
     const n = own.get(x);
     return !n || (isChar(x) && (pt.char || (pt.kind === 'logic' && pt.scalar))) || fitsType(n, pt, strict);
@@ -433,7 +441,6 @@ export function pickOverload(E, entry, rawArgs, loc) {
     if (pt.unconstrained ? open : !open && !choices.some(c => c?.range) && choices.length !== (pt.kind === 'array' ? pt.len : pt.w)) return false;
     return items.every(i => itemFits(i.value, pt.kind === 'array' ? pt.elem : BIT, strict));
   };
-  const isChar = x => !!(x && ((x.op === 'str' && x.char) || (x.op === 'lit' && x.scalar && x.ch)));
   // a character literal ('q') is a character, not a one-character string (it binds as either)
   const charLit = k => { const r = rawArgs[k]; const x = r && r.named !== undefined ? r.value : r; return isChar(x); };
   const fits = (alt, strict) => {
@@ -448,22 +455,24 @@ export function pickOverload(E, entry, rawArgs, loc) {
       let pt;
       try { pt = elabType(alt.E, ps[i].type, true); } catch { return false; }
       if (charLit(k)) { if (pt.char) continue; if (pt.kind === 'str' && strict) return false; }
-      if (a.items ? !aggFits(a.items, pt, strict) : !fitsType(a.n, pt, strict)) return false;
+      if (a.items ? !aggFits(a.items, pt, strict) : a.lits ? !a.lits.some(l => fitsType(l, pt, strict)) : !fitsType(a.n, pt, strict)) return false;
     }
     return ps.every((p, i) => used.has(i) || p.default);
   };
+  if (acts.some(a => a?.lits)) oneResult(entry.alts.filter(a => fits(a, true)), loc);
   return entry.alts.find(a => fits(a, true)) || entry.alts.find(a => fits(a, false)) || entry;
 }
 
 // The expected type of a subprogram's k-th actual when it is an aggregate: its parameter's type,
 // if constrained (a function's or a procedure's, #4411) or, VHDL's, an unconstrained array of other than bits
 // (#10459), or a vector with no range for named choices (#11617), or VHDL's & for a parameter of an array type (#10396); null otherwise
-export function aggregateParamType(entry, k, a) {
+export function aggregateParamType(entry, k, a, E) {
   const text = entry.E?.lang === 'vhdl' && (a?.op === 'str' || (a?.op === 'lit' && !a.scalar));   // (a string literal, #11311)
-  if (a?.op !== 'aggregate' && a?.op !== 'pattern' && a?.op !== 'concat' && !text) return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
+  if (a?.op !== 'aggregate' && a?.op !== 'pattern' && a?.op !== 'concat' && !text && !sharedLiteral(E, a)) return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
   let at = null;
   try { at = elabType(entry.E, entry.decl.params[k].type, true); } catch { at = null; }
   if (text) return isText(a, at) ? at : null;
+  if (a.op === 'ref') return enumOf(at);   // (a literal of more than one type, #11944)
   return at && (a.op === 'concat' ? joins(a, at) : !at.unconstrained || (a.op === 'aggregate' && (at.kind === 'array' || (at.kind === 'logic' && a.items.some(i => i.choices))))) ? at : null;
 }
 
@@ -508,7 +517,7 @@ export function bindCall(E, entry, rawArgs, name, loc) {
   argExprs = argExprs.map((a, k) => a || paramDefault(E, entry, k, argExprs[0], loc) || null);   // (default values)
   const args = argExprs.map((a, k) => {
     if (!a) throw new ElabError(`missing argument '${decl.params[k].name}' in call to '${name}'`, loc);
-    const n = strVec(E, bindExpr(E, a, aggregateParamType(entry, k, a), loc));
+    const n = strVec(E, bindExpr(E, a, aggregateParamType(entry, k, a, E), loc));
     // a std_logic string literal (kept as a string in report messages) for a vector parameter
     const pt = decl.params[k].type;
     if (E.lang === 'vhdl' && n.t.kind === 'str' && pt && (pt.kind === 'logic' || (pt.kind === 'named' && stdTypeName(pt.name)?.kind === 'logic'))) return openBounds(entry, k, strAsLogic(n, { t: { kind: 'logic' } }), a);

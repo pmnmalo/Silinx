@@ -127,7 +127,7 @@ export const declarationMethods = {
         if (this.acceptOp(':')) type = this.parseSubtypeIndication();
         this.expectKw('is');
         const target = this.parseExpression();
-        let signature = false;
+        let signature = false, result = null;   // (result: the type after return, which of an enumeration's literals it is, #11944)
         if (this.isOp('[')) {
           // subprogram alias: `alias name is subprogram_name [signature];` (the signature only
           // selects among overloads, which are not distinguished here) -> { kind:'subalias', ... }
@@ -136,6 +136,7 @@ export const declarationMethods = {
           do {
             if (this.isOp('[')) depth++;
             else if (this.isOp(']')) depth--;
+            result = this.isKw('return', -1) ? this.peek().value : result;
             this.next();
           } while (depth > 0 && this.peek().type !== 'eof');
         }
@@ -145,7 +146,7 @@ export const declarationMethods = {
           return [];
         }
         this.expectOp(';');
-        if (signature) return [{ kind: 'subalias', name, target: target.name, loc: this.loc(tok) }];
+        if (signature) return [{ kind: 'subalias', name, target: target.name, ...(result && { result }), loc: this.loc(tok) }];
         return [{ kind: 'alias', name, type, target, loc: this.loc(tok) }];
       }
       case 'file': {
@@ -330,7 +331,8 @@ export const declarationMethods = {
     if (this.isKw('range') && e.op === 'ref') {
       this.next();
       if (this.acceptOp('<>')) return null;
-      return this.parseRange();
+      const r = this.parseRange();   // (its type mark: not enumerable, what walks the names reads the bounds alone, #11944)
+      return r && Object.defineProperty(r, 'mark', { value: e, enumerable: false });
     }
     return { of: e, reverse: false };
   },

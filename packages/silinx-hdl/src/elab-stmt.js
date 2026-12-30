@@ -6,6 +6,7 @@ import { THIS_CALLS, joins, openBounds, openParam, paramDefault, recvMethod, str
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { hasLength } from './elab-sign.js';
 import { withBounds } from './elab-bounds.js';
+import { boundType, enumOf, loopType, markType } from './elab-literal.js';
 import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
 import { namedBlock } from './elab-disable.js';
 import { weakTold } from './interp-weak.js';
@@ -286,7 +287,7 @@ function bindCase(E, s, loc) {
     if (ch.range) {
       const r = ch.range;
       if (r.of) { const er = evalRange(E, r); return { range: { lo: cI(er.left), hi: cI(er.right) } }; }
-      return { range: { lo: bindExpr(E, r.left, null, loc), hi: bindExpr(E, r.right, null, loc) } };
+      return { range: { lo: bindExpr(E, r.left, enumOf(sel.t), loc), hi: bindExpr(E, r.right, enumOf(sel.t), loc) } };
     }
     return bindExpr(E, ch, sel.t, loc);
   });
@@ -311,7 +312,7 @@ function bindForRange(E, s, loc) {
   if (!E.fb) throw new ElabError('loop outside of a process', loc);
   const init = r.from.k === 'c' ? fitVal(r.from.val, INT) : V.fromInt(0);
   const i = E.fb.alloc(INT, init, s.var);
-  sc.def(s.var, { kind: 'loc', i, t: INT, lvl: E.fb.level, loop: true });
+  sc.def(s.var, { kind: 'loc', i, t: loopType(E, r.ix, INT), lvl: E.fb.level, loop: true });
   const LE = { ...E, sc, loops: [...(E.loops ?? []), { fb: E.fb, i, from: r.from, to: r.to }] };   // (its variable's values: elab-length.js rangeOf)
   const span = E.lang === 'vhdl' && (r.from.k !== 'c' || r.to.k !== 'c') ? loopSpan(E, r.from, r.to, r.down) : null;
   return { k: 'forrange', var: i, varT: INT, from: r.from, to: r.to, down: r.down, ...(span && { span }), body: bindStmt(LE, s.body, loc), loc, file: E.file, label: s.label };
@@ -387,12 +388,12 @@ function evalRangeDyn(E, r, loc) {
     const own = E.lang === 'vhdl' && !(r.of.op === 'ref' && E.sc.lookup(r.of.name)?.kind === 'type') && !(r.of.name && stdTypeName(r.of.name)) && ownRange(bindExpr(E, r.of, null, loc), r.reverse);
     if (own) return own;   // (a parameter's of a run-time length, #10694)
     const er = evalRange(E, r);
-    return { from: cI(er.left), to: cI(er.right), down: er.desc };
+    return { from: cI(er.left), to: cI(er.right), down: er.desc, ix: er.ix };
   }
-  const from = bindExpr(E, r.left, null, loc), to = bindExpr(E, r.right, null, loc);
+  const as = boundType(E, r.left, r.right, markType(E, r), loc), from = bindExpr(E, r.left, as, loc), to = bindExpr(E, r.right, as, loc);
   let down = r.dir === 'downto';
   if (!r.dir && from.k === 'c' && to.k === 'c') down = V.toNum(from.val) > V.toNum(to.val);
-  return { from, to, down };
+  return { from, to, down, ix: enumOf(from.t) };
 }
 
 // True if a Verilog name (dotted or not) starts with a scope: the module itself or a module above
@@ -489,7 +490,7 @@ export function bindCallStmt(E, s, loc) {
     const p = decl.params[k];
     if (!p) throw new ElabError(`too many arguments for '${name}'`, loc);
     if (p.dir === 'out') return null;
-    return openBounds(entry, k, textActual(E, bindExpr(E, a, aggregateParamType(entry, k, a), loc), a, p.type, loc), a);   // an aggregate: its parameter's type (#4411)
+    return openBounds(entry, k, textActual(E, bindExpr(E, a, aggregateParamType(entry, k, a, E), loc), a, p.type, loc), a);   // an aggregate: its parameter's type (#4411)
   });
   // VHDL `signal` parameters refer to the actual signal (assignments inside the procedure drive
   // it at once, across waits), instead of being copied in and out

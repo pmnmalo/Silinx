@@ -16,13 +16,14 @@ import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, exprText, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
-import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given, isText, joins, openText, ownVector, positional, stringOf, svMethod, textAggregate, turnTo, vectorRule } from './elab-call.js';
+import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given, isChar, isText, joins, openText, ownVector, positional, stringOf, svMethod, textAggregate, turnTo, vectorRule } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ofPrefix, ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
 import { noteBounds } from './elab-bounds.js';
 import { positionAttr } from './elab-position.js';
+import { boundType, elementType, enumOf, literalAlias, literalNode, pairType, sharedLiteral } from './elab-literal.js';
 import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, openSigned, orderedArrays, toArray, toRecord, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
 import { packedElem, packedSlice, partNode } from './elab-packed.js';
@@ -53,8 +54,9 @@ export function lookupScoped(E, name, loc) {
 
 // VHDL subprogram alias: the alias name stands for the subprogram (a user subprogram: the same
 // entry; a built-in one: calls are redirected to its name)
-export function defSubAlias(E, name, target) {
+export function defSubAlias(E, name, target, result) {
   const te = E.sc.lookup(target);
+  if (te?.lits) return void E.sc.def(name, literalAlias(E, te, result));   // (#11944)
   E.sc.def(name, te && (te.kind === 'func' || te.kind === 'subalias') ? te : { kind: 'subalias', target });
 }
 
@@ -164,7 +166,7 @@ function bindExpr0(E, e, expect, loc) {
       const entry = e.pkg ? packageScope(E.ctx, e.pkg, E.file, loc, E)?.lookup(e.name) : lookupOrErr(E, e.name, loc);
       if (entry?.kind === 'subalias') return bindExpr0(E, { ...e, name: entry.target }, expect, loc);
       if (entry) {
-        const n = refNode(E, entry, e.name);
+        const n = entry.lits ? literalNode(entry, e.name, expect, e.pkg, loc) : refNode(E, entry, e.name);   // (#11944)
         if (n) return expect?.kind === 'logic' ? strVec(E, n) : n;
         if (entry.kind === 'func') return bindCall(E, entry, [], e.name, loc);
         if (entry.kind === 'type') throw new ElabError(`type '${e.name}' used as a value`, loc);
@@ -217,7 +219,8 @@ function bindExpr0(E, e, expect, loc) {
     case 'concat': {
       // (one with named choices beside &: a vector of its choices' length, #11696)
       const named = p => E.lang === 'vhdl' && p.op === 'aggregate' && expect?.kind !== 'array' && p.items.some(i => i.choices);
-      let parts = e.parts.map(p => bindExpr(E, p, named(p) ? { ...vecT(0), unconstrained: true } : null, loc)), rows = arrayConcat(E, e, parts, expect, loc);
+      const el = elementType(E, e, expect, loc);
+      let parts = e.parts.map(p => bindExpr(E, p, named(p) ? { ...vecT(0), unconstrained: true } : sharedLiteral(E, p) ? el : null, loc)), rows = arrayConcat(E, e, parts, expect, loc);
       if (rows) return rows; else if (E.lang === 'vhdl' && (expect?.kind === 'str' || parts.some(p => p.t.kind === 'str' || p.t.char))) {
         // "ab" & "-" & 'c': the string literals made of std_logic characters are strings here
         parts = parts.map((p, k) => (p.k === 'c' && p.t.kind === 'logic' && !p.src && (p.strText !== undefined || e.parts[k].ch)
@@ -406,7 +409,7 @@ const svString = (E, n) => n.t.kind === 'str' && strVec(E, n) === n;
 
 function indexNode(E, base, idxExpr, loc) {
   if (base.t.kind === 'queue' || base.t.kind === 'assoc') return svClasses(ElabError, loc).queueElem(E, base, idxExpr, loc);   // (#8782)
-  const index = vsize(E, bindExpr(E, idxExpr, null, loc));
+  const index = vsize(E, bindExpr(E, idxExpr, base.t.ix, loc));
   if (base.own) return ownIndex(base, index);
   const inPrefix = ofPrefix(base, b => ({ k: 'bit', base: b, index, t: BIT, chk: true }), index);
   if (inPrefix) return inPrefix;
@@ -456,7 +459,7 @@ function fixedWidth(E, left, right, dir) {
 
 export function sliceNode(E, base, leftE, rightE, loc, dir) {
   if (base.t.kind === 'queue') return svClasses(ElabError, loc).queueSlice(E, base, leftE, rightE, loc);   // (#8782)
-  const left = vsize(E, bindExpr(E, leftE, null, loc)), right = vsize(E, bindExpr(E, rightE, null, loc));
+  const ix = boundType(E, leftE, rightE, base.t.ix, loc), left = vsize(E, bindExpr(E, leftE, ix, loc)), right = vsize(E, bindExpr(E, rightE, ix, loc));
   // a slice of a string (s(1 to n), n known at run time too): a string
   if (base.t.kind === 'str') return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: STR };
   if (base.t.kind === 'array') return arraySliceNode(E, base, left, right, loc, dir);
@@ -634,11 +637,12 @@ function bindBinary(E, e, expect, loc) {
 function bindBinary1(E, e, expect, loc, a) {
   const o = e.o;
   let b;
-  if (a) b = bindExpr(E, e.b, a.t.kind === 'logic' || a.t.kind === 'enum' ? a.t : null, loc);
+  if (a) b = bindExpr(E, e.b, a.t.kind === 'logic' ? a.t : enumOf(a.t), loc);
   else if (e.a.op === 'aggregate' && e.b.op !== 'aggregate') { b = bindExpr(E, e.b, null, loc); a = bindExpr(E, e.a, b.t, loc); }
-  else { a = bindExpr(E, e.a, ARITH.has(o) || BITWISE.has(o) ? expect : null, loc); b = bindExpr(E, e.b, a.t.kind === 'logic' || a.t.kind === 'enum' || joins(e.b, a.t) ? a.t : null, loc); if (E.lang === 'vhdl' && a.t.kind === 'logic' && joins(e.a, b.t)) a = bindExpr(E, e.a, b.t, loc); }
+  else { a = bindExpr(E, e.a, ARITH.has(o) || BITWISE.has(o) ? expect : pairType(E, e.a, e.b, loc), loc); b = bindExpr(E, e.b, a.t.kind === 'logic' || joins(e.b, a.t) ? a.t : enumOf(a.t), loc); if (E.lang === 'vhdl' && a.t.kind === 'logic' && joins(e.a, b.t)) a = bindExpr(E, e.a, b.t, loc); }
   if (E.lang === 'vhdl' && isText(e.b, a.t)) b = bindExpr(E, e.b, openText(a.t), loc);   // (m = "01", of any length)
   else if (E.lang === 'vhdl' && isText(e.a, b.t)) a = bindExpr(E, e.a, openText(b.t), loc);
+  if (E.lang === 'vhdl' && CMP.has(o) && b.t.kind === 'enum' && a.t.kind !== 'enum' && isChar(e.a)) a = bindExpr(E, e.a, b.t, loc);   // ('B' = state, #11944)
   if (CMP.has(o)) { if (a.t.kind === 'str') b = asText(E, b, e.b, loc); else if (b.t.kind === 'str') a = asText(E, a, e.a, loc); }
   if (E.lang === 'vhdl' && (BITWISE.has(o) || ARITH.has(o))) { a = asOperand(E, a, b); b = asOperand(E, b, a); }
   // (SystemVerilog's string variable compared, #8782: as text, a literal one too)
@@ -708,11 +712,11 @@ function bindAttr(E, e, loc) {
   const at = e.attr.toLowerCase();
   if (NEED_ARGUMENT.has(at)) given(e.args, 0, `${e.prefix.name ?? ''}'${at}`, loc);   // (#11414)
   if (at === 'image' || at === 'to_string') {
-    const a = bindExpr(E, e.args[0], null, loc);
-    // T'image(x): formatted as a value of T (boolean / enumeration prefixes)
     const pe = e.prefix.op === 'ref' ? (e.prefix.pkg ? packageScope(E.ctx, e.prefix.pkg, E.file, loc, E)?.lookup(e.prefix.name) : E.sc.lookup(e.prefix.name)) : null;
     const it = pe && pe.kind === 'type' && pe.t && (pe.t.kind === 'enum' || pe.t.kind === 'bool') ? pe.t
       : e.prefix.op === 'ref' && /^boolean$/i.test(e.prefix.name) ? BOOL : e.prefix.op === 'ref' && /^character$/i.test(e.prefix.name) ? CHAR : null;
+    // T'image(x): formatted as a value of T (boolean / enumeration prefixes)
+    const a = bindExpr(E, e.args[0], sharedLiteral(E, e.args[0]) ? it : null, loc);
     if (it === CHAR && a.k === 'str' && a.value.length === 1) return { k: 'image', a: charConst(a.value), t: STR, it };
     return { k: 'image', a, t: STR, ...(it ? { it } : {}), ...(at === 'to_string' ? { ts: true } : {}) };
   }
@@ -763,7 +767,7 @@ function bindAttr(E, e, loc) {
     case 'val': return fold({ k: 'conv', a: bindExpr(E, e.args[0], null, loc), ext: true, t });
     case 'succ': case 'pred': case 'leftof': case 'rightof': {
       // ('leftof is 'pred, 'rightof is 'succ; the other way round for a descending integer subtype)
-      const a = bindExpr(E, e.args[0], null, loc);
+      const a = bindExpr(E, e.args[0], sharedLiteral(E, e.args[0]) ? t : null, loc);
       const up = at === 'succ' || (at === 'rightof') !== !!t.rdown;
       if (t.kind === 'int') return fold({ k: 'bin', o: up ? '+' : '-', a, b: cint(1), t: INT });
       return fold({ k: 'bin', o: up ? '+' : '-', a, b: { k: 'c', val: V.fromInt(1, a.t.w, false), t: vecT(a.t.w) }, t });
@@ -807,7 +811,7 @@ function bindApply(E, e, expect, loc) {
     // m(i, j) of a multi-dimensional array (an array of arrays): one index per dimension
     while (args.length > 1 && base.t.kind === 'array') {
       const a = args.shift();
-      base = fold({ k: 'elem', base, index: bindExpr(E, a.named !== undefined ? a.value : a, null, loc), t: base.t.elem });
+      base = fold({ k: 'elem', base, index: bindExpr(E, a.named !== undefined ? a.value : a, base.t.ix, loc), t: base.t.elem });
     }
     if (args.length !== 1) throw new ElabError(`'${name}' indexed with ${args.length} indices`, loc);
     const a = args[0].named !== undefined ? args[0].value : args[0];
