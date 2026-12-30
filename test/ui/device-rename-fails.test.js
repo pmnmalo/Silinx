@@ -12,7 +12,6 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const NOTHING = 'Nothing was changed: what was done before the error was taken back.';
 // (a file listed, then gone as it is read, its folder being renamed by the server: not yet, listed again, #10431; here alone)
 const until = async (f, what) => {
   for (let t0 = Date.now(); Date.now() - t0 < 20000; await new Promise((r) => setTimeout(r, 50))) try { if (f()) return; } catch (e) { if (e.code !== 'ENOENT') throw e; }
@@ -66,10 +65,11 @@ uiTest('#9369 Rename Folder…, a link of a drawing refused: the folder its old 
   assert.equal(await page.eval(() => window.__refused), 1);
   assert.deepEqual(files('FolderBack'), was);
   const said = await lines(page);
-  assert.ok(said.some((l) => l === 'ERROR: cannot rename folder basys2: no space left on the disk') && said.includes(NOTHING), said.join('\n'));
+  assert.ok(said.includes('ERROR: cannot rename folder basys2: no space left on the disk'), said.join('\n'));
   assert.ok((await page.eval(() => window.Silinx.docs.map((d) => d.path))).includes('basys2/src/top.vhd'));
-  // (a folder inside the device's: its files, their links and its open file at the new paths)
-  assert.equal(await page.eval(async () => (await import('/js/files-page.js')).moveFolder('basys2/src', 'basys2/hdl')), true);
+  // (a folder inside the device's: its files, their links and its open file at the new paths; as its menu runs it, a command)
+  const renamed = (from, to) => page.eval(async (a, b) => { const [{ runAction }, { moveFolder }] = await Promise.all([import('/js/ui.js'), import('/js/files-page.js')]); await runAction('Rename Folder…', () => moveFolder(a, b)); }, from, to);
+  await renamed('basys2/src', 'basys2/hdl');
   const now = files('FolderBack');
   assert.deepEqual(Object.keys(now).sort(), Object.keys(was).map((f) => f.replace('basys2/src/', 'basys2/hdl/')).sort());
   assert.equal(JSON.parse(Buffer.from(now['basys2/hdl/traffic.fsm.json'], 'hex')).generatedFile, 'basys2/hdl/traffic.vhd');
@@ -83,11 +83,11 @@ uiTest('#9369 Rename Folder…, a link of a drawing refused: the folder its old 
   await settled(page);
   assert.deepEqual(files('FolderBack'), now);
   // (a folder whose file the bench names, the bench open: it follows on the disk and on the page, nothing asked)
-  assert.equal(await page.eval(async () => (await import('/js/files-page.js')).moveFolder('basys2/constraints', 'basys2/pins')), true);
+  await renamed('basys2/constraints', 'basys2/pins');
   await settled(page);
   const named = (parts) => parts.find((p) => p.label === 'basys2').constraints;
   assert.equal(named(JSON.parse(Buffer.from(files('FolderBack')['bench.circ.json'], 'hex')).parts), 'basys2/pins/top.ucf');
-  await page.waitFor(() => window.Silinx.docs.find((d) => d.path === 'bench.circ.json')?.circuitEditor?.getModel().parts.find((p) => p.label === 'basys2').constraints === 'basys2/pins/top.ucf', [], { what: 'the open bench following' });
+  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'circ:bench.circ.json')?.circuitEditor?.getModel().parts.find((p) => p.label === 'basys2').constraints === 'basys2/pins/top.ucf', [], { what: 'the open bench following' });
   assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay').length), 0, 'nothing asked');
 }, { timeout: 120000 });
 
@@ -127,7 +127,7 @@ uiTest('#9369 a node\'s Id, its bench refused as it is saved: its folder its old
   await until(() => JSON.stringify(JSON.parse(files('NodeBack')['silinx.json']).system) === JSON.stringify({ emulate: { nodes: ['logic'], models: { logic: 'postsynth' } } }), 'its settings with its new name');
 }, { timeout: 120000 });
 
-uiTest('#9369 a device deleted, silinx.json refused: the bench and the project as they were, no Undo step; tried again, done', E, async (page) => {
+uiTest('#9369 a device deleted, its change refused: the bench and the project as they were, no Undo step; tried again, done', E, async (page) => {
   const was = await open(page, 'DeleteBack', 'uart-avr'), undo = await page.eval(() => window.SilinxApp.history.undoLabel());
   const remove = async () => {
     await page.eval(async () => {
@@ -139,12 +139,12 @@ uiTest('#9369 a device deleted, silinx.json refused: the bench and the project a
     await page.eval(() => window.__deleting);
     await settled(page);
   };
-  await refuse(page, '/api/projects/DeleteBack$');
+  await refuse(page, '/change$');   // (one request, #11717)
   await remove();
   assert.equal(await page.eval(() => window.__refused), 1);
   assert.deepEqual(files('DeleteBack'), was);
   const said = await lines(page);
-  assert.ok(said.includes('ERROR: Delete: no space left on the disk') && said.includes(`ERROR: Delete: ${NOTHING}`), said.join('\n'));
+  assert.ok(said.includes('ERROR: Delete: no space left on the disk'), said.join('\n'));
   assert.equal(await page.eval(() => window.SilinxApp.history.undoLabel()), undo);
   assert.ok(await page.eval(() => window.Silinx.project.files.some((f) => f.path === 'fpga/uart.vhd')), 'its sources in the open project');
   await remove();

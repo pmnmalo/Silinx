@@ -12,6 +12,7 @@ const counts = (s) => s.replace(/(\d+) source file\(s\)/g, '$1 ficheiro(s) de fo
 const halfway = (kind, what) => (/^the devices? /.test(what) ? `a mudança de nome ${what.startsWith('the devices') ? 'dos dispositivos' : 'do dispositivo'} ${what.replace(/^the devices? /, '').replace(' to ', ' para ')}` : /^the module /.test(what) ? `a mudança de nome do módulo ${what.slice(11).replace(' to ', ' para ')}` : kind === 'deletion' ? `a eliminação de ${what}` : kind === 'addition' ? `a adição de ${what}` : `a mudança de nome de ${what.replace(' to ', ' para ')}`);
 const halfwayMove = (kind, m, to) => `${kind === 'copy' ? 'a cópia' : 'a passagem'} do módulo ${m} para ${to === 'the Library' ? 'a Biblioteca' : to === 'the bench' ? 'a bancada' : to}`;
 const halfwayCopy = w => { const [a, b] = w.split(' to '); return `a cópia ${/, /.test(a) ? 'dos dispositivos' : 'do dispositivo'} ${a} para ${b}`; };
+const halfwayOff = w => `a eliminação ${/, /.test(w) ? 'dos dispositivos' : 'do dispositivo'} ${w} da bancada`;
 const halfwayWhy = why => why.replace(/^(.+) changed since by another program$/, 'alterado entretanto por outro programa: $1');
 // (what the person does for a change left halfway to be finished, #10853: core/change-note.js toFinish)
 const heldPt = w => w.replace(/^the workspace's folder (.+)$/, 'a pasta $1 da área de trabalho');
@@ -93,6 +94,10 @@ export const PROJECT_PT_PATTERNS = [
   [/^ERROR: Project "(.+)": its device (\S+) not named (\S+), as the folder that has its files \((.+)\): left as they were, its version before kept\.$/, 'ERROR: Projeto "$1": o seu dispositivo $2 não passou a chamar-se $3, como a pasta que tem os seus ficheiros ($4): ficaram como estavam, guardada antes a sua versão.'],
   [/^ERROR: Project "(.+)": its device (\S+) not named (\S+), as the folder that has its files \((.+?)\): not all put back, (.+), its version before kept\.$/, 'ERROR: Projeto "$1": o seu dispositivo $2 não passou a chamar-se $3, como a pasta que tem os seus ficheiros ($4): nem tudo foi reposto, $5, guardada antes a sua versão.'],
   // (a change that a stop left halfway, #11406, #11407: core/change-note.js)
+  [/^Project "([^"]+)": the deletion of the devices? (.+) from the bench, stopped halfway, was finished\.$/, (_, p, w) => `Projeto "${p}": ${halfwayOff(w)}, parada a meio, foi terminada.`],
+  [/^WARNING: Project "([^"]+)": the deletion of the devices? (.+) from the bench, stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfwayOff(w)}, parada a meio, não pôde ser terminada (${halfwayWhy(why)}): foi desfeita.`],
+  [/^WARNING: Project "([^"]+)": the deletion of the devices? (.+) from the bench, stopped halfway, could be neither finished nor taken back \((.+)\): look for its folder and its board on the bench\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfwayOff(w)}, parada a meio, não pôde ser terminada nem desfeita (${halfwayWhy(why)}): procure a sua pasta e a sua placa na bancada.`],
+  [/^'(.+)' was changed meanwhile \(by another window, tab or tool\): nothing was deleted; try again$/, '\'$1\' foi alterado entretanto (por outra janela, separador ou ferramenta): nada foi eliminado; tente de novo'],
   [/^Project "([^"]+)": the (rename|deletion|addition) of (.+), stopped halfway, was finished\.$/, (_, p, k, w) => `Projeto "${p}": ${halfway(k, w)}, parada a meio, foi terminada.`],
   [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada (${halfwayWhy(why)}): foi desfeita.`],
   // (a module's move or copy from a place to another, #11608, #11619)

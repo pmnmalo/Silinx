@@ -1739,6 +1739,11 @@ uno/src/prog.asm, stopped halfway, was finished." A bench or a drawing that anot
 (Rename Folder…, the MCP's `rename_file`) takes the same with it and is one noted change too (#11715), `{ "op": "folder", "from", "to", "folders": [[from, to]], … }`: that folder alone moved, and
 the drawings and the bench that name its files written. In a project shared live the owner's page does it for an editor's rename (`core/collab-files.js`).
 
+**A device deleted from the bench** (#7570, #11717, `core/device-remove-apply.js`) is one noted change too, `{ "op": "off", "from": <the devices' names>, "to": "bench", … }`: the bench without
+them and their folders' sources out of the project. With the MCP's `delete_folders`, `"drops": [<their folders>]` go to the workspace's trash last, once the rest is written: a stop before it leaves
+them whole. One left halfway is finished at the project's next opening; when another program changed the bench since and it still has the device, it is taken back, or, when the folder is in the trash already,
+left as it is, and the console says so. A device deleted beside other operations of `edit_circuit` is all or none, not noted.
+
 When a change's bench no longer holds one device alone, the settings which that device leaves to the project (its language, its standard) are finished with it (#11716).
 
 A file that another program changed is never written over: not at the settling, nor by a rename or a move whose files change while it is worked out, which is

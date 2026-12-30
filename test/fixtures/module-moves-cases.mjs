@@ -12,6 +12,8 @@ import { changedBenchPart } from '../../core/device-change.js';
 import { changedProcessorPart } from '../../core/device-change-mcu.js';
 import { changeDeviceLanguage } from '../../core/device-language.js';
 import { copiedDevices, copyDeviceFiles } from '../../core/device-copy.js';
+import { deleteFromBench, deletionNote } from '../../core/device-remove-apply.js';
+import { asOneChange } from '../../core/whole-change.js';
 import { copyParts, pasteParts } from '../../core/circuit-edit.js';
 import { textTag } from '../../core/text-tag.js';
 import { compile, elaborate } from '../../core/compile.js';
@@ -115,7 +117,18 @@ const copyOf = (labels, to, make) => ({ issue: 11716, make, what: `the copy of t
   return copyDeviceFiles(P, n, c.copies, { path: BENCH, text: JSON.stringify(c.model, null, 2), ifMatch: textTag(text) });
 } });
 
+// (#11717: the devices of these names deleted from the bench, as its Delete does; `trash`: their folders in the trash too, as the MCP's delete_folders)
+const deleted = (labels, make, { single = false, trash = false } = {}) => ({ issue: 11717, make, what: `the deletion of the device${labels.length > 1 ? 's' : ''} ${labels.join(', ')} from the bench`, run: async (P, n) => {
+  const text = await P.readFile(n, BENCH), m = JSON.parse(text), now = JSON.stringify({ ...m, parts: m.parts.filter(p => !labels.includes(p.label)) }, null, 2);
+  if (!trash) return deleteFromBench(P, n, { devices: labels, text: now, single, ifMatch: textTag(text) });
+  const run = async (W) => { await W.writeFile(n, BENCH, now); for (const l of labels) await W.deleteFile(n, l, { trash: true }); };
+  return P.commitChange ? asOneChange(P, n, () => deletionNote(labels), run) : run(P);
+} });
+
 export const CASES = {
+  'Deletion of a device alone': deleted(['basys2'], async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); }, { single: true }),
+  'Deletion of two devices at once': deleted(['basys2', 'two'], withFile),
+  'Deletion of a device with its folder': deleted(['two'], withFile, { trash: true }),
   'Copy of a device alone': copyOf(['basys2'], ['basys2_2'], async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); }),
   'Copy of two devices at once': copyOf(['two', 'uno'], ['two_2', 'uno_2'], programs),
   // (`again`: its last write the project's settings as they are already, its bench holding its language: nothing left to finish)
