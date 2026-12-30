@@ -7,6 +7,10 @@ import { removeCopied } from '../../core/remove-copied.js';
 import { convertModuleToSchematic, writeConversion } from '../../core/hdl-to-sch.js';
 import { renameDevices } from '../../core/device-rename.js';
 import { renamePath } from '../../core/file-rename.js';
+import { changeNode, changeNoted, changeProcessor, storeHooks } from '../../core/device-change-apply.js';
+import { changedBenchPart } from '../../core/device-change.js';
+import { changedProcessorPart } from '../../core/device-change-mcu.js';
+import { compile, elaborate } from '../../core/compile.js';
 import { renameNode } from '../../core/bench-node.js';
 import { renamedDevicePart } from '../../core/device-folder.js';
 import { useProjectParts } from '../../core/circuit-kicad.js';
@@ -81,7 +85,28 @@ export const programs = async (P, n) => {
   await onBench(P, n, m => { for (const p of m.parts) { if (p.label === 'uno') p.firmware = 'uno/build/other.hex'; if (p.label === 'two') p.constraints = 'two/constraints/top.ucf'; } });
 };
 
+// (#11713: a device made another board, its ports those of its sources in the store)
+const portsIn = (P, n) => async (top) => {
+  const d = elaborate(compile((await P.readSources(n)).filter(s => !s.missing && s.role !== 'sim')), top).top;
+  return { generics: [], ports: d.ports.map(p => { const w = p.sig.t, bus = w.w > 1 || (w.kind === 'logic' && !w.scalar); return { name: p.name, dir: p.dir, width: w.w, msb: bus ? w.left : null, lsb: bus ? w.right : null, bus }; }) };
+};
+const changed = (label, make, how) => ({ issue: 11713, make, what: `the change of the device ${label}`, run: async (P, n) => {
+  const m = normalizeCircuit(JSON.parse(await P.readFile(n, BENCH))), p = m.parts.find(x => x.label === label), { op, r } = how(m, p), said = [];
+  if (r.error) throw new Error(r.error);
+  const out = await changeNoted(op, P, n, m, p, r, W => ({ say: (...l) => said.push(...l), ports: portsIn(W, n), ...storeHooks(W, n) }));
+  return { ...out, said };
+} });
+const toBoard = (target, more = {}) => (m, p) => ({ op: changeNode, r: changedBenchPart(m, p.id, target, more) });
+const toProcessor = board => (m, p) => ({ op: changeProcessor, r: changedProcessorPart(m, p.id, board, { taken: [] }) });
+const withTop = async (P, n) => { await kept(traffic([]))(P, n); await onBench(P, n, m => { m.parts.find(p => p.label === 'basys2').module = 'top'; }); };
+const built = async (P, n) => { await programs(P, n); await P.writeFile(n, 'uno/build/other.hex', ':00000001FF\n'); };
+
 export const CASES = {
+  'Change of an FPGA beside others for another board': changed('basys2', withTop, toBoard({ board: 'nexys2' })),
+  'Change of an FPGA beside others for another family, in Verilog': changed('basys2', withTop, toBoard({ board: 'basys3' }, { lang: 'verilog' })),
+  'Change of the language of an FPGA beside others': changed('basys2', withTop, (m, p) => toBoard({ board: 'basys2' }, { lang: 'verilog' })(m, p)),
+  'Change of a microcontroller beside others': changed('uno', built, toProcessor('arduino-mega')),
+  'Change of a microcontroller alone': changed('uno', async (P, n) => { await P.createProject({ name: n, template: 'regs-avr' }); await P.writeFile(n, 'uno/build/regs.hex', ':00000001FF\n'); await onBench(P, n, m => { m.parts.find(p => p.label === 'uno').firmware = 'uno/build/regs.hex'; }); }, toProcessor('arduino-mega')),
   'Rename of the program a microcontroller runs': { ...named('uno/src/other.asm', 'uno/src/prog.asm'), make: programs },
   'Rename of the constraints file of a device beside others': { ...named('two/constraints/top.ucf', 'two/constraints/pins.ucf'), make: programs },
   'Rename of the constraints file of a device alone': { ...named('basys2/constraints/top.ucf', 'basys2/constraints/pins.ucf'), make: async (P, n) => { await P.createProject({ name: n, template: 'traffic-fpga' }); } },

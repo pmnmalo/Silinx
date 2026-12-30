@@ -64,6 +64,11 @@ function hooks(P, name, lines) {
   };
 }
 
+// a change applied as one noted change (#11713), its lines: a device's beside others, a processor board's
+async function noted(op, name, ...args) {
+  const lines = [], { changeNoted } = await import('../core/device-change-apply.js'), store = await (await import('./mcp-library-moves.js')).noted();
+  try { return { ...await changeNoted(op, store, name, ...args, (W) => hooks(W, name, lines)), lines }; } catch (e) { throw e.toolError ? e : toolError(e.message); }
+}
 // a change applied (core/device-change-apply.js's `op`), all of it or nothing (#9369), its lines; a refusal the tool's error
 async function applied(op, name, ...args) {
   const lines = [];
@@ -76,14 +81,14 @@ async function changeProcessor(name, m, p, board, runtime) {
   const roots = (await P.fileTree(name)).map((f) => f.split('/')[0]);
   const r = M.changedProcessorPart(m, p.id, board, { runtime, taken: [...(m.parts ?? []).filter((x) => x !== p).map((x) => String(x.label || x.id)), ...roots] });
   if (r.error) throw toolError(r.error);
-  return { ...await applied((await import('../core/device-change-apply.js')).changeProcessor, name, m, p, r), constraints: null };
+  return { ...await noted((await import('../core/device-change-apply.js')).changeProcessor, name, m, p, r), constraints: null };
 }
 
 // a multi-device project's device changed
 async function changeNode(name, m, p, target, lang) {
   const r = (await import('../core/device-change.js')).changedBenchPart(m, p.id, target, { lang });
   if (r.error) throw toolError(r.error);
-  return applied((await import('../core/device-change-apply.js')).changeNode, name, m, p, r);
+  return noted((await import('../core/device-change-apply.js')).changeNode, name, m, p, r);
 }
 
 // a single device's changed: its bench's part, then its target and language (set_design_properties'), its constraints
