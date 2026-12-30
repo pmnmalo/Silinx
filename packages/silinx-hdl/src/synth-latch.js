@@ -15,7 +15,7 @@ const all = n => (1n << BigInt(n)) - 1n;
 const OPS = new Set(['+', '-', '*', '<', '<=', '>', '>=', '==', '!=']);   // (the operators of a loop's bounds whose value is worked out)
 const HELD = new Set(['logic', 'int', 'bool', 'enum']);   // (the types whose value is one number)
 /** Whether a Verilog expression, worked out at a greater width, has no value that its own width w does not hold: s & m, not s + 1. */
-const holds = (n, w) => {
+export const holds = (n, w) => {
   if (n.k === 'cond') return holds(n.a, w) && holds(n.b, w);
   if (n.k === 'un' && (n.o === '~' || n.o === '-')) return n.o === '~' && n.es && holds(n.a, w);
   if (n.k !== 'bin' || n.ew === undefined) return n.t.w <= w;
