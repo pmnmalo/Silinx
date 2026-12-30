@@ -3,7 +3,7 @@
 // XDL design the rest of the flow reads (the timing, the pins, the bitstream). Moved from
 // packages/silinx-fpga/research/nextpnr-s3e/lib.mjs, which re-exports it.
 import { writeXdl } from '../xdl.js';
-import { portIndex } from '../nextpnr-ports.js';
+import { portIndex } from '../port-names.js';
 import { initToEquation } from './lut.js';
 import { paramBits } from './netlist.js';
 import { BRAM_WIDTH } from './pack.js';

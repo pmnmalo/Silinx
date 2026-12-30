@@ -4,7 +4,7 @@
 // e50f) eight of every one; and a pin reaches some PLLs only. Quartus Prime takes nine (the ninth, and more from the other pins,
 // on regional clocks and on links nextpnr-mistral has not). Measured, a design built from each pin with the outputs below and with
 // one more (nextpnr-mistral 0.2.0, the last two parts 0.4.0); a part or a pin not here is left to nextpnr-mistral to judge.
-import { portBitName } from './nextpnr-ports.js';
+import { portBitName } from './port-names.js';
 
 const PIN_OUTPUTS = {
   '5CSEBA6U23I7': { V11: 4, V12: 4, E11: 4, D12: 4, Y13: 8, Y15: 8, W21: 8, Y24: 8 },
