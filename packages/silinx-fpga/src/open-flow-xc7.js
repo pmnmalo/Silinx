@@ -19,6 +19,7 @@ import { XDC } from './xdc.js';
 import { loadChipdb } from './nextpnr-io.js';
 import { portBits, bitConstraints, lostClock } from './nextpnr-ports.js';
 import { fasmToFrames } from './fpga/xc7/frames.js';
+import { writeHighStarts } from './fpga/netlist.js';
 import { bitstreamXc7 } from './fpga/xc7/bitstream.js';
 import { xc7DbPart, xc7DieOf } from './fpga/xc7/die.js';
 import { constrainedNets, clockLine } from './nextpnr-timing.js';
@@ -70,6 +71,15 @@ export function xc7OverDie(text, top, part) {
   for (const c of Object.values(JSON.parse(text).modules[top]?.cells || {})) n[c.type] = (n[c.type] || 0) + 1;
   const blockRams = (n.RAMB36E1 || 0) + Math.ceil((n.RAMB18E1 || 0) / 2), dsps = n.DSP48E1 || 0;
   return [...(blockRams > own.blockRams ? [`${blockRams} block RAMs of ${own.blockRams}`] : []), ...(dsps > own.dsps ? [`${dsps} DSPs of ${own.dsps}`] : [])];
+}
+
+/** Yosys's netlist (its text) with the 1 that an FDPE or an FDSE with no INIT starts at written in it: nextpnr takes one with
+ *  none, or the synthesis's x, as 0 (#11740). (A latch never gets here: xc7Latches.) */
+export function xc7HighStarts(text) {
+  if (!/"FD[PS]E(_1)?"/.test(text)) return text;
+  const j = JSON.parse(text);
+  for (const m of Object.values(j.modules)) writeHighStarts(m);
+  return JSON.stringify(j);
 }
 
 /** Yosys's netlist (its text) with each BSCANE2 as nextpnr's xilinx takes it: a BSCAN (its BELs' type) on the BEL of its
@@ -319,7 +329,7 @@ function mountXc7(ctx) {
     const chipdb = await loadChipdb(nextpnr, dbPart, log, StepError);
     const router = nextpnr.router || 'router1';
     let netlist;
-    const srl = xc7Srl31(netlistText());
+    const srl = xc7Srl31(xc7HighStarts(netlistText()));
     try { netlist = xc7BscanCells(srl.text, part); } catch (e) { throw new StepError(e.message, [], ''); }
     const args = seed => xc7ParArgs({ part: dbPart, router, seed, xdc: !!xdc.text });
     const files = { 'chipdb.bin': chipdb, 'netlist.json': netlist.text, ...(xdc.text && { 'design.xdc': xdc.text }) };
