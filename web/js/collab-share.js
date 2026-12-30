@@ -535,7 +535,7 @@ async function onDrawingEdits(s, paths) {
   if (undo) {
     collabLog(`WARNING: An editor's change undone (an editor changes the project's text files and drawings only): ${paths.filter(p => !drawingHere(p)).join(', ') || paths.join(', ')}.`, 'warn');
   }
-  if (undo || gone) await resync();
+  if (undo || gone) resync();   // (not waited for: what comes before it there, an editor's rename, waits for the drawings' writes, #12004)
 }
 // a drawing's merged model written to the disk when it is not what the disk has (its last text put, bases), through
 // the import gate (an editor's change: the project untrusted first), its open editor clean, its HDL generated again;
