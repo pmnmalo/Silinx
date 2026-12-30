@@ -958,14 +958,15 @@ class Parser {
   always() {
     const loc = this.loc();
     const kw = this.next().v;
+    const comb = kw === 'always_comb' || kw === 'always_latch';
     let sens = null;
-    if (kw === 'always_comb' || kw === 'always_latch') sens = 'all';
+    if (comb) sens = 'all';
     else if (this.is('@')) {
       this.next();
       sens = this.eventList();
     }
     const body = this.stmt();
-    return { kind: 'process', label: null, sens, initial: false, decls: [], body: [body], loc };
+    return { kind: 'process', label: null, sens, initial: false, decls: [], body: [body], loc, ...(comb && { comb }) };
   }
 
   eventList() {

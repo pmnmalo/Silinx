@@ -27,7 +27,7 @@
 // Testbench files (role 'sim') only get the rules, not the warnings.
 import * as V from './values.js';
 import { clocksOf } from './schematic.js';
-import { walk } from './bound-walk.js';
+import { unseenReads, walk } from './bound-walk.js';
 import { readsOf } from './elaborate.js';
 import { simulationBranch, synthesisSkips } from './translate-off.js';
 import { mountDesignRules } from './lint-design.js';
@@ -598,6 +598,11 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
 
   // ===================================================================== sensitivity lists
   for (const p of logicProcs) {
+    // (a Verilog block that waits for nothing, what it needs read by a task or a function that it calls alone, #11908)
+    if (p.lang === 'verilog' && p.sens === 'all' && !p.triggers.length) for (const { name, reads } of unseenReads(p.body)) {
+      const lost = reads.filter(s => writers.has(s) || insts.some(i => i.ports?.some(q => q.sig === s && q.dir !== 'out')));
+      if (lost.length) add('sensitivity', 'warning', fileOf(p), p.loc?.line, `The always block does not run when these signals change, as only '${name}', which it calls, reads them: ${lost.map(s => `<${short(s)}>`).join(' ')}`, 'Silinx');
+    }
     if (p.kind !== 'process' || !Array.isArray(p.sens)) continue;
     const inf = pinfo.get(p);
     const listed = new Set((p.triggers || []).map(t => t.sig));

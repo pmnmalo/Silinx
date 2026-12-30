@@ -354,6 +354,13 @@ export const HINTS = [
       fix: "Escreva always @* (ou always @(*)) para lógica combinatória: assim o Verilog põe na lista todos os sinais lidos." },
   },
   {
+    id: 'sensitivity-call', check: 'sensitivity', re: /^The always block does not run when these signals change, as only '(.+)', which it calls, reads them: (.+)$/,
+    en: { explain: "An always @* waits for the signals that its own statements read, and an always_comb for those that the functions it calls read too, not a task. Here only '$1' reads $2, so in simulation the block does not run again and its outputs keep their first values, while synthesis builds the logic: simulation and hardware differ.",
+      fix: "Pass the signals to '$1' as arguments: the block then reads them itself. In SystemVerilog, if '$1' is a function, always_comb in place of always @* is enough." },
+    pt: { explain: "Um always @* espera pelos sinais que as suas próprias instruções leem, e um always_comb também pelos que as funções que chama leem, não uma task. Aqui só '$1' lê $2, por isso na simulação o bloco não volta a correr e as suas saídas ficam com os primeiros valores, enquanto a síntese constrói a lógica: a simulação e o hardware ficam diferentes.",
+      fix: "Passe os sinais a '$1' como argumentos: assim é o próprio bloco que os lê. Em SystemVerilog, se '$1' for uma função, basta always_comb em vez de always @*." },
+  },
+  {
     id: 'multi-driver', check: 'multi-driver', re: /^Multi-source in Unit <([^>]+)> on signal <([^>]+)>; this signal is connected to multiple drivers \((.+)\)/,
     en: { explain: "'$2' is assigned in more than one place ($3): two processes / always blocks, or a process and a concurrent assignment, or an instance output plus an assignment. In hardware that is two outputs wired together (a short circuit); in simulation the value becomes X. ISE stops with an error.",
       fix: "Assign '$2' in one process / always block only: put all the assignments of '$2' together (use if / case to choose the value), or use a different signal for each place and combine them (e.g. with a multiplexer). A bus with several tri-state drivers is written in the language, not with two primitives: assign $2 = en ? 1'bz : a; for each driver (in VHDL, $2 <= 'Z' when en = '1' else a;)." },

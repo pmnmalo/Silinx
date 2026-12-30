@@ -62,16 +62,17 @@ export function moduleToVhdl(source, { modules = [], unit = 'ns' } = {}) {
     ...(ports.length ? indent([`port (`, ...indent(ports.map((g, i) => g + (i < ports.length - 1 ? ';' : ''))), ');']) : []), `end ${name};`];
   // the architecture: its declarations, then its statements
   for (const n of readOuts) { const T = cx.type(n); cx.names.set(n, { ...T, vhdl: T.internal, kind: 'signal' }); }
-  // (late: the signals whose initial value names a constant, after it)
-  const decls = [], late = [];
+  // (late: the signals whose initial value names a constant, after it; reading: the functions that read signals, after those)
+  const decls = [], late = [], reading = [];
   for (const p of (mod.params || []).filter(q => q.local)) decls.push(`constant ${cx.name(p.name)} : ${typeText(cx, cx.type(p.name))} := ${valueOfType(cx, p.default, cx.type(p.name), p)};`);
   for (const d of mod.decls || []) {
     if (d.kind === 'const') decls.push(`constant ${cx.name(d.name)} : ${typeText(cx, cx.type(d.name))} := ${valueOfType(cx, d.value, cx.type(d.name), d)};`);
     else if (d.kind === 'signal' && cx.names.has(d.name) && !vars.has(d.name)) (usesConst(cx, d.name, d.init) ? late : decls).push(signalDecl(cx, d.name, d.init));
-    else if (d.kind === 'function') for (const l of functionH(cx, d)) decls.push(l);
+    else if (d.kind === 'function') for (const l of functionH(cx, d)) (functionReads(cx, d).size ? reading : decls).push(l);
   }
   for (const l of late) decls.push(l);
   for (const n of readOuts) decls.push(signalDecl(cx, n, (mod.ports.find(p => p.name === n) || {}).default));
+  for (const l of reading) decls.push(l);
   const body = [...readOuts.map(n => `${vhdlName(cx, n)} <= ${cx.name(n)};`), ...(readOuts.length ? [''] : [])];
   for (const it of mod.items || []) {
     const l = itemH(cx, it, vars);
@@ -286,6 +287,18 @@ function functionSig(cx, f) {
   const ret = f.returnType ? typeOf(cx, f.returnType) : { t: 'sl', w: 1 };
   cx.funcs.set(f.name, { ret, params: (f.params || []).map(p => typeOf(cx, p.type)), vhdl: vhdlName(cx, f.name) });
 }
+// the module's signals that the function f reads by name, not as its arguments, by those that it calls too (#11908): a set of names
+function functionReads(cx, f, seen = new Set()) {
+  const out = new Set(), own = new Set([f.name, f.retVar, ...[...(f.params || []), ...(f.decls || [])].map(d => d.name)]);
+  if (seen.has(f)) return out;
+  seen.add(f);
+  walk(f.body, n => {
+    if (n.op === 'ref' && !own.has(n.name) && ['signal', 'port'].includes(cx.type(n.name)?.kind)) out.add(n.name);
+    if (n.op === 'call') for (const x of readsOfCall(cx, n, seen)) out.add(x);
+  });
+  return out;
+}
+const readsOfCall = (cx, n, seen) => { const f = (cx.mod.decls || []).find(d => d.kind === 'function' && d.name === n.name); return f ? functionReads(cx, f, seen) : []; };
 function functionH(cx, f) {
   const F = cx.funcs.get(f.name);
   const saved = new Map(cx.names);
@@ -311,7 +324,7 @@ function functionH(cx, f) {
   cx.names = saved;
   // (its result a type mark: VHDL's return takes no constraint)
   const mark = { sl: 'std_logic', slv: 'std_logic_vector', sgn: 'signed', int: 'integer', real: 'real' }[F.ret.t] || cannot(`the function ${f.name} (its result's type)`, f);
-  return [`function ${F.vhdl} (${params.join('; ')}) return ${mark} is`, ...indent([...copies, `variable result : ${typeText(cx, F.ret)};`, ...locals]),
+  return [`${functionReads(cx, f).size ? 'impure ' : ''}function ${F.vhdl} (${params.join('; ')}) return ${mark} is`, ...indent([...copies, `variable result : ${typeText(cx, F.ret)};`, ...locals]),
     'begin', ...indent([...body, 'return result;']), 'end function;'];
 }
 
@@ -490,6 +503,10 @@ function processH(cx, p) {
   const vars = new Set(cx.pvars.get(p) || []);
   const vdecls = [...vars].map(n => `variable ${cx.name(n)} : ${typeText(cx, cx.type(n))}${initialText(cx, cx.initial.get(n) ?? initOf(cx, n), cx.type(n), declOf(cx, n))};`);
   const proc = (sens, body) => [`process${sens ? ` (${sens})` : ''}`, ...indent(vdecls), 'begin', ...indent(body), 'end process;'];
+  // (a function reads the signal, which does not have what the block has just given it yet, #11908)
+  const given = new Set();
+  walk(p.body, n => { if (n.kind === 'assign' && !n.nonblocking) given.add(targetName(n.target)); });
+  walk(p.body, n => { if (n.op === 'call') for (const x of readsOfCall(cx, n)) if (given.has(x)) cannot(`the function ${n.name}, which reads '${x}', assigned with = in the block that calls it,`, n); });
   const edges = Array.isArray(p.sens) ? p.sens.filter(s => s.edge === 'pos' || s.edge === 'neg') : [];
   if (p.initial || !p.sens) {
     const o = { mode: 'tb', vars };
@@ -557,14 +574,17 @@ function blockingReadBack(cx, p, vars) {
   walk(p.body, n => { if (n.kind === 'assign' && n.target.op === 'ref') targets.add(n.target); });
   walk(p.body, n => { if (n.op === 'ref' && blocking.has(n.name) && !targets.has(n)) cannot(`'${n.name}' assigned with = and read again in its clocked always block`, p); });
 }
-// the signals a combinational block reads: its sensitivity list
+// the signals a combinational block reads, and the functions that it calls: its sensitivity list
 function readSet(cx, body, vars) {
   const out = [], targets = new Set();
   walk(body, n => { if (n.kind === 'assign') { let t = n.target; while (t && t.op !== 'ref') t = t.base; if (t) targets.add(t); } });
+  const add = name => {
+    const T = vars.has(name) ? null : cx.type(name);
+    if (T && (T.kind === 'signal' || T.kind === 'port') && !out.includes(cx.name(name))) out.push(cx.name(name));
+  };
   walk(body, n => {
-    if (n.op !== 'ref' || targets.has(n) || vars.has(n.name)) return;
-    const T = cx.type(n.name);
-    if (T && (T.kind === 'signal' || T.kind === 'port') && !out.includes(cx.name(n.name))) out.push(cx.name(n.name));
+    if (n.op === 'ref' && !targets.has(n)) add(n.name);
+    if (n.op === 'call') for (const x of readsOfCall(cx, n)) add(x);   // (what the functions it calls read, #11908)
   });
   return out;
 }

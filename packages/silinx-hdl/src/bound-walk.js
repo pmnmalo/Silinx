@@ -173,6 +173,31 @@ export function triggersOfStar(n) {
   return triggersOfReads(n).filter(t => !vars.has(t.sig) || collectRW(n, t.sig).reads.has(t.sig));
 }
 
+/** What SystemVerilog's always_comb and always_latch of the statement n wait for (#11908; IEEE 1800-2017, 9.2.2.2.1): what @* does, and the
+ *  signals that the functions it calls read, by those that they call too, not what a task it calls reads. Of these, one that the block, or
+ *  they, give a value whole with = is left out: two blocks whose functions share an integer would wake each other for ever (#11170). */
+export function triggersOfComb(n) {
+  const star = triggersOfStar(n), known = new Set(collectRW(n).reads), more = new Set(), own = new Set(), seen = new Set(), bodies = [n];
+  const writes = L => { if (L?.k === 'cat') L.parts.forEach(writes); else if (L?.k === 'sig') own.add(L.sig); };
+  while (bodies.length) walk(bodies.pop(), x => {
+    if (x.k === 'asg' && !x.nb) writes(x.target);
+    if (x.k === 'task') x.outTargets.forEach(writes);
+    if ((x.k !== 'task' && x.k !== 'call') || !x.fn?.body || x.fn.task || seen.has(x.fn)) return;
+    seen.add(x.fn);
+    bodies.push(x.fn.body);
+    for (const s of collectRW(x.fn.body).reads) if (!known.has(s)) more.add(s);
+  });
+  return [...star, ...[...more].filter(s => !own.has(s)).map(sig => ({ sig, edge: 'any', pos: null }))];
+}
+
+/** What only the subprograms that a Verilog block with no trigger calls read, and the block and they do not write (#11908): such a block
+ *  waits for nothing. [{ name: the subprogram that the block calls, reads: the signals }] */
+export function unseenReads(n) {
+  const written = new Set(collectRW(n).writes), calls = new Map();
+  walk(n, x => { if ((x.k === 'task' || x.k === 'call') && x.fn?.body) { calls.set(x.fn, x.fn.name); for (const s of writtenBy(x.fn)) written.add(s); } });
+  return [...calls].map(([fn, name]) => ({ name, reads: [...new Set([...collectRW(fn.body).reads, ...readsInCalls(fn.body)])].filter(s => !written.has(s)) })).filter(c => c.reads.length);
+}
+
 /** The signals read by the procedures that a statement calls, and by those that they or its functions call (#10963). */
 function readsInCalls(n) {
   const reads = new Set(), seen = new Set(), bodies = [n];
