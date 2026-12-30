@@ -85,7 +85,7 @@ const SOURCES = {
 
 // (Try it's lines: each board's Check Syntax, then its run's, what the run leaves out among them; the Nexys2's JA, which
 // the cable runs through, emulated: #10218)
-const CHECKED = (top, n) => ['Started : "Check Syntax".', ...['basys2/beacon.vhd', 'fpga/meter.vhd', 'bench.circ.json'].map((f) => `Parsing VHDL file "${f}" into library work`),
+const CHECKED = (top, n) => ['Started : "Check Syntax".', ...['basys2/src/beacon.vhd', 'fpga/src/meter.vhd', 'bench.circ.json'].map((f) => `Parsing VHDL file "${f}" into library work`),
   `Elaborating top module <${top}>: ${n}.`, 'Process "Check Syntax" completed successfully'];
 const ENGINE = (node) => `Try it: bench: ${node}: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages.`;
 const TRIED = [...CHECKED('beacon', '11 signals, 3 processes'), ...CHECKED('meter', '8 signals, 2 processes'), 'Try it: bench: compiling…',
@@ -98,7 +98,7 @@ uiTest('usability: bench: a Basys2 and a Nexys2 from an empty Multi-device proje
   for (const [f, text] of Object.entries(SOURCES)) await fsp.writeFile(path.join(dir, f), text);
   const s = new BenchSession(page, env, { file: FILE, title: 'bench: from scratch' });
   const b = benchRunActions(page, s.a), P = 'UsabScratch', B = 'bench.circ.json';
-  const ALONE = [`WARNING:Circuit - "${B}": F1 (Digilent Basys2) joins nothing`, `WARNING:Circuit - "${B}": F2 (Digilent Nexys2) joins nothing`];
+  const ALONE = [`WARNING:Circuit - "${B}": basys2 (Digilent Basys2) joins nothing`, `WARNING:Circuit - "${B}": fpga (Digilent Nexys2) joins nothing`];
   // (Check Bench's, of a cable's UARTs with no port yet: in the Errors tab until it runs again, #9260)
   const NO_PORT = ['basys2', 'fpga'].map((d) => `${d}.uart1: a UART with no tx nor rx port`), LISTED = NO_PORT.map((m) => `ERROR:Bench - "${B}": ${m}`);
   /** The device `label`'s [Add Source] ▸ Import Files: `files` picked, Finish. */
@@ -139,12 +139,12 @@ uiTest('usability: bench: a Basys2 and a Nexys2 from an empty Multi-device proje
     lines: [`${B}: fpga: on the bench, its Digilent Nexys2 (F2, labelled fpga)`, `${P}: on its bench now: Digilent Basys2 (basys2), Digilent Nexys2 (fpga).`], warnings: ALONE,
   });
   await s.act('basys2: [Add Source] ▸ Import Files', { files: ['beacon.vhd', 'beacon.ucf'] }, () => importTo('basys2', ['beacon.vhd', 'beacon.ucf']), {
-    // (a device's sources at its folder's root on a bench of several, its constraints in its constraints/)
-    want: { tree: ['basys2/beacon.vhd', 'basys2/constraints/beacon.ucf', B] }, lines: ['Added 2 source file(s).'], warnings: ALONE,
+    // (a device's sources in its folder's src/, #11291, its constraints in its constraints/)
+    want: { tree: ['basys2/constraints/beacon.ucf', 'basys2/src/beacon.vhd', B] }, lines: ['Added 2 source file(s).'], warnings: ALONE,
   });
   await s.act('beacon: Set as Top Module', {}, () => s.a.setTop('beacon'), { lines: ["Set as Top Module: 'beacon' is now basys2's top module (the bench stays the project's top)."], warnings: ALONE });
   await s.act('fpga: [Add Source] ▸ Import Files', { files: ['meter.vhd', 'meter.ucf'] }, () => importTo('fpga', ['meter.vhd', 'meter.ucf']), {
-    want: { tree: ['basys2/beacon.vhd', 'basys2/constraints/beacon.ucf', B, 'fpga/constraints/meter.ucf', 'fpga/meter.vhd'] }, lines: ['Added 2 source file(s).'], warnings: ALONE });
+    want: { tree: ['basys2/constraints/beacon.ucf', 'basys2/src/beacon.vhd', B, 'fpga/constraints/meter.ucf', 'fpga/src/meter.vhd'] }, lines: ['Added 2 source file(s).'], warnings: ALONE });
   await s.act('meter: Set as Top Module', {}, () => s.a.setTop('meter'), { lines: ["Set as Top Module: 'meter' is now fpga's top module (the bench stays the project's top)."], warnings: ALONE });
 
   let menus, said;
