@@ -68,7 +68,7 @@ test('#7038 the raw REPL runs a program: floats, time, machine.freq(), GP25 togg
     '    led.toggle()',
     '    time.sleep_ms(50)',
     "print('dt', time.ticks_diff(time.ticks_ms(), t), machine.freq())", ''].join('\n') + '\x04', 400);
-  assert.equal(p.out(), `${BANNER}\r\nraw REPL; CTRL-B to exit\r\n>OK0.3333333 1.414214 3.142 2 100000000000000000000\r\ndt 200 150000000\r\n\x04\x04>`);
+  assert.equal(p.out(), `${BANNER}\r\nraw REPL; CTRL-B to exit\r\n>OK0.33333334 1.4142135 3.142 2 100000000000000000000\r\ndt 200 150000000\r\n\x04\x04>`);
   assert.deepEqual(led.map((e) => e.value), [0, 1, 0, 1, 0]);
   for (let i = 2; i < led.length; i++) assert.ok(Math.abs((led[i].t - led[i - 1].t) / 1e9 - 50) < 0.1, `50 ms: ${(led[i].t - led[i - 1].t) / 1e9}`);
   assert.deepEqual(p.soc.cpu.log, []);

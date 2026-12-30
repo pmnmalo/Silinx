@@ -1,7 +1,8 @@
 In short:
 
 - **MicroPython 1.29.0 on the Pico boards:** a program in MicroPython on the Raspberry Pi Pico and the Pico 2 runs on
-  MicroPython 1.29.0 (1.24.1 before).
+  MicroPython 1.29.0 (1.24.1 before). A number with decimals is printed so that it reads back as the same number:
+  `1 / 3` prints 0.33333334 (0.3333333 before).
 
 In detail:
 
