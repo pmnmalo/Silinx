@@ -9,12 +9,12 @@ const MOST = 20, CHARS = 16e6;   // (the last ones closed; their texts' size in 
 let kept = [];                   // { project, path, steps, size }, the last closed last
 
 /** The `steps` of the editor of `path` kept as it closes, when it shows what its file has (`disk`, the file's circuit, as a step's
- *  text): changes left out of it are not. `undone`: with the steps undone, which Redo makes again; a new command drops them. */
-export function keepSteps(project, path, { hist, times, hi, texts = null }, disk, { undone = true } = {}) {
+ *  text): changes left out of it are not. With the steps undone, which Redo makes again (dropUndone). */
+export function keepSteps(project, path, { hist, times, hi, texts = null }, disk) {
   if (hist[hi] !== disk) return;
-  const end = undone ? hist.length : hi + 1, steps = { hist: hist.slice(0, end), times: times.slice(0, end), hi, texts: new Map([...(texts ?? [])].filter(([s]) => hist.includes(s))) };
+  const steps = { hist: [...hist], times: [...times], hi, texts: new Map([...(texts ?? [])].filter(([s]) => hist.includes(s))) };
   kept = kept.filter((k) => !(k.project === project && k.path === path && k.steps.hist[k.steps.hi] === disk));
-  if (end < 2) return;
+  if (hist.length < 2) return;
   kept.push({ project, path, steps, size: [...steps.hist, ...steps.texts.values()].reduce((n, s) => n + s.length, 0) });
   while (kept.length > MOST || kept.reduce((n, k) => n + k.size, 0) > CHARS) kept.shift();
 }
@@ -36,6 +36,13 @@ export const editorSteps = (state, set) => ({
   giveSteps(s) { const { off, shared, now } = state(); if (!off && !shared && s.hist[s.hi] === now) set(s); },
   stepTimes: () => { const { hist, times, hi, shared } = state(); return shared ? null : { undo: hi > 0 ? times[hi] : null, redo: hi < hist.length - 1 ? times[hi + 1] : null }; },
 });
+
+/** A command of `project` that ended and wrote the files `paths`: their steps undone before it dropped, as a new edit drops them. Only
+ *  then: a command cancelled, or that failed and changed nothing, drops none. */
+export function dropUndone(project, paths) {
+  for (const k of kept) if (k.project === project && paths.includes(k.path)) k.steps.hist.length = k.steps.times.length = k.steps.hi + 1;
+  kept = kept.filter((k) => k.steps.hist.length > 1);
+}
 
 /** The steps kept dropped: those of the files `paths` of `project` (changed by another program), or all (the project left). */
 export function dropSteps(project = null, paths = null) {

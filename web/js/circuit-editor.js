@@ -125,7 +125,7 @@ export function mountCircuitEditor(container, opts = {}) {
     M = normalizeCircuit(M);
     const s = JSON.stringify(M);
     if (s !== hist[hi] && shared) { hist.length = 0; hist.push(s); times = [0]; hi = 0; opts.onChange?.(clone(M)); problems(); shared.push(clone(M)); }   // (its merge may change M)
-    else if (s !== hist[hi]) { hist.length = times.length = hi + 1; hist.push(s); times.push(0); if (hist.length > 200) { hist.shift(); times.shift(); } hi = hist.length - 1; times[hi] = opts.onChange?.(clone(M)) || 0; problems(); }
+    else if (s !== hist[hi]) { hist.length = times.length = hi + 1; hist.push(s); times.push(0); if (hist.length > 200) { hist.shift(); times.shift(); } hi = hist.length - 1; times[hi] = opts.onChange?.(clone(M), true) || 0; problems(); }
     if (tryIt.sim()) startSim();
     render();
   }

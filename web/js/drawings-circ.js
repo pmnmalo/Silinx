@@ -96,8 +96,8 @@ export async function openCircuit(path) {
       const problems = editorProblems({ file: path, tool: 'Circuit', what: 'Check Circuit', goto: (x) => { activateDoc(d); if (x.ref?.id) ed.select(x.ref); }, inLanguage: true });   // (#5185)
       const ed = mountCircuitEditor(host, {
         model,   // (its ⋮ menu: no HDL Language, #4168: Source Properties choose it)
-        // (its schematic, when open, follows: #4069; when the user made the edit, 0: not theirs, #11787)
-        onChange: (m) => { const t0 = Date.now(); setDirty(d, true); refreshCircuitSchematic(path, m); return d._editedAt >= t0 ? d._editedAt : 0; },
+        // (its schematic, when open, follows: #4069; when the user made the edit, 0: not theirs; a new one passes the commands undone, #11787)
+        onChange: (m, step = false) => { const t0 = Date.now(); setDirty(d, true); refreshCircuitSchematic(path, m); const at = d._editedAt >= t0 ? d._editedAt : 0; if (step && at) history.pass(path); return at; },
         onProblems: (diags) => problems.set(diags),
         onCheck: (diags) => problems.log(diags),
         onMessage: (text, err) => log(err ? `WARNING: ${path.split('/').pop()}: ${t(text)}` : `${path.split('/').pop()}: ${t(text)}`, err ? 'warn' : 'info'),   // (in the page's language, #5164)
@@ -232,9 +232,9 @@ export async function openCircuit(path) {
       return {
         save: (opts) => save(opts),
         destroy: () => {
-          // (one another program changed, or of a project left: not kept, #11787; a new command drops the steps undone, as an edit does)
+          // (one another program changed, or of a project left: not kept, #11787)
           const its = d.stepsOver ? null : ed.steps();
-          if (its) keepSteps(pj, path, { ...its, texts }, asStep(d.had), { undone: history.restoring() || history.settled() });
+          if (its) keepSteps(pj, path, { ...its, texts }, asStep(d.had));
           problems.clear(); ed.destroy?.();
         },
       };

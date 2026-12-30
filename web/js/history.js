@@ -133,6 +133,13 @@ async function applyMoves(moves, side, { ops, name, tree, known, lands }) {
 /** The console's warning of a file that an Undo or a Redo of `label` should have removed, still there (#10854). */
 export const notRemovedLine = (label, path, why) => `WARNING: ${label}: ${path} could not be removed (${why}): it stays in the project's folder.`;
 
+/** The commands undone (`redoStack`) that a new edit of the file `path` passes: with that file in front, Redo makes them again no more
+ *  (#11787), until one is made again from another document. */
+const passing = redoStack => ({
+  pass: path => { for (const e of redoStack) (e.passed ??= new Set()).add(path); },
+  passed: path => !!redoStack.at(-1)?.passed?.has(path),
+});
+
 /**
  * api: the backend (patched here: its writes are recorded while a command runs).
  * hooks: { project() → the open project's name, files() → the project's file paths,
@@ -144,6 +151,7 @@ export const notRemovedLine = (label, path, why) => `WARNING: ${label}: ${path} 
  *   say an Undo / Redo refused, regenerate(paths) → the drawings' HDL made again, written(paths) → the open documents of
  *   the files a command wrote shown them (#7541), converted(path, char) → say that a file in Latin-1 is UTF-8 now (#9321),
  *   notRemoved(label, path, why) → say that a file an Undo / Redo should have removed is still there (#10854),
+ *   stepped(project, paths) → a command ended, a new step, the files it changed (#11787),
  *   place() → how many projects were left so far, refused(label) → say a command not done, its project left (#9938) }
  *
  * In a project others edit too (#5739), an Undo / Redo reverts (or makes again) the step's own changes only, merged
@@ -288,7 +296,7 @@ export function createHistory(api, hooks) {
     undoStack.push({ label: e.label, project: e.project, files, settings, folders, moves, at: e.at, made: e.at });   // (made: kept over its Undo and Redo, whose own time `at` is then, #11787)
     if (undoStack.length > MAX) undoStack.shift();
     redoStack.length = 0;
-    hooks.changed?.();
+    hooks.stepped?.(e.project, files.map(f => f.path)); hooks.changed?.();
     // (the open documents of the files it wrote: shown what it wrote, #7541)
     if (shown) await hooks.written?.(files.map(f => f.path));
   }
@@ -397,7 +405,7 @@ export function createHistory(api, hooks) {
     if (!live() || !from.length) return null;
     await hooks.flush?.();
     const e = from.pop();
-    const moved = { ...e, at: Date.now() };
+    const moved = { ...e, at: Date.now(), passed: null };
     to.push(moved);
     hooks.changed?.();
     let ok = false;
@@ -435,7 +443,7 @@ export function createHistory(api, hooks) {
     lastAt: () => running()?.at || (live() ? undoStack.at(-1)?.at ?? 0 : 0),
     redoAt: () => (live() ? redoStack.at(-1)?.at ?? 0 : 0),
     /** when the command Undo takes back, or Redo makes again, was made (#11787); restoring: an Undo or a Redo writing, reopening its documents */
-    lastMade: () => running()?.at || (live() ? undoStack.at(-1)?.made ?? 0 : 0), redoMade: () => (live() ? redoStack.at(-1)?.made ?? 0 : 0), restoring: () => applying > 0,
+    lastMade: () => running()?.at || (live() ? undoStack.at(-1)?.made ?? 0 : 0), redoMade: () => (live() ? redoStack.at(-1)?.made ?? 0 : 0), restoring: () => applying > 0, ...passing(redoStack),
     /** The backend api stands for now (a followed project's, whose functions replaced these: #5760) recorded too: its
      *  functions taken as the ones written through, these put back over them; detach() gives back the ones before. The
      *  steps of before are another backend's: forgotten, either way. */
