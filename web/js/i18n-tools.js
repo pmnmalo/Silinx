@@ -220,7 +220,7 @@ export const TOOLS_PT_PATTERNS = [
   [/^(Silinx's .+), kept on this computer$/, (m, n) => `${NAMED(n)}, guardado neste computador`],
   [/^(Silinx's .+), downloaded from npm's registry on its first use$/, (m, n) => `${NAMED(n)}, descarregado do registo do npm na primeira utilização`],
   [/^(Silinx's XC16 .+?)(, downloaded by its first build)?$/, (m, n, d) => `${NAMED(n)}${d ? ', descarregado pela sua primeira construção' : ''}`],
-  [/^(XC16(?: \S+)?) installed here, without the (\S+)'s linker script \(its (\S+) support\)$/, '$1 instalado aqui, sem o script de ligação do $2 (o seu suporte do $3)'],
+  [/^(XC16(?: \S+)?) installed here, without the (\S+)'s or the (\S+)'s linker script \(its (\S+) or (\S+) support\)$/, '$1 instalado aqui, sem o script de ligação do $2 nem o do $3 (o seu suporte do $4 ou do $5)'],
   [/^((?:XC16|arm-none-eabi-gcc)(?: \S+)?) installed here$/, '$1 instalado aqui'],
   [/^(.+) did not run \((.+): exit code (-?\w+)\)$/, '$1 não correu ($2: código de saída $3)'],
   [/^(OpenOCD(?: \S+)?|ipecmd|mspdebug|MSP430Flasher) found(?: \((?:config\.json's (paths\.\S+)|(MPLAB X \S+))\))?$/, (m, w, p, x) => `${w} encontrado${p ? ` (${p} do config.json)` : x ? ` (${x})` : ''}`],

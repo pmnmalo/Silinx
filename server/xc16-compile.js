@@ -20,7 +20,7 @@ import * as P from './projects.js';
 import { capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
-import { XC16_IMAGE, XC16_OPT, jtagWarning, nodeProgram, pic24FileOf, xc16Commands, xc16Messages, xc16Script } from '../core/xc16-compile.js';
+import { XC16_DEVICES, XC16_IMAGE, XC16_OPT, jtagWarning, nodeProgram, pic24FileOf, xc16Commands, xc16Messages, xc16Script } from '../core/xc16-compile.js';
 import { mcuBoard } from '../core/bench-doc.js';
 import { chipOnBoard } from '../core/boards-mcu.js';
 import { isPic30Elf } from '../core/pic24-c-debug.js';
@@ -88,9 +88,10 @@ export async function detectXc16(cfg = null, { dirs = XC16_DIRS } = {}) {
       bin = l.bin; root = path.dirname(bin);
       const v = await capture(path.join(bin, 'xc16-gcc'), ['--version'], { timeoutMs: 10000 });
       version = /Microchip v?(\d+\.\d+)/.exec(v.out || '')?.[1] || /\bv(\d+\.\d+)\b/.exec(bin)?.[1] || null;
-      const gld = path.join(root, 'support', 'PIC24F', 'gld', 'p24FJ1024GB610.gld');
-      local = fss.existsSync(gld) ? { available: true, reason: `XC16 ${version || ''} installed here`.replace('  ', ' ') }
-        : { available: false, reason: `XC16 ${version || ''} installed here, without the PIC24FJ1024GB610's linker script (its PIC24F support)`.replace('  ', ' ') };
+      // (one device's support is enough, #11823: runXc16 asks for the script of the device it builds for)
+      const some = Object.values(XC16_DEVICES).some((d) => fss.existsSync(path.join(root, 'support', d.family, 'gld', d.gld)));
+      local = some ? { available: true, reason: `XC16 ${version || ''} installed here`.replace('  ', ' ') }
+        : { available: false, reason: `XC16 ${version || ''} installed here, without the PIC24FJ1024GB610's or the dsPIC33EP512MU810's linker script (its PIC24F or dsPIC33E support)`.replace('  ', ' ') };
     } else local = { available: false, reason: l.reason };
   }
   let remote, docker = null;
@@ -178,7 +179,7 @@ export async function compilePic24(job, name, sys, node, tool = null) {
  */
 export async function runXc16(quiet, { name, node, root, tool, commands, device, units, harness, remoteTag = 'xc16' }, said) {
   if (tool.via === 'silinx') return runOpenXc16(quiet, { root, id: node.id, device, units, harness });
-  // (this computer's XC16 with the device's family installed: detectXc16 looks at the PIC24F's alone)
+  // (this computer's XC16 with the device's family installed: detectXc16 takes one with any of them)
   if (tool.via === 'local' && !fss.existsSync(path.join(tool.root, 'support', device.family, 'gld', device.gld))) throw new P.HttpError(400, `${node.id}: XC16 ${tool.version || ''} installed here has no linker script of the ${mcuBoard(node.board).mcu} (its ${device.family} support)`.replace('  ', ' '));
   if (tool.via === 'local') return runLocal(quiet, root, commands({ id: node.id, device, units, harness, bin: tool.bin, root: tool.root }), null);
   await fs.writeFile(path.join(root, 'build.sh'), xc16Script({ id: node.id, device, units, harness, commands }));

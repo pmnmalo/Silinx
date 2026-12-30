@@ -80,7 +80,13 @@ test('#5482 #7813 XC16 found: Silinx\'s by default; Microchip\'s by config.json\
   fs.rmSync(path.join(inst, 'v2.10', 'support'), { recursive: true });
   if (!(await detectXc16({ ssh: {}, ...LOCAL })).available) {
     const i = await detectXc16({ ssh: {}, ...LOCAL }, { dirs: [inst] });
-    assert.deepEqual([i.available, i.version, i.local.reason], [false, '2.10', 'XC16 2.10 installed here, without the PIC24FJ1024GB610\'s linker script (its PIC24F support)']);
+    assert.deepEqual([i.available, i.version, i.local.reason], [false, '2.10', 'XC16 2.10 installed here, without the PIC24FJ1024GB610\'s or the dsPIC33EP512MU810\'s linker script (its PIC24F or dsPIC33E support)']);
+    // (#11823: the dsPIC33E's support alone is enough)
+    const gld = path.join(inst, 'v2.10', 'support/dsPIC33E/gld');
+    fs.mkdirSync(gld, { recursive: true });
+    fs.writeFileSync(path.join(gld, 'p33EP512MU810.gld'), '');
+    const ds = await detectXc16({ ssh: {}, ...LOCAL }, { dirs: [inst] });
+    assert.deepEqual([ds.available, ds.via, ds.version, ds.reason], [true, 'local', '2.10', 'XC16 2.10 installed here']);
   }
 });
 
