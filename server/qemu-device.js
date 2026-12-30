@@ -9,7 +9,7 @@ import { startQemu } from './qemu-run.js';
 
 /**
  * A QEMU started (project, machine, files and the rest: startQemu's), its serial port a channel of the boundary:
- * { write, flow, hold, close, join(engine), version }. What it sends before join waits for it, and so does its
+ * { write, flow, hold, close, join(engine), version, old (findQemu's) }. What it sends before join waits for it, and so does its
  * end (what it sent just before that end is then lost). It stops with the bench at a breakpoint or a pause; what its
  * serial port holds is bounded both ways.
  */
@@ -23,6 +23,7 @@ export async function qemuChannel({ project, machine, files, ...o }) {
   run.ended.then(({ why, asked }) => { if (asked) return; over = why; engine?.end(why); });
   return {
     version: run.version,
+    old: run.old,
     write: b => run.write(b),
     flow: on => run.flow(on),
     hold: on => { (on ? run.pause() : run.resume()).catch(() => { /* (gone: said by its end) */ }); },

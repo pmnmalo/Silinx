@@ -6275,10 +6275,13 @@ MicroPython, with a warning.
 - **Its flash image** is one file of 2, 4, 8 or 16 MB, of the project or of the user's images' folder. The user's `main.py`
   is not run: MicroPython's firmware runs what its own image holds.
 - **The ESP32 alone**: not its S3 nor its C3.
-- **What it receives while it boots can crash it**: MicroPython 1.29's firmware, in Espressif's QEMU 9.2.2, panics and
-  restarts again and again when a byte reaches its UART0 in its first second, before it reads it (the same without
-  Silinx). So a stimulus types to it once it has booted (`at_ns`), not `simulate`'s `type`, which types at the start; and a
-  device that echoes what it receives, as `uart-fpga-esp32`'s FPGA does, sends its boot messages back to it.
+- **What it receives while it boots is lost**, before its firmware takes over its UART0: MicroPython 1.29's empties it as it
+  starts. So a stimulus types to it once it has booted (`at_ns`), not `simulate`'s `type`, which types at the start.
+- **An Espressif's QEMU older than its release 20261109 is run with a warning** (#11695): there, a byte that reaches the ESP32
+  while its firmware boots can crash it, and it restarts again and again. It is a fault of that QEMU, its interrupt matrix
+  (espressif/qemu#184), not of the firmware nor of Silinx, which does not hold the byte back. A device that echoes what it
+  receives, as `uart-fpga-esp32`'s FPGA does, sends the boot messages back to it and so meets it. The warning says the
+  release found and where a newer one is; ESP-IDF 5.5.2's `idf_tools.py` installs an older one.
 
 What it is for, and what is planned:
 

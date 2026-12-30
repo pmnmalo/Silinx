@@ -13,6 +13,9 @@ import { loadConfig, which } from './toolchain.js';
 const DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'];
 // Espressif's tool of each program (its tools.json: qemu-xtensa, qemu-riscv32; the program in <version>/qemu/bin)
 const IDF_TOOLS = { 'qemu-system-xtensa': 'qemu-xtensa', 'qemu-system-riscv32': 'qemu-riscv32' };
+// (the release that corrected its interrupt matrix, espressif/qemu#184: in those before it a byte that an ESP32 receives
+// while its firmware boots can crash it, #11695. A release is its version's text's date: esp_develop_9.2.2_20261109)
+const ESP_SOUND = '20261109';
 
 // the folders of Espressif's installed versions of `program`, the newest first
 function idfDirs(program, env) {
@@ -25,7 +28,8 @@ function idfDirs(program, env) {
 
 /**
  * The QEMU of a machine (server/qemu-machines.js: its `program`, `espressif`) on this computer:
- * { available, path, version, reason }, its reason what was found or what to install. cfg: config.json's, read when not given.
+ * { available, path, version, reason }, its reason what was found or what to install; and `old`, its release, when it is an
+ * Espressif's from before ESP_SOUND (qemuOldText, core/bench-real.js). cfg: config.json's, read when not given.
  */
 export async function findQemu({ program, espressif = false }, { cfg = null, env = process.env } = {}) {
   const missing = { path: null, version: null }, tool = IDF_TOOLS[program];
@@ -40,5 +44,6 @@ export async function findQemu({ program, espressif = false }, { cfg = null, env
   if (r.code !== 0 || !m) return { ...missing, available: false, reason: `${program} found (${bin}), but it does not say its version (${r.error || `exit code ${r.code}`})` };
   if (espressif && !/esp[_-]develop/.test(m[2] ?? ''))
     return { ...missing, available: false, reason: `${program} ${m[1]} found (${bin}) is not Espressif's: it has no ESP32 (install Espressif's QEMU: idf_tools.py install ${tool})` };
-  return { available: true, path: bin, version: m[1], reason: espressif ? `${program} ${m[1]}, Espressif's` : `${program} ${m[1]} installed here` };
+  const release = espressif ? /_(\d{8})\b/.exec(m[2])?.[1] : null;
+  return { available: true, path: bin, version: m[1], ...(release && release < ESP_SOUND ? { old: release } : {}), reason: espressif ? `${program} ${m[1]}, Espressif's` : `${program} ${m[1]} installed here` };
 }

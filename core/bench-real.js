@@ -64,6 +64,8 @@ export const realText = (r, at) => `${r.id} is the real board on ${at} (${r.baud
 
 /** A device in a QEMU as the console says it, `version` its QEMU's: said once it runs. */
 export const qemuText = (r, version) => `${r.id} runs ${r.qemu} in QEMU ${version}, its UART0 on the cable ${r.link} (${r.baud} baud, ${r.frame}): the bench runs in real time`;
+/** The warning of a device in an Espressif's QEMU of a release from before its interrupts' correction, `release` (#11695). */
+export const qemuOldText = (id, release) => `${id}: this computer's Espressif QEMU is the release ${release}: what a firmware receives while it boots can crash it (a fault of that QEMU, corrected in the release 20261109: github.com/espressif/qemu/releases)`;
 
 /** How the bench of `nodes` (a run's, Map(id → node)) kept up with the wall clock, as the console says it; null: no real
  *  board in it. */
