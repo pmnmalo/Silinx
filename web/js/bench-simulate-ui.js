@@ -8,8 +8,9 @@ import { S, app } from './app.js';
 import { h, dialog, popupMenu } from './ui.js';
 import { logError, log, uiLog } from './console.js';
 import { benchDrawingOf, newSourcePlace, nodeNamed, projectNodes, shownSystem, systemTaskTree, systemTop } from './design-bench.js';
-import { saveProjectJson } from './design.js';
-import { renderProcessTree } from './processes.js';
+import { moduleBadges, saveProjectJson } from './design.js';
+import { isHdlBadge } from './design-only.js';
+import { renderProcessTree, runProcess } from './processes.js';
 import { panes } from './state-panes.js';
 import { procState } from './state-proc.js';
 import { filesState } from './state-files.js';
@@ -28,7 +29,7 @@ import { benchItems, benchRowItems, treeItems } from './tasks-sim-tree.js';
 import { newBench, simulate as simulateBench } from './tasks-sim.js';
 import { deviceDef, projectDef } from './task-hierarchy.js';
 import { withMenus } from './device-menu-rows.js';
-import { everyModule, moduleAt, moduleKey, twinPlace } from './place-modules.js';
+import { everyModule, moduleAt, moduleKey, moduleOf, twinPlace } from './place-modules.js';
 import { benchDevices } from './top-sources.js';
 import { treeName } from './i18n.js';
 
@@ -81,6 +82,13 @@ const marked = key => ({ status: procState.sims[key]?.state ?? null, statusTip: 
 /** A test bench's row's id. */
 export const simBenchId = (owner, name) => `sim-tb-${owner}-${name}`;
 
+/** The badges of the row of the module `name` (`of` its file, or a file of its place's, #11308) in the Simulation tab, every test
+ *  bench's (#11737): [Waveform], the simulation's own view (`waveform()` brings it), then the module's HDL, opened here in
+ *  Simulation; both drawn solid (#1357); a drawing's badge is Design's, not here (#1316, #1332). */
+export const benchBadges = (name, of, waveform) => [{ text: 'Waveform', base: true, title: 'Show the waveform', open: waveform },
+  ...moduleBadges(name, of).filter(b => isHdlBadge(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
+    open: () => { const i = moduleOf(name, of); if (i) app.openFile(i.file, i.line); } }))];
+
 // the test benches of the owner `owner`, one under the other (#8875; its modules' hierarchy with each test bench under the
 // module it tests before, #8650: web/js/tasks-sim-rows.js): each named with the module it tests (`tb : module`, #9131), its
 // instances under it (its unit under test's among them); its menu and its run its own place's, two places with one of its
@@ -93,9 +101,10 @@ function ownBenches(owner) {
     const id = simBenchId(owner, name), file = mine.get(name), twin = twinPlace(name, file);
     // (its file and its place in its data: the list is drawn again when its rows' data change, a file renamed or moved, a
     // second one of its name, so that its menu's commands act on the file it has now)
-    return { id, label, ico: 'sim', raw: true, title: `Simulate ${name}`, li: 'task-sim-bench', ...marked(simKey(owner, name)),
+    const def = { id, label, ico: 'sim', raw: true, title: `Simulate ${name}`, li: 'task-sim-bench', ...marked(simKey(owner, name)),
       data: { 'data-bench': name, 'data-file': file, ...(twin ? { 'data-place': twin } : {}), ...(uut ? { 'data-uut': uut } : {}) },
       children: ids(children, id), menu: e => popupMenu(benchItems(app, name, { file, device: twin }), e.clientX, e.clientY),
+      badges: benchBadges(name, file, () => runProcess(def)),   // ([Waveform]: what its row's run does, #11737)
       // (a single device's or the circuit's: one click, #1378; several devices' as their other rows, a double-click)
       click: !systemTop(), run: async () => {
         await app.setTop(name, true);
@@ -104,6 +113,7 @@ function ownBenches(owner) {
         const open = app.findDoc(`isim:${moduleKey(name, twin)}`);
         return open ? app.activateDoc(open) : simulateBench(app, { device: twin });
       } };
+    return def;
   });
 }
 // the project's row's [Add]

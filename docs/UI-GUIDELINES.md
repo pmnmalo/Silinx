@@ -252,11 +252,13 @@ whose question it answers, never under a name of its own.
   seen at once; its unit under test always under it (`uut : <module tested>`, the instance named `uut` / `dut`, else the
   highest design module it instantiates), with its other instances and their instances down the hierarchy; the module and
   model prompts in the test benches' place when there is none; its commands (New Test Bench…, Import Test
-  Bench…) the test benches' menus and the empty space's. A bench of several devices' tree has the bench's runs too
+  Bench…) the test benches' menus and the empty space's. **Every test bench's row has its badges** (#11737, the maintainer's), selected
+  or not, simulated or not, whatever its place: `[Waveform]`, which does what the row's run does (its simulation brought to the
+  front, else simulated), then its HDL's, which opens the file of its own place; its instances' rows have none. A bench of several devices' tree has the bench's runs too
   (Simulation Properties… and Simulate Bench), and its test benches are simulated by a double-click. With a simulation open
   the tree stays as it is with nothing simulated (#11282), a simulation's **Objects** (SSim's, taken out of its document)
   under it: the simulation in front's, else, a source in front, the last one's while it is open (#1343); the simulated one's
-  row, in its place, opens into its instances and processes, with its badges and no `(module)` after its name (#9130); a
+  row, in its place, opens into its instances and processes, with no `(module)` after its name (#9130); a
   design module simulated is the first row under its device's or the Library's, the bench's own the last before the Library's. It has no tabs of its own (Simulate's Files
   page, #1395, is the side panel's Files tab). The simulations (the waves) are documents of the document area as any
   other, beside the sources, their tabs among theirs; a simulation brought to the front brings the Simulation tab forward

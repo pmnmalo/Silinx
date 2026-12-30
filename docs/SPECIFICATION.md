@@ -2887,8 +2887,13 @@ them), its test benches and **Simulate Device** (an FPGA alone on the bench too)
 test bench's row there is simulated by one click (#1378), in a bench of several devices by a double-click, as its other rows.
 
 With a test bench simulated the tree stays: the simulated one's row, in its place, opens into its instances and
-processes, SSim's, with its badges, the Objects under the tree; another test bench's row simulates it, or brings its
+processes, SSim's, the Objects under the tree; another test bench's row simulates it, or brings its
 simulation to the front when it is open; the devices and the bench are simulated from their rows meanwhile.
+
+**Every test bench's row has its badges** (#11737, the maintainer's decision, 2026-12-30), whatever its place, selected or not,
+simulated or not, after its state's mark: `[Waveform]`, which brings its simulation to the front, or simulates it when it is
+not open, as its row does; then its HDL's (`[VHDL-93]`, `[Verilog]`…), which opens the file, its own place's when several have a
+test bench of that name.
 
 **Each test bench's row shows its last run's state** (#11307, the maintainer's decision, 2026-12-27; `core/sim-status.js`,
 `web/js/sim-status.js`), right after its name, as the Implementation tab's processes do; **Simulate Device** and **Simulate
