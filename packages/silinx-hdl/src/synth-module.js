@@ -84,6 +84,18 @@ function declaredRanges(ports, sigName) {
   return own.length ? { ranges: Object.fromEntries(own.map(({ sig }) => [sigName.get(sig).trim().replace(/^\\/, ''), { left: sig.t.left, right: sig.t.right }])) } : {};
 }
 
+const isBits = t => (t.bit || t.mark === 'bit_vector') && !t.elem;
+/** An array of single bits, one index: XST starts it at 0 too, not an array of bit_vector nor a record's field (#11567). */
+const isBitArray = t => t.kind === 'array' && !t.fields && !!t.elem?.bit && !t.elem.elem;
+/** The signals of the instances' ports but the inputs: what a unit gives out. */
+const givenOut = (inst, out = new Set()) => { for (const pt of inst.ports || []) if (pt.dir !== 'in') out.add(pt.sig); for (const c of inst.children || []) givenOut(c, out); return out; };
+/** The registers of the clocked processes that are signals of VHDL's type bit or bit_vector, or arrays of bit, no unit's port, and free (no value
+ *  written): their names; the Spartan-3E's synthesis starts them at 0, as XST does (#11567). */
+function bitStartsOf(clocked, top, free, sigName) {
+  const ports = givenOut(top);
+  return [...new Set(clocked.flatMap(p => [...p.writes || []]))].filter(s => (isBits(s.t) || isBitArray(s.t)) && !ports.has(s) && free(s)).map(s => sigName.get(s).trim());
+}
+
 /** The module's text and what the synthesis needs to know of it (toVerilog's result); setShiftMems: the shift-chain
  *  arrays found, for the translator's values. */
 export function writeModule(ctx) {
@@ -158,7 +170,7 @@ export function writeModule(ctx) {
     // (a record's its fields packed; an array's word by word, in a clocked process: elsewhere its words are wires, #10465)
     const vinit = (i, l) => { const v0 = typeof i === 'number' ? init0[i] : undefined, v = Array.isArray(v0) && isRec(l.t) ? packVal(v0, l.t) : v0; return v && !Array.isArray(v) && v.str === undefined && !isMem(l.t) && v.w > 0 && v.x !== (1n << BigInt(v.w)) - 1n ? ` = ${lit(V.resize(v, wOf(l.t)), wOf(l.t))}` : ''; };
     const loc = [...[...ctx.locals.entries()].map(([i, l]) => [i, l]), ...(ctx.extraLocals || []).map(l => [null, l])].map(([i, l]) => `  reg ${sgn(l.t) ? 'signed ' : ''}${isMem(l.t) ? `[${wOf(l.t.elem) - 1}:0] ${l.name} [0:${l.t.len - 1}]` : `[${wOf(l.t) - 1}:0] ${l.name}${vinit(i, l)}`};`);
-    if (head.includes('edge')) for (const [i, l] of ctx.locals) if (isMem(l.t)) loc.push(...memInit(l.name, init0[i], l.t));
+    if (head.includes('edge')) for (const [i, l] of ctx.locals) { const set = isMem(l.t) ? memInit(l.name, init0[i], l.t) : []; loc.push(...set); if ((isBits(l.t) || isBitArray(l.t)) && init0[i] && !set.length && !vinit(i, l)) bitVars.push(l.name.trim()); }
     let text = body;
     if (!ctx.keeps) for (const [sg, m] of wiredDrv) if (m.has(p)) text = `    ${m.get(p)} = ${lit(V.mk(wOf(sg.t), sg.wired === 'and' ? V.mask(wOf(sg.t)) : 0n))};\n${text}`;
     for (const f of ctx.flags) {
@@ -171,7 +183,7 @@ export function writeModule(ctx) {
     return `${loc.join('\n')}${loc.length ? '\n' : ''}  // ${p.name || p.kind}${p.loc ? ` (${p.file || ''}:${p.loc.line})` : ''}${note}\n  ${head} begin\n${text}  end`;
   }
 
-  const comb = mountKept({ blockOf, isMem, localName, sigName, stmt, uniq, wiredDrv });
+  const bitVars = [], comb = mountKept({ blockOf, isMem, localName, sigName, stmt, uniq, wiredDrv });   // (bitVars: the clocked processes' variables of type bit with no value written)
   const ownNames = namesApart(design.procs.filter(p => !skipProc.has(p)), top, { apart, decls, sigName, uniq, wOf });
   let pn = 0;
   function process(p) {
@@ -384,5 +396,5 @@ export function writeModule(ctx) {
   // the shift-chain arrays read at a variable tap (#5), and those a port of the other direction is copied
   // to, element by element (#10268): their names as Yosys writes them (\name)
   const shiftArrays = [...tapWires.keys(), ...[...sigName.keys()].filter(sg => sg.turned && isMem(sg.t))].map(sg => { const n = sigName.get(sg); return n.startsWith('\\') ? n.trim() : `\\${n}`; });
-  return { text, top: mod.trim(), warnings, recursive, shiftArrays, instances, ...declaredRanges(top.ports, sigName), primitives: [...new Set(prims.map(pr => (cellOf(pr.inst)?.name || pr.inst.module.toUpperCase())))] };
+  return { text, top: mod.trim(), warnings, recursive, shiftArrays, bitStarts: [...bitStartsOf(design.procs.filter(p => !skipProc.has(p) && hasEdge(p.body)), top, s => !portOf.has(s) && !skipSig.has(s) && !nullVec(s.t) && !(isMem(s.t) ? memInit('', startVal(s), s.t).length : initOf(s, wOf(s.t))), sigName), ...bitVars], instances, ...declaredRanges(top.ports, sigName), primitives: [...new Set(prims.map(pr => (cellOf(pr.inst)?.name || pr.inst.module.toUpperCase())))] };
 }

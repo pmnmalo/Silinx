@@ -3,7 +3,7 @@
 // with its hints, which packages/silinx-fpga/src/synth-open.js synthesizeVerilog synthesizes with Yosys; and the open flow's front end
 // (flowFrontEnd, its io.frontEnd, #1675).
 //
-//   synthesisInput(design) = { text, top, warnings, recursive, shiftArrays, instances, ranges, idle, gates }
+//   synthesisInput(design) = { text, top, warnings, recursive, shiftArrays, bitStarts, instances, ranges, idle, gates }
 //   const r = await synthesizeOpen(design, { family: 'spartan3e', run, onLine })   (r: synthesizeVerilog's)
 import { compile, elaborate } from './compile.js';
 import { primitiveSources } from './unisim.js';
@@ -17,13 +17,15 @@ import { vhdlTypeErrors } from './lint-vhdl-types.js';
 import { gateAssignments, synthesizeVerilog } from '../packages/silinx-fpga/src/index.js';
 
 // the flat Verilog (text, its top module), the front end's warnings, the arrays of registers written as shift
-// registers (Yosys's warning on them expected), the functions that call themselves (what a crash of Yosys is), the primitives'
-// instances with their lines (an error on one, #10882), the ports' own ranges (the flat module's are [n-1:0], #11628), the bits of its inout buses that nothing drives beside others that are (idle, #11647), and the gates of the design's single-bit assignments (a design written
-// as gates gets its carry chains recovered, packages/silinx-fpga/src/carry-chain.js, #77)
+// registers (Yosys's warning on them expected), the registers of VHDL's type bit with no value written (bitStarts, the
+// Spartan-3E's start at 0, packages/silinx-fpga/src/synth-bit-starts.js, #11567), the functions that call themselves (what a crash of
+// Yosys is), the primitives' instances with their lines (an error on one, #10882), the ports' own ranges (the flat module's are
+// [n-1:0], #11628), the bits of its inout buses that nothing drives beside others that are (idle, #11647), and the gates of the
+// design's single-bit assignments (a design written as gates gets its carry chains recovered, packages/silinx-fpga/src/carry-chain.js, #77)
 export function synthesisInput(given) {
   const pulls = pullsToPads(given), kept = dropIdleDrivers(pulls.design), { design: resolved, warnings: tri } = resolveTristates(kept.design, { idle: kept.idle }), { design, idle } = idleInouts(resolved), said = [...pulls.warnings, ...tri];
-  const { text, top, warnings, recursive, shiftArrays = [], instances = [], ranges } = toVerilog(design);
-  return { text, top, warnings: [...said, ...warnings], recursive, shiftArrays, instances, ...(ranges && { ranges }), ...(idle.length && { idle }), gates: gateAssignments(design) };
+  const { text, top, warnings, recursive, shiftArrays = [], bitStarts = [], instances = [], ranges } = toVerilog(design);
+  return { text, top, warnings: [...said, ...warnings], recursive, shiftArrays, bitStarts, instances, ...(ranges && { ranges }), ...(idle.length && { idle }), gates: gateAssignments(design) };
 }
 
 // Synthesize an elaborated design: its synthesis input, synthesized by synthesizeVerilog (its options and its result)
