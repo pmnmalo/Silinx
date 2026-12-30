@@ -54,7 +54,9 @@ export async function openCoverage(mod, simulate) {
     ...named(device), device, named, icon: 'process',
     create(el, doc) {
       let last = null;
-      const report = () => (last = coverageReport(run.sim, run.sources));
+      // (its simulation's last run, not the one it was opened with: SSim's opened again is another; none under its name now: the one it had)
+      let now = run;
+      const report = () => { now = runs.get(doc.id.slice('coverage:'.length)) ?? now; return (last = coverageReport(now.sim, now.sources)); };
       const view = mountCoverage(el, { report, onOpenSource: ({ file, line }) => openFile(file, line) });
       const refresh = (out) => { view.refresh(); say(last, out); mark(last); };
       doc.refresh = refresh;

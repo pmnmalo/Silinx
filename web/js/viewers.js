@@ -182,7 +182,6 @@ async function runSimulationInner(mod, model, stale, device, mark) {
   const named = dev => { const p = at == null ? null : dev; return { id: `isim:${moduleKey(mod, p)}${model ? `@${model}` : ''}`, title: `SSim (${mod}${p == null ? '' : ` (${p})`}${model ? `, ${SIM_MODEL_NAMES[model]}` : ''})` }; };
   // (its coverage, the behavioural model's, #8661: counted from its start, its Coverage report web/js/coverage-ui.js's)
   const coverage = model ? null : await import('./coverage-ui.js');
-  coverage?.trackCoverage(key, sim, srcs.filter(s => s.role !== 'library'));   // (the design's files, not UVM's, #8665)
   if (!design.top) {
     const line = `ERROR: cannot elaborate '${mod}'`, why = say => design.diags.map(say).join('; ');
     setStatus(procId, 'err');
@@ -191,6 +190,7 @@ async function runSimulationInner(mod, model, stale, device, mark) {
     return;
   }
   if (!await confirmElabErrors(title, lib, design)) { setStatus(procId, 'err'); await mark?.failed(); return; }
+  coverage?.trackCoverage(key, sim, srcs.filter(s => s.role !== 'library'));   // (the design's files, not UVM's, #8665; one that is not run leaves the last one's)
   R.log(`Simulation model ready: ${designSize(design)}. Launching SSim view.`, 'ok');
   setStatus(procId, 'ok');
   const { mountISim } = await import('./isim.js');
