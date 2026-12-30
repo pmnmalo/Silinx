@@ -144,9 +144,18 @@ toolchain receives that, and reads no VHDL itself.
   benches (`core/testbench.js`).
   The processes are run by an interpreter, but for a design's plain connections (a signal, a constant bit or a constant slice copied
   to another: a netlist's cells to its nets), which run directly (`packages/silinx-hdl/src/sim-direct.js`, #9262) with the
-  same events, in the same delta cycles and the same order; while a debugger has a breakpoint or a step, the interpreter
-  runs them too. `SILINX_SIM_INTERPRET=1` (in the browser's console, `globalThis.SILINX_SIM_INTERPRET = true` before the
-  simulation starts) runs everything by the interpreter, to tell whether a problem is theirs.
+  same events, in the same delta cycles and the same order, and for the VHDL processes that wait on their signals, which run
+  on plain JavaScript numbers (`packages/silinx-hdl/src/sim-fast.js`, #10578), closures made once from the process and no code
+  generated: a run that meets anything else (an unknown or weak value, one out of its range, a report, a failed assertion)
+  is undone and made again by the interpreter, whose results, messages and counts it always has. A statement, an expression
+  or a field of one that `sim-fast.js` does not know leaves its process to the interpreter: what the interpreter learns to
+  read is added to its `KNOWN` once the closures do the same. While a debugger has a breakpoint or a step, and with coverage,
+  the interpreter runs them all. The closures are made when a simulation starts, which takes up to about 1 ms in the first one
+  of a page, more than a very short one (1 µs) gains; it is accepted for the long ones, two to four times faster. Making them
+  later, after some runs of each process, was tried and only moves that cost to a longer simulation.
+  `SILINX_SIM_INTERPRET=1` (in the browser's console, `globalThis.SILINX_SIM_INTERPRET = true` before the
+  simulation starts) runs everything by the interpreter, to tell whether a problem is theirs; in code, `new Simulator(design,
+  { numbers: false })` leaves out the plain numbers alone.
   A zero-delay loop stops the simulation with *delta cycle limit (…) exceeded … combinational loop?*: after 10,000 delta
   cycles at one time, or, for Verilog's blocking and continuous assignments, which take effect within a delta cycle, after
   1,000,000 rounds of processes woken in one (#9586).

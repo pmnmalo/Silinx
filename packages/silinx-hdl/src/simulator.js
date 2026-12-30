@@ -10,6 +10,7 @@ import { directOf, interpretAll } from './sim-direct.js';
 import { commitAll, replaceTransactions } from './sim-drivers.js';
 import { elementDrivers, firstDrivers, givenSignals, holdWrites, openPorts, portOrder, rootsOf, settlePorts, targetBits } from './sim-vhdl-drivers.js';
 import { driveElements, elementsExcept } from './sim-elements.js';
+import { fastOf } from './sim-fast.js';
 
 class Heap {
   constructor() { this.a = []; this.seq = 0; }
@@ -150,6 +151,7 @@ export class Simulator {
     this.active = [];
     this.nbaQ = [];
     this.several = false;       // (a VHDL signal has several writes in nbaQ: made as one, sim-drivers.js, #11131)
+    this.idleDelta = false;     // (assignments that change nothing were made: their delta cycle counts, sim-fast.js)
     this.disabled = this.design.disables ? new Set([...this.design.disables.values()].flatMap(d => d.to)) : null;
     this.runs = new Map();      // of each block a disable may name: its runs (entered)
     this.born = 0;
@@ -483,7 +485,7 @@ export class Simulator {
   }
 
   /** The frame (variables) of a design process, once it has started; null before. */
-  frameOf(p) { return this.rts[p.id]?.ctx?.frame || null; }
+  frameOf(p) { const rt = this.rts[p.id]; rt?.fast?.settle(rt); return rt?.ctx?.frame || null; }
 
   makeGen(rt) {
     const p = rt.p;
@@ -549,6 +551,10 @@ export class Simulator {
     if (this.deferred.length) this.deferred = this.deferred.filter(d => d.rt !== rt);
     if (rt.ctx?.budget) rt.ctx.budget.n = 0;   // (a run's budget of iterations, #3525)
     if (rt.direct && rt.waits && !this.dbg?.on) { this.runDirect(rt); return; }
+    if (rt.fast && rt.waits) {
+      if (!this.dbg?.on && !this.cov && rt.fast.run(this, rt)) { this.waitAgain(rt); return; }
+      rt.fast.settle(rt);
+    }
     for (;;) {
       let r;
       try {
@@ -609,12 +615,17 @@ export class Simulator {
   // A plain connection's run (sim-direct.js, #9262) in place of its generator's turn from its wait to its wait: what exec
   // does of its assignment, then its waiter put back, the last of its signals' (the order the processes wake in)
   runDirect(rt) {
-    const { s, wr, value } = rt.direct, rec = rt.rec;
+    const { s, wr, value } = rt.direct;
     try {
       this.cov?.st(s);
       rt.ctx.loc = s.loc;
       this.write(wr, value());
     } catch (e) { this.processError(rt, e); return; }
+    this.waitAgain(rt);
+  }
+  // process rt, run without its generator, waits on its signals again, the last of each one's waiters
+  waitAgain(rt) {
+    const { rec } = rt;
     rec.fired = false;
     for (const tr of rec.triggers) tr.sig.waiters.add(rec);
     rt.evWaits++;
@@ -735,9 +746,10 @@ export class Simulator {
     this.programProcs = this.rts.filter(r => isProgram(r.p)).length;
     this.hasPrograms = this.programProcs > 0;
     const direct = this.opts.direct !== false && !interpretAll();   // (the plain connections: sim-direct.js, #9262)
+    const numbers = direct && this.opts.numbers !== false;   // (the VHDL processes on plain numbers: sim-fast.js, #10578)
     for (const rt of [...this.rts.filter(r => r.p.declInit), ...this.rts.filter(r => !r.p.declInit)]) {
       if (rt.p.mode === 'native') this.startNative(rt);
-      else { rt.gen = this.makeGen(rt); if (direct) rt.direct = directOf(rt.p); }
+      else { rt.gen = this.makeGen(rt); if (direct) rt.direct = directOf(rt.p); if (numbers && !rt.direct) rt.fast = fastOf(rt.p); }
       this.active.push({ rt, val: undefined });
     }
   }
@@ -766,13 +778,14 @@ export class Simulator {
         }
       }
       if (this.inactive.length) { this.active = this.inactive; this.inactive = []; continue; }
-      if (!this.nbaQ.length && !this.nextDelta.length) {
+      if (!this.nbaQ.length && !this.nextDelta.length && !this.idleDelta) {
         if (this.reactiveQ.length) { this.active = this.reactiveQ; this.reactiveQ = []; continue; }
         this.settled = this.stamp;
         break;
       }
       const q = this.nbaQ;
       this.nbaQ = [];
+      this.idleDelta = false;
       this.stamp++;
       this.delta++;
       this.stats.deltas++;
@@ -815,7 +828,7 @@ export class Simulator {
 
   runLoop(until, maxSteps, onBreak) {
     let steps = 0;
-    if (this.active.length || this.nbaQ.length || this.nextDelta.length) this.deltaLoop();
+    if (this.active.length || this.nbaQ.length || this.nextDelta.length || this.idleDelta) this.deltaLoop();
     while (!this.finished && !this.stopped) {
       const top = this.nextItem();
       if (!top || top.t > until) break;

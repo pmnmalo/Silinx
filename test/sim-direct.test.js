@@ -1,6 +1,6 @@
 // The plain connections run directly (#9262, packages/silinx-hdl/src/sim-direct.js): a process that copies a signal, a
 // constant bit or a constant slice to another runs without the interpreter. A run with it is the run without it ({ direct:
-// false }), its whole event trace compared (sim-trace-lib.mjs: every process run, write, change and message, each at its
+// false }), the processes on plain numbers (test/sim-fast.test.js) left out of both, its whole event trace compared (sim-trace-lib.mjs: every process run, write, change and message, each at its
 // time, delta and stamp): on small designs of each case (X, Z and weak values, several drivers, signs, indexes out of range,
 // forced and released signals, runs in steps, a restart, the delta limit), on every example's test bench, and on the
 // netlists of the ECP5, Gowin, iCE40, GateMate, Nexus and 7-series; with a debugger and with coverage; and which processes it takes.
@@ -30,7 +30,7 @@ const directs = (sim) => sim.rts.filter((r) => r.direct).length;
 /** `drive(sim)` run both ways on the design: the same trace, statistics, log and final values; { sim (the direct run's), trace }. */
 function both(sources, top, drive, { atLeast = 1, opts = {} } = {}) {
   const [a, b] = [false, true].map((direct) => {
-    const sim = new Simulator(designOf(sources, top), { ...opts, direct });
+    const sim = new Simulator(designOf(sources, top), { ...opts, direct, numbers: false });
     const trace = traceSim(sim, { keep: 20000 });
     drive(sim);
     return { sim, trace, hash: trace.hash() };
