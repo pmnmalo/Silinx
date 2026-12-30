@@ -77,7 +77,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   saying which), a
   microcontroller's firmware (an Intel HEX, `.hex`, or avr-gcc's `.elf`; an `.elf` in the browser edition needs a
   workspace folder, its storage keeping text files only), and its **interfaces**: **+ UART**, **+ GPIO**, **+ SPI**,
-  **+ I²C**, each with its fields (a UART's TX and RX, its baud and frame). **Remove Interface** removes one.
+  **+ I²C**, each with its fields (a UART's TX and RX, its baud and frame). **Remove Interface** removes one. A language
+  changed makes its drawings' files again in it, one step: **Undo** puts back the device and those files together, and the
+  next Undo what you had changed on the bench before.
   Its top module is set by Set as Top Module in the Design pane, its constraints by I/O Pin Planning, and its modules are
   its folder's and the Library's (#7594).
 - **Cables join the boards**, in the component view (below): the parts view shows the cables but does not edit them,

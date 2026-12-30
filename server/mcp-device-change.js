@@ -46,7 +46,7 @@ function hooks(P, name, lines) {
       try { return await (await import('./mcp-pin-planning.js')).topPorts(name, await readProject(name), top); } catch (e) { return { line: `WARNING: ${label}: its constraints not written: ${e.message}` }; }
     },
     moveFolder: async (from, to) => (await import('./bench-folders.js')).applyNodeFolders(name, { renames: [{ from, to }], removed: [] }, { P }),
-    afterLanguage: async (model, id) => (await import('./mcp-circuit.js')).drawingsAfterLanguage(name, model, id, P),
+    afterLanguage: async (model, id) => (await import('../core/device-language.js')).drawingsAfterLanguage(P, name, model, id),
     // (its board or device, toolchain and language as Design Properties sets them, its folder renamed with its board, #7410;
     // its constraints' lines its own: Design Properties' of a file not converted, or of a chip's pins to check, left out)
     async setSingle(r) {

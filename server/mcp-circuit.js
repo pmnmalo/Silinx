@@ -152,37 +152,6 @@ async function nodeSourcesOf(name, m, id) {
   return (await import('../core/bench-node.js')).nodeSources(m, id, files, made);
 }
 
-// a device's drawings once its language changed (#7192; change_device's too, #7604): a single device's (the project's language, its part's) every
-// drawing's HDL in it; a multi-device project's FPGA node's those of its folder; a microcontroller's its drawings' code
-// made again in its language. The lines that say it.
-export async function drawingsAfterLanguage(name, m, id, P = SERVER) {
-  const p = m.parts.find((x) => x.id.toLowerCase() === String(id).toLowerCase());
-  if (!p) return [];
-  const node = String(p.label || p.id);
-  const { relInNode } = await import('../core/bench-layout.js');
-  const DS = await import('./drawing-sync.js');
-  const pj = await readProject(name);
-  const { settingsPart } = await import('../core/device-settings.js');
-  const { languageOf } = await import('../core/preferred-language.js');
-  if (settingsPart(m) === p && !(await import('../core/project-devices.js')).systemOnBench(pj)) {
-    const r = await DS.drawingsInLanguage(P, name, languageOf(pj));
-    return r.changed.length ? [`its drawings' HDL made again in ${languageOf(pj)}: ${r.changed.join(', ')}`, ...r.messages] : [];
-  }
-  const inNode = (f) => relInNode(f, node) != null;
-  // (an FPGA's: its own language, or with none (its (default), #7629) the project's; an FPGA by its board, no processor's)
-  const { mcuBoard } = await import('../core/bench-doc.js');
-  const { partDefOf } = await import('../core/circuit-parts.js');
-  if (p.lang === 'vhdl' || p.lang === 'verilog' || (p.lang == null && !mcuBoard(partDefOf(p)?.board))) {
-    const lang = (await import('../core/preferred-language.js')).deviceLanguage(p, pj);
-    const r = await DS.drawingsInLanguage(P, name, lang, { only: inNode });
-    return r.changed.length ? [`${node}: its drawings' HDL made again in ${lang}: ${r.changed.join(', ')}`, ...r.messages] : [];
-  }
-  const { VIEW_RE } = await import('../core/view-hdl.js');
-  const out = [];
-  for (const f of (await P.fileTree(name)).filter((x) => VIEW_RE.test(x) && inNode(x))) { const s = await DS.syncDrawing(P, name, f); out.push(...(s?.messages ?? [])); }
-  return out;
-}
-
 const G = () => import('../core/circuit-group.js');
 // (an operation's item, or its items, #7518)
 const named = (op) => (Array.isArray(op.ids) ? op.ids.join(', ') : op.id);
@@ -310,10 +279,18 @@ async function findParts(all, query) {
 
 // edit_circuit's operations `fn(store, did)` on the project `name`, all of them or nothing (#9369); those that rename a device and
 // change nothing else but the bench, one noted change (core/whole-change.js, #11712: `did(renames)` says which), settled when a stop
-// leaves it halfway; with a device placed, copied or removed, or its language changed, step by step
+// leaves it halfway, as one device's language alone (#11714: `language(node)` says whose); with a device placed, copied or removed, or a
+// language changed beside other operations, step by step
 const BESIDE = ['add', 'copy', 'delete', 'template'];
-async function editWhole(name, operations, fn) {
+async function editWhole(name, rel, operations, fn) {
   const ops = Array.isArray(operations) ? operations : [];
+  // (one device's language alone, #11714: its bench and its drawings one noted change too)
+  const inLanguage = (op) => op?.op === 'set' && !('label' in op) && ['lang', 'vhdlStandard', 'verilogStandard'].some((k) => k in op);
+  if (ops.length && rel === 'bench.circ.json' && ops.every(inLanguage) && new Set(ops.map((op) => String(op.id).toLowerCase())).size === 1) {
+    const [{ asOneChange }, { languageNote }, { commitChange }] = await Promise.all([import('../core/whole-change.js'), import('../core/device-language.js'), import('./change-note.js')]);
+    let node = null;
+    return asOneChange({ ...SERVER, untrash, commitChange }, name, () => (node ? languageNote(node) : null), (P) => fn(P, () => {}, (n) => { node = n; }));
+  }
   if (!ops.some((op) => op?.op === 'set' && 'label' in op) || ops.some((op) => BESIDE.includes(op?.op) || (op?.op === 'set' && ['lang', 'vhdlStandard', 'verilogStandard'].some((k) => k in op)))) return wholeCommand(name, fn);
   let renames = null;
   const { asOneChange } = await import('../core/whole-change.js');
@@ -386,7 +363,7 @@ export const CIRCUIT_TOOLS = [
     }, required: ['project', 'path', 'operations'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     // (all of it or nothing, #9369: a device renamed or removed, its folder and silinx.json with it)
-    run: ({ project: name, path: rel, operations, delete_folders: deleteFolders = false }) => editWhole(name, operations, async (P, did = () => {}) => {
+    run: ({ project: name, path: rel, operations, delete_folders: deleteFolders = false }) => editWhole(name, rel, operations, async (P, did = () => {}, language = () => {}) => {
       await readProject(name);
       if (!/\.circ\.json$/i.test(rel)) throw toolError(`${rel}: not a circuit (.circ.json)`);
       if (!Array.isArray(operations) || !operations.length) throw toolError('operations: a list of { op, … }');
@@ -547,7 +524,8 @@ export const CIRCUIT_TOOLS = [
         for (const w of (await import('../core/zynq-ps.js')).psWrites(now, await P.fileTree(name))) { await P.writeFile(name, w.path, w.text); lines.push(`${w.path}: the PS's starter program written`); }
       }
       // (a device whose language changed, #7192: its drawings' code made again in it)
-      for (const id of relanguaged) lines.push(...await drawingsAfterLanguage(name, m, id));
+      for (const id of relanguaged) { const p = m.parts.find((x) => x.id.toLowerCase() === String(id).toLowerCase()); if (p) language(String(p.label || p.id)); }
+      for (const id of relanguaged) lines.push(...await (await import('../core/device-language.js')).drawingsAfterLanguage(P, name, m, id));
       const { syncDrawing } = await import('./drawing-sync.js');
       const sync = await syncDrawing(P, name, rel);
       const { checkDrawing } = await import('./mcp-check.js');

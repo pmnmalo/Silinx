@@ -87,7 +87,7 @@ async function inBrowser(kind, from) {
   await ops.project('p');
   return { store, kept, notes, ops };
 }
-for (const [title, { make, run, what, issue = 11619 }] of Object.entries(CASES)) for (const kind of /to the bench|^Make Local Copy$|the bench's module$|a drawing kept$|a device alone$/.test(title) ? ['browser', 'folder'] : ['browser']) {
+for (const [title, { make, run, what, again: whole_ = false, issue = 11619 }] of Object.entries(CASES)) for (const kind of /to the bench|^Make Local Copy$|the bench's module$|a drawing kept$|a device alone$/.test(title) ? ['browser', 'folder'] : ['browser']) {
   test(`#${issue} the browser edition (${kind}) stopped before each write of ${title}: finished at the next opening, said once`, async () => {
     const from = await project(make), whole = await inBrowser(kind, from), counted = stopping(whole.store, 0);
     await run(pageOf(projectOps(() => counted.store, {}, { notes: whole.notes })), 'p');
@@ -98,7 +98,7 @@ for (const [title, { make, run, what, issue = 11619 }] of Object.entries(CASES))
       assert.equal(await Promise.race([run(pageOf(projectOps(() => s.store, {}, { notes: m.notes })), 'p'), s.ended]), 'stopped', at);
       assert.equal(m.kept.m.size, 1, at);
       const again = projectOps((x => () => x)(own(m.store)), {}, { notes: m.notes });
-      assert.equal((await again.project('p')).moved, `Project "p": ${what}, stopped halfway, was finished.`, at);
+      assert.equal((await again.project('p')).moved, whole_ && k === n ? undefined : `Project "p": ${what}, stopped halfway, was finished.`, at);
       assert.deepEqual([await all(pageOf(again), 'p'), (await again.project('p')).moved, m.kept.m.size], [after, undefined, 0], at);
     }
   });

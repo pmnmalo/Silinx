@@ -57,6 +57,9 @@ export function mountCircuitSide(ctx) {
   const setNode = async (id, fields) => {
     const lang = fields.lang !== undefined || fields.vhdlStandard !== undefined || fields.verilogStandard !== undefined;
     const L = lang ? await import('./device-language-ui.js') : null;
+    // (the project's bench's: one command, its drawings' files with it, #11714)
+    const done = L && benchPath() === 'bench.circ.json' ? await L.languageCommand(id, fields) : null;
+    if (done) { if (done.error) status(done.error, true); renderSide(); return; }
     const r = (await import('/core/bench-node.js')).setNodeProps(M(), id, fields, { path: benchPath(), sources: L ? L.uiNodeSources(M(), id) : null });
     apply(r);
     if (L && !r.error) await L.afterLanguage(M(), id, benchPath() === 'bench.circ.json');

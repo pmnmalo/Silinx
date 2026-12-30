@@ -40,6 +40,16 @@ export async function saveStimuli() {
   for (const d of docsState.docs.filter(x => isStimulusFile(docPath(x)))) if (!await flushDoc(d)) throw new Error(`${docPath(d)} is not saved`);
 }
 
+/** The open bench `d` (its file `path`) made as its file is now, on the disk, when its devices' languages alone changed (an Undo or a Redo of
+ *  Change Language, #11714): in place, each step of its own Undo with them (core/device-language.js languageChange). Whether it was. */
+export async function languageFollowed(d, path) {
+  const { languageChange } = await import('/core/device-language.js'), from = d.had, name = S.project?.name;
+  const to = await api.readFile(name, path).catch(() => null), change = typeof from === 'string' && to != null ? languageChange(from, to) : null;
+  if (!change || d.dirty || d.closed) return false;
+  await d.rewritten(async () => ({ from, to, change }));
+  return true;
+}
+
 /** The open documents of `paths` (a command's files) shown what is on disk now, those with no changes of their own. */
 export async function followWritten(paths) {
   const front = docsState.active;

@@ -336,6 +336,8 @@ async function reopenFiles(paths, between = async () => {}, of = S.project?.name
   if (left()) return;
   for (const d of [...docsState.docs]) {
     const p = docPath(d);
+    // (a bench whose devices' languages alone changed: it stays open, with its own Undo, #11714)
+    if (d.rewritten && paths.includes(p) && await (await import('./docs-written.js')).languageFollowed(d, p)) continue;
     if (p && paths.includes(p)) { if (docsState.active === d) reopen.unshift(p); else reopen.push(p); d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
   }
   await between();

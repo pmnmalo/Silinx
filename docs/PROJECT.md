@@ -1695,6 +1695,13 @@ settled as above, and the console says "Project "A": the change of the device ba
 another program changed since and that still has what the change takes out of it has the change taken back; it is not written over. An FPGA alone on its bench, whose change sets
 what Design Properties does, is changed step by step, all or nothing, and not noted.
 
+**A device's language** (#7192, #11714, `core/device-language.js`), changed in its Properties on the project's bench, is a command of the project, **Change Language**, and one noted
+change in the same way, `{ "op": "change", "from": <the device's name>, "to": <the same>, … }`: the bench with the new language and its drawings' files made again in it. The bench's
+edits not saved yet are saved first, and are not part of it. One Undo of the project puts the bench and the drawings' files back, and Redo makes the same files again; a source written by hand is
+never touched by the change, its Undo or its Redo. The bench stays open meanwhile and keeps its own Undo: after the language's, the next Undo takes back the bench's edit made before
+it. The MCP's `edit_circuit` makes the same noted change when a device's language is all it sets; beside other operations it is all or nothing, and not noted. In a project shared live the
+language is an edit of the bench, as any other, and the drawings' files are made again after it: neither one step nor noted.
+
 **A file renamed** (#11753, #11754, `core/file-rename.js` `renamePath`), by Rename in the Files view and the Design pane and by the MCP's `rename_file`, takes with it what names
 it: the drawings' links to an HDL file, and the paths the bench's devices hold (`core/bench-paths.js`): a device's constraints file, alone or beside others, a Zynq's PS program and
 register map, and the program a microcontroller runs, whose firmware is named after it (`uno/build/other.hex` is `other.asm`), a Python board's by its path. A program renamed to a
