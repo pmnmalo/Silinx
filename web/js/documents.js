@@ -10,6 +10,7 @@ import { uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
 import { markStale, renderProcesses } from './processes.js';
+import { followNames } from './bench-implement-tree.js';
 import { renderHierarchy } from './design.js';
 import { refreshSteps } from './menus.js';
 import { docEditorItems } from './open-editor.js';
@@ -157,6 +158,7 @@ export async function flushDoc(doc, opts) {
         await circuitsReady();   // (the text saved: a bench's first chip, #9987)
         compileProject();
         if (await adoptDrawnHdl()) { await reloadProject(false); markStale(); } else { await drawnHdlClashes(); renderHierarchy(); if (panes.leftPage === 'impl') renderProcesses(); }   // (its devices' rows there, #11521)
+        followNames();   // (a device renamed or taken off: its open views follow at once, whichever side tab is shown, #11308)
       } catch { /* read later */ }
     }
   } catch (e) {
