@@ -52,11 +52,22 @@ Project (.zip)…* with **LibreLane (chip)** gives it one module of your design,
 **Clock period** and the **Process**. Check for a Chip runs first, and a design with an error makes no file.
 
 Unzip it, and in its folder run the command its `README.md` gives: `librelane --pdk sky130A config.json`. You install LibreLane yourself, on
-Linux or macOS; Silinx does not run it. A small design takes one to two minutes. At the end LibreLane says whether the layout
+Linux or macOS; Silinx does not run it. A small design takes a few minutes. At the end LibreLane says whether the layout
 keeps the process's rules and matches the design.
 
 - **The timing is not met:** give a longer clock period, in `config.json` or in a new export.
 - **`PDN-0185`, insufficient width:** the design is only a few gates, too small for the power grid. The README has the two settings to add.
+
+**reaction-chip**, exported so, gave this layout, which keeps the rules (DRC) and matches the design (LVS). The figures are those of one run, on 30 December 2026,
+with LibreLane 3.1.1 and the process kit `sky130A`, version `18519922fbe6` of open_pdks: other versions give others.
+
+| Its layout | |
+|---|---|
+| Size | 100 × 111 µm, about 0.011 mm² |
+| Cells | 541, 72 of them flip-flops |
+| Clock | 20 ns (50 MHz) met, with 10.5 ns to spare in the slowest case (100 °C, 1.6 V) |
+
+LibreLane warned of 11 signals a little slow to change in that slowest case (0.80 ns, for a limit of 0.75 ns): a warning, not an error.
 
 ## A place on a chip with Tiny Tapeout
 
