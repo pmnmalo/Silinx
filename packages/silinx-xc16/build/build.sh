@@ -16,9 +16,9 @@
 # read), sysroot/, LICENSES/, manifest.json, SHA256SUMS.
 set -euo pipefail
 # pinned: {"kind": "tag", "name": "emsdk (@silinx/xc16)", "repo": "emscripten-core/emsdk", "match": "^EMSDK_TAG=\"(?<tag>[0-9.]+)\" +EMSDK_COMMIT=\"(?<commit>[0-9a-f]{40})\"", "update": "the tag and its commit here, the workflow silinx-xc16 run on the pull request (its tests), then a release of the package"}
-EMSDK_TAG="7.0.1" EMSDK_COMMIT="a7c808831a666cc903fedb906c171a718cd97341"
+EMSDK_TAG="7.0.5" EMSDK_COMMIT="5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd"
 # (its commit's tarball, pinned by its SHA-256 too: no git clone, which a runner could not always reach)
-EMSDK_SHA256="5c3ac494d7917be781f29b8f75f27bd725dc268a96df2654442511d9570fadc2"
+EMSDK_SHA256="42c2dc85cde8c0ad47da168611365a880d9a8911f6d0a7b64fd9356fec1460a8"
 # pinned: {"kind": "sha256", "name": "MPLAB XC16 v2.10's GPL source (@silinx/xc16)", "match": "^SOURCE_URL=\"(?<url>[^\"]+)\" +SOURCE_SHA256=\"(?<sha256>[0-9a-f]{64})\"", "update": "the URL and SHA-256 here, the patches rebased (build/patches/), the oracle's .hex files from the new XC16 (build/oracle.json), then a release of the package"}
 SOURCE_URL="https://ww1.microchip.com/downloads/aemDocuments/documents/DEV/ProductDocuments/SoftwareTools/v2.10.src.zip" SOURCE_SHA256="faf4d0c0f5d1f9c9f24f0d7203c054300b6fbb142bb286f2af3e65970a20a9c1"
 # pinned: {"kind": "tag", "name": "picolibc (@silinx/xc16's C library)", "repo": "picolibc/picolibc", "match": "^PICOLIBC_TAG=\"(?<tag>[0-9.]+)\"", "update": "the tag and its tarball's SHA-256 here, build/picolibc/ followed, the C library's oracle (build/oracle-libc.json) run again, then a release of the package"}

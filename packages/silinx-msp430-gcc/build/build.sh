@@ -15,9 +15,9 @@
 # folder keeps toolchain/ (TI's Linux toolchain) and support/ (TI's support files) for the oracle (build/oracle.mjs).
 set -euo pipefail
 # pinned: {"kind": "tag", "name": "emsdk (@silinx/msp430-gcc)", "repo": "emscripten-core/emsdk", "match": "^EMSDK_TAG=\"(?<tag>[0-9.]+)\" +EMSDK_COMMIT=\"(?<commit>[0-9a-f]{40})\"", "update": "the tag and its commit here, the workflow silinx-msp430-gcc run on the pull request (its oracle), then a release of the package"}
-EMSDK_TAG="7.0.1" EMSDK_COMMIT="a7c808831a666cc903fedb906c171a718cd97341"
+EMSDK_TAG="7.0.5" EMSDK_COMMIT="5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd"
 # (its commit's tarball, pinned by its SHA-256 too: no git clone, which a runner could not always reach)
-EMSDK_SHA256="5c3ac494d7917be781f29b8f75f27bd725dc268a96df2654442511d9570fadc2"
+EMSDK_SHA256="42c2dc85cde8c0ad47da168611365a880d9a8911f6d0a7b64fd9356fec1460a8"
 # pinned: {"kind": "sha256", "name": "TI's MSP430-GCC 9.3.1.11 sources (@silinx/msp430-gcc: GCC, binutils)", "match": "^SOURCE_URL=\"(?<url>[^\"]+)\" +SOURCE_SHA256=\"(?<sha256>[0-9a-f]{64})\"", "update": "TI's toolchain moves as one: its sources, its patches, its Linux toolchain and its support files together"}
 SOURCE_URL="https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-LlCjWuAbzH/9.3.1.2/msp430-gcc-9.3.1.11-source-full.tar.bz2" SOURCE_SHA256="095197fcd4a81d0df1ea03d62c3c3030f6024ca96df65d828c043bddde634fdd"
 # pinned: {"kind": "sha256", "name": "TI's MSP430-GCC 9.3.1.11 patches (@silinx/msp430-gcc: SOURCES.md's)", "match": "^PATCHES_URL=\"(?<url>[^\"]+)\" +PATCHES_SHA256=\"(?<sha256>[0-9a-f]{64})\""}
