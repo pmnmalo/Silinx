@@ -9,3 +9,5 @@ In detail:
   row brings its own forward, and each has its own Coverage Report. All of them are back when the project is opened again, in a
   link to the design and for who follows a shared project. A device renamed, its tabs take its new name; taken off the bench,
   they are closed.
+- **A renamed device's open views (#11308):** they take its new name as soon as the bench is saved. Before, with the Implementation
+  tab not shown, only when a process was run.
