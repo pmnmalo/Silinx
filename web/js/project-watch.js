@@ -326,6 +326,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
     if (bad) { logError(`cannot open ${path}: ${bad}`); if (mine) setDirty(d, true, { user: false }); return; }
     // a drawing: opened again from its file, where it was among the documents (a followed one: in place, #4193)
     const front = docsState.active === d ? null : docsState.active;
+    d.stepsOver = true;   // (its own Undo's steps not kept: another program's text, #11787)
     await closeDoc(d);
     if (S.project?.name === d.project) await openFile(path);
     if (front && docsState.docs.includes(front)) activateDoc(front);

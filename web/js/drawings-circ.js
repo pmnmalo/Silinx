@@ -1,7 +1,8 @@
 // The digital circuits (#10079: out of drawings.js): a circuit (.circ.json, #3897), a project's bench too, opened in its editor, kept
 // in sync with its HDL file, saved over what its editor read only; the project's modules as its parts; its row's menu.
-import { S, activateDoc, findDoc, openDoc, setDirty } from './app.js';
-import { h, popupMenu, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
+import { S, activateDoc, findDoc, history, openDoc, setDirty } from './app.js';
+import { keepSteps, stepsFor } from './kept-steps.js';
+import { h, popupMenu, removeItems, runAction } from './ui.js';   // (removeItems: its one Remove, #7625)
 import { api } from './api.js';
 import { log, logError, uiLog } from './console.js';
 import { removeModule, topMenuItem } from './design.js';
@@ -20,6 +21,7 @@ import { subCircuitRefusal, benchModule } from '/core/bench-flatten.js';
 import { readBenchModel, BENCH_PATH } from '/core/bench-doc.js';
 import { deviceDir } from '/core/import-source.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
+import { normalizeCircuit } from '/core/circuit.js';
 import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.js';
 import { moduleParts } from '/core/circuit-modules.js';
 import { chipNameRefusal, chipSources } from '/core/device-sources.js';
@@ -59,6 +61,8 @@ export function refreshModuleParts() {
   circuitModules();
   for (const d of docsState.docs) d.circuitEditor?.partsChanged?.();
 }
+// a circuit's file's text as a step of its editor has it (web/js/kept-steps.js, #11787)
+const asStep = (text) => { try { return JSON.stringify(normalizeCircuit(JSON.parse(text))); } catch { return null; } };
 export async function openCircuit(path) {
   const id = `circ:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
@@ -92,7 +96,8 @@ export async function openCircuit(path) {
       const problems = editorProblems({ file: path, tool: 'Circuit', what: 'Check Circuit', goto: (x) => { activateDoc(d); if (x.ref?.id) ed.select(x.ref); }, inLanguage: true });   // (#5185)
       const ed = mountCircuitEditor(host, {
         model,   // (its ⋮ menu: no HDL Language, #4168: Source Properties choose it)
-        onChange: (m) => { setDirty(d, true); refreshCircuitSchematic(path, m); },   // (its schematic, when open, follows: #4069)
+        // (its schematic, when open, follows: #4069; when the user made the edit, 0: not theirs, #11787)
+        onChange: (m) => { const t0 = Date.now(); setDirty(d, true); refreshCircuitSchematic(path, m); return d._editedAt >= t0 ? d._editedAt : 0; },
         onProblems: (diags) => problems.set(diags),
         onCheck: (diags) => problems.log(diags),
         onMessage: (text, err) => log(err ? `WARNING: ${path.split('/').pop()}: ${t(text)}` : `${path.split('/').pop()}: ${t(text)}`, err ? 'warn' : 'info'),   // (in the page's language, #5164)
@@ -121,7 +126,7 @@ export async function openCircuit(path) {
         bench: () => ({ path, system: shownSystem()?.system ?? null, project: S.project, texts: designState.viewTexts, hdl: async () => [...(designState.sources || []), ...(designState.viewSources || [])], own: ownBench(),
           files: () => filesState.fileTree ?? [], read: (f) => api.readFile(S.project.name, f),   // (its devices' constraints files, #8070: the signals at its boards and chips)   // (its nodes renamed, #6683)
           // (a single device's part renamed, its folder with it, #7529: its label its folder's; a processor board's always, #9254)
-          deviceRename: oneDevice(S.project) && path === BENCH_PATH ? (p) => (systemOnBench(S.project) || (deviceDir(S.project) && String(p.label) === deviceDir(S.project)) ? (to) => import('./device-rename.js').then((m) => m.renameSingleDevice(p, to)) : null) : null,
+          deviceRename: oneDevice(S.project) && path === BENCH_PATH ? (p) => (systemOnBench(S.project) || (deviceDir(S.project) && String(p.label) === deviceDir(S.project)) ? (to) => runAction('Rename Device', async () => (await import('./device-rename.js')).renameSingleDevice(p, to)) : null) : null,
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;
             // (a bench-only project's System its bench's, #6433: the board placed is its node, the bench saved now, as a
             // System document was written, so the Design pane has it, #6477)
@@ -135,6 +140,12 @@ export async function openCircuit(path) {
         ...followOnly(path, model),
       });
       d.circuitEditor = ed;
+      // (its own Undo steps, kept while it was closed by a command, its Undo or Redo, or its tab's ×, #11787)
+      const before = stepsFor(pj, path, asStep(had), { back: history.restoring() });
+      if (before) ed.giveSteps(before);
+      // (the texts the file was read with, by their circuits: a circuit undone to one of them is written so, as the command that wrote it
+      // left it, so that its Undo finds its file unchanged)
+      const texts = new Map([...(before?.texts ?? []), [asStep(had), had]]), textOf = (m) => texts.get(JSON.stringify(m)) ?? JSON.stringify(m, null, 2);
       // (a System's bench, its storage, #6655: written over the bench it read only, as the System editor's save was, #5915:
       // changed meanwhile by the MCP or another tab, not written and said, still to save; written over the newer one only when
       // the user says so, #9296: Ctrl+S once it was said, Keep the Editor's; the autosaves say it once); whether written
@@ -181,7 +192,7 @@ export async function openCircuit(path) {
       // the circuit's text written (its model m): whether it was (a System's bench not, changed meanwhile; 'stale': its
       // model changed in its editor since, `stale()`: not written, or written as it was once its folders were moved)
       async function write(m, text, stale, opts) {
-        if (shownSystem()?.file !== path) { if (!await saveDrawing(d, path, text, opts)) return false; tag = textTag(text); return true; }
+        if (shownSystem()?.file !== path) { if (!await saveDrawing(d, path, text, opts)) return false; tag = textTag(d.had = text); return true; }
         // (a bench-only project's bench: once known unchanged meanwhile, #6655, its renamed nodes' folders moved first,
         // #6683; one that cannot be, not written)
         let written = true;
@@ -201,12 +212,12 @@ export async function openCircuit(path) {
       // over with the older one nor its change judged on it (a device removed): saved again, three times at most, then as
       // it is, its later changes still to save, said)
       async function save(opts, tries = 0) {
-        const m = ed.getModel(), text = JSON.stringify(m, null, 2), stale = () => tries < 3 && JSON.stringify(ed.getModel(), null, 2) !== text;
+        const m = ed.getModel(), text = textOf(m), stale = () => tries < 3 && textOf(ed.getModel()) !== text;
         // (the bench decides what the project is, #6906: a device placed raises it)
         const B = path === BENCH_PATH ? await import('./bench-shape-ui.js') : null, shape = B ? await B.benchBeforeSave(m) : null;
         if (shape?.refused) return { refused: true };
         if (stale()) return save(opts, tries + 1);
-        const done = () => { if (JSON.stringify(ed.getModel(), null, 2) === text) setDirty(d, false); else uiLog(`${path}: changed while it was being saved: saved as it was, its later changes still to save`, 'info'); };
+        const done = () => { if (textOf(ed.getModel()) === text) setDirty(d, false); else uiLog(`${path}: changed while it was being saved: saved as it was, its later changes still to save`, 'info'); };
         // (a device placed that changes what the project is: its write and its plan one command, #7536; refused before it, #9296)
         if (shape && !shape.placed && shownSystem()?.file === path && await benchChanged(opts)) return { refused: true };
         const later = (fn) => afterSave(fn, (e) => logError(`${path}: ${e.message}`));
@@ -220,7 +231,12 @@ export async function openCircuit(path) {
       }
       return {
         save: (opts) => save(opts),
-        destroy: () => { problems.clear(); ed.destroy?.(); },
+        destroy: () => {
+          // (one another program changed, or of a project left: not kept, #11787; a new command drops the steps undone, as an edit does)
+          const its = d.stepsOver ? null : ed.steps();
+          if (its) keepSteps(pj, path, { ...its, texts }, asStep(d.had), { undone: history.restoring() || history.settled() });
+          problems.clear(); ed.destroy?.();
+        },
       };
     },
   });
