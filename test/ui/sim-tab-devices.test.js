@@ -61,7 +61,7 @@ uiTest('#11282 several devices: the rows one step a level, the devices\' rows an
   const during = await tree(page);
   assert.deepEqual(names(during), OPEN);
   indented(during, 'simulated');
-  assert.deepEqual(during.filter((r) => r.badges.length).map((r) => [r.text, r.badges]), [['Devs', ['Circuit']], ['tb_fsm : fsm', ['Waveform', 'Verilog']]]);
+  assert.deepEqual(during.filter((r) => r.badges.length).map((r) => [r.text, r.badges]), [['Devs', ['Circuit']], ['tb_fsm : fsm', ['Waveform', 'Verilog']], ['tb_two : fsm', ['Waveform', 'Verilog']]]);
   assert.deepEqual(during.filter((r) => r.sel).map((r) => r.text), ['tb_fsm : fsm']);
   assert.deepEqual(await objects(page), ['clk', 'rst', 'q']);
   // the keyboard: down to its unit under test, its process, folded and unfolded; the Objects the selected instance's

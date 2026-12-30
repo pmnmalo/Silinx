@@ -16,11 +16,11 @@ import { docsState } from './state-docs.js';
 import { appLog, appText, commandError, log, logError, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { SIM_MODEL_NAMES, checkSyntax, diagsFor, markId, openMode, saveAll, setStatus, withUvmSources } from './processes.js';
-import { inView, moduleBadges, openModuleSource, saveProjectJson } from './design.js';
+import { inView, openModuleSource, saveProjectJson } from './design.js';
 import { openWcfgFiles, wcfgFiles } from './sim-wcfg.js';
 import { isName } from '/core/ident.js';
 import { stimuliOf, stimuliWith } from '/core/stimuli-place.js';
-import { isHdlBadge } from './design-only.js';
+import { benchBadges } from './bench-simulate-ui.js';
 import { moduleAt, moduleKey, moduleOf, twinPlace } from './place-modules.js';
 import { quietTwins, topSources } from './top-sources.js';
 import { filesState } from './state-files.js';
@@ -226,12 +226,8 @@ async function runSimulationInner(mod, model, stale, device, mark) {
         onChange: m => { if (!bench) keep(m); },
         onSaveTestbench: m => saveStimTestbench(inst === design.top ? mod : inst.module, inst, m, own),
       };
-      // (each row's types: [Waveform], the simulation's own view, marked, its waveform brought to the front; then the
-      // module's HDL, opened here in Simulation; a drawing's badge Design's, not here: #1316, #1332)
-      const badges = name => [{ text: 'Waveform', base: true, title: 'Show the waveform', open: () => openDoc({ id: doc.id }) },
-        // (the HDL drawn solid, as [Waveform]: the module's own source, #1357)
-        ...moduleBadges(name, own).filter(b => isHdlBadge(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
-          open: () => { const i = moduleOf(name, own); if (i) openFile(i.file, i.line); } }))];
+      // (its row's badges, as every test bench's: [Waveform] this simulation's own, brought to the front)
+      const badges = name => benchBadges(name, own, () => openDoc({ id: doc.id }));
       const view = mountISim(el, { design, sim, title: mod, initialRun: 1_000_000, stimuli, wcfg, onOpenSource: ref => ref?.file && openFile(ref.file, ref.line),
         // (the debugger, #6650: the project's breakpoints, the editors' margins'; the stop's line marked in its editor, if open;
         // Run to Cursor's line, its editor's cursor's)

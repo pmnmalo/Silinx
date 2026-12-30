@@ -65,7 +65,7 @@ uiTest('#5789 Implement: the project, its device, the top (no badge) and its pro
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench')?.getClientRects().length > 0, [], { what: 'Simulate\'s test benches' });
   const SIM = ['Hier', `  ${DEV}`, '    Simulate Device', '  tb_top : top', '    uut : top', '      u1 : inv'], PT = SIM.map((r) => r.replace('Simulate Device', 'Simular Dispositivo'));
   assert.deepEqual(await rows(page, '#task-sim-panel .task-sim-benches'), SIM);
-  assert.equal(await page.eval(() => document.querySelectorAll('#task-sim-panel .task-sim-bench .badge').length), 0, 'no source\'s badge');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel .task-sim-bench .badge')].map((b) => b.textContent)), ['Waveform', 'Verilog'], 'each test bench\'s own (#11737), its instances none');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel li.task-sim-bench')].map((li) => li.dataset.uut)), ['top']);
   // (the project's row: the Design pane's and the Implementation tab's, its [Add] New Test Bench…; translated)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel li.task-sim-top > .row .row-tag')].map((t) => [t.textContent, t.title])), [['Add', 'New Test Bench…']]);
@@ -138,7 +138,7 @@ uiTest('#8840 #8875 #9131 the Simulation tab: the test benches under the project
   // the test benches' rows (simulated when clicked), the modules' names; the one Simulate runs selected
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel li.task-sim-bench')].map((li) => li.dataset.bench)), ['tb_inv', 'tb_mid', 'tb_none', 'tb_top']);
   assert.equal(await page.eval(() => document.querySelector('#task-sim-panel li.task-sim-bench > .row.sel')?.closest('li').dataset.bench), 'tb_top');
-  assert.equal(await page.eval(() => document.querySelectorAll('#task-sim-panel .task-sim-bench .badge').length), 0, 'no source\'s badge');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel .task-sim-bench .badge')].map((b) => b.textContent)), Array(4).fill(['Waveform', 'Verilog']).flat(), 'each test bench\'s own (#11737), its instances none');
   // (each test bench's module after its name, no meta: its name alone for the one that tests none, #9131)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-sim-panel li.task-sim-bench')].map((li) => [li.dataset.uut ?? null, li.querySelector(':scope > .row .lbl').textContent, li.querySelector(':scope > .row .meta')?.textContent ?? null])),
     [['inv', 'tb_inv : inv', null], ['mid', 'tb_mid : mid', null], [null, 'tb_none', null], ['top', 'tb_top : top', null]]);
