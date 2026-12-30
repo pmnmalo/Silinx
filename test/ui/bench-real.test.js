@@ -142,33 +142,33 @@ uiTest('#9773 an ESP32 set to run in QEMU in its Properties: its flash image, it
   await page.eval(s => { const e = document.querySelector(s); e.value = 'esp/flash.bin'; e.dispatchEvent(new Event('change', { bubbles: true })); }, FLASH);
   await kept({ qemu: { esp: 'esp/flash.bin' } });
   await page.waitConsole(/^esp: its real firmware, esp\/flash\.bin, in QEMU in Simulate Bench$/m);
-  // run without its image: why
   const simulate = async () => {
     await page.click('#task-switch .task-btn[data-task="sim"]');
     await page.waitFor(b => [...document.querySelectorAll(`${b} .lbl`)].some(l => l.textContent === 'Simulate Bench'), [TREE], { what: 'the tree' });
     await run(page, 'Simulate Bench');
   };
-  const errors = n => page.waitFor(k => [...document.querySelectorAll('#console-log .ln')].filter(l => /^ERROR/.test(l.textContent)).length === k, [n], { what: `error ${n}`, timeout: 60000 });
-  await simulate();
-  await errors(1);
-  const NONE = 'ERROR: Simulate Bench: esp: flash image esp/flash.bin: no such file';
-  assert.deepEqual(await problems(page), [NONE]);
+  const errors = n => page.waitFor(k => [...document.querySelectorAll('#console-log .ln')].filter(l => /^ERROR/.test(l.textContent)).length === k, [n], { what: `error ${n}`, timeout: 20000 });
   // not trusted: refused in the page
-  fs.writeFileSync(flash, '');
-  fs.truncateSync(flash, 4 << 20);
   await page.eval(() => { const { S } = window.SilinxApp; window.__pj = S.project; S.project = { ...S.project, trusted: false }; });
   await simulate();
-  await errors(2);
+  await errors(1);
   const REFUSED = 'ERROR: Simulate Bench: project \'QemuEsp\' came from outside (imported): a QEMU on the bench runs only once you trust it (Trust Project, in the console when the project opens)';
-  assert.deepEqual(await problems(page), [NONE, REFUSED]);
-  assert.equal(fs.existsSync(log), false, 'no QEMU started');
+  assert.deepEqual(await problems(page), [REFUSED]);
   await page.eval(() => { window.SilinxApp.S.project = window.__pj; });
+  // its image not there: why, the server's words
+  await simulate();
+  await errors(2);
+  const NONE = 'ERROR: Simulate Bench: esp: flash image esp/flash.bin: no such file';
+  assert.deepEqual(await problems(page), [REFUSED, NONE]);
+  assert.equal(fs.existsSync(log), false, 'no QEMU started');
+  fs.writeFileSync(flash, '');
+  fs.truncateSync(flash, 4 << 20);
   // run: its QEMU on the local server, said; ended with its view
   await simulate();
   await page.waitFor(d => document.querySelector(d)?.closest('.doc')?.querySelector('.doc-status')?.textContent === 't = 100 ms', [DOC], { what: 'its run', timeout: 60000 });
   const said = await lines(page);
   assert.ok(said.some(l => /^Simulate Bench: esp runs esp\/flash\.bin in QEMU 9\.2\.2, its UART0 on the cable \S+ \(\d+ baud, 8N1\): the bench runs in real time\.$/.test(l)), said.join('\n'));
-  assert.deepEqual((await problems(page)).filter(l => !/esp: the bench is slower than real time/.test(l)), [NONE, REFUSED]);
+  assert.deepEqual((await problems(page)).filter(l => !/esp: the bench is slower than real time/.test(l)), [REFUSED, NONE]);
   const { pid } = JSON.parse(fs.readFileSync(log, 'utf8')), up = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
   assert.equal(up(), true);
   assert.deepEqual(await page.eval(async () => { const i = await import('/js/i18n.js'); i.setLanguage('pt'); try { return ['In QEMU', 'Flash image', 'esp: In QEMU: name its flash image', 'esp: its real firmware, a.bin, in QEMU in Simulate Bench'].map(x => i.t(x)); } finally { i.setLanguage('en'); } }),
