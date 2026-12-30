@@ -5,6 +5,7 @@ import { atLine, cannot, intOf, intRangeBits, reservedInVerilog, targetName } fr
 import { walkItems } from './util.js';
 import { absOf, alone, ATOM, binaryOf, bits, byInteger, condOf, convertOf, cutInteger, factorOf, givenTo, intLeaf, leaf, modOf, PREC, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, UNARY, unaryOf, wrap } from './translate-verilog-width.js';
 import { arrayCompare } from './translate-ver-arrays.js';
+import { boundsOf } from './translate-bounds.js';
 
 // ------------------------------------------------------------------ names and types
 export const BUILTIN_TYPES = { natural: { k: 'int', bits: null, nn: true }, positive: { k: 'int', bits: null, nn: true, min: 1 }, integer: { k: 'int', bits: null },
@@ -167,9 +168,11 @@ export function exprV(cx, e, want = null) {
       return typed(cx, { c: n.as || outName(cx, e.name), p: ATOM, t: n.type?.k || 'int', bits: n.type?.k === 'int' && /^(var|loop)$/.test(n.kind) && !cx.genvars.has(e.name) }, n.type);
     }
     case 'apply': return applyV(cx, e, want);
-    case 'index': { const b = exprV(cx, e.base); return typed(cx, { c: `${wrap(b, ATOM)}[${selfV(cx, e.index)}]`, p: ATOM, t: 'bit' }, { k: 'bit' }); }
+    case 'index': { const base = named(cx, e.base); if (!base) return partV(cx, e, e.index, e.index); const b = exprV(cx, base); return typed(cx, { c: `${wrap(b, ATOM)}[${selfV(cx, e.index)}]`, p: ATOM, t: 'bit' }, { k: 'bit' }); }
     case 'slice': {
-      const b = exprV(cx, e.base);
+      const base = named(cx, e.base);
+      if (!base) return partV(cx, e, e.left, e.right);
+      const b = { ...exprV(cx, base), s: exprV(cx, e.base).s };
       // (bounds that move, of a constant width: an indexed part-select, x[lo +: w])
       const w = intOf(e.left) == null && intOf(e.right) == null ? widthOfExpr(cx, e) : null;
       // (a slice is unsigned in Verilog, a signed vector's too)
@@ -226,6 +229,23 @@ function sized(cx, x) {
   const r = exprV(cx, x);
   if (r.w && (r.w.n != null || x.op === 'binary')) return sizedOf(r);
   return !r.w && x.op === 'binary' && /^([-+*/]|mod|rem|sll|srl)$/.test(x.o) ? cannot('an operation in a concatenation, of a width not known', x) : r;
+}
+// what a slice or an element is taken of, where Verilog has a part-select of it: a name or an array's element, a conversion keeping its
+// indexes and a slice too; null for any other expression (#11720)
+const KEEP = new Set(['std_logic_vector', 'std_ulogic_vector', 'unsigned', 'signed', 'to_stdlogicvector']);
+function named(cx, e) {
+  if (e.op === 'slice') return named(cx, e.base);
+  if (e.op === 'apply' && !cx.names.has(e.name) && KEEP.has(e.name) && e.args.length === 1) return named(cx, e.args[0]);
+  return e.op === 'ref' || (e.op === 'apply' && cx.names.has(e.name)) ? e : null;
+}
+// the elements left to right of an expression that Verilog has no part-select of, a function's result: it is shifted, and its low bits are cut (#11720)
+function partV(cx, e, left, right) {
+  const x = exprV(cx, e.base), at = boundsOf(e.base, null, { typeOf: y => typeOfExpr(cx, y), widthOf: y => widthOfExpr(cx, y) ?? (y === e.base ? x.w?.n : null) }), n = e.op === 'index' ? 1 : widthOfExpr(cx, e);
+  if (x.w?.n == null || !at || n == null) return cannot(`${e.op === 'index' ? 'an element' : 'a slice'} of an expression, of a width or bounds not known,`, e);
+  const int = v => ({ op: 'int', value: String(v) }), minus = (a, b) => ({ op: 'binary', o: '-', a, b });
+  const low = at.dir === 'to' ? minus(int(at.right), right) : at.right === 0 ? right : minus(right, int(at.right)), k = intOf(low);
+  const all = readAs(sizedOf(x), false), cut = resizeOf(k === 0 ? all : binaryOf('>>', all, exprV(cx, k == null ? low : int(k)), 'vec'), bits(n), false);
+  return e.op === 'index' ? leaf({ c: cut.c, p: cut.p, t: 'bit' }, bits(1), false, { S: cut.S }) : leaf({ c: cut.c, p: cut.p, t: 'vec' }, bits(n), x.s, { S: cut.S });
 }
 function applyV(cx, e, want) {
   const n = cx.names.get(e.name);
