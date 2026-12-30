@@ -37,6 +37,7 @@ const FOUND = [
   ['another program\'s change of a drawing while an editor\'s is being written is in the owner\'s next save (#11985)', 'programs', 'c450', [1, 4, 5]],
   ['Keep the Editor\'s, its text taken back meanwhile to what it was, is written over the disk\'s (#11985)', 'programs', 'c354', [1, 2, 4]],
   ['Load from Disk of a drawing while an editor\'s change of it is being written: the disk\'s for everyone, and on the disk (#11986)', 'programs', 'c946', [1, 3, 4, 6, 7]],
+  ['live sharing goes on when the owner renames a drawing as an editor renames a text (#12004)', 'files', 'c198', [1, 2, 3, 4, 5]],
   ['Load from Disk of a drawing is the disk\'s for everyone (#11986)', 'programs', 'p12', [3, 4, 5]],
 ];
 const found = ([, mix, seed, ids]) => play(seed, sequence(seed, { mix }).filter(a => ids.includes(a.id)), { mix });
