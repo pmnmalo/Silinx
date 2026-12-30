@@ -3,6 +3,7 @@
 // the Tang Nano 9K: ODDR / ODDRC (with a tristate), IDDR / IDDRC, the serialisers and deserialisers by 4, 8, 10 and 7 with their
 // CLKDIVs, an IODELAY, DHCEN, DCS and DQCE; their .fs byte for byte Apicula's. CLKDIV2, which nextpnr does not route alone, against
 // Apicula's set_hclk_attrs; the primitives the GW1N-9C has not, refused by name.
+// (#11454: the bank of oddrt's tristate output is at its voltage, 1.2 V in Apicula 0.32: gowin-fs-lib.mjs's asBefore)
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { IOLOGIC } from './fixtures/gowin-pack/designs.mjs';

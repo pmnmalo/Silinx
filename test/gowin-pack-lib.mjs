@@ -9,6 +9,7 @@ import { runFlow, nextpnrGowinNode, yosysNode } from '../packages/silinx-fpga/sr
 import { loadChipdb } from '../packages/silinx-fpga/src/fpga/gowin/chipdb.js';
 import { installedPackageFile } from '../packages/silinx-fpga/src/nextpnr-gowin-node.js';
 import { apyculaDatabase } from '../packages/silinx-fpga/src/fpga/gowin/gowin-files.js';
+import { asBefore } from './gowin-fs-lib.mjs';
 import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.js';
 
 export const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32.json', import.meta.url), 'utf8')).primitives;
@@ -46,5 +47,5 @@ export async function checkDesign(name, d) {
   assert.equal(sha(routed), REF[name].routed, `${name}: the routed design is not the reference's`);
   const fsText = files[`${name}.fs`];
   assert.equal(fsText.length, REF[name].fsBytes);
-  assert.equal(sha(fsText), REF[name].fs, `${name}: the .fs is not Apicula's`);
+  assert.equal(sha(await asBefore(name, fsText)), REF[name].fs, `${name}: the .fs is not Apicula's`);
 }
