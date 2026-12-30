@@ -242,6 +242,8 @@ docs/          the user's guide (user/en, English only since #6132; its images/)
     `/usr/local/bin/softnet`, owner root, group staff, mode 4750.
   - After a restart of the Mac (macOS's automatic updates make them too) its user logs in, since its disk is encrypted and
     allows no automatic login; until then a run that starts uses GitHub's machines.
+    A restart in the middle of a run is the stop described last here: the run ends red or cancelled, and Re-run failed jobs,
+    once it is over, needs neither the Mac nor its login.
   - GitHub gives no job to a runner about a month behind its latest: `pins.yml`'s issue says when `guest.sh`'s is. Until it
     is updated CI runs on GitHub's machines, with a warning in the `parts` job.
   - When the Mac stops in the middle of a part, GitHub fails that part some minutes later; the parts it had not taken are
