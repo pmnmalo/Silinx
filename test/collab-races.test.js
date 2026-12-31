@@ -8,10 +8,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { play, sequence } from './races/search.mjs';
-import { patched } from './races/pages.mjs';
+import { moduleOf, patched } from './races/pages.mjs';
 
 const COUNT = Number(process.env.SILINX_RACES) || 12;
 const told = r => r.faults.map(f => `${f.kind}: ${f.text.slice(0, 300)}`);
+
+test('a page\'s module is read by its name on every system, Windows included (#12038)', () => {
+  for (const at of ['file:///D:/a/Silinx/Silinx/', 'file:///srv/Silinx/', 'file:///opt/My%20files/Silinx/']) assert.equal(moduleOf(`${at}web/js/state-docs.js?page=3`), 'state-docs.js', at);
+});
 
 for (const mix of ['texts', 'drawings', 'programs']) {
   test(`sequences of several people at once: ${mix}`, async () => {

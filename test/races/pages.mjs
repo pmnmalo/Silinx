@@ -7,7 +7,6 @@
 import './env.mjs';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import { busy } from './env.mjs';
 import { memStorage } from '../fixtures/mem-storage.js';
 
@@ -19,6 +18,8 @@ const REAL = new Set(['collab-share', 'collab-follow', 'collab-follow-api', 'col
 const GLOBALS = ['document', 'window', 'location', 'history', 'localStorage', 'sessionStorage', 'navigator', 'addEventListener', 'removeEventListener', 'dispatchEvent', 'performance'];
 
 const pages = globalThis.__racePages = new Map();
+/** The name of the module at a page's URL: the URL's own last part, the same on every system (a path's separator is not, #12038). */
+export const moduleOf = url => url.replace(/[?#].*$/, '').split('/').pop();
 const pageOf = url => /[?&]page=(\d+)/.exec(url ?? '')?.[1] ?? null;
 const sources = new Map();
 const sourceOf = name => { if (!sources.has(name)) sources.set(name, readFileSync(new URL(`web/js/${name}`, root), 'utf8')); return sources.get(name); };
@@ -59,7 +60,7 @@ registerHooks({
     busy.seen++;
     const n = pageOf(url);
     if (n === null) { const p = patched.size ? patched.get(url) : null; return p ? { format: 'module', shortCircuit: true, source: p } : next(url, ctx); }
-    const name = fileURLToPath(url.replace(/\?.*$/, '')).split('/').pop();
+    const name = moduleOf(url);
     if (REAL.has(name)) {
       const src = patched.get(name) ?? sourceOf(name), own = ownNames(src);
       return { format: 'module', shortCircuit: true, source: `const { ${GLOBALS.filter(g => !own.has(g)).join(', ')} } = globalThis.__racePages.get('${n}').window; ${src}` };
