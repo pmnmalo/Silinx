@@ -249,7 +249,7 @@ function bindExpr0(E, e, expect, loc) {
       return fold({ k: 'repl', count: { k: 'c', val: V.fromInt(n), t: INT }, a, t: vecT(n * a.t.w), ...(E.lang === 'verilog' ? { vl: true } : {}) });
     }
     case 'unary': {
-      const v = asOperand(E, bindExpr(E, e.a, operandType(E, expect, e.a), loc)), a = e.o === 'abs' || (e.o === '-' && openSigned(v)) ? slvNum(E, v) : v;
+      const v = unaryOperand(E, e, expect, loc), a = e.o === 'abs' || (e.o === '-' && openSigned(v)) ? slvNum(E, v) : v;
       let t;
       if (e.o === '+' && E.lang === 'vhdl') return a;
       if (a.t.kind === 'real' && (e.o === '-' || e.o === 'abs')) return fold({ k: 'un', o: e.o, a, t: REAL, fp: true });
@@ -579,6 +579,12 @@ function harmonizeVhdl(a, b) {
   return [a, b];
 }
 
+// The operand of VHDL's or Verilog's operator e of one: '1' a single bit, whatever is wanted (#12048)
+function unaryOperand(E, e, expect, loc) {
+  const one = E.lang === 'vhdl' && e.o === '~' && e.a.op === 'lit' && e.a.scalar && expect?.kind === 'logic';
+  return asOperand(E, bindExpr(E, e.a, one ? null : operandType(E, expect, e.a), loc));
+}
+
 // A chain of conditional operators (c0 ? a0 : c1 ? a1 : …, x when c0 else y when c1 else …: each else another, as deep
 // as the chain is long) bound in a loop (#3375): each condition and then value from the top down, the last else, then
 // each operator from the deepest up with the one below it as its else
@@ -653,8 +659,8 @@ function bindBinary1(E, e, expect, loc, a) {
   if (E.lang === 'verilog') { a = strVec(E, a); b = strVec(E, b); }
   if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o))) { const l = a; a = slvNum(E, a, b); b = slvNum(E, b, l); }
   if (E.lang === 'vhdl' && (ARITH.has(o) || CMP.has(o) || BITWISE.has(o))) { a = besideSigned(a, b); b = besideSigned(b, a); }
-  if (E.lang === 'vhdl' && BITWISE.has(o)) {   // (v and en, v and '1': each element with the single one, #11964)
-    const single = (x, n, other) => (x.op === 'lit' && x.scalar && !other.t.scalar && other.t.kind === 'logic' ? bindExpr(E, x, null, loc) : n);
+  if (E.lang === 'vhdl' && BITWISE.has(o)) {   // (v and en, v and '1': each element with the single one, #11964; '1' and b, of one bit whatever is wanted, #12048)
+    const single = (x, n, other) => (x.op === 'lit' && x.scalar && other.t.kind === 'logic' ? bindExpr(E, x, null, loc) : n);
     [a, b] = besideEach(o, single(e.a, a, b), single(e.b, b, a), loc);
   }
   // REAL operands: floating point (time * real, real / real, comparisons...)
