@@ -320,6 +320,50 @@ test('#12001 what the owner types in a file until its document closes, an editor
   }
 });
 
+test('#12001 an editor\'s change and its rename in one message, the connection back: the change stays; what the owner typed in its editor, which has not that change, too', async () => {
+  for (const typed of [false, true]) {
+    const r = room({ [A]: TEXT }), two = at(TEXT, 2, 'line two\n');
+    editFile(r.editors[0], A, two); renameFile(r.editors[0], A, B);
+    r.sent.splice(0);
+    r.arrive([Y.encodeStateAsUpdate(r.editors[0], Y.encodeStateVector(r.doc))]);
+    if (typed) r.late.typed(A, at(TEXT, 8, 'line eight\n'));
+    await r.settle();
+    assert.deepEqual(files(r), { [B]: typed ? at(two, 8, 'line eight\n') : two });
+    assert.deepEqual([r.said, r.warnings], [typed ? [`${A}: your change made before it was renamed is in ${B}`] : [], []]);
+  }
+  // (a drawing)
+  const r = room({ [F]: drawingText(F, FSM) }), ed = r.editors[0], more = normalizeFsm({ ...FSM, inputs: [...FSM.inputs, { name: 'b', width: 1 }] });
+  putDrawing(ed, F, more, { base: FSM, client: ed.clientID }); renameFile(ed, F, G);
+  r.sent.splice(0);
+  r.arrive([Y.encodeStateAsUpdate(ed, Y.encodeStateVector(r.doc))]);
+  await r.settle();
+  assert.deepEqual([JSON.parse(r.disk.get(G)).inputs.map(i => i.name), r.said, r.warnings], [['a', 'b'], [`${F}: an editor's change made before it was renamed is in ${G}`], []]);   // (its copy is the file as last saved)
+});
+
+test('#12001 a file an editor deleted, that editor\'s connection lost and back: what another editor, or the owner, had typed in it is still kept beside it', async () => {
+  for (const by of ['owner', 'editor']) {
+    const r = room({ [A]: TEXT }, 2), eight = at(TEXT, 8, 'line eight\n');
+    if (by === 'editor') editFile(r.editors[1], A, eight);
+    const late = r.sent.splice(0);
+    deleteFile(r.editors[0], A);
+    r.arrive();
+    r.arrive([Y.encodeStateAsUpdate(r.editors[0])]);   // (all it has, every deletion in it)
+    if (by === 'owner') r.late.typed(A, eight); else r.arrive(late);
+    await r.settle();
+    assert.deepEqual(files(r), { 'src/a.late.vhd': eight }, by);
+    assert.deepEqual([r.said, r.warnings], [[], [`${A}: ${by === 'owner' ? 'your' : 'an editor\'s'} change made before it was deleted is kept in src/a.late.vhd`]]);
+  }
+});
+
+test('#12001 an editor renames a drawing\'s HDL, then the drawing, both before the first is written: the renamed drawing names the renamed HDL, nothing said', async () => {
+  const r = room({ [F]: drawingText(F, FSM), 'src/m.vhd': 'entity m is end;\n' });
+  sourceChange(r.editors[0], { action: 'rename', path: 'src/m.vhd', to: 'src/new.vhd' });
+  renameFile(r.editors[0], F, G);
+  r.arrive();
+  await r.settle();
+  assert.deepEqual([[...r.disk.keys()].sort(), JSON.parse(r.disk.get(G)).generatedFile, r.said, r.warnings], [[G, 'src/new.vhd'], 'src/new.vhd', [], []]);
+});
+
 test('#12001 a drawing an editor renames while the owner draws in it: the owner\'s in the renamed one, what is drawn until it closes too; nothing drawn, nothing said', async () => {
   const text = drawingText(F, FSM);
   for (const drawn of [true, false]) {

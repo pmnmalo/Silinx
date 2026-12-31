@@ -2283,7 +2283,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
 - **An editor renames or deletes a file without having seen what is in it** (#12001): what another editor or the owner changed and that editor
   did not have yet, written on the disk already or not, is put in the renamed file, or kept in `<name>.late.<ext>`, as above. The owner's
   document of that file is saved no more, which would make the file again; what the owner types or draws in it until it closes goes the
-  same way, and nothing is asked.
+  same way, and nothing is asked. What that editor typed itself before renaming the file stays, also when both arrive together, the
+  connection back; the same for a file the owner deletes as an editor renames it.
 - **An editor's rename** (#9377) is made on the owner's disk as the owner's own: the file keeps its encoding, and a
   drawing whose generated HDL is renamed is linked to its new path. Only a file the owner shares is renamed.
   One to another spelling of the same name (`m` to `M`, one file on many disks, #6240) is not made: the file stays as it was, a

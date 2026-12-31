@@ -74,7 +74,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
   const known = new Set([...files.keys(), ...drawings.keys()]);
   const dirty = new Map(waiting);      // path -> its text before the changes that the disk does not have yet
   let log = [Y.encodeStateAsUpdate(doc)];   // (the document as it was: its updates, applied only when a file goes)
-  let removals = [], lost = kept.length > 0, seen = Y.createDeleteSet();   // (seen: what the change being taken deletes)
+  let removals = [], lost = kept.length > 0, seen = Y.createDeleteSet(), added = null;   // (seen: what the change being taken deletes; added: what it adds)
   const due = [];
 
   const removal = ({ at, state, entries }) => {
@@ -128,7 +128,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     if (to && (to === e.apart ? merged(to, apartText(path, base), apartText(path, mine)) : merged(to, base, mine))) {
       if (nowOf(to) === was) return;
       write(to, 'changed');
-      if (to !== path && to !== e.apart && !e.said) { e.said = true; say(`${path}: ${who} made before it was renamed is in ${to}`); }
+      if (to !== path && to !== e.apart && !e.said && !linkOnly(path, base, mine)) { e.said = true; say(`${path}: ${who} made before it was renamed is in ${to}`); }
       return;
     }
     const apart = latePath(path, p => files.has(p));
@@ -161,7 +161,9 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     // (renamed to another spelling of its own name, notes.txt to NOTES.txt: one file on many disks, which stays, #6240)
     if (!tr.local) for (const p of gone) if (![...files.keys()].some(f => foldName(f) === foldName(p))) went(p);
     lost = true;
-    const g = removal({ at: now(), state: log, entries: [] });
+    // (with what the same change adds, an editor's typed before renaming it, both sent once the connection is back: theirs, not the owner's)
+    const g = removal({ at: now(), state: !tr.local && added ? [...log, added] : log, entries: [] });
+    const before = !tr.local && added ? removal({ at: 0, state: log, entries: [] }) : g;   // (what the owner's editor of it shows)
     const was = Object.fromEntries(gone.map(p => [p, docFile(g.ghost, p)]).filter(([, t]) => t !== null)), is = Object.fromEntries(fresh.map(p => [p, docFile(doc, p)]));
     // (an editor's removal: each file as it had it, where that is not all there was)
     const seenBy = new Map(tr.local ? [] : gone.filter(p => !liveDrawing(p) && unseen(tr, files._map.get(p))).map(p => [p, seenOf(p, Object.values(is))]).filter(([, t]) => t !== null));
@@ -179,7 +181,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
       // seen them, let go with it)
       const base = seenBy.get(p) ?? dirty.get(p), late = base !== undefined && (tr.local || seenBy.has(p));
       dirty.delete(p);
-      g.entries.set(p, { was: text, text: late ? base : text, file: base === undefined || liveDrawing(p) ? was[p] : base, to: to.get(p) ?? null, apart: null, said: false });
+      g.entries.set(p, { was: contentOf(before, p) ?? text, text: late ? base : text, file: base === undefined || liveDrawing(p) ? was[p] : base, to: to.get(p) ?? null, apart: null, said: false });
       if (late) due.push([g, p, seenBy.has(p) && [files, drawings].every(m => ownOnly(m._map.get(p))) ? othersIn(p) ? 'a change' : 'your change' : undefined]);
     }
     for (const x of removals) for (const e of x.entries.values()) { if (e.to && to.has(e.to)) e.to = to.get(e.to); if (e.apart && to.has(e.apart)) e.apart = to.get(e.apart); }
@@ -232,9 +234,13 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     take(bytes, apply) {
       prune();
       const before = removals;
-      for (const g of before) g.both.take(bytes, () => Y.applyUpdate(g.ghost, bytes, 'remote'));
       seen = Y.decodeUpdate(bytes).ds;
-      apply();
+      added = withoutDeletions(bytes, seen);
+      // (from one who has the removal, the connection back: all that was ever deleted comes with it, the file too, which stays here
+      // for what others still send of it)
+      const has = g => [...g.entries.keys()].some(p => ['files', 'drawings'].some(m => { const i = g.ghost.getMap(m)._map.get(p); return !!i && Y.isDeleted(seen, i.id); }));
+      for (const g of before) { const b = has(g) ? added : bytes; g.both.take(b, () => Y.applyUpdate(g.ghost, b, 'remote')); }
+      try { apply(); } finally { added = null; }
       let any = false;
       for (const g of before) {
         for (const p of g.touched) if (g.entries.has(p)) { any = true; settle(g, p); }
@@ -280,6 +286,19 @@ function renamesOf(was, is, dirty) {
   }
   const small = o => Object.fromEntries(Object.entries(o).filter(([p, t]) => !out.has(p) && !taken.has(p) && t.length <= SIMILAR_MAX));
   for (const { from, to } of findRenames(small(was), small(is))) if (like(from, to)) pair(from, to);
+  return out;
+}
+
+// whether all that changed in a drawing is the HDL file it names, which followed that file's own rename: nobody's to be told of
+function linkOnly(path, base, mine) {
+  const a = liveDrawing(path) && parsed(base), b = a && parsed(mine);
+  return !!b && a.generatedFile !== b.generatedFile && sameDrawing(JSON.stringify({ ...a, generatedFile: b.generatedFile }), JSON.stringify(b));
+}
+
+// an update with what it adds only: its deletions, the last part of it, none
+function withoutDeletions(bytes, ds) {
+  const end = bytes.length - (Y.encodeSnapshot(Y.createSnapshot(ds, new Map())).length - 1), out = new Uint8Array(end + 1);
+  out.set(bytes.subarray(0, end));
   return out;
 }
 

@@ -97,6 +97,11 @@ const FOUND = [
   ['two settings of the project set at once by two people are both kept (#11999)', 'files', 's2', [1, 3, 4]],
   ['an editor renames a text the owner is typing in: what was typed is in the renamed one (#12001)', 'network', 's33', [2, 3]],
   ['an editor renames a drawing the owner is drawing in: what was drawn is in the renamed one (#12001)', 'files', 's54', [1, 6]],
+  ['an editor types, then renames the file, its connection lost, as the owner types in it: both in the renamed one (#12001)', 'network', 'c21', [1, 2, 5, 8]],
+  ['what the owner types in a file an editor deleted, that editor\'s connection back since, is kept beside it (#12001)', 'everything', 'c189', [1, 2, 3, 4, 5, 6, 7, 9]],
+  ['an editor\'s change of a drawing just written is no other program\'s when that editor renames it (#12001)', 'files', 'c286', [1, 2, 3, 7, 8, 9, 10]],
+  ['a file the owner deletes as an editor renames it: what the owner still types in it is in the renamed one, its document closed (#12001)', 'files', 'c289', [1, 2, 5, 6]],
+  ['an editor renames a drawing\'s HDL, then the drawing: it names its HDL (#12001)', 'files', 'c166', [2, 7]],
   ['a drawing the owner saves before its editor is live keeps what an editor added (#11984)', 'files', 's36', [1, 2, 3, 4, 5]],
   ['Load from Disk of a drawing is the disk\'s for everyone (#11986)', 'programs', 'p12', [3, 4, 5]],
 ];

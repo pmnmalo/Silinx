@@ -518,6 +518,9 @@ async function onEdits(s, ev) {
   const r = await applyEdits(s.doc, ev, store, { generated: new Set(Object.keys(designState.hdlToSch || {})), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), wrote: s.late.written });
   for (const p of r.gone ?? []) s.theirs.add(p);
   if (share !== s) return false;
+  // (removed by an editor, and by the owner too a moment before: gone from the disk already, its document here closed as the others are)
+  const open = ev.changes.filter(c => c.kind === 'deleted' && !r.removed.includes(c.path) && docsState.docs.some(d => d._went && d.path === c.path)), tree = open.length ? (await asIs(s.project)).fileTree ?? [] : [];
+  r.removed.push(...open.filter(c => !tree.includes(c.path) && docFile(s.doc, c.path) === null).map(c => c.path));
   const stay = ev.changes.filter(c => c.kind === 'deleted' && !r.removed.includes(c.path)).map(c => c.path);
   for (const d of docsState.docs) if (d._went && stay.includes(d.path)) { d.save = d._went.save; delete d._went; }   // (not taken: the file stays)
   if (r.refused || r.undone.length) s.refused = new Set([...(s.refused || []), ...ev.changes.map(c => c.path).filter(p => !r.written.includes(p) && !r.held?.includes(p))]);   // (#9491: put back as the disk has them)
@@ -767,6 +770,7 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null, last = as
     const mine = s.mine.get(path);
     if (mine) { for (const doc of [mine.doc, mine.alone]) if (doc) putDrawing(doc, path, JSON.parse(gated), { base: JSON.parse(mine.base) }); mine.base = gated; }
     if (edited && s.waiting.get(path) === 1) checkedNow(s, path);
+    noteDisk(s.doc, path, gated);   // (else an editor's rename of it takes this for another program's, #12001)
     s.late.written(path);
     putFile(s.doc, path, gated);
     // (the shared one another meanwhile, the disk's version chosen while this was on its way: written over it, #11986)
