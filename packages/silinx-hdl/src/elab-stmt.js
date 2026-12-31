@@ -6,7 +6,7 @@ import { THIS_CALLS, joins, openBounds, openParam, paramDefault, recvMethod, str
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { hasLength } from './elab-sign.js';
 import { withBounds } from './elab-bounds.js';
-import { boundType, enumOf, loopType, markType } from './elab-literal.js';
+import { boundType, conditionType, enumOf, loopType, markType } from './elab-literal.js';
 import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
 import { namedBlock } from './elab-disable.js';
 import { logicValues, weakTold } from './interp-weak.js';
@@ -53,7 +53,7 @@ function bindTurnIf(E, s, loc) {
     if (s.kind !== 'if') { add(bindStmt(E, s, loc)); break; }
     loc = s.loc || loc;
     let c;
-    try { c = bindExpr(E, s.cond, null, loc); } catch (e) { add(stmtError(E, e, loc)); break; }
+    try { c = bindExpr(E, s.cond, conditionType(E, s.cond), loc); } catch (e) { add(stmtError(E, e, loc)); break; }
     const is = truthOf(E, c, loc);
     if (is === false) continue;
     if (is) { add(bindStmt(E, s.then, loc)); break; }
@@ -151,7 +151,7 @@ function live(E, head) {
 }
 
 function bindIf(E, s, loc) {
-  const head = { k: 'if', c: vsize(E, bindExpr(E, s.cond, null, loc)), then: bindStmt(E, s.then, loc), else: null, loc, ...qualifier(s) };
+  const head = { k: 'if', c: vsize(E, bindExpr(E, s.cond, conditionType(E, s.cond), loc)), then: bindStmt(E, s.then, loc), else: null, loc, ...qualifier(s) };
   let b = head;
   for (s = s.else; s; s = s.else) {
     const ploc = loc;
@@ -159,7 +159,7 @@ function bindIf(E, s, loc) {
     // (an else's unique if, #8034: a chain of its own)
     if (s.kind !== 'if' || s.unique) { b.else = bindStmt(E, s, ploc); break; }
     try {
-      b = b.else = { k: 'if', c: vsize(E, bindExpr(E, s.cond, null, loc)), then: bindStmt(E, s.then, loc), else: null, loc };
+      b = b.else = { k: 'if', c: vsize(E, bindExpr(E, s.cond, conditionType(E, s.cond), loc)), then: bindStmt(E, s.then, loc), else: null, loc };
     } catch (e) {
       b.else = stmtError(E, e, loc);
       break;
@@ -333,12 +333,12 @@ function bindStmt0(E, s, loc) {
     case 'if': return E.turn ? bindTurnIf(E, s, loc) : bindIf(E, s, loc);
     case 'case': return bindCase(E, s, loc);
     case 'for': return {
-      k: 'for', init: bindStmt(E, s.init, loc), cond: vsize(E, bindExpr(E, s.cond, null, loc)), step: bindStmt(E, s.step, loc),
+      k: 'for', init: bindStmt(E, s.init, loc), cond: vsize(E, bindExpr(E, s.cond, conditionType(E, s.cond), loc)), step: bindStmt(E, s.step, loc),
       body: bindStmt(E, s.body, loc), loc, file: E.file,
     };
     case 'forrange': return bindForRange(E, s, loc);
     // (file: a loop's own, a package's, for the error past the budget of iterations, #3525)
-    case 'while': return { k: 'while', cond: vsize(E, bindExpr(E, s.cond, null, loc)), body: bindStmt(E, s.body, loc), loc, file: E.file, label: s.label };
+    case 'while': return { k: 'while', cond: vsize(E, bindExpr(E, s.cond, conditionType(E, s.cond), loc)), body: bindStmt(E, s.body, loc), loc, file: E.file, label: s.label };
     case 'repeat': return { k: 'repeat', count: vsize(E, bindExpr(E, s.count, null, loc)), body: bindStmt(E, s.body, loc), loc, file: E.file };
     case 'forever': {
       const body = bindStmt(E, s.body, loc);
@@ -347,7 +347,7 @@ function bindStmt0(E, s, loc) {
       // not is no error, the step budget bounds it)
       return { k: 'forever', body, hasWait: E.lang === 'vhdl' || containsKind(body, ['delay', 'event', 'wait', 'task', 'fork', 'waitfork', 'exit', 'ret', 'disable', 'svtask']), loc, file: E.file, label: s.label };
     }
-    case 'exit': case 'next': return { k: s.kind, c: s.cond ? bindExpr(E, s.cond, null, loc) : null, loc, label: s.label };
+    case 'exit': case 'next': return { k: s.kind, c: s.cond ? bindExpr(E, s.cond, conditionType(E, s.cond), loc) : null, loc, label: s.label };
     // the return type is the expected type of aggregates and of character / enumeration literals
     case 'return': return bindReturn(E, s, loc);
     case 'null': return { k: 'null', loc };
@@ -359,7 +359,7 @@ function bindStmt0(E, s, loc) {
     case 'disable': return bindDisable(E, s, loc);
     case 'event': return bindEventStmt(E, s, loc);
     case 'wait': {
-      const until = s.until ? vsize(E, bindExpr(E, s.until, null, loc)) : null;
+      const until = s.until ? vsize(E, bindExpr(E, s.until, conditionType(E, s.until), loc)) : null;
       let triggers = [];
       if (s.on) triggers = s.on.flatMap(x => bindTrigger(E, x, 'any', loc));
       else if (until) triggers = [...partTriggers(triggersOfReads(until), until), ...(containsKind(until, ['svc']) ? svClasses(ElabError, loc).vifTriggers(until, 'any') ?? [] : []), ...locTriggers(E, until)];   // (a virtual interface's signals too, #8836; a local's, #8895)
@@ -370,7 +370,7 @@ function bindStmt0(E, s, loc) {
     case 'call': return bindCallStmt(E, s, loc);
     case 'report': return { k: 'report', msg: bindExpr(E, s.message, null, loc), sev: s.severity || 'note', loc };
     case 'assert': return {
-      k: 'assert', c: vsize(E, bindExpr(E, s.cond, null, loc)), msg: s.message ? bindExpr(E, s.message, null, loc) : null,
+      k: 'assert', c: vsize(E, bindExpr(E, s.cond, conditionType(E, s.cond), loc)), msg: s.message ? bindExpr(E, s.message, null, loc) : null,
       sev: s.severity || 'error', loc, ...(s.form === 'assume' ? { form: 'assume' } : {}), ...(s.quiet ? { quiet: true } : {}),
     };
   }

@@ -15,15 +15,14 @@ import { addArchitecture, configurationErrors, usedArchitectures } from './archi
 import { purityErrors } from './vhdl/purity.js';
 import { declaredNames, interfaceNames, labelErrors, declarationErrors } from './vhdl/labels.js';
 import {
-  BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, ofPrefix, packedElem, partNode, positional, sliceNode,
-} from './elab-expr.js';
+  BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, ofPrefix, packedElem, partNode, positional, sliceNode, pickOverload } from './elab-expr.js';
 import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
 import { arrayOf, constrain, elementsFit, noBounds, partly, recordOf, settled, withBounds } from './elab-bounds.js';
 import { outsideErrors, valueWithin } from './elab-turns.js';
-import { boundType, defLiterals, enumOf, literalsUse, markType, usedBoth } from './elab-literal.js';
+import { boundType, defLiterals, enumOf, literalsUse, markType, usedBoth, wholeType } from './elab-literal.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 export { architectureOf, instanceModule, usedArchitectures } from './architectures.js';
@@ -918,11 +917,11 @@ export function bindLvalue(E, e, loc) {
       // m(i, j) of a multi-dimensional array (an array of arrays): one index per dimension
       for (const a of args.slice(0, -1)) {
         if (base.t.kind !== 'array') throw new ElabError(`'${e.name}' indexed with ${args.length} indices`, loc);
-        base = { k: 'elem', base, index: bindExpr(E, a, base.t.ix, loc), t: base.t.elem };
+        base = { k: 'elem', base, index: bindExpr(E, a, base.t.ix ?? wholeType(E, a), loc), t: base.t.elem };
       }
       const a = args[args.length - 1];
       if (a.op === 'slice' && a.base == null) return sliceNode(E, base, a.left, a.right, loc, a.dir);
-      const index = bindExpr(E, a, base.t.ix, loc);
+      const index = bindExpr(E, a, base.t.ix ?? wholeType(E, a), loc);
       const chk = E.lang === 'vhdl' ? { chk: true } : {};
       if (base.t.kind === 'array') return { k: 'elem', base, index, t: base.t.elem, ...chk };
       if (base.t.kind === 'str') return { k: 'chr', base, index, t: CHAR };
@@ -993,4 +992,4 @@ export function exprText(e) {
   }
   return '?';
 }
-literalsUse({ ElabError, Scope, elabType, packageScope, usesScope, bindExpr: (...a) => bindExpr(...a) });
+literalsUse({ ElabError, Scope, elabType, packageScope, usesScope, BOOL, INT, bindExpr: (...a) => bindExpr(...a), pickOverload: (...a) => pickOverload(...a) });
