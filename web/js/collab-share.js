@@ -246,7 +246,7 @@ export async function resumeSharing(rec) {
   if (share) return false;
   const no = why => { collabLog(`WARNING: Sharing "${rec.project}" did not resume after the page was reloaded (${why}): Share Project… shares it again, with new links.`, 'warn'); return false; };
   if (S.project?.name !== rec.project) return no('the project is not open');
-  try { await startSharing(rec.name, { via: rec.via, relay: rec.relay, resumed: rec }); } catch (e) { return no(e.message); }
+  try { await startSharing(rec.name, { via: rec.via, relay: rec.relay, resumed: rec }); } catch (e) { return no(e.message); } finally { forgetRecord(); }
   return true;
 }
 // (the share as its page keeps it for a reload, #4850)
