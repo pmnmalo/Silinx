@@ -21,7 +21,7 @@ import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ofPrefix, ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
-import { noteBounds } from './elab-bounds.js';
+import { noteBounds, ofElements, settled } from './elab-bounds.js';
 import { positionAttr } from './elab-position.js';
 import { boundType, elementType, enumOf, literalAlias, literalNode, pairType, sharedLiteral } from './elab-literal.js';
 import { besideEach, besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, openSigned, orderedArrays, toArray, toRecord, withLength } from './elab-sign.js';
@@ -264,7 +264,7 @@ function bindExpr0(E, e, expect, loc) {
     case 'cond': return bindCond(E, e, expect, loc);
     case 'attr': return bindAttr(E, e, loc);
     case 'field': return fold(fieldNode(E, bindExpr(E, e.base, null, loc), e.name, loc));
-    case 'aggregate': return bindAggregate(E, e, expect, loc);
+    case 'aggregate': return bindAggregate(E, e, ofElements(E, e, expect, loc), loc);
     case 'qualified': {
       const te = e.pkg ? packageScope(E.ctx, e.pkg, E.file, loc, E)?.lookup(e.type) : E.sc.lookup(e.type);
       const sn = stdTypeName(e.type);
@@ -826,7 +826,7 @@ function bindApply(E, e, expect, loc) {
   if (entry && entry.kind === 'type') {
     const a = bindExpr(E, positional(args)[0], null, loc);
     const t = entry.t ?? (entry.unconstrained && elabType(E, { kind: 'named', name: e.name, pkg: e.pkg }, true));
-    if (t.kind === 'array') return (t.fields ? toRecord : toArray)(a, t, name, loc);   // (#11852, #11320)
+    if (t.kind === 'array') return (t.fields ? toRecord : toArray)(a, t.partial ? settled(t, a.t, `the conversion to '${name}'`, loc) : t, name, loc);   // (#11852, #11320)
     return fold({ k: 'conv', a, ext: a.t.s, t: t.unconstrained ? { ...a.t } : t });
   }
   if (e.pkg) throw notDeclared(name, loc);

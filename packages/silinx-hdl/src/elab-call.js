@@ -16,7 +16,7 @@ import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
-import { commonBounds, withBounds } from './elab-bounds.js';
+import { commonBounds, elementsFit, ofParts, sameSize, settled, withBounds } from './elab-bounds.js';
 import { boundType, enumOf, oneResult, sharedLiteral } from './elab-literal.js';
 import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
@@ -671,7 +671,9 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
         return;
       }
       let t = elabType(FE, p.type, true), own = null;
-      if ((t.unconstrained || (t.kind === 'logic' && t.w === 1 && p.type.kind === 'logic' && !p.type.range && args[k] && args[k].t.w > 1 && DE.lang === 'vhdl')) && args[k]) {
+      if (DE.lang === 'vhdl' && args[k]) elementsFit(t, args[k].t, `the parameter '${p.name}' of '${decl.name}'`, p.loc);
+      if (t.partial) t = settled(t, args[k]?.t ?? t, `the parameter '${p.name}' of '${decl.name}'`, p.loc);   // (#11966)
+      else if ((t.unconstrained || (t.kind === 'logic' && t.w === 1 && p.type.kind === 'logic' && !p.type.range && args[k] && args[k].t.w > 1 && DE.lang === 'vhdl')) && args[k]) {
         t = { ...args[k].t };
         delete t.unconstrained;
         if (DE.lang === 'vhdl' && p.dir !== 'out' && p.dir !== 'inout') own = ownSlots(fn, fb, args[k], p.name, lengths);
@@ -686,7 +688,8 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
     if (decl.returnType) {
       let rt = elabType(FE, decl.returnType, true);
       FE.retArray = fn.retType = rt;   // (as declared: an & returned, #10396; an overload's argument, #10477)
-      if (rt.unconstrained) {
+      if (rt.partial) retArray = true;   // (its elements' bounds: the returned values', #11966)
+      else if (rt.unconstrained) {
         // provisional (recursive calls): refined from the return statements below
         retOpen = rt.kind === 'logic';
         retArray = rt.kind === 'array' && args[0]?.t.kind !== 'array';
@@ -718,7 +721,8 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
         // (an unconstrained array's: the first returned one's bounds, the others' elements left to right with its, #10271)
         const rets = [];
         walk(fn.body, x => { if (x.k === 'ret' && x.value?.t.kind === 'array') rets.push(x); });
-        if (rets.length) fn.retT = rets[0].value.t;
+        if (fn.retT.partial && (!rets.length || fn.recursive || rets.some(x => !sameSize(x.value.t, rets[0].value.t)))) throw new ElabError(`'${decl.name}' returns no value whose elements' length is known, or values of two lengths: give its result a type with bounds, a subtype`, decl.loc);
+        if (rets.length) fn.retT = fn.retT.partial ? settled(fn.retT, rets[0].value.t, `the result of '${decl.name}'`, decl.loc) : rets[0].value.t;
         for (const x of rets) x.value = turnTo(x.value, fn.retT);
       }
       finishFn(fn, fb, fail);
@@ -962,6 +966,7 @@ export function arrayConcat(E, e, parts, expect, loc) {
   }
   for (const p of parts) if (nest(p.t) > nest(T)) T = p.t;
   if (!nest(T)) return null;
+  if (T.partial) T = ofParts(T, parts, nest, loc);   // (#11966)
   if (vhdl) parts = parts.map((p, k) => (isText(e.parts[k], T) ? bindExpr(E, e.parts[k], openText(T), loc) : p));   // (#11311)
   const el = T.elem, rows = parts.map(p => nest(p.t) === nest(T));
   const ps = parts.map((p, k) => {

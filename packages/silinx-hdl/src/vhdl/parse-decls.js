@@ -288,22 +288,11 @@ export const declarationMethods = {
       pkg = null;
       while (this.acceptOp('.')) name = this.expectId('type name');
     }
-    let range = null, hasRange = false;
+    let range = null, hasRange = false, con = null;
     if (this.isOp('(')) {
-      this.next();
-      const ranges = [];
-      do {
-        if (this.acceptKw('open')) ranges.push(null);
-        else ranges.push(this.parseRange());
-      } while (this.acceptOp(','));
-      this.expectOp(')');
-      // 2008 element constraint `(open)(7 downto 0)` - take the last one for vectors
-      while (this.isOp('(')) {
-        this.next();
-        ranges.push(this.parseRange());
-        this.expectOp(')');
-      }
-      range = ranges[0] ?? null;
+      const levels = this.parseConstraint();
+      range = levels[0]?.fields ? null : levels[0];
+      if (levels.length > 1 || levels[0]?.fields) con = levels;
       hasRange = true;
     } else if (this.isKw('range')) {
       this.next();
@@ -311,7 +300,35 @@ export const declarationMethods = {
       else range = this.parseRange();
       hasRange = true;
     }
-    return makeType(name, range, hasRange, pkg);
+    const type = makeType(name, range, hasRange, pkg);
+    return con ? { ...type, con } : type;   // (VHDL-2008's, of the elements too: elab-bounds.js, #11966)
+  },
+
+  /** The constraints of an array's levels, (0 to 1)(3 downto 0): each a range or null (`open`), or a record's
+   *  (d(1 downto 0), e(open)): { fields: [{ name, con }] }. */
+  parseConstraint() {
+    const levels = [];
+    while (this.acceptOp('(')) {
+      if (this.atFieldConstraint()) {
+        const fields = [];
+        do fields.push({ name: this.expectId('field name'), con: this.parseConstraint() }); while (this.acceptOp(','));
+        levels.push({ fields });
+      } else do levels.push(this.acceptKw('open') ? null : this.parseRange()); while (this.acceptOp(','));
+      this.expectOp(')');
+    }
+    return levels;
+  },
+
+  // (a name and its (…), then a comma or the end: a range is written after no such name, but as f(x) to …, x(0)'range)
+  atFieldConstraint() {
+    if (!this.isId() || !this.isOp('(', 1)) return false;
+    let k = 1, depth = 0;
+    for (;; k++) {
+      if (this.isOp('(', k)) depth++;
+      else if (this.isOp(')', k)) { if (!--depth && !this.isOp('(', k + 1)) break; }
+      else if (this.peek(k)?.type === 'eof' || !this.peek(k)) return false;
+    }
+    return this.isOp(',', k + 1) || this.isOp(')', k + 1);
   },
 
   /**

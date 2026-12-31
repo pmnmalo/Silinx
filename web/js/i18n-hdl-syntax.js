@@ -9,7 +9,7 @@ const found = (x) => ({ 'end of file': 'o fim do ficheiro', "'eof'": 'o fim do f
 const unexpected = (x) => `${found(x).replace(/^(?:o|um) /, '')} inesperado`;
 // what a VHDL name is of
 const NAMED = { identifier: 'um identificador', 'enumeration literal': 'um literal de enumeração', 'a name': 'um nome', expression: 'uma expressão',
-  "name after '.'": "um nome depois de '.'", 'type name': 'o nome de um tipo', 'subtype name': 'o nome de um subtipo', 'entity name': 'o nome de uma entidade',
+  "name after '.'": "um nome depois de '.'", 'type name': 'o nome de um tipo', 'field name': 'o nome de um campo', 'subtype name': 'o nome de um subtipo', 'entity name': 'o nome de uma entidade',
   'component name': 'o nome de um componente', 'instance label': 'a etiqueta de uma instância', 'package name': 'o nome de um package', 'architecture name': 'o nome de uma arquitetura',
   'subprogram name': 'o nome de um subprograma', 'library name': 'o nome de uma biblioteca', 'configuration name': 'o nome de uma configuração',
   'attribute name': 'o nome de um atributo', 'alias name': 'o nome de um alias', 'loop parameter': 'o parâmetro do ciclo', 'generate parameter': 'o parâmetro do generate' };

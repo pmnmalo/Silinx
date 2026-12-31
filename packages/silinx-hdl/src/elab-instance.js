@@ -1,6 +1,6 @@
 // Silinx elaboration - instances (#405: out of core/elaborate.js): a module's instance elaborated (its parameters,
 // ports and their connections, items, processes, tasks, children, generate loops and conditions).
-import { withBounds } from './elab-bounds.js';
+import { elementsFit, settled, withBounds } from './elab-bounds.js';
 import { boundType, formalType, loopType } from './elab-literal.js';
 import { SimError, isStr, strToVal, turnVal } from './interp.js';
 import * as V from './values.js';
@@ -51,6 +51,7 @@ function overSized(ov, t, name, mod, ctx) {
 /** The default of a module's parameter p, of the type ptype (null: none declared), in the module's scope E. */
 function ownDefault(E, p, ptype) {
   let n = strVec(E, bindExpr(E, p.default, ptype));
+  if (ptype?.partial) ptype = settled(ptype, n.t, `the generic '${p.name}'`, p.loc);
   if (ptype?.signedOnly) n = signedOnly(n); else if (E.lang === 'verilog' && sizes(ptype)) ctxSize(n, ptype.w);
   const val = constOf(E, n, p.loc);
   // (of a type with no range: the length and the bounds of its default, #11339)
@@ -153,12 +154,13 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
     try {
       let ov = paramOverrides.get(p.name) ?? paramOverrides.get(p.name.toLowerCase());
       // (an unconstrained array type: the actual gives the range, as light8080's OBJ_CODE : obj_code_t)
-      const ptype = p.type ? elabType(E, p.type, true) : null;
+      let ptype = p.type ? elabType(E, p.type, true) : null;
       refuseSpecparam(E, p.default, p.loc);
       if (ov && !p.local) {
         given = true;
         if (ov.sized && sizes(ptype) && sizes(ov.t) && ptype.w > ov.t.w) ov = overSized(ov, ptype, p.name, mod, ctx);
         entry = { kind: 'const', val: ov.val, t: ov.t };
+        if (ptype?.partial) ptype = settled(ptype, ov.open ?? ov.t, `the generic '${p.name}'`, p.loc);   // (#11966)
         // a VHDL boolean generic set from Verilog: "TRUE" / "FALSE", as Xilinx writes boolean attributes
         if (ptype?.kind === 'bool' && /^(true|false)$/i.test(ov.val?.str ?? '')) entry = { kind: 'const', val: V.fromBool(/^true$/i.test(ov.val.str)), t: ptype };
         // an unconstrained generic (INIT : std_logic_vector) takes the actual's width
@@ -329,9 +331,11 @@ const variableOf = (E, p) => (E.lang === 'verilog' && p.dir !== 'in' && !p.float
 
 function elabPort(E, p, conn) {
   let t = elabType(E, p.type, E.lang === 'vhdl' && !!conn);
-  if (t.unconstrained && (conn || p.default)) t = actualBounds(E, p, t, conn);
+  if (t.partial) t = settled(t, actualBounds(E, p, t, conn), `the port '${p.name}'`, conn?.loc ?? p.loc);   // (#11966)
+  else if (t.unconstrained && (conn || p.default)) t = actualBounds(E, p, t, conn);
   if (conn?.arr) conn = arrayConn(E, conn, t.w, p.name);
   if (conn?.aggregate && !conn.node) conn.node = bindExpr(conn.E, conn.aggregate, t, conn.loc);
+  if (E.lang === 'vhdl' && conn?.node) elementsFit(t, conn.node.t, `the port '${p.name}'`, conn.loc);   // (#11966)
   const turned = against(t, conn?.node ?? conn?.lnode);
   if (turned && p.dir === 'inout') throw new ElabError(`inout port '${p.name}' of '${E.inst.name}' goes against the direction of its actual: not supported for an array of vectors`, { ...conn.loc, file: conn.E.file });
   let init = defaultValue(t, E.lang);
@@ -766,7 +770,7 @@ function elabChild(E, it) {
     const pd = mod?.params.find(x => x.name === pname);
     let expect = formalType(E, mod, pd, p.value);
     if (E.lang === 'vhdl' && p.value.op === 'aggregate') {
-      try { if (pd?.type) expect = elabType(E, pd.type); } catch (e) { if (!(e instanceof ElabError)) throw e; }
+      try { if (pd?.type) expect = elabType(E, pd.type, true); } catch (e) { if (!(e instanceof ElabError)) throw e; }
     }
     const n = bindExpr(E, p.value, expect, it.loc);
     ov.set(pname, { val: constOf(E, n, it.loc), t: n.t, open: withBounds(n, p.value).t, text: n.strText, ...(E.lang === 'verilog' && { sized: sizedValue(E, p.value, p.loc ?? it.loc) }) });
@@ -957,7 +961,7 @@ function elabGenIf(E, it) {
 // its object's direction only, a value being kept from its lowest index, #10271.)
 export function aliasBounds(E, d, n, proc = null) {
   const t = d.type ? elabType(E, d.type, true) : null, o = n.t;
-  if (!t || t.unconstrained || t.kind !== o.kind || (t.kind !== 'logic' && t.kind !== 'array') || t.scalar || o.scalar) return n;
+  if (!t || t.unconstrained || t.partial || t.kind !== o.kind || (t.kind !== 'logic' && t.kind !== 'array') || t.scalar || o.scalar) return n;
   const len = x => (x.kind === 'array' ? x.len : x.w), range = x => `${x.left} ${x.desc ? 'downto' : 'to'} ${x.right}`;
   if (len(t) !== len(o)) {
     throw new ElabError(proc ? `parameter '${d.name}' of '${proc}' has ${len(t)} elements, and its actual has ${len(o)}`

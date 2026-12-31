@@ -13,6 +13,10 @@ const MISSING = { 'the line': 'a linha', 'the file': 'o ficheiro', 'the value': 
 const UNNAMED = { __proto__: null, 'the value': 'o valor', 'the result': 'o resultado' };   // (what a slice is of, with no name)
 const ACTUAL = { 'the result of an operator on a signal': 'o resultado de um operador sobre um sinal', 'indexed by a signal': 'indexado por um sinal' };
 const ofObject = (k) => ({ 'a string': 'de uma string', 'a queue': 'de uma fila', 'a dynamic array': 'de um array dinâmico', 'an associative array': 'de um array associativo', 'an array': 'de um array' }[k] ?? `de ${k}`);
+// (what takes a value of other bounds, elab-bounds.js, #11966)
+const TAKES = [[/^the constant /, 'a constante '], [/^the parameter ('.*') of /, 'o parâmetro $1 de '], [/^the generic /, 'o genérico '], [/^the port /, 'o porto '], [/^the result of /, 'o resultado de '],
+  [/^the conversion to /, 'a conversão para '], [/^an element of /, 'um elemento de '], [/^the target$/, 'o destino']];
+const boundedPt = (text) => TAKES.reduce((t, [re, pt]) => t.replace(re, pt), text);
 const of = (name) => (name === 'expression' ? 'da expressão' : `de '${name}'`);
 
 const HDL_PT = {
@@ -209,6 +213,21 @@ const HDL_PT_PATTERNS = [
     "'$1': uma variável estática de um bloco ou de um subprograma é inicializada uma só vez, antes do instante 0: o seu valor inicial tem de ser constante; declare-a automatic para a inicializar em cada entrada (IEEE 1800-2017 6.21)"],
   [/^package '(.*)' not found$/, "package '$1' não encontrado"],
   [/^unknown type '(.*)'$/, "tipo '$1' desconhecido"],
+  // (the bounds of an array's elements and of a record's fields, elab-bounds.js, #11966)
+  [/^a constraint of a record's fields given to '(.*)', which is no record$/, "limites para os campos de um registo dados a '$1', que não é um registo"],
+  [/^'(.*)' has no elements to give bounds to: it is a record$/, "'$1' não tem elementos a que dar limites: é um registo"],
+  [/^record '(.*)' has no field '(.*)'$/, "o registo '$1' não tem o campo '$2'"],
+  [/^a range given to '(.*)', a record: write its fields' bounds, as in (.*)$/, "uma gama dada a '$1', um registo: escreva os limites dos seus campos, como em $2"],
+  [/^bounds given to an array that has its own already$/, 'limites dados a um array que já tem os seus'],
+  [/^bounds given to an element that is no array$/, 'limites dados a um elemento que não é um array'],
+  [/^(.+): a length of (.+) is wanted, and what it is given has (.+)$/, (m, w, n, k) => `${boundedPt(w)}: é preciso um comprimento de ${n}, e o que lhe é dado tem ${k}`],
+  [/^(.+): an array of vectors against its value's direction is not supported$/, (m, w) => `${boundedPt(w)}: um array de vetores contra a direção do seu valor não é suportado`],
+  [/^(.+) and what it is given have elements of two lengths$/, (m, w) => `${boundedPt(w)} e o que lhe é dado têm elementos de dois comprimentos`],
+  [/^the field '(.*)' of '(.*)' has no length here: give it, as in (.*)$/, "o campo '$1' de '$2' não tem aqui comprimento: indique-o, como em $3"],
+  [/^the elements of '(.*)' have no length here: give it, as in (.*)$/, "os elementos de '$1' não têm aqui comprimento: indique-o, como em $2"],
+  [/^'(.*)' returns no value whose elements' length is known, or values of two lengths: give its result a type with bounds, a subtype$/,
+    "'$1' não devolve nenhum valor com elementos de comprimento conhecido, ou devolve valores de dois comprimentos: dê ao resultado um tipo com limites, um subtipo"],
+  [/^the elements that an aggregate gives '(.*)' are not of one length$/, "os elementos que um agregado dá a '$1' não têm todos o mesmo comprimento"],
   [/^unconstrained type '(.*)' needs an index range$/, "o tipo sem limites '$1' precisa dos limites do índice"],
   [/^'(.*)' has no range$/, "'$1' não tem limites"],
   [/^cannot assign to '(.*)'$/, "não é possível atribuir um valor a '$1'"],
