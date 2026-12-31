@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { escRegExp } from '../core/escape.js';
 
 // a file URL's pathname at once: of import.meta.url, a test's fixture(), pathToFileURL()
@@ -28,6 +29,14 @@ function fileUrlPathnames(text) {
   const of = [...names].map(escRegExp).join('|');
   const viaName = of && new RegExp(`(?:\\b(?:${of})|new URL\\([^;\\n]*,\\s*(?:${of})\\s*\\))\\.pathname`);
   return text.split('\n').filter((l) => AT_ONCE.test(l) || (viaName && viaName.test(l))).map((l) => l.trim());
+}
+
+/** The lines of `text` that cut or search a file's path at '/' (fileURLToPath's, at once or by its name): on Windows it has none (#12038). */
+function slashedPaths(text) {
+  const names = [...text.matchAll(DECLARED)].filter((m) => /^fileURLToPath\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*$/.test(m[2])).map((m) => escRegExp(m[1]));
+  const cut = String.raw`\.(?:split|lastIndexOf|indexOf|startsWith|endsWith|includes)\(['"][^'"]*/`;
+  const at = new RegExp(String.raw`(?:fileURLToPath\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)${names.length ? `|(?<![\\w.])(?:${names.join('|')})` : ''})${cut}`);
+  return text.split('\n').filter((l) => at.test(l)).map((l) => l.trim());
 }
 
 // (these two have the pattern in their text: this test, and related-tests' examples of the sources it reads)
@@ -61,13 +70,22 @@ test('#6794 a file URL\'s pathname in two steps or more: a name of import.meta.u
   assert.deepEqual(fileUrlPathnames("const dir = new URL('.', import.meta.url);\nconst subdir = new URL('http://x/');\nsubdir.pathname;"), []);
 });
 
-test('no test, research script or code uses a file URL\'s pathname as a path', () => {
+test('#12038 the pattern finds a file\'s path cut at \'/\', at once or by its name; not a URL\'s, nor path\'s own functions', () => {
+  // (the line it failed on: the whole path on Windows)
+  const line = "const name = fileURLToPath(url.replace(/\\?.*$/, '')).split('/').pop();";
+  assert.deepEqual(slashedPaths(line), [line]);
+  assert.equal(fileURLToPath('file:///D:/a/web/js/state-docs.js', { windows: true }).split('/').pop(), 'D:\\a\\web\\js\\state-docs.js');
+  assert.deepEqual(slashedPaths("const root = fileURLToPath(new URL('..', import.meta.url));\nif (f.startsWith('a/')) x(root.endsWith('/web'));"), ["if (f.startsWith('a/')) x(root.endsWith('/web'));"]);
+  for (const s of ["url.split('/').pop()", 'path.basename(fileURLToPath(url))', "const f = fileURLToPath(u), at = path.join(...NAME.split('/'));", "const root = fileURLToPath(u);\nother.root.split('/');"]) assert.deepEqual(slashedPaths(s), [], s);
+});
+
+test('no test, research script or code uses a file URL\'s pathname as a path, nor cuts a file\'s path at \'/\'', () => {
   // (a pattern's folder ends in /*: 'packages/*/src' alone matches no file, #11242)
   const where = ['test', 'packages/*/test/*', 'packages/*/research/*', 'packages/*/src/*', 'packages/*/build/*', 'core', 'server', 'scripts', 'web/js'];
   const files = execFileSync('git', ['ls-files', '-z', ...where], { encoding: 'utf8', maxBuffer: 64 << 20 }).split('\0');
   assert.ok(files.some((f) => f === 'core/py-check.js') && files.some((f) => f.startsWith('server/')) && files.includes('packages/silinx-xc16/build/config.mjs'), String(files.length));
   const found = files.filter((f) => /\.m?js$/.test(f) && !QUOTING.has(f) && fs.existsSync(f))
-    .flatMap((f) => fileUrlPathnames(fs.readFileSync(f, 'utf8')).map((l) => `${f}: ${l}`));
+    .flatMap((f) => { const text = fs.readFileSync(f, 'utf8'); return [...fileUrlPathnames(text), ...slashedPaths(text)].map((l) => `${f}: ${l}`); });
   assert.deepEqual(found, []);
 });
 
