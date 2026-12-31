@@ -976,7 +976,7 @@ export function arrayConcat(E, e, parts, expect, loc) {
     if (!vhdl && !rows[k] && ['logic', 'int', 'enum'].includes(el.kind) && ['logic', 'int', 'enum'].includes(t.kind)) { ctxSize(n, el.w); return n; }
     if (t.kind !== el.kind) throw new ElabError(`operand ${k + 1} of '${op}' is neither an array of the result's type nor an element of it`, loc);
     if (el.kind === 'logic' && t.w !== el.w && t.w && el.w) throw new ElabError(`operand ${k + 1} of '${op}' has elements of ${t.w} bits, and the array's have ${el.w}`, loc);
-    return n;
+    return vhdl ? turnTo(n, rows[k] ? { ...n.t, elem: el } : el) : n;   // (its elements left to right, #12028)
   });
   // (its bounds: from the index subtype's left one, in its direction)
   const len = ps.reduce((a, p, k) => a + (rows[k] ? p.t.len : 1), 0), some = ps.some((p, k) => rows[k] && p.t.dynamic);

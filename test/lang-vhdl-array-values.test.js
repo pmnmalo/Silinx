@@ -50,3 +50,12 @@ test('#12027 an & of a string literal and a vector is two elements of an array o
   // (what is no such array is refused as before)
   assert.deepEqual(checked("r <= \"10\" & h(1 downto 0); z <= r.x & r.v & '0';", true), ['error: r is a rr, and "10" & h(1 downto 0) is a std_logic_vector: convert it.']);
 });
+
+test('#12028 an & of arrays as elements gives each from left to right, whatever its direction', () => {
+  const set = (x) => `d <= (v(1 downto 0), h(1 downto 0)); n <= ${x}; z <= n(0)(0) & n(1)(1);`;
+  // (d is (1 downto 0), an element of n (0 to 1): v is the left one)
+  for (const x of ['d & d', '(d, d)', '(0 => d, 1 => d)']) {
+    assert.deepEqual([x, ...values(set(x))], [x, '11']);
+    for (const vhdl2008 of [true, false]) assert.deepEqual([x, ...checked(set(x), vhdl2008)], [x]);
+  }
+});
