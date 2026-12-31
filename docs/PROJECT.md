@@ -826,6 +826,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A VHDL `case` complete by its type** (#11890): one with no `others` that chooses every value of its expression (of an
   enumeration, an integer's range, a `boolean`, a vector's 0 and 1) gives what each choice gives on every path, so it makes no
   latch, whatever the expression. The codes that are no value of the type (the fourth of three states) take its last choice.
+  A range of `std_logic` or `bit` as a choice, `'U' to 'X'`, is the values of the type from one to the other, in its order (#12055). A choice
+  with an `'X'`, a `'Z'` or a `'-'` is no value of a circuit's, and one of `'L'` or `'H'` is the circuit's 0 or 1 where `'0'` or `'1'` is not chosen.
   SystemVerilog's `return` (a task's too), `break` and `continue` the same. The synthesis refuses `while`, `repeat` and
   `forever` loops and Verilog's `disable`, with their line.
   A variable given to a procedure or a task as `inout` keeps what the procedure's paths leave as it was, and so what a static Verilog

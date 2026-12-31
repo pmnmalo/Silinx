@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toVerilog } from '../core/synth-verilog.js';
+import { Simulator } from '../core/simulator.js';
 import { designOf } from './compiled-diff.js';
 import { diffSynth } from './diff-synth.js';
 
@@ -39,6 +40,17 @@ function borders() {
   const m = 'signal m : std_logic_vector(3 downto 0);';   // (an operation on a slice: Yosys sees its width by the cast alone)
   all["an operation with a choice of 'X'"] = [m, `m <= c & b & s; ${given('s xor m(3 downto 2)', [...two, '"XX"'])}`];
   all["an operation, 'Z' beside a value"] = [m, `m <= c & b & s; ${given('s and m(3 downto 2)', ['"00" | "ZZ"', '"01"', '"10"', '"11" | "--"'])}`];
+  // ranges of a single bit, and std_logic's nine values: one by one, in ranges, in any order ('L' and 'H' before '0' and '1')
+  const e = 'signal e : std_logic;', ways = list => `e <= a xor b; process (all) variable v : std_logic; begin case e is ${list.map(([c, x]) => `when ${c} => v := ${x};`).join(' ')} end case; y <= v; end process;`;
+  all["std_logic, '0' to '1'"] = [e, ways([["'0' to '1'", 'c']])];
+  all["a vector's bit, '0' to '0' and '1'"] = [m, `m <= c & b & s; ${given('m(2)', ["'0' to '0'", "'1'"])}`];
+  all["a bit, '0' to '0' and '1'"] = ['signal e : bit;', `e <= to_bit(a xor b); ${given('e', ["'0' to '0'", "'1'"])}`];
+  all["a bit, '1' downto '0'"] = ['signal e : bit;', `e <= to_bit(a xor b); ${given('e', ["'1' downto '0'"])}`];
+  const NINE = { "'0', '1' and the others in ranges": [["'0'", 'c'], ["'1'", 'a'], ["'U' to 'X'", "'0'"], ["'Z' to '-'", "'0'"]], 'in the order of the type': [["'U' to 'X'", "'1'"], ["'0'", 'c'], ["'1'", 'a'], ["'Z' to '-'", "'1'"]],
+    "'0' to '1' last": [["'-' downto 'Z'", "'1'"], ["'U' to 'X'", "'1'"], ["'0' to '1'", 'c']], 'one range': [["'U' to '-'", 'c']], 'cut within': [["'U' to '0'", 'c'], ["'1' to '-'", 'a']],
+    'one by one': [...'UX01ZWLH-'].map((x, i) => [`'${x}'`, ['b', "'1'", 'c', 'a', "'0'", "'1'", 'b', 'b', "'0'"][i]]), "one by one, 'H' and 'L' first": [...'HLWZ10XU-'].map((x, i) => [`'${x}'`, ['b', 'b', "'0'", "'1'", 'a', 'c', "'0'", "'1'", 'b'][i]]),
+    'a range of none': [["'1' to '0'", 'b'], ["'0'", 'c'], ["'1' to '-'", 'a'], ["'U' to 'X'", 'b']] };
+  for (const [name, list] of Object.entries(NINE)) all[`std_logic's nine values, ${name}`] = [e, ways(list)];
   return all;
 }
 const COMPLETE = {
@@ -84,6 +96,21 @@ test('#11890 a choice that gives nothing is a latch still, with its warning', { 
     top: 't', sim: { cycles: 1 }, seed: 1 });
   assert.equal(latches(r.cells), 1);
   assert.deepEqual(r.warnings.map(w => /Latch inferred for signal `\\t\.\\(\w+)'/.exec(w)?.[1] ?? w), ['y']);
+});
+
+test("#12055 a range of std_logic is its type's values in their order in the simulation, as GHDL has it", () => {
+  const text = `library ieee; use ieee.std_logic_1164.all; entity n is end;
+architecture a of n is type v9 is array (0 to 8) of std_logic; constant V : v9 := "UX01ZWLH-"; begin process variable p, q, r : character; variable e : std_logic; begin
+  for i in 0 to 8 loop e := V(i);
+    case e is when 'U' to 'X' => p := 'x'; when '0' => p := '0'; when '1' => p := '1'; when 'Z' to '-' => p := 'z'; end case;
+    case e is when 'X' to '1' => q := 'a'; when 'U' => q := 'u'; when '-' downto 'Z' => q := 'z'; end case;
+    case e is when 'U' to '0' => r := 'l'; when '1' to '-' => r := 'h'; end case;
+    report p & q & r; end loop; wait; end process; end;`;
+  const d = designOf([{ path: 'n.vhd', lang: 'vhdl', text }], 'n'), sim = new Simulator(d, { files: new Map([['n.vhd', text]]) });
+  sim.run(1000);
+  const said = sim.log.map(l => l.text).join(' ').match(/\b[x01z][auz][lh]\b/g);
+  // (GHDL 6.1.0's; 'U' is 'X' to Silinx's four values, whose choice is then the first of the two)
+  assert.deepEqual(said, ['xal', 'xal', '0al', '1ah', 'zzh', 'zzh', 'zzh', 'zzh', 'zzh']);
 });
 
 test("#12055 a choice of 'X' stands for no value: a case with one value not chosen is a latch still", { timeout: 120000 }, async () => {

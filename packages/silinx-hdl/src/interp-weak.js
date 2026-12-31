@@ -55,8 +55,16 @@ export function weakCase(s, sel, ctx) {
   if (arm(sel) !== arm(V.weak(sel, 0n, sel.d))) tell(s.exact, s.sel, sel, 'case', ctx.sim);
 }
 
-// The position of a std_ulogic's value (std.pos), or the value of a position (std.val, 0 to std.last), by its nine values (#11438): v, the one given
+// std_ulogic's nine values, by their positions
 const STD_VALUES = [V.X1, V.X1, V.ZERO, V.ONE, V.allZ(1), V.weak(V.X1, 1n), V.weak(V.ZERO, 1n), V.weak(V.ONE, 1n), V.weak(V.X1, 0n, 1n)];
+/** The values of std_logic from lo to hi, or down to it, one by one, in its type's order: a case's range of them (#12055), which are not
+ *  in the order of their levels. */
+export function logicValues(lo, hi, down) {
+  const [a, b] = [lo, hi].map(v => 'UX01ZWLH-'.indexOf(V.toLogic(v))), [from, to] = down ? [b, a] : [a, b];
+  return STD_VALUES.slice(from, to + 1);
+}
+
+// The position of a std_ulogic's value (std.pos), or the value of a position (std.val, 0 to std.last), by its nine values (#11438): v, the one given
 export function stdPosition(std, v) {
   if (std.pos) return V.fromInt('UX01ZWLH-'.indexOf(V.toLogic(v)));
   if (v.x) return V.X1;
