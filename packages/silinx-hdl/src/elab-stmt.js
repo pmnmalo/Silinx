@@ -7,6 +7,7 @@ import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { hasLength } from './elab-sign.js';
 import { withBounds } from './elab-bounds.js';
 import { boundType, conditionType, enumOf, loopType, markType } from './elab-literal.js';
+import { loopValue } from './elab-position.js';
 import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
 import { namedBlock } from './elab-disable.js';
 import { logicValues, weakTold } from './interp-weak.js';
@@ -14,7 +15,7 @@ import { partTriggers, triggersOfStar } from './bound-walk.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
-  ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, constOf, containsKind, ctxSize, defaultValue, diag, evalRange, fitVal, isConstNode,
+  BIT, BOOL, ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, constOf, containsKind, ctxSize, defaultValue, diag, evalRange, fitVal, fold, isConstNode,
   lroot, packageScope, probeCtx, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, vecT, vsize, walk
 } from './elaborate.js';
 
@@ -317,6 +318,11 @@ function bindForRange(E, s, loc) {
   const init = r.from.k === 'c' ? fitVal(r.from.val, INT) : V.fromInt(0);
   const i = E.fb.alloc(INT, init, s.var);
   sc.def(s.var, { kind: 'loc', i, t: loopType(E, r.ix, INT), lvl: E.fb.level, loop: true });
+  // (over bit or std_logic: the value at the position that the loop counts, #12070)
+  if (r.ix?.of) {
+    const nine = !r.ix.of.bit && [r.from, r.to].some(n => n.k !== 'c' || ![2, 3].includes(V.toNum(n.val)));
+    sc.def(s.var, { kind: 'alias', rv: loopValue(r.ix.of, { k: 'loc', i, lvl: E.fb.level, t: INT }, nine, { BIT, BOOL, INT, fold }), lv: null, t: r.ix.of });
+  }
   const LE = { ...E, sc, loops: [...(E.loops ?? []), { fb: E.fb, i, from: r.from, to: r.to }] };   // (its variable's values: elab-length.js rangeOf)
   const span = E.lang === 'vhdl' && (r.from.k !== 'c' || r.to.k !== 'c') ? loopSpan(E, r.from, r.to, r.down) : null;
   return { k: 'forrange', var: i, varT: INT, from: r.from, to: r.to, down: r.down, ...(span && { span }), body: bindStmt(LE, s.body, loc), loc, file: E.file, label: s.label };
@@ -397,7 +403,7 @@ function evalRangeDyn(E, r, loc) {
   const as = boundType(E, r.left, r.right, markType(E, r), loc), from = bindExpr(E, r.left, as, loc), to = bindExpr(E, r.right, as, loc);
   let down = r.dir === 'downto';
   if (!r.dir && from.k === 'c' && to.k === 'c') down = V.toNum(from.val) > V.toNum(to.val);
-  return { from, to, down, ix: enumOf(from.t) };
+  return { from, to, down, ix: as?.of ? as : enumOf(from.t) };
 }
 
 // True if a Verilog name (dotted or not) starts with a scope: the module itself or a module above

@@ -258,6 +258,7 @@ export function mountValues(ctx) {
         return { x: t.s ? S(x, t.w) : x, w: t.w, s: !!t.s };
       }
       case 'conv': {
+        if (n.std?.nine) fail("a loop's parameter over the nine values of std_logic cannot be synthesized: a circuit has '0' and '1' alone (write: in std_logic range '0' to '1')", n);   // (#12070)
         if (t.kind === 'real' || n.rtoi) fail('a conversion to or from REAL cannot be synthesized', n);
         const a = e(n.a, ctx);
         if (n.sres && t.w < a.w) {   // numeric_std resize(signed): sign bit + low bits

@@ -1,6 +1,8 @@
 // Silinx elaboration - instances (#405: out of core/elaborate.js): a module's instance elaborated (its parameters,
 // ports and their connections, items, processes, tasks, children, generate loops and conditions).
 import { elementsFit, settled, withBounds } from './elab-bounds.js';
+import { loopValue } from './elab-position.js';
+import { stdPosition } from './interp-weak.js';
 import { boundType, formalType, loopType } from './elab-literal.js';
 import { SimError, isStr, strToVal, turnVal } from './interp.js';
 import * as V from './values.js';
@@ -21,8 +23,8 @@ import { actualProblem } from './vhdl/actual.js';
 export { settleDefparams } from './elab-defparam.js';
 export { portStarts } from './sim-vhdl-drivers.js';
 import {
-  ElabError, FrameBuilder, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, collectRW, constOf, ctxSize,
-  defaultValue, diag, elabType, evalRange, exprText, findModule, fitAny, fitVal, isConstNode, isLvalueExpr, packageScope, rangeCheck,
+  BIT, BOOL, ElabError, FrameBuilder, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, collectRW, constOf, ctxSize,
+  defaultValue, diag, elabType, evalRange, exprText, findModule, fitAny, fitVal, fold, isConstNode, isLvalueExpr, packageScope, rangeCheck,
   readsOf, signedOnly, strVec, triggersOfReads, usesScope, vecT, vsize, writesOfL
 } from './elaborate.js';
 
@@ -922,23 +924,27 @@ function arrayConn(E, conn, w, pname) {
 function elabGenFor(E, it) {
   const genScope = new Scope(E.sc);
   const GE0 = { ...E, sc: genScope, generated: true };
-  const first = bindExpr(GE0, it.init, boundType(E, it.init, it.cond?.b, null, it.loc)), t = loopType(E, first.t, INT);
+  const ix = boundType(E, it.init, it.cond?.b, null, it.loc), first = bindExpr(GE0, it.init, ix), t = loopType(E, first.t, INT);
   let i = constOf(GE0, first, it.loc);
   let guard = 0;
+  // (over bit or std_logic: counted by positions, its parameter the value there, #12070)
+  const cond = ix?.of ? { ...it.cond, b: { op: 'int', value: String(V.toNum(constOf(GE0, bindExpr(GE0, it.cond.b, ix), it.loc))) } } : it.cond;
   const arr = { kind: 'genarr', elems: new Map() };
   if (it.label) E.sc.def(it.label, arr);
   for (;;) {
     const sc = new Scope(E.sc);
     sc.def(it.var, { kind: 'const', val: V.resize(V.withSign(i, true), 32), t, turn: true });
     const GE = { ...E, sc, generated: true };
-    if (!V.isTrue(constOf(GE, bindExpr(GE, it.cond), it.loc))) break;
+    if (!V.isTrue(constOf(GE, bindExpr(GE, cond), it.loc))) break;
     if (++guard > 4096) throw new ElabError('generate loop does not terminate', it.loc);
     const idx = V.toDec(i, true);
     GE.prefix = `${E.prefix}${it.label}[${idx}].`;
     arr.elems.set(Number(idx), { kind: 'gen', sc });
+    const next = constOf(GE, bindExpr(GE, it.step), it.loc);
+    if (ix?.of) sc.def(it.var, { kind: 'alias', rv: { ...loopValue(ix.of, { k: 'c', val: i, t: INT }, false, { BIT, BOOL, INT, fold }), k: 'c', val: stdPosition({ last: ix.of.bit ? 1 : 8 }, i) }, lv: null, t: ix.of });
     for (const d of it.decls || []) safe(GE, d.loc, () => bindDecl(GE, d));
     elabItems(GE, it.items);
-    i = constOf(GE, bindExpr(GE, it.step), it.loc);
+    i = next;
   }
 }
 

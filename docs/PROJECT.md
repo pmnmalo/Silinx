@@ -831,6 +831,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   architecture's, an entity's, a process's, a subprogram's, a block's, a generate's), is one subprogram, as in a package: overloads by
   their parameters' names and types, two that call each other, a default written in the declaration alone. One never given its body
   there is an error at its line.
+* **`bit`, `std_logic` and `character` as a range** (#12070): of a loop, a generate or an array's index, whole, with `range` or by a subtype, they
+  have their type's values in its order: two, nine (`'U'`, `'X'`, `'0'`, `'1'`, `'Z'`, `'W'`, `'L'`, `'H'`, `'-'`) and 256. A loop's parameter is the value
+  itself, `'U'` read as `'X'`. The synthesis refuses a loop whose parameter, other than as an index, is a value past `'0'` and `'1'`.
 * **A VHDL `case` complete by its type** (#11890): one with no `others` that chooses every value of its expression (of an
   enumeration, an integer's range, a `boolean`, a vector's 0 and 1) gives what each choice gives on every path, so it makes no
   latch, whatever the expression. The codes that are no value of the type (the fourth of three states) take its last choice.

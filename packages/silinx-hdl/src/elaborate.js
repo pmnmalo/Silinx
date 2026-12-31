@@ -22,7 +22,7 @@ import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, s
 import { PAD_ATTRS } from './pad-attrs.js';
 import { arrayOf, constrain, elementsFit, noBounds, partly, recordOf, settled, withBounds } from './elab-bounds.js';
 import { outsideErrors, valueWithin } from './elab-turns.js';
-import { boundType, defLiterals, enumOf, literalsUse, markType, usedBoth, wholeType } from './elab-literal.js';
+import { boundType, defLiterals, enumOf, indexOf, literalsUse, markType, usedBoth, wholeType } from './elab-literal.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 export { architectureOf, instanceModule, usedArchitectures } from './architectures.js';
@@ -506,7 +506,7 @@ function typeOf(E, ts) {
       if (!ts.range && ts.signedOnly) return { ...BIT, s: true, signedOnly: true };
       if (!ts.range) {
         if (ts.unconstrained) return { ...vecT(1, ts.signed), unconstrained: true, ...mk };
-        return { ...BIT, s: !!ts.signed, ...(ts.event ? { event: true } : {}), ...(ts.bit ? { bit: true } : {}), ...two };   // (a named event's, its .triggered, #8814; VHDL's bit, #10775, #11438)
+        return { ...BIT, s: !!ts.signed, ...(ts.event ? { event: true } : {}), ...(ts.bit ? { bit: true } : {}), ...(ts.sub ? { sub: ts.sub } : {}), ...two };   // (a named event's, its .triggered, #8814; VHDL's bit, #10775, #11438)
       }
       const r = evalRange(E, ts.range), { left, right, desc } = r;
       const w = rangeLen(r);
@@ -576,7 +576,7 @@ function typeOf(E, ts) {
 function indexStart(E, name) {
   const std = name && !E.sc.lookup(name) && stdTypeName(name);
   const it = !name ? null : std ? elabType(E, std) : elabType(E, { kind: 'named', name });
-  return it?.kind === 'int' ? { ileft: scalarBounds(it)[0], idesc: !!it.rdown } : { ileft: 0, idesc: false, ...(enumOf(it) && { ix: it }) };
+  return it?.kind === 'int' ? { ileft: scalarBounds(it)[0], idesc: !!it.rdown } : { ileft: 0, idesc: false, ...((indexOf(it) ?? enumOf(it)) && { ix: indexOf(it) ?? it }) };
 }
 
 export function stdTypeName(n) {
@@ -618,6 +618,8 @@ function evalRange0(E, r, at) {
     const te = E.sc.lookup(r.of.name);
     const t = te ? te.t : elabType(E, stdTypeName(r.of.name));
     if (!t) throw new ElabError(`'${r.of.name}' has no range`, r.of.loc);
+    const own = E.lang === 'vhdl' ? indexOf(t) : null;   // (bit's 0 to 1, std_ulogic's 0 to 8, #12070)
+    if (own?.of) { const s = t.sub ? evalRange(E, t.sub, own) : { left: 0, right: t.bit ? 1 : 8, desc: false }; return { left: r.reverse ? s.right : s.left, right: r.reverse ? s.left : s.right, desc: s.desc !== !!r.reverse, ix: own }; }
     const scalar = ['int', 'enum', 'bool'].includes(t.kind), lr = scalar ? scalarBounds(t) : [t.left, t.right], desc = scalar ? !!t.rdown : t.desc, ix = enumOf(t) ?? t.ix;
     return r.reverse ? { left: lr[1], right: lr[0], desc: !desc, ix } : { left: lr[0], right: lr[1], desc, ix };
   }
