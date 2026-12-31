@@ -14,7 +14,7 @@ import { dashBits, mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_ELEMENTS } from './util.js';
 import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
-  enumChar, exprText, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
+  enumChar, evalRange, exprText, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
 import { argType, arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given, isChar, isText, joins, openText, ownVector, positional, sameType, stringOf, svMethod, textAggregate, turnTo, vectorRule } from './elab-call.js';
 import { packageCall } from './vhdl-overloaded.js';
@@ -24,7 +24,7 @@ export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
 import { noteBounds, ofElements, settled } from './elab-bounds.js';
 import { positionAttr, positionOf } from './elab-position.js';
-import { besideType, boundType, conditionType, elementType, enumOf, literalAlias, literalNode, operandType, pairType, sharedLiteral, wantedOf, wholeType } from './elab-literal.js';
+import { besideType, boundType, conditionType, elementType, enumOf, literalAlias, indexOf, literalNode, operandType, pairType, sharedLiteral, wantedOf, wholeType } from './elab-literal.js';
 import { asSigned, besideEach, besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, looseOf, markOf, mixedSign, namesNone, oneMoving, openSigned, orderedArrays, signedPair, toArray, toRecord, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
 import { packedElem, packedSlice, partNode } from './elab-packed.js';
@@ -753,7 +753,7 @@ function bindAttr(E, e, loc) {
   if (!t) { node = bindExpr(E, e.prefix, null, loc); t = node.t; }
   const cint = n => ({ k: 'c', val: V.fromInt(n, 32, true), t: INT }), own = ownAttr(node, at);
   if (own) return own;
-  const ofBit = !node && E.lang === 'vhdl' && t.kind === 'logic' && t.scalar && positionAttr(at, t, as => bindExpr(E, e.args[0], as, loc), { BIT, BOOL, INT, fold });   // (#11438)
+  const ofBit = !node && E.lang === 'vhdl' && t.kind === 'logic' && t.scalar && positionAttr(at, t, as => bindExpr(E, e.args[0], as, loc), { BIT, BOOL, INT, fold }, () => evalRange(E, t.sub, indexOf(t)));   // (#11438)
   if (ofBit) return ofBit;
   // A'length(N) ... of a multi-dimensional array (an array of arrays): dimension N
   if (e.args.length && t.kind === 'array' && ['length', 'left', 'right', 'high', 'low', 'ascending'].includes(at)) {

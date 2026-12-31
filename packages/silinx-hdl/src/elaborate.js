@@ -22,7 +22,7 @@ import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, s
 import { PAD_ATTRS } from './pad-attrs.js';
 import { arrayOf, constrain, elementsFit, noBounds, partly, recordOf, settled, withBounds } from './elab-bounds.js';
 import { outsideErrors, valueWithin } from './elab-turns.js';
-import { baseOf, boundType, defLiterals, enumOf, indexOf, literalsUse, markType, usedBoth, wholeType } from './elab-literal.js';
+import { baseOf, boundType, defLiterals, enumOf, indexOf, literalsUse, markType, stateSubtype, usedBoth, wholeType } from './elab-literal.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 export { architectureOf, instanceModule, usedArchitectures } from './architectures.js';
@@ -550,14 +550,14 @@ function typeOf(E, ts) {
       const e = ts.builtin ? { kind: 'type', t: { kind: 'classtpl', builtin: ts.builtin } } : ts.pkg || q?.length === 2 ? packageScope(E.ctx, ts.pkg ?? q[0], E.file, ts.loc || E.inst?.loc, E)?.lookup(q?.[1] ?? ts.name) : E.sc.lookup(ts.name);
       if (!e || e.kind !== 'type') {
         const std = stdTypeName(ts.name);
-        if (std) return elabType(E, { ...std, range: ts.range || null });
+        if (std) return elabType(E, std.sub ? { ...std, sub: ts.range ?? std.sub } : { ...std, range: ts.range || null });
         throw new ElabError(`unknown type '${ts.name}'`);
       }
       if (e.t?.kind === 'classtpl' || ts.params) return svClasses(ElabError, ts.loc).specialize(E, e.t, ts.params || [], ts.name, ts.loc);   // (#8804)
       const con = ts.con ?? (ts.range && (e.unconstrained || (e.t.kind === 'array' && e.t.unconstrained)) ? [ts.range] : null);
       const base = e.unconstrained ? { ...elabType(E, e.unconstrained, true), name: e.name } : e.t;
       if (con || e.unconstrained) return con ? constrain(E, base, con, ts.loc) : base;
-      if (ts.range && e.t.kind === 'logic') return elabType(E, { kind: 'logic', range: ts.range, signed: e.t.s, mark: e.t.mark });
+      if (ts.range && e.t.kind === 'logic') return e.t.scalar && E.lang === 'vhdl' ? { ...e.t, sub: ts.range } : elabType(E, { kind: 'logic', range: ts.range, signed: e.t.s, mark: e.t.mark });
       // (a Verilog typedef: the type itself; a virtual interface's name is its interface's, kept: C #(T) with T a virtual
       // interface the same specialization as C #(virtual bus_if), #9092)
       if (E.lang === 'verilog' && e.t?.name && e.t.kind !== 'vif') { const { name, ...t } = e.t; return t; }
@@ -583,6 +583,7 @@ function indexStart(E, name) {
 export function stdTypeName(n) {
   switch (n.toLowerCase()) {
     case 'std_logic': case 'std_ulogic': case 'bit': return { kind: 'logic', range: null, signed: false, ...(/^bit$/i.test(n) && { bit: true }) };
+    case 'x01': case 'x01z': case 'ux01': case 'ux01z': return stateSubtype(n.toLowerCase());
     case 'std_logic_vector': case 'std_ulogic_vector': return { kind: 'logic', range: null, signed: false, unconstrained: true, mark: 'std_logic_vector' };
     // std.textio's TEXT (a file of lines) and LINE: names only (reading / writing files is not
     // modelled: textio calls are ignored with a warning)

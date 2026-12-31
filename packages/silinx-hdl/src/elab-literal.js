@@ -4,6 +4,7 @@
 // of a comparison, the other bound of a range, an array's index type, a formal's type. (ctx.sharedLits: some literal has more than one
 // type; a design with none, which is nearly every one, takes none of these ways.)
 import * as V from './values.js';
+import { mapBits } from './vhdl/nodes.js';
 
 /** What is the elaborator's here, handed in by elaborate.js as it loads: this module imports none of the elaborator's, which import each other. */
 let ElabError, Scope, elabType, packageScope, usesScope, bindExpr, pickOverload, BOOL, INT;
@@ -17,6 +18,11 @@ export const enumOf = t => (t?.kind === 'enum' ? t : t?.en) ?? null;
 /** What the values of type t are as an index or a loop's bounds (#12070): CHARACTER's its own; a bit's and a std_ulogic's their positions
  *  (positions, of: the type), whose loop's parameter is a value of `of`; null for any other type. */
 export const indexOf = t => (t?.char || t?.kind === 'positions' ? t : t?.kind === 'logic' && t.scalar && !t.s ? { kind: 'positions', of: t } : null);
+/** The type of std_logic_1164's subtypes x01, x01z, ux01 and ux01z of std_ulogic: from the first of their letters to the last (#12090). */
+export function stateSubtype(name) {
+  const [left, right] = [name[0], name.at(-1)].map(c => ({ op: 'lit', bits: mapBits(c.toUpperCase()), signed: false, sized: true, scalar: true, ch: c.toUpperCase() }));
+  return { kind: 'logic', range: null, signed: false, sub: { left, right, dir: 'to' } };
+}
 const ENDS = ['left', 'right', 'low', 'high'];
 // the type of the scalar that a range's bounds are of: by its type mark, or by a bound such as bit'left
 const scalarType = (E, x) => { const t = E.sc.lookup(x.name); return t ? t.kind === 'type' && indexOf(t.t) : /^(bit|std_u?logic|character)$/.test(x.name) && indexOf(elabType(E, { kind: 'named', name: x.name })); };
