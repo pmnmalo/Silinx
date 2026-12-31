@@ -149,6 +149,13 @@ export const HINTS = [
       fix: "Declare o operador como uma função com nome, function add_g (l, r : g) …, e chame-a: add_g(a, b). Se o seu operador faz o mesmo que o do VHDL, -- silinx: ignore declared-operator no fim da linha deixa o código como está." },
   },
   {
+    id: 'other-overload', check: 'other-overload', re: /^This is a call of .+, and Silinx would call /,
+    en: { explain: "Functions (or procedures) may share a name in VHDL, and the types of a call's arguments and of its result say which one it is. Silinx tells a number from a vector, or an unsigned from a std_logic_vector, but not yet a bit from a std_logic, two integer types, nor two functions that differ only in what they return: it would call the other one, and the result could be wrong.",
+      fix: "Give the two functions different names, as in inv_bit and inv_std, and call the one you want." },
+    pt: { explain: "Em VHDL várias funções (ou procedimentos) podem ter o mesmo nome, e são os tipos dos argumentos e do resultado que dizem qual é chamada. O Silinx distingue um número de um vetor, ou um unsigned de um std_logic_vector, mas ainda não um bit de um std_logic, dois tipos inteiros, nem duas funções que só diferem no que devolvem: chamaria a outra, e o resultado podia estar errado.",
+      fix: "Dê nomes diferentes às duas funções, como inv_bit e inv_std, e chame a que quer." },
+  },
+  {
     id: 'expression-type', check: 'expression-type', re: /^A condition is a boolean, and |^No '\S+' takes an? /,
     en: { explain: "Each part of a VHDL expression has a type, and VHDL never converts one into another by itself. A condition (if, while, when, assert…) is a boolean, which a comparison gives; an operator exists only for certain types (numeric_std adds unsigned and signed, not std_logic_vector); a function, a port map, a case and an index take the type they are declared with. Other tools refuse this code too.",
       fix: "Do what the message says after the ':'. Usually: compare a std_logic, if a = '1' then; convert a vector to do arithmetic, std_logic_vector(unsigned(v) + 1); convert a number, to_unsigned(n, width), and an index, to_integer(unsigned(v)). What the message says VHDL-2008 accepts can stay as it is if the file is in VHDL-2008." },

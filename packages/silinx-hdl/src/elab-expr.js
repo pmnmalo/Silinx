@@ -9,14 +9,15 @@ import { markOutside } from './elab-turns.js';
 import * as V from './values.js';
 import { weakTold } from './interp-weak.js';
 import { edgeOperand, partOf, walk, watched } from './bound-walk.js';
-import { againstMessage, evalE, strToVal, bitpos, locFrame } from './interp.js';
+import { SimError, againstMessage, evalE, strToVal, bitpos, locFrame } from './interp.js';
 import { dashBits, mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_ELEMENTS } from './util.js';
 import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, exprText, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
-import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given, isChar, isText, joins, openText, ownVector, positional, stringOf, svMethod, textAggregate, turnTo, vectorRule } from './elab-call.js';
+import { argType, arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given, isChar, isText, joins, openText, ownVector, positional, sameType, stringOf, svMethod, textAggregate, turnTo, vectorRule } from './elab-call.js';
+import { packageCall } from './vhdl-overloaded.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ofPrefix, ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 export { ofPrefix } from './elab-length.js';
@@ -804,6 +805,9 @@ function bindAttr(E, e, loc) {
   throw new ElabError(`attribute '${e.attr} is not supported`, loc);
 }
 
+// (an error of the design's own, not of a call nested too deep)
+const refused = e => (e instanceof ElabError || e instanceof SimError) && !e.callNesting;
+
 // VHDL name(args): index, call, or conversion
 function bindApply(E, e, expect, loc) {
   const name = e.name;
@@ -822,7 +826,7 @@ function bindApply(E, e, expect, loc) {
     if (a.op === 'slice' && a.base == null) return fold(sliceNode(E, base, a.left, a.right, loc, a.dir));
     return fold(indexNode(E, base, a, loc));
   }
-  if (entry && entry.kind === 'func') return bindCall(E, entry, args, name, loc);
+  if (entry && entry.kind === 'func') return !e.pkg && packageCall(E, entry, name, args, { bind: a => bindExpr(E, a, null, loc), elabType, argType, sameType, refused }) ? bindBuiltin(E, name, args, expect, loc) : bindCall(E, entry, args, name, loc);
   if (entry && entry.kind === 'type') {
     const a = bindExpr(E, positional(args)[0], null, loc);
     const t = entry.t ?? (entry.unconstrained && elabType(E, { kind: 'named', name: e.name, pkg: e.pkg }, true));

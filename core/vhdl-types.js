@@ -17,6 +17,7 @@ import { COMPONENTS_ONLY, standardPackage } from './vhdl-types-std.js';
 import { Declarer, Scope } from './vhdl-types-scope.js';
 import { valueMethods } from './vhdl-types-values.js';
 import { Resolver } from './vhdl-types-resolve.js';
+import { Called } from './vhdl-types-called.js';
 import { losesInXst, varying } from './vhdl-types-static.js';
 import { boundsOfName, subtypeBounds } from './vhdl-types-width.js';
 import { typeMessage } from './vhdl-types-messages.js';
@@ -24,7 +25,7 @@ import { typeMessage } from './vhdl-types-messages.js';
 /** Each rule's severity (#9697, the maintainer's decision): an error is what the language does not allow, the
  *  conversion of an aggregate too, whatever a synthesizer makes of it; a warning, a choice that XST builds wrong (#10242). */
 export const TYPE_SEVERITY = {
-  condition: 'error', operator: 'error', 'declared-operator': 'error', 'mixed-logic': 'error', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'error',
+  condition: 'error', operator: 'error', 'declared-operator': 'error', 'other-overload': 'error', 'mixed-logic': 'error', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'error',
   'conversion-aggregate': 'error', qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', indexed: 'error', range: 'error', element: 'error', value: 'error',
   'choice-static': 'error', 'choice-range': 'error', 'choice-select': 'warning', 'choice-deferred': 'warning',
 };
@@ -46,6 +47,7 @@ export class Pass {
     this.file = null;
     this.declarer = new Declarer(this);
     this.resolver = new Resolver(this);
+    this.called = new Called(this);
     this.instances = [];   // (each instance read, with its declarations, for core/lint-port-lengths.js)
     this.maybe = 0;   // (in how many conditional generates: what they hold may not be in the design)
     this.units = new Map();
@@ -178,6 +180,7 @@ export class Pass {
       case 'if': for (const b of s.branches) { this.condition(b.c, scope); inner(b); } break;
       case 'case': {
         const set = this.value(s.e, scope);
+        this.called.selector(s.e, s.alts, scope);
         for (const a of s.alts) { this.choices(a.ch, set, scope, s.e); inner(a); }
         break;
       }
@@ -197,6 +200,7 @@ export class Pass {
       }
       case 'selasg': {
         const set = this.value(s.e, scope), t = this.target(s.t, scope);
+        this.called.selector(s.e, s.alts, scope);
         for (const a of s.alts) { this.waves(a.e, t, s, scope); this.choices(a.ch, set, scope, s.e, true); }
         break;
       }
@@ -216,6 +220,7 @@ export class Pass {
   /** The type an assignment's target wants, ANY when it is not one alone. */
   target(t, scope) {
     const set = this.value(t, scope);
+    this.called.settle(t, null, scope);
     return set.length === 1 && set[0].kind !== 'agg' ? set[0] : ANY;
   }
   waves(waves, t, s, scope) {
@@ -243,7 +248,8 @@ export class Pass {
     const fns = (den.fns || []).filter(d => d.d === 'fn' && !d.ret);
     if (!fns.length || scope.open) return;
     const found = fns.filter(f => this.matches(f, args, scope));
-    if (found.length === 1) this.intoParams(found[0], args, scope);
+    this.called.procedure(p, args, found, fns);
+    if (found.length === 1) { this.intoParams(found[0], args, scope); for (const [q, a] of this.associate(found[0], args) || []) if (a.e && !this.isRange(a.e, scope)) this.called.settle(a.e, q.t, scope); }
     if (!found.length) this.badCall(p.k === 'call' ? p : { k: 'call', p, args, line: p.line, col: p.col }, fns, scope);
   }
 

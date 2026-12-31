@@ -119,6 +119,11 @@ export function typeMessage(rule, d) {
   const e = d.at;
   switch (rule) {
     case 'condition': return `A condition is a boolean, and ${is(e, d.set)}: ${conditionHint(d.set, e)}.`;
+    case 'other-overload': {
+      const line = f => (f.file ? `, declared at ${f.file === d.here ? '' : `${f.file} `}line ${f.node.line}` : ', of an IEEE package');
+      const shown = f => `${f.node?.s ?? f.name}${f.params.length ? `(${f.params.map(p => p.t.name).join(', ')})` : ''}${f.ret ? ` return ${f.ret.name}` : ''}${line(f)}`;
+      return `This is a call of ${shown(d.called)}, and Silinx would call ${shown(d.first)}: give ${d.called.file ? 'one of them' : "the design's"} another name.`;
+    }
     case 'declared-operator': return `The design's operator "${d.o}", declared at ${d.file === d.here ? '' : `${d.file} `}line ${d.line}, is not called: Silinx would use VHDL's own. Declare it as a function with a name, and call that.`;
     case 'operator': return d.r
       ? `No '${d.o}' takes ${an(words(d.l, d.left))} and ${an(words(d.r, d.right))}: ${operatorHint(d)}.`

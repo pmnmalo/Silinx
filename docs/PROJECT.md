@@ -913,6 +913,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     uses it is an error at its line, with where it is declared (#10469), never VHDL's own operator in its place with no
     message. Declared and not used it is no error; IEEE's packages are as they are. A function with a name does the same,
     and `-- silinx: ignore declared-operator` keeps a line whose operator does what VHDL's own does.
+  - **A function or a procedure with several declarations of its name** (#11989, #11990, #11991) is the one VHDL calls, by the types
+    of its arguments and of its result (`core/vhdl-types-called.js`). Where Silinx would call another, since they differ only in
+    the result, in `bit` and `std_logic` or in two integer types, or since the one needed is an IEEE package's that the design's
+    hides, the call is an error at its line that names both, with where they are declared, and says to give one another name.
+    A call that Silinx makes rightly has no message, whatever the other declarations are; `-- silinx: ignore other-overload`
+    silences a line.
   - Each file in its own standard (SPECIFICATION.md, withStandards): `if a` of a `std_logic` is VHDL-93's error, whose
     message says VHDL-2008 accepts it, and is legal in VHDL-2008.
   - What the check does not know it says nothing of; one mistake has one message (a line another check has said an error

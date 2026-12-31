@@ -357,7 +357,7 @@ export function bindVlogCall(E, e, expect, loc) {
 // operator's node has its value's width and sign alone, so its type is its operands' (#10477): `not x`, `x and y` and
 // `x & y` are of x's type, with std_logic_unsigned or std_logic_signed `x + y` too; a function's result is of the declared
 // one, a conversion of its own. Its comparisons too (elab-expr.js, #11109). (With a stack of its own: a chain of thousands of operators nests as deep, #3375.)
-function argType(n) {
+export function argType(n) {
   const todo = [n];
   let found = null;
   while (todo.length) {
@@ -383,7 +383,7 @@ export function vectorRule(E, a, b) {
   return !t || (t.mark && !E.slvArith) ? null : t.mark || E.arith ? 'arith' : true;
 }
 
-const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');
+export const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');
 // (the name of an array's type: a slice's is its array's)
 const arrayName = n => { while (n.k === 'aslice') n = n.base; return n.t.name; };
 // (the elements of an array whose type has no name here: of a type like pt?)
@@ -420,7 +420,7 @@ export function pickOverload(E, entry, rawArgs, loc) {
       case 'enum': return at.name === pt.name;
       case 'array': {
         const name = arrayName(n);
-        return !strict || !pt.name || name === pt.name || (strict === 'open' && !name && alike(at.elem, pt.elem));
+        return !strict || !pt.name || name === pt.name || (strict === 'open' && !name && !pt.fields && alike(at.elem, pt.elem));
       }
       default: return true;
     }
@@ -464,7 +464,7 @@ export function pickOverload(E, entry, rawArgs, loc) {
     return items.every(i => itemFits(i.value, pt.kind === 'array' ? pt.elem : BIT, strict));
   };
   // a character literal ('q') is a character, not a one-character string (it binds as either)
-  const charLit = k => { const r = rawArgs[k]; const x = r && r.named !== undefined ? r.value : r; return isChar(x); };
+  const charLit = k => { const r = rawArgs[k]; const x = r && r.named !== undefined ? r.value : r; return isChar(x?.op === 'qualified' && x.type === 'character' ? x.expr : x); };
   const fits = (alt, strict) => {
     const ps = alt.decl.params, used = new Set();
     if (acts.length > ps.length) return false;
