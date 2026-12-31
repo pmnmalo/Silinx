@@ -161,6 +161,7 @@ export function ofElements(E, e, t, loc) {
 export const ofParts = (T, parts, nest, loc) => reelem(T, settled(T.elem, nest(parts[0].t) === nest(T) ? parts[0].t.elem : parts[0].t, `an element of '${nameOf(T)}'`, loc));
 export const sameSize = (a, b) => sizeOf(a) === sizeOf(b) && (a.kind !== 'array' || (a.fields ? a.fields.every((f, k) => sameSize(f.t, b.fields[k].t)) : sameSize(a.elem, b.elem)));
 
+const depth = t => (t?.kind === 'array' && !t.fields ? 1 + depth(t.elem) : 0);
 // the type of e, a value of type t with no bounds
 function ofValue(E, e, t, loc) {
   if (!isOpen(t)) return t;
@@ -168,5 +169,6 @@ function ofValue(E, e, t, loc) {
     const to = ofElements(E, e, t, loc);
     return to.unconstrained ? bindExpr(E, e, to, loc).t : to;
   }
-  return settled(t, bindExpr(E, e, t, loc).t, `an element of '${nameOf(t)}'`, loc);
+  const { t: of } = bindExpr(E, e, t, loc);   // (a part, VHDL-2008's, has them in its elements, #11965)
+  return settled(t, depth(of) > depth(t) ? of.elem : of, `an element of '${nameOf(t)}'`, loc);
 }
