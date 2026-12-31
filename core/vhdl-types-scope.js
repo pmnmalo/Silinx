@@ -86,7 +86,7 @@ export class Declarer {
       case 'obj': scope.add(d.name, { d: 'obj', t: this.sub(d.sub, scope), cls: d.cls, dir: d.dir }); break;
       case 'type': this.type(d, scope); break;
       case 'subtype': scope.add(d.name, { d: 'type', t: this.sub(d.sub, scope) }); break;
-      case 'fn': scope.add(d.name, { d: 'fn', name: d.name, params: this.params(d.params, scope), ret: d.ret ? this.sub(d.ret, scope) : null, node: d, file: this.w.file });   // (file: null, a standard package's)
+      case 'fn': this.w.called.add(scope.add(d.name, { d: 'fn', name: d.name, params: this.params(d.params, scope), ret: d.ret ? this.sub(d.ret, scope) : null, node: d, file: this.w.file }));   // (file: null, a standard package's)
         break;
       case 'comp': scope.add(d.name, { d: 'comp', node: d, scope }); break;
       case 'attr': scope.add(`'${d.name}`, { d: 'attr', t: this.sub(d.sub, scope) }); break;

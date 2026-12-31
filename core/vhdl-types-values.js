@@ -279,7 +279,7 @@ export const valueMethods = {
     const x = bare(e);
     if (x.k === 'agg' && (t.kind === 'array' || t.kind === 'record')) { this.aggregate(x, t, scope, more.bounds, more.into); return; }
     const set = this.value(e, scope);
-    if (!goes(set, t)) this.report(rule, e, { set, wanted: [t], ...more });
+    if (!goes(set, t)) this.report(rule, e, { set, wanted: [t], ...more }); else this.called.settle(e, t, scope);
   },
   /** An aggregate where a value of type t is wanted; bounds(): the range of what takes it, `into` its name, when it has one. */
   aggregate(e, t, scope, bounds = null, into = null) {
@@ -304,7 +304,12 @@ export const valueMethods = {
       }
       if (this.isRange(it.e, scope)) continue;
       // (VHDL-2008: an array of the type itself among its elements, (a, "00"))
-      if (this.std === '2008' && !it.ch?.some(c => c.k === 'others') && isVector(t) && bare(it.e).k !== 'agg' && goes(this.value(it.e, scope), t)) continue;
+      if (this.std === '2008' && !it.ch?.some(c => c.k === 'others') && isVector(t) && bare(it.e).k !== 'agg' && goes(this.value(it.e, scope), t)) {
+        // (0 => f(x): f's value is an element, though one of its functions returns an array, #11990)
+        const either = goes(this.value(it.e, scope), elem);
+        if (!either) this.called.settle(it.e, t, scope);
+        if (!either || !it.ch || it.ch.some(c => this.isRange(c, scope))) continue;
+      }
       if (rest.length && bare(it.e).k !== 'agg') { this.value(it.e, scope); continue; }   // (a string for a row)
       this.expect(it.e, elem, scope, 'element', { of: t, ...(!rest.length && { bounds: () => boundsOfElement(this, t) }) });
     }
@@ -314,12 +319,12 @@ export const valueMethods = {
   condition(e, scope) {
     if (!e) return;
     const set = this.value(e, scope);
-    if (isAny(set) || goes(set, this.standard.bool)) return;
+    if (isAny(set) || goes(set, this.standard.bool)) { this.called.settle(e, isAny(set) ? null : this.standard.bool, scope); return; }
     // (if '1' then in VHDL-2008: no source says whether ?? takes a literal alone, so nothing is said of it, neither
     // there nor, of a VHDL-93 file, that VHDL-2008 accepts it)
     const unsure = this.std === '2008' && bare(e).k === 'char';
     if (this.std === '2008' && !unsure) {
-      if (set.some(t => this.predefined.unary('??', t).length) || this.operatorsOf('??', 1, scope).some(f => goes(set, f.params[0].t)) || scope.open) return;
+      if (set.some(t => this.predefined.unary('??', t).length) || this.operatorsOf('??', 1, scope).some(f => goes(set, f.params[0].t)) || scope.open) { this.called.settle(e, null, scope); return; }
     }
     this.report('condition', e, { set, unsure });
   },
@@ -331,6 +336,7 @@ export const valueMethods = {
     if (r.k === 'range') {
       const l = this.value(r.l, scope), h = this.value(r.r, scope), out = [];
       for (const a of l) for (const b of h) { const u = unify(a, b); if (u) out.push(u); }
+      for (const x of [r.l, r.r]) this.called.settle(x, uniq(out).length === 1 ? out[0] : null, scope);
       if (out.length) return uniq(out);
       this.once('range', r, { set: l, right: h });
       return [ANY];
