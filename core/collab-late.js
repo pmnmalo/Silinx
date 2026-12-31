@@ -56,7 +56,7 @@ export function latePath(path, has) {
  *  say(text), warn(text): a change taken into the renamed file, one kept apart. kept: snapshot()'s, of the page before
  *  it was loaded again; waiting: waiting()'s, of that page (#12008). take(bytes, apply): an editor's admitted change, `apply()` applying it to the document;
  *  written(path, text): the owner's disk has this text of it. */
-export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () => {}, warn = () => {}, kept = [], waiting = [], now = Date.now } = {}) {
+export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () => {}, warn = () => {}, kept = [], waiting = [], edited = false, now = Date.now } = {}) {
   const files = doc.getMap('files'), drawings = doc.getMap('drawings');
   const known = new Set([...files.keys(), ...drawings.keys()]);
   const dirty = new Map(waiting);      // path -> its text before the changes that the disk does not have yet
@@ -127,6 +127,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
 
   const onUpdate = u => { log.push(u); if (log.length > LOG_MAX) log = [Y.mergeUpdates(log)]; };
   const onTransaction = tr => {
+    if (!tr.local) edited = true;
     const gone = [], fresh = [];
     for (const map of [files, drawings]) for (const p of tr.changed.get(map) ?? []) {
       if (p === null) continue;
@@ -201,6 +202,8 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     synced() { for (const p of dirty.keys()) if (!liveDrawing(p)) dirty.delete(p); },
     /** The files with editors' changes the disk does not have yet, with their texts before them: [[path, text]]. */
     waiting: () => [...dirty],
+    /** Whether an editor changed anything since the project is shared: a text that waits may be theirs, under another name too (#12008). */
+    edited: () => edited,
     /** The removals kept, for the page loaded again (core/collab-resume.js). */
     snapshot() { prune(); return removals.map(g => ({ at: g.at, state: [Y.encodeStateAsUpdate(g.ghost)], entries: [...g.entries] })); },
     off() { doc.off('update', onUpdate); doc.off('afterTransaction', onTransaction); doc.off('afterAllTransactions', onDone); removals = []; log = []; },

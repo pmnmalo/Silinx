@@ -190,7 +190,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   // (the editors' changes of a file no longer there, #9376; before a page loaded again reads the disk)
   const came = [];   // (what the editors change before this page is ready to write it: a page loaded again, its room there already, #12008)
   let writeLate = (path, kind) => came.push({ changes: [{ path, kind }], project: false });
-  const late = lateEdits(doc, { bases, write: (path, kind) => writeLate(path, kind), say: text => collabLog(`${text}.`, 'info'), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), kept: resumed?.late ?? [], waiting: resumed?.waiting?.dirty ?? [] });
+  const late = lateEdits(doc, { bases, write: (path, kind) => writeLate(path, kind), say: text => collabLog(`${text}.`, 'info'), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), kept: resumed?.late ?? [], waiting: resumed?.waiting?.dirty ?? [], edited: !!resumed && (resumed.waiting?.edited ?? true) });
   const disk = await readAll(project);
   // (a page loaded again: what was not written on the disk yet first, then the disk's: resumeWaiting, #12008)
   const todo = resumed ? takeUp(doc, disk.files, resumed.waiting, { bases, editable: editableHere }) : publishProject(doc, { ...disk, owner: name, bases });
@@ -254,7 +254,7 @@ const kept = () => {
   if (!share || share.session.closed()) return null;
   if (S.project?.name === share.project) bindOpen();   // (what was typed in a document just opened, not live yet, #12009)
   return ownerRecord({ project: share.project, name: share.name, via: share.via, relay: share.relay, host: share.hostText ? { key: share.hostText, pub: share.pub } : null, session: share.session.snapshot(), bases: share.bases, known: share.known, made: share.made, seen: share.hosted?.seen() ?? null, late: share.late.snapshot(),
-    waiting: waitingOf(share.doc, { events: share.queue.waiting(), dirty: share.late.waiting(), refused: share.refused ?? [], sent: share.sent, bases: share.bases }) });
+    waiting: waitingOf(share.doc, { events: share.queue.waiting(), edited: share.late.edited(), dirty: share.late.waiting(), refused: share.refused ?? [], sent: share.sent, bases: share.bases }) });
 };
 
 /** Stops sharing: the followers are told, and see the project no longer. */
@@ -513,16 +513,18 @@ async function onEdits(s, ev) {
 }
 
 // a page loaded again takes up what it had not written on the disk (#12008, core/collab-waiting.js): the editors' changes in their
-// line, as they came; what the owner typed or drew and had not saved, in the shared project already, saved, and said; then the disk's
-function resumeWaiting(s, { events, texts, own, drawings, ownDrawings, refused }, came) {
+// line, as they came; what the owner typed or drew and had not saved, in the shared project already, saved, and said (as an editor's, the project
+// untrusted, once an editor changed anything: it may be theirs, its file renamed since); then the disk's
+function resumeWaiting(s, { events, texts, own, drawings, ownDrawings, refused, edited, pending }, came) {
   if (refused.size) s.refused = refused;
+  if (pending) s.queue.task(async () => { await untrustEdited(s); return false; });   // (an editor's change on the disk already, by a save of the owner's, too)
   for (const ev of events) s.queue.push(ev);
   if (texts.length) s.queue.push({ changes: texts.map(path => ({ path, kind: 'changed' })), project: false });
   const saved = path => collabLog(`${path}: changed in the shared project and not saved before the page was loaded again: saved now.`, 'info');
   for (const path of own) s.queue.task(async () => {
     try {
       const { overDisk } = await import('/core/collab-disk.js');
-      const r = await overDisk(s.doc, path, { ...diskOf(s), write: (p, text, opts) => quietly(() => s.orig.writeFile(s.project, p, text, opts)), untrust: async () => {} },
+      const r = await overDisk(s.doc, path, { ...diskOf(s), write: (p, text, opts) => quietly(() => s.orig.writeFile(s.project, p, text, opts)), untrust: async () => { if (edited) await untrustEdited(s); } },
         { warn: () => {}, has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) });
       if (r.apart) {
         collabLog(`WARNING: ${path}: your change, in the same lines as another program's, is kept in ${r.apart}.`, 'warn');
@@ -532,7 +534,7 @@ function resumeWaiting(s, { events, texts, own, drawings, ownDrawings, refused }
     return true;
   });
   if (drawings.length) drawingWrite(s, () => onDrawingEdits(s, drawings));
-  for (const path of ownDrawings) drawingWrite(s, async () => { if (await writeMerged(s, path)) saved(path); else { revertDrawing(s.doc, path, s.bases); resync(); } });
+  for (const path of ownDrawings) drawingWrite(s, async () => { if (await writeMerged(s, path, { edited })) saved(path); else { revertDrawing(s.doc, path, s.bases); resync(); } });
   for (const ev of came) if (!ev.drawings) s.queue.push(ev); else drawingWrite(s, () => onDrawingEdits(s, ev.drawings));
   s.queue.again();
 }
