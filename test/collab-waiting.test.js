@@ -5,10 +5,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { waitingOf, waitingRead, takeUp } from '../core/collab-waiting.js';
-import { projectDoc, publishProject, editFile, docFile, diskText, isShared, putFile, FILE_MAX } from '../core/collab-doc.js';
+import { projectDoc, publishProject, editFile, docFile, diskText, isShared, putFile, dropFile, FILE_MAX } from '../core/collab-doc.js';
 import { restoredDoc, ownerRecord, readRecord } from '../core/collab-resume.js';
 import { editQueue } from '../core/collab-files.js';
 import { drawingModel, putDrawing } from '../core/collab-model.js';
+import { lateEdits } from '../core/collab-late.js';
 import * as Y from 'yjs';
 
 const FSM = JSON.stringify({ version: 1, kind: 'fsm', name: 'm', inputs: [], outputs: [], states: [{ id: 's1', name: 'IDLE', x: 1, y: 1 }], transitions: [], initial: 's1' }, null, 2) + '\n';
@@ -26,11 +27,11 @@ function again({ doc, bases }, kept = {}) {
 }
 const up = (x, files) => takeUp(x.doc, files, x.w, { bases: x.bases });
 const NONE = { events: [], texts: [], own: [], drawings: [], ownDrawings: [] };
-const brief = ({ refused, ...r }) => r;   // eslint-disable-line no-unused-vars
+const brief = ({ refused, edited, pending, ...r }) => r;   // eslint-disable-line no-unused-vars
 
 test('nothing waiting: nothing to do, the disk\'s texts known and the files shared again; another program\'s change meanwhile seen as one', () => {
   const x = again(owner());
-  assert.deepEqual(x.w, { events: [], disks: [], dirty: [], refused: [], sent: [] });
+  assert.deepEqual(x.w, { edited: true, events: [], disks: [], dirty: [], refused: [], sent: [] });
   assert.deepEqual(brief(up(x, { ...FILES, 'b.vhd': 'b\nGit\n' })), NONE);
   assert.equal(diskText(x.doc, 'b.vhd'), 'b\n');   // (not the disk's now: the difference is the other program's)
   assert.ok(isShared(x.doc, 'a.vhd'));
@@ -122,4 +123,39 @@ test('the queue says the editors\' changes not dealt with, in their order, one t
   free(false);
   await q.again();
   assert.deepEqual(q.waiting(), []);
+});
+
+test('what waits is only the owner\'s when no editor changed anything: an editor\'s text whose file the owner renamed since, or known no more, is never taken as theirs alone', () => {
+  const run = (change, then = () => {}) => {
+    const o = owner(), late = lateEdits(o.doc, { bases: o.bases }), ed = new Y.Doc();
+    Y.applyUpdate(ed, Y.encodeStateAsUpdate(o.doc));
+    change(ed.getMap('files').get('a.vhd'));
+    const u = Y.encodeStateAsUpdate(ed, Y.encodeStateVector(o.doc));
+    if (u.length > 2) late.take(u, () => Y.applyUpdate(o.doc, u, 'remote'));
+    then(o.doc, late);
+    const x = again(o, { edited: late.edited(), dirty: late.waiting() }), files = Object.fromEntries([...o.doc.getMap('files').keys()].map(p => [p, FILES[p] ?? FILES['a.vhd']]));
+    late.off();
+    const r = up(x, files);
+    return { r, w: x.w };
+  };
+  const rename = doc => doc.transact(() => { putFile(doc, 'c.vhd', docFile(doc, 'a.vhd'), { shared: true }); dropFile(doc, 'a.vhd'); });
+  // (an editor's: known as one)
+  let { r } = run(t => t.insert(0, 'Rui\n'));
+  assert.deepEqual([r.texts, r.own, r.edited, r.pending], [['a.vhd'], [], true, true]);
+  // (its deletion too)
+  ({ r } = run(t => t.delete(0, 1)));
+  assert.deepEqual([r.texts, r.own, r.edited, r.pending], [['a.vhd'], [], true, true]);
+  // (renamed by the owner before it was written: under the owner's, but not known to be)
+  ({ r } = run(t => t.insert(0, 'Rui\n'), rename));
+  assert.deepEqual([r.texts, r.own, r.edited], [[], ['c.vhd'], true]);
+  ({ r } = run(t => t.insert(0, 'Rui\n'), (_doc, late) => late.synced()));
+  assert.deepEqual([r.texts, r.own, r.edited], [[], ['a.vhd'], true]);
+  // (no editor's change: the owner's)
+  ({ r } = run(() => {}, doc => editFile(doc, 'a.vhd', 'Ana\none\ntwo\n')));
+  assert.deepEqual([r.texts, r.own, r.edited, r.pending], [[], ['a.vhd'], false, false]);
+  // (kept through a second reload; a record that does not say it, or none: as if one had)
+  const o = owner(), l = lateEdits(o.doc, { bases: o.bases, edited: true });
+  assert.equal(l.edited(), true); l.off();
+  assert.equal(waitingRead({ ...run(() => {}).w, edited: undefined }), null);
+  assert.equal(takeUp(o.doc, FILES, null, { bases: o.bases }).edited, true);
 });

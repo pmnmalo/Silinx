@@ -16,7 +16,7 @@ const pathsOf = events => events.flatMap(e => [...e.changes.map(c => c.path), ..
 /** events: the editors' changes received and not dealt with (core/collab-files.js editQueue waiting()); dirty: [path, its text before
  *  the editors' changes the disk has not] (core/collab-late.js waiting()); refused: the paths to be put back as the disk has them; sent: path -> the
  *  last texts of it whose write was asked for, whose answer may never come; bases: the drawings' texts of the disk. */
-export function waitingOf(doc, { events = [], dirty = [], refused = [], sent = new Map(), bases = new Map() } = {}) {
+export function waitingOf(doc, { edited = true, events = [], dirty = [], refused = [], sent = new Map(), bases = new Map() } = {}) {
   const disks = [], kept = [];
   for (const p of new Set([...doc.getMap('files').keys(), ...pathsOf(events)])) {
     const disk = diskText(doc, p) ?? null;
@@ -26,7 +26,7 @@ export function waitingOf(doc, { events = [], dirty = [], refused = [], sent = n
     const l = texts.filter(t => t !== (liveDrawing(p) ? bases.get(p) : diskText(doc, p)) && (liveDrawing(p) || t !== docFile(doc, p)));
     if (l.length) kept.push([p, l]);
   }
-  return { events, disks, dirty: [...dirty], refused: [...refused], sent: kept };
+  return { edited, events, disks, dirty: [...dirty], refused: [...refused], sent: kept };
 }
 
 const isPath = p => typeof p === 'string' && p.length <= 1000;
@@ -38,7 +38,7 @@ const isEvent = e => !!e && listOf(e.changes, c => isPath(c?.path) && ['created'
 /** What was kept, read back (null: none, or not one). */
 export function waitingRead(w) {
   const pair = ok => l => listOf(l, x => Array.isArray(x) && isPath(x[0]) && ok(x[1]));
-  return w && typeof w === 'object' && listOf(w.events, isEvent) && pair(t => t === null || isText(t))(w.disks) && pair(isText)(w.dirty) && listOf(w.refused, isPath)
+  return w && typeof w === 'object' && typeof w.edited === 'boolean' && listOf(w.events, isEvent) && pair(t => t === null || isText(t))(w.disks) && pair(isText)(w.dirty) && listOf(w.refused, isPath)
     && pair(l => listOf(l, isText))(w.sent) ? w : null;
 }
 
@@ -51,9 +51,11 @@ const filled = (path, text) => { const doc = new Y.Doc(); syncDrawing(doc, path,
 /** The document `doc`, its page loaded again, as it was before: what its disk had is known again, and what is on it now (`files`: path ->
  *  text) of what was asked to be written. Returns what is still to be done: events, for the queue, those done meanwhile
  *  left out; texts: the files an editor changed; own: those only the owner changed, not saved; drawings, ownDrawings: the same;
- *  refused. editable(path): a text that may be changed here. */
+ *  refused; edited: whether an editor changed anything (own and ownDrawings may be theirs then: written as an editor's change is, the
+ *  project untrusted; not known: so); pending: an editor's
+ *  change was not known to be on the disk. editable(path): a text that may be changed here. */
 export function takeUp(doc, files, w, { bases = new Map(), editable = () => true } = {}) {
-  w = w ?? { events: [], disks: [], dirty: [], refused: [], sent: [] };
+  w = w ?? { edited: true, events: [], disks: [], dirty: [], refused: [], sent: [] };
   files = new Map(Object.entries(files).map(([p, t]) => [p, withoutSerials(p, t)]));
   const disks = new Map(w.disks), sent = new Map(w.sent), dirty = new Map(w.dirty), refused = new Set(w.refused);
   const made = new Set(w.events.flatMap(e => e.changes.filter(c => c.kind === 'created').map(c => c.path)));
@@ -85,7 +87,7 @@ export function takeUp(doc, files, w, { bases = new Map(), editable = () => true
   const textOf = p => drawingText(p, withView(p, drawingModel(doc, p).model, bases.get(p)));
   const drawn = [...bases.keys()].filter(p => drawingModel(doc, p) && !sameDrawing(textOf(p), bases.get(p)));
   return {
-    events, refused,
+    events, refused, edited: w.edited, pending: w.dirty.length > 0,
     texts: texts.filter(p => dirty.has(p)), own: texts.filter(p => !dirty.has(p) && files.has(p)),
     drawings: drawn.filter(p => dirty.has(p)), ownDrawings: drawn.filter(p => !dirty.has(p) && files.has(p) && bare(textOf(p)) !== bare(filled(p, bases.get(p)))),
   };
