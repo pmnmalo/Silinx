@@ -11,6 +11,7 @@
 //   lateEdits(doc, { bases, write, say, warn, kept }) -> { take, written, synced, snapshot, off }
 import { foldName } from './fold-name.js';
 import * as Y from 'yjs';
+import { withoutDeletions } from './collab-update.js';
 import { docFile, putFile, editFile, editablePath, watchDoc, textBefore, mergeInto } from './collab-doc.js';
 import { liveDrawing, drawingKind, VIEW_KINDS } from './drawing-kinds.js';
 import { drawingModel, drawingText, drawingClashes, drawingPathsOf, putDrawing, pruneDrawing, sameDrawing } from './collab-model.js';
@@ -293,13 +294,6 @@ function renamesOf(was, is, dirty) {
 function linkOnly(path, base, mine) {
   const a = liveDrawing(path) && parsed(base), b = a && parsed(mine);
   return !!b && a.generatedFile !== b.generatedFile && sameDrawing(JSON.stringify({ ...a, generatedFile: b.generatedFile }), JSON.stringify(b));
-}
-
-// an update with what it adds only: its deletions, the last part of it, none
-function withoutDeletions(bytes, ds) {
-  const end = bytes.length - (Y.encodeSnapshot(Y.createSnapshot(ds, new Map())).length - 1), out = new Uint8Array(end + 1);
-  out.set(bytes.subarray(0, end));
-  return out;
 }
 
 // whether an update's text went into a text that is no longer in the document (collected as it came)
