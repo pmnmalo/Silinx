@@ -101,6 +101,7 @@ const FOUND = [
   ['what the owner types in a file an editor deleted, that editor\'s connection back since, is kept beside it (#12001)', 'everything', 'c189', [1, 2, 3, 4, 5, 6, 7, 9]],
   ['an editor\'s change of a drawing just written is no other program\'s when that editor renames it (#12001)', 'files', 'c286', [1, 2, 3, 7, 8, 9, 10]],
   ['a file the owner deletes as an editor renames it: what the owner still types in it is in the renamed one, its document closed (#12001)', 'files', 'c289', [1, 2, 5, 6]],
+  ['another program\'s change of a drawing an editor renames as it is being written is in the renamed one (#12001)', 'everything', 'c47', [3, 6, 7, 8]],
   ['an editor renames a drawing\'s HDL, then the drawing: it names its HDL (#12001)', 'files', 'c166', [2, 7]],
   ['a drawing the owner saves before its editor is live keeps what an editor added (#11984)', 'files', 's36', [1, 2, 3, 4, 5]],
   ['Load from Disk of a drawing is the disk\'s for everyone (#11986)', 'programs', 'p12', [3, 4, 5]],
@@ -113,6 +114,10 @@ test('the search finds a fault: the save of a drawing that took off what it did 
   assert.ok(src.includes(line));
   patched.set('collab-share.js', src.replace(line, ''));
   try { assert.match(told(await found(FOUND[2])).join('\n'), /^lost: /m); } finally { patched.clear(); }
+});
+
+test('the owner and an editor rename one file, the owner typing in it until it closes: two files, and nothing of it lost (#12001)', async () => {
+  assert.doesNotMatch(told(await found(['', 'files', 'c49', [1, 2, 3, 4, 5, 6, 7, 8, 9]])).join('\n'), /^(lost|unsaid): /m);
 });
 
 test('an editor bound again after a while: only what was typed in it since its file was last read is put into the shared text, never what the others wrote, nor what they took off (#11983)', async () => {

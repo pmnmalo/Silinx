@@ -36,6 +36,7 @@ import { selectionOfDoc } from './collab-select-draw.js';
 import { keepBound, unbindAll } from './collab-bind.js';
 import { keepDrawingsBound, unbindDrawings, editorOf, modelOf } from './collab-drawing.js';
 import { liveDrawing, drawingText, sameDrawing, drawingModel, drawingPathsOf, pruneDrawing, syncDrawing, revertDrawing, withView, putDrawing } from '/core/collab-model.js';
+import { foldName } from '/core/fold-name.js';
 import { shareRoom, colorOf } from '/core/collab-client.js';
 import { followLink, relayUrl, relayAddress, withTop, workersRelay } from '/core/collab-link.js';
 import { shareMode, hostedPaths, withPaths } from '/core/collab-paths.js';
@@ -193,7 +194,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   const late = lateEdits(doc, { bases, write: (path, kind) => writeLate(path, kind), say: text => collabLog(`${text}.`, 'info'), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), kept: resumed?.late ?? [], waiting: resumed?.waiting?.dirty ?? [], edited: !!resumed && (resumed.waiting?.edited ?? true),
     // (#12001: an editor renamed or deleted a file open here: saved no more, which would make it again; what is typed in it until it
     // closes is put where the file is, or beside it: project-watch.js reloadDoc)
-    went: path => { for (const d of docsState.docs) if (d.path === path && !d._went) { d._went = { save: d.save }; d.save = null; clearTimeout(d._autosave); } } });
+    went: path => { for (const d of docsState.docs) if (d.path === path && !d._went) { d._went = { save: d.save, typed: () => { const e = !d.editor && !d.fileText && editorOf(d), t = d.editor ?? d.fileText; if (t || e) late.typed(path, t ? t.getValue() : drawingText(path, modelOf(e))); } }; d.save = null; clearTimeout(d._autosave); } } });
   const disk = await readAll(project);
   // (a page loaded again: what was not written on the disk yet first, then the disk's: resumeWaiting, #12008)
   const todo = resumed ? takeUp(doc, disk.files, resumed.waiting, { bases, editable: editableHere }) : publishProject(doc, { ...disk, owner: name, bases });
@@ -209,7 +210,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   // (#4643: the way chosen; a relay of the browser edition's is the Cloudflare one: hosted, Live's choice, or a Worker's)
   const mode = shareMode({ hosted: !!host, relay: other, cloudflare: !!other && (!!host || workersRelay(other)) });
   share = { name, project, session, doc, theirs: new Set(), waiting: new Map(), unchecked: new Set(), touched: new Set(), mine: new Map(), refusals: new Map(), made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late, sent: new Map() };
-  Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), refusals: path => share?.refusals?.get(path)?.n ?? 0, checked: path => (share?.waiting.get(path) && share.unchecked.has(path) ? decided(share, path) : null), pulled, typed: late.typed, took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
+  Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), refusals: path => share?.refusals?.get(path)?.n ?? 0, checked: path => (share?.waiting.get(path) && share.unchecked.has(path) ? decided(share, path) : null), pulled, took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
   share.saves = ownSaves();   // (#11389)
   ({ restore: share.restore, orig: share.orig } = hookApi(project, doc, share));
   const s0 = share;
@@ -280,7 +281,7 @@ export async function stopSharing(why = null) {
   unbindDrawings(s.drawn);
   s.restore();
   for (const o of docsState.docs) o.editor?.setPeers?.([]);
-  Object.assign(collab, { role: null, owner: '', project: null, session: null, settled: null, checked: null, refusals: null, pulled: null, took: null, typed: null });
+  Object.assign(collab, { role: null, owner: '', project: null, session: null, settled: null, checked: null, refusals: null, pulled: null, took: null });
   setPresenceRoles(null);
   await s.session.close().catch(() => {});
   s.meet?.then(m => m?.leave()).catch(() => {});   // (once the followers were told)
@@ -684,7 +685,7 @@ async function onDrawingEdits(s, paths) {
   let undo = false, gone = false;
   for (const path of paths) {
     if (share !== s) return;
-    if (docFile(s.doc, path) === null) { gone = true; continue; }   // (renamed or deleted by an editor: its change is taken where it is, #12001)
+    if (docFile(s.doc, path) === null && (isShared(s.doc, path) || !drawingHere(path))) { gone = true; continue; }   // (renamed or deleted by an editor: its change is taken where it is, #12001)
     // (its file gone from the disk meanwhile: core/collab-late.js puts the change where it is, once published again, #9376)
     if (!drawingHere(path) && s.bases.has(path)) { gone = true; continue; }
     if (!drawingHere(path) || !drawingModel(s.doc, path)) { undo = true; continue; }
@@ -772,6 +773,8 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null, last = as
     if (edited && s.waiting.get(path) === 1) checkedNow(s, path);
     noteDisk(s.doc, path, gated);   // (else an editor's rename of it takes this for another program's, #12001)
     s.late.written(path);
+    // (renamed or deleted by an editor meanwhile: not made again, #12001; another spelling of its name is the same file, #6240)
+    if (docFile(s.doc, path) === null && ![...s.doc.getMap('files').keys()].some(f => foldName(f) === foldName(path))) return true;
     putFile(s.doc, path, gated);
     // (the shared one another meanwhile, the disk's version chosen while this was on its way: written over it, #11986)
     const now = share === s ? drawingModel(s.doc, path) : null;

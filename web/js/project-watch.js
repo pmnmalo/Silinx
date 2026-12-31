@@ -252,7 +252,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
   if (left()) return;
   // (#12001: the owner's document of a file an editor renamed or deleted: what is typed or drawn in it and not in the shared one is put
   // where the file is now, or in a .late one, and said, core/collab-late.js; nothing left to ask)
-  if (gone && by && d._went) { const e = !ed && editorOf(d); if (ed || e) collab.typed?.(path, ed ? ed.getValue() : drawingText(path, modelOf(e))); d.dirty = false; }
+  if (gone && by && d._went) { d._went.typed(); d.dirty = false; }
   // (a project shared live, #9516: a line of an editor's that comes while the file is read is in this editor, and may be
   // on the disk already: `before` is this editor's text without it; saved meanwhile, the file read again)
   const before = ed?.getValue();
