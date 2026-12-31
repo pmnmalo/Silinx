@@ -29,6 +29,8 @@ export const MIXES = {
   programs: { type: 20, draw: 6, program: 14, save: 4, undo: 2 },
   files: { type: 16, draw: 6, rename: 6, remove: 3, create: 4, undo: 2, setting: 3 },
   network: { type: 18, draw: 6, offline: 6, reload: 3, undo: 3, rename: 1 },
+  // (what an editor changed written by the owner's save, by a page loaded again, under another name: the project untrusted)
+  trust: { type: 14, draw: 8, erase: 3, rename: 6, reload: 8, save: 4, create: 1 },
   // (another program writes while a page is being loaded again: what is on the disk since then is no older text, #12008)
   away: { type: 16, draw: 6, program: 14, reload: 9, save: 3 },
   server: { type: 18, draw: 10, down: 5, rename: 2, save: 3 },
@@ -366,6 +368,9 @@ export class Run {
     if (!doc) { fault('sharing', 'the owner shares no more'); return; }
     const files = Object.keys(disk).filter(sharedPath).sort(), brief = x => JSON.stringify(String(x)).slice(0, 700);
     const diff = (x, y) => { let i = 0; while (i < x.length && x[i] === y[i]) i++; let j = 0; while (j < Math.min(x.length, y.length) - i && x.at(-1 - j) === y.at(-1 - j)) j++; return `${JSON.stringify(x.slice(Math.max(0, i - 12), x.length - j + 4))} against ${JSON.stringify(y.slice(Math.max(0, i - 12), y.length - j + 4))}`; };
+    // (an editor's text on the disk: the project untrusted)
+    const theirs = Object.entries(disk).filter(([p, t]) => sharedPath(p) && marksOf(t).some(m => !['Ana', 'Git', undefined].includes(this.marks.get(m)?.by))).map(([p]) => p);
+    if (theirs.length && (await w.store.load(PROJECT)).json.trusted !== false) fault('trust', `the project is trusted with an editor's change in ${theirs.join(', ')}`);
     // the disk and the owner's document
     const shared = d => { const { project, fileTree } = docProject(d); return { project, files: fileTree.filter(sharedPath).sort() }; };
     const mine = shared(doc), json = (await w.store.load(PROJECT)).json;

@@ -2025,7 +2025,8 @@ document in front at once.
   does not promise a save as the page goes (but in a project shared live, whose others have the change already: below, #12008).
 - **Never into another project:** a document writes in the project it was opened in only. A project followed live saves nothing. An editor of one
   changes its drawings and the text sources of every device (HDL, constraints, C and C++, sketches, assembly, linker scripts, Python and its data files, #11642) and
-  its notes, written on the owner's computer through the import gate, the project untrusted from then on; not a `.hex` nor a `.mem`.
+  its notes, written on the owner's computer through the import gate, the project untrusted from then on, a drawing's change that a save of the
+  owner's wrote too; not a `.hex` nor a `.mem`.
 
 ## Files changed outside Silinx
 

@@ -619,7 +619,7 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null, last = as
   if (!r || share !== s) return true;
   if (r.dropped.length) pruneDrawing(s.doc, path);
   const text = drawingText(path, withView(path, r.model, s.bases.get(path)));   // (the owner's own wires' style kept, #4239)
-  if (sameDrawing(text, s.bases.get(path))) { if (edited) s.late.written(path); return true; }   // (the disk has it, by a save of the owner's: #11391)
+  if (sameDrawing(text, s.bases.get(path))) { if (edited) { await untrustEdited(s); s.late.written(path); } return true; }   // (the disk has it, by a save of the owner's: #11391)
   let gated;
   try {
     const why = edited ? whyNotWritten(s.doc, path, text, { files: (await asIs(s.project)).fileTree ?? [], was: s.bases.get(path) }) : null;
