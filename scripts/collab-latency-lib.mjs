@@ -15,8 +15,10 @@
 // also says how late they fired (`late`, their 95th percentile), so the latency can be told from the delay (#6460), and
 // how many held a sample one after the other (`hops`, their median: the hops it took, counted, not timed, #9479).
 // A slow machine makes the work itself longer: with `work`, a case also says how long a fixed piece of work that is none of
-// Silinx's took meanwhile (fixedWork), so a bound can follow the machine and not the product (#11451).
-//   measure({ path, rtt, cases, n, pace, timer, work }) -> { [case]: { n, median, p95, max, late, hops, work } }   stages() -> { [case]: {…} }
+// Silinx's took meanwhile (fixedWork), so a bound can follow the machine and not the product (#11451); a paced case (the
+// cursor, the activity), which waits for timers more than it works, how late the machine's timers fire before and after it (#11812: not
+// meanwhile, when a product that keeps the page busy makes them late itself, and would move its own bound).
+//   measure({ path, rtt, cases, n, pace, timer, work }) -> { [case]: { n, median, p95, max, late, hops, work, timers } }   stages() -> { [case]: {…} }
 import http from 'node:http';
 import { WebSocket } from 'ws';
 import * as Y from 'yjs';
@@ -67,6 +69,13 @@ export async function fixedWork() {
     for (let k = 0; k < 33; k++) await new Promise(r => setImmediate(r));
   }
   return now() - t0;
+}
+
+// how late (ms) each of five timers of SOON_MS fires, one after the other, with nothing of Silinx's under way
+async function timersLate() {
+  const xs = [];
+  for (let i = 0; i < 5; i++) { const t0 = now(); await sleep(SOON_MS); xs.push(Math.max(0, now() - t0 - SOON_MS)); }
+  return xs;
 }
 
 // ---- the delay: `f` held `ms`, by `timer` (setTimeout's; another for the tests); `held` told how late it fired, and from
@@ -244,8 +253,8 @@ const PACED = {
     const subscribe = fn => { fol.awareness.on('change', fn); return () => fol.awareness.off('change', fn); };
     try { return await moving(n, i => page.set({ path: TEXT, line: i, ch: 0 }), subscribe, () => fol.owner()?.view?.line ?? -1); } finally { page.stop(); }
   },
-  activity: async ({ owner, fol }, n, pace, events) => {
-    const page = pagePace(pace, v => { if (v) owner.publish('sim', v); });
+  activity: async ({ owner, fol, publishing }, n, pace, events) => {
+    const page = pagePace(pace, v => { if (v) { publishing(); owner.publish('sim', v); } });
     const subscribe = fn => { events.add(fn); return () => events.delete(fn); };
     try { return await moving(n, i => page.set({ t: i }), subscribe, () => fol.activity('sim')?.t ?? -1); } finally { page.stop(); }
   },
@@ -255,8 +264,9 @@ const PACED = {
  *  `late`: how late the delay's holds fired meanwhile (ms, their 95th percentile; 0 with no delay); `hops`: how many held a
  *  sample one after the other (their median, hopsOf; not of the paced cases, whose samples overlap). `timer`: the holds'
  *  (setTimeout's; a late one for the tests). `work`: true adds each case's `work`, fixedWork's median before and after
- *  each sample (not of the paced cases). */
-export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, pace = PACES.now, timer = setTimeout, work = false } = {}) {
+ *  each sample; of the paced cases, `timers`: timersLate's before and after the case, their median. `publishing`: called before each
+ *  activity the owner publishes (a page kept busy, for the tests). */
+export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, pace = PACES.now, timer = setTimeout, work = false, publishing = () => {} } = {}) {
   let lates = [], holds = [];
   const p = await pathOf(path, rtt, { timer, held: (x, from, to) => { lates.push(x); holds.push({ from, to }); } });
   const events = new Set();
@@ -265,13 +275,19 @@ export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, p
   await fol.ready;
   const ed = cases.includes('editor') ? await followRoom({ ...p.follower, room: owner.room, key: owner.key, owner: owner.ownerKey, sign: owner.editKey, user: { name: 'Eva' }, viewMs: pace.view }) : null;
   if (ed) await ed.ready;
-  const ctx = { owner, fol, ed };
+  const ctx = { owner, fol, ed, publishing };
   const out = {};
   try {
     const late = () => { const l = lates.length ? summary(lates).p95 : 0; lates = []; return l; };
     for (const c of cases) {
       late();
-      if (PACED[c]) { out[c] = { ...summary(await PACED[c](ctx, n, pace, events)), late: late() }; continue; }
+      if (PACED[c]) {
+        const timers = work ? await timersLate() : [];
+        const xs = await PACED[c](ctx, n, pace, events);
+        if (work) timers.push(...await timersLate());
+        out[c] = { ...summary(xs), late: late(), ...(work && { timers: summary(timers).median }) };
+        continue;
+      }
       const k = ['paste', 'file'].includes(c) ? Math.max(3, Math.round(n / 5)) : n;
       const xs = [], hops = [], works = work ? [await fixedWork()] : [];
       for (let i = 0; i < k; i++) {
