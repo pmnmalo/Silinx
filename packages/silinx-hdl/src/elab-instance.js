@@ -717,7 +717,7 @@ function elabChild(E, it) {
     try {
       // VHDL `P => (others => '0')`: an aggregate takes the type of the port, known once the instance's
       // generics are (bound in elabPort)
-      if (E.lang === 'vhdl' && c.expr.op === 'aggregate' && !c.formal && pdecl && pdecl.dir === 'in' && c.expr.items.some(i => i.choices)) {
+      if (E.lang === 'vhdl' && c.expr.op === 'aggregate' && !c.formal && pdecl && pdecl.dir === 'in' && (c.expr.items.some(i => i.choices) || !ofBits(E, mod, pdecl))) {
         portConns.set(c.port, { node: null, aggregate: c.expr, E, loc: it.loc, text: exprText(c.expr) });
         continue;
       }
@@ -866,6 +866,12 @@ function componentInputs(component, it, mod, ov, portConns) {
     if (c.dir !== 'in' || !c.default || p?.dir !== 'in' || portConns.has(p.name)) continue;
     portConns.set(p.name, { node: bindExpr(CE, c.default, elabType(CE, c.type, true), it.loc), lnode: null, E: CE, loc: it.loc, text: exprText(c.default), expr: c.default });
   }
+}
+
+// Whether a VHDL port's type is a vector or a scalar: an aggregate for another one is its elements' values (#12026; its range
+// left out: it may be of the instance's generics)
+function ofBits(E, mod, p) {
+  try { return elabType({ ...E, sc: new Scope(usesScope(E.ctx, mod, 'vhdl')), file: mod.file }, { ...p.type, range: null, con: null }, true).kind === 'logic'; } catch (e) { if (!(e instanceof ElabError)) throw e; return true; }
 }
 
 // VHDL-93's actual of a port (#2565): an operator on a signal, or a signal's index, is an error (as in XST)
