@@ -39,3 +39,14 @@ test('#12026 an aggregate in a port map, for an array\'s or a record\'s port: by
     for (const vhdl2008 of v93 ? [true, false] : [true]) assert.deepEqual([set, ...checked(set, vhdl2008)], [set]);
   }
 });
+
+test('#12027 an & of a string literal and a vector is two elements of an array of vectors, for the type check too', async () => {
+  const read = 'z <= q(0) & q(1);';
+  for (const [set, want] of [['q <= "10" & h(1 downto 0);', '11'], ['q <= h(1 downto 0) & "10";', '14'], ['a <= "10" & h(1 downto 0); q <= ta(a);', '11'], ['q <= "01" & "10";', '6']]) {
+    assert.deepEqual([set, ...values(`${set} ${read}`)], [set, want]);
+    for (const vhdl2008 of [true, false]) assert.deepEqual([set, ...checked(`${set} ${read}`, vhdl2008)], [set]);
+  }
+  assert.deepEqual(await netlist(`q <= "10" & h(1 downto 0); ${read}`), ['pass', null]);
+  // (what is no such array is refused as before)
+  assert.deepEqual(checked("r <= \"10\" & h(1 downto 0); z <= r.x & r.v & '0';", true), ['error: r is a rr, and "10" & h(1 downto 0) is a std_logic_vector: convert it.']);
+});
