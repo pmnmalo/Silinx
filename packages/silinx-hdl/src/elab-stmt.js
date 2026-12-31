@@ -9,7 +9,7 @@ import { withBounds } from './elab-bounds.js';
 import { boundType, enumOf, loopType, markType } from './elab-literal.js';
 import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
 import { namedBlock } from './elab-disable.js';
-import { weakTold } from './interp-weak.js';
+import { logicValues, weakTold } from './interp-weak.js';
 import { partTriggers, triggersOfStar } from './bound-walk.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
@@ -283,11 +283,15 @@ function bindCase(E, s, loc) {
   if (E.lang === 'vhdl' && sel.t.kind === 'logic' && !caseStatic(E, s.expr)) {
     diag(E, 'the subtype of the case expression is not locally static (XST: HDLCompiler:803): qualify it with a constrained subtype (subtype t is std_logic_vector(1 downto 0); … case t\'(a & b) is)', loc, 'warning');
   }
-  const choicesOf = it => it.choices.map(ch => {
+  const choicesOf = it => it.choices.flatMap(ch => {
     if (ch.range) {
       const r = ch.range;
       if (r.of) { const er = evalRange(E, r); return { range: { lo: cI(er.left), hi: cI(er.right) } }; }
-      return { range: { lo: bindExpr(E, r.left, enumOf(sel.t), loc), hi: bindExpr(E, r.right, enumOf(sel.t), loc) } };
+      const lo = bindExpr(E, r.left, enumOf(sel.t), loc), hi = bindExpr(E, r.right, enumOf(sel.t), loc);
+      if (E.lang === 'vhdl' && [sel, lo, hi].every(n => n.t.kind === 'logic' && n.t.w === 1) && isConstNode(lo) && isConstNode(hi)) {
+        return logicValues(constOf(E, lo, loc), constOf(E, hi, loc), r.dir === 'downto').map(val => ({ k: 'c', val, t: lo.t }));
+      }
+      return { range: { lo, hi } };
     }
     return bindExpr(E, ch, sel.t, loc);
   });

@@ -63,12 +63,21 @@ function lastAsDefault(s) {
   return next > all[1] ? { ...s, items: s.items.slice(0, -1), def: s.items.at(-1).body } : s;
 }
 
+// A VHDL case with the choices 'L' and 'H' beside '0' and '1': the circuit has the level alone, which is the strong value's, wherever each is
+// written; an item left with no choice is none (#12055)
+function levels(s) {
+  const strong = new Set(s.items.flatMap(it => it.choices.filter(c => c.k === 'c' && !c.val.x && !c.val.h).map(c => c.val.v)));
+  const kept = c => c.k !== 'c' || !c.val.h || c.val.x || !strong.has(c.val.v);
+  return { ...s, items: s.items.map(it => ({ ...it, choices: it.choices.filter(kept) })).filter(it => it.choices.length) };
+}
+
 /** caseOf(s, ctx, ind, mode, loop) of the statements' writer (synth-stmts.js): the text of the case s. */
 export const mountCase = ({ S, e, fit, stmt }) => function caseOf(s, ctx, ind, mode, loop) {
   // (VHDL's case?: a choice with an X, a Z, a W or a U is `?=` to no value of the hardware's, and a wildcard of its
   // casex: left out, #9785)
   const never = (c) => c.k === 'c' && typeof c.val.x === 'bigint' && !!(c.val.x & ~(c.val.d || 0n));
   if (s.match) s = { ...s, items: s.items.map((it) => ({ ...it, choices: it.choices.filter((c) => c.range || !never(c)) })).filter((it) => it.choices.length) };
+  if (s.exact) s = levels(s);
   s = lastAsDefault(s);
   let sel = e(s.sel, ctx);
   // Verilog: the case expression and the items at the width of the widest, extended as signed
