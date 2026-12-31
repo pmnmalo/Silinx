@@ -41,14 +41,21 @@ test('the rules: a frame taken once its signature is the owner\'s; none, another
   assert.equal(await c.take(f2), null);
   assert.equal(await c.take(s2), null);
   assert.deepEqual(refusals, [NOT_SIGNED]);
-  // (a frame with none, another after it: the first refused, the second taken with its own)
+  // (a frame with none, another after it: the first dropped, never taken, the second taken with its own: the owner's connection lost
+  // between a frame and its signature, #12011; a second one with none in a row: refused)
   refusals.length = 0;
   const lone = await sealed('lone');
   const [f3, s3] = await ownerSigned(owner.key, key, ROOM, await sealed('three'));
   assert.equal(await c.take(lone), null);
   assert.equal(await c.take(f3), null);
-  assert.deepEqual(refusals, [NOT_SIGNED]);
+  assert.deepEqual(refusals, []);
   assert.deepEqual(await c.take(s3), f3);
+  assert.equal(await c.take(lone), null);
+  assert.equal(await c.take(lone), null);
+  assert.deepEqual(refusals, []);
+  assert.equal(await c.take(lone), null);
+  assert.deepEqual(refusals, [NOT_SIGNED]);
+  c = check();
   // (the owner's signature of one frame given to another: refused; a signature alone: refused)
   refusals.length = 0;
   const [, s4] = await ownerSigned(owner.key, key, ROOM, await sealed('four'));
@@ -90,13 +97,15 @@ test('#9350 a signature that comes first on a connection, its frame sent before:
     assert.equal(await c.take(s0, conn), null);
     assert.deepEqual(refusals, [NOT_SIGNED, NOT_SIGNED], 'and a third');
   }
-  // (left, it gives nothing to the frame after it: that one unsigned, refused)
+  // (left, it gives nothing to the frame after it: that one unsigned, dropped, and refused when the next one is too, #12011)
   refusals.length = 0;
   assert.equal(await c.take(s1, 'third'), null);
   assert.equal(await c.take(f1, 'third'), null);
   assert.equal(await c.take(f2, 'third'), null);
-  assert.deepEqual(refusals, [NOT_SIGNED]);
+  assert.deepEqual(refusals, []);
   assert.deepEqual(await c.take(s2, 'third'), f2);
+  for (const f of [f1, f2, f1]) assert.equal(await c.take(f, 'third'), null);
+  assert.deepEqual(refusals, [NOT_SIGNED]);
 });
 
 test('#9350 a follower who joins between an owner\'s frame and its signature: in, with the project and the owner\'s next change, 10 times', async () => {

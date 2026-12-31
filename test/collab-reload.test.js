@@ -14,7 +14,7 @@ import * as Y from 'yjs';
 import { socketPair, hostedRooms, HOST_LIMITS } from '../core/collab-loop.js';
 import { shareRoom, followRoom, NOT_SHARED } from '../core/collab-client.js';
 import { projectDoc, publishProject, putFile, docFile, editFile } from '../core/collab-doc.js';
-import { ownerRecord, followerRecord, readRecord, restoredDoc, toB64, fromB64, RECORD_MAX_AGE, RECORD_VERSION } from '../core/collab-resume.js';
+import { ownerRecord, followerRecord, readRecord, recordAgain, restoredDoc, toB64, fromB64, RECORD_MAX_AGE, RECORD_VERSION } from '../core/collab-resume.js';
 import { newHostKey, hostKeyOf } from '../core/collab-meet.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -233,4 +233,14 @@ test('#9376 the owner\'s record keeps the files removed, whose editors\' late ch
   broken.late[0].entries[0][1].to = 5;
   assert.deepEqual(readRecord(JSON.stringify(broken)).late, []);
   assert.deepEqual(readRecord(ownerRecord({ ...base, late: [{ ...late[0], state: [new Uint8Array(1_600_000)] }] })).late, []);
+});
+
+test('#12008 recordAgain: the record for the page loaded again before the one before resumed: the same, its presence later', () => {
+  const doc = projectDoc();
+  publishProject(doc, { project: { name: 'p', top: '', files: [], fileTree: ['a.vhd'] }, files: { 'a.vhd': 'entity a is end;\n' }, owner: 'Ana' });
+  const raw = JSON.stringify({ v: RECORD_VERSION, role: 'follower', at: Date.now(), hash: '#edit=x', name: 'Rui', following: true, session: { client: 7, doc: toB64(Y.encodeStateAsUpdate(doc)), clock: 12, sign: null, mine: null } });
+  const one = readRecord(raw), two = readRecord(recordAgain(raw)), three = readRecord(recordAgain(recordAgain(raw)));
+  assert.equal(one.session.clock, 12);
+  assert.ok(two.session.clock > one.session.clock + 1000 && three.session.clock > two.session.clock + 1000);
+  assert.deepEqual({ ...three, session: { ...three.session, clock: 12 } }, one);
 });

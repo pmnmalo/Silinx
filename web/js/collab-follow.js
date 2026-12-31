@@ -125,6 +125,9 @@ async function joined(link, WS, name, sign, resumed, ms) {
  *  same link, the name given then, no dialog; the document as it was, its client id the same (an editor's changes
  *  neither lost nor sent twice); the project's name once it arrived as it is now (null: not resumed, said). */
 export async function resumeFollowing(rec) {
+  try { return await resumeIt(rec); } finally { forgetRecord(); }
+}
+async function resumeIt(rec) {
   const no = why => { collabLog(`WARNING: Following the shared project did not resume after the page was reloaded (${why}): open its link again.`, 'warn'); return null; };
   let link;
   try { link = parseFollowLink(rec.hash); } catch (e) { return no(e.message); }
@@ -134,11 +137,12 @@ export async function resumeFollowing(rec) {
   let WS;
   if (link.via === 'host') { try { WS = await (await import('./collab-meet.js')).ownerFound(link, RESUME_MS); } catch (e) { return no(e.message); } }
   // (the relay may not have seen the page's old connection end yet: its client id still in the room, tried again)
-  let session = null, last = null, told = false;
+  let session = null, last = null, told = false, clock = rec.session.clock;
   for (const t0 = Date.now(); !session && Date.now() - t0 < GONE_MS;) {
-    try { session = await joined(link, WS, rec.name, rec.session.sign, { ...rec.session, doc: restoredDoc(rec.session) }, RESUME_MS); } catch (e) {
+    try { session = await joined(link, WS, rec.name, rec.session.sign, { ...rec.session, clock, doc: restoredDoc(rec.session) }, RESUME_MS); } catch (e) {
       last = e;
-      if (!/has this client id/.test(e.message)) break;
+      clock += 100;   // (its presence of this try is known there: the next one's is later, #12008)
+      if (!/has this client id|^the connection to the relay ended$/.test(e.message)) break;   // (or ended with it, #12008)
       if (Date.now() - t0 > 3000 && !told) { told = true; collabLog('The shared project resumes once its relay sees that the connection of the page before was lost (a minute at most)…', 'info'); }
       await new Promise(r => setTimeout(r, 500));
     }

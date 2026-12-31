@@ -3,6 +3,7 @@
 // broken, no question with no cause. Each change typed carries a mark of its own, a character (a text's) or a name (a drawing's object)
 // found nowhere else, so that the marks at the end say what became of each change.
 //   sequence(seed, opts) -> its actions      play(seed, actions, opts) -> { faults, … }      shrink(seed, actions, opts, same)
+import { memStorage } from '../fixtures/mem-storage.js';
 import { clock, later, rng, real } from './env.mjs';
 import { World, PROJECT } from './world.mjs';
 import { KINDS } from './kinds.mjs';
@@ -48,6 +49,8 @@ export function sequence(seed, { mix = 'everything', n = null } = {}) {
 }
 
 // ------------------------------------------------------------------ playing it
+const code = t => String(t).replace(/--.*/g, '').replace(/\s+/g, ' ');
+
 class Run {
   constructor(seed, actions, opts) {
     this.seed = seed; this.actions = actions; this.opts = opts;
@@ -114,14 +117,17 @@ class Run {
     const rec = resumed ? resume.takeRecord() : null;
     if (role === 'owner') {
       await run(() => page.openProject(PROJECT));
+      // (its drawings' HDL checked as the project opens, web/js/drawing-check.js: a page gone between a drawing's write and its HDL's)
+      if (resumed) for (const d of page.m['state-files'].filesState.fileTree.filter(x => /\.fsm\.json$/.test(x))) await page.m.drawings.syncDrawingHdl(d).catch(() => {});
       if (rec) await share.resumeSharing(rec); else { await run(() => share.startSharing(name)); this.links = { edit: share.editorsLink(), view: share.sharedLink() }; }
     } else {
       const pj = await run(() => (rec ? follow.resumeFollowing(rec) : follow.startFollowing()));
+      if (page.gone) return person;
       if (!pj) { if (!resumed) throw new Error(`${name} did not join`); person.out = true; return person; }
       await run(() => page.openProject(pj));
       await run(() => follow.openFollowedTop());
     }
-    person.ready = true;
+    if (!page.gone) person.ready = true;
     return person;
   }
 
@@ -237,7 +243,8 @@ class Run {
   _close(a, r, p, note) { const d = pick(r, p.page.docs()); if (!d) return note('closes: nothing open'); note(`closes ${d.path}`); return p.page.m.documents.closeDoc(d); }
 
   // (a command: recorded, as every one of the page's)
-  command(p, label, fn) { return p.page.hist.run(label, fn).catch(e => p.page.say(`ERROR: ${label}: ${e.message}`, 'err')); }
+  // (its menu and its dialog take the person a moment: what they drew just before is in the document by then)
+  async command(p, label, fn) { await new Promise(res => later(400, res)); return p.page.hist.run(label, fn).catch(e => p.page.say(`ERROR: ${label}: ${e.message}`, 'err')); }
   async _rename(a, r, p, note) {
     const path = this.file(r, p, f => sharedPath(f) && f !== 'bench.circ.json');
     if (!path) return note('renames: no file');
@@ -268,7 +275,7 @@ class Run {
       pj.files = pj.files.filter(x => x.path !== path);
       p.page.S.project = await p.page.api.saveProject(PROJECT, pj);
       // (what is in it as the person deletes it)
-      const seen = marksOf(await p.page.api.readFile(PROJECT, path).catch(() => ''));
+      const seen = [...marksOf(await p.page.api.readFile(PROJECT, path).catch(() => '')), ...marksOf(JSON.stringify(drawingModel(p.page.doc(), path)?.model ?? ''))];
       for (const m of seen) { const k = this.marks.get(m); if (k) k.gone ??= `deleted with ${path} by ${p.name}`; }
       try { await p.page.api.deleteFile(PROJECT, path, { trash: true }); } catch (e) { p.page.say(`ERROR: cannot delete ${path}: ${e.message}`, 'err'); }
       await p.page.m.project.reloadProject();
@@ -300,16 +307,32 @@ class Run {
   _offline(a, r, p, note) { const ms = r() < 0.8 ? 500 + r() * 9000 : 20000 + r() * 30000; note(`loses the network for ${(ms / 1000).toFixed(1)} s`); this.world.offline(p.page, ms); }
   _down(a, r, p, note) { const ms = 300 + r() * 4000; note(`Ana's server stops for ${(ms / 1000).toFixed(1)} s`); this.world.down(this.people.get('Ana').page, ms); }
   async _reload(a, r, p, note) {
-    note('loads the page again');
-    p.ready = false;
+    const twice = r() < 0.25;
+    note(`loads the page again${twice ? ', and again before it is back' : ''}`);
+    p.ready = false;   // (that person does nothing else meanwhile)
+    await new Promise(res => later(400, res));   // (no hand reloads sooner after typing or drawing)
     const old = p.page;
     old.window.dispatchEvent(new Event('pagehide'));
-    for (const d of old.docs()) for (const m of d.dirty && !d.liveBound ? marksOf(d.editor?.getValue() ?? '') : []) { const k = this.marks.get(m); if (k?.by === p.name) k.gone ??= 'not saved as the page was loaded again'; }
-    const { localStorage, sessionStorage } = old.window;
-    old.leave();
-    for (const s of old.sockets) s.cut({ clean: true });
+    for (const d of old.docs()) for (const m of d.dirty && p.role === 'owner' ? marksOf(d.editor?.getValue() ?? JSON.stringify(p.page.m['collab-editor'].modelOf(p.page.m['collab-editor'].editorOf(d)) ?? '')) : []) { const k = this.marks.get(m); if (k?.by === p.name) k.gone ??= 'not saved as the page was loaded again (the browser asked)'; }
+    // (the tab's storage as the page leaves it: what still runs of that page here, and not in a browser, writes in it no more)
+    const left = page => {
+      const { localStorage, sessionStorage } = page.window, session = memStorage();
+      for (const [k, v] of sessionStorage.m) session.setItem(k, v);
+      page.leave();
+      for (const s of page.sockets) s.cut({ clean: true });
+      return { storage: localStorage, session, resumed: true };
+    };
+    let tab = left(old);
     await new Promise(res => later(150 + r() * 1500, res));
-    await this.join(p.name, p.role, { storage: localStorage, session: sessionStorage, resumed: true });
+    if (twice) {   // (#12008: what the page before kept is there still)
+      this.join(p.name, p.role, tab).catch(() => {});
+      await new Promise(res => later(20 + r() * 1200, res));
+      p.ready = false;
+      p.page.window.dispatchEvent(new Event('pagehide'));
+      tab = left(p.page);
+      await new Promise(res => later(150 + r() * 1500, res));
+    }
+    await this.join(p.name, p.role, tab);
   }
   async _role(a, r, p, note) {
     const s = p.page.session(), who = s?.peers().find(x => x.name === 'Rui');
@@ -385,9 +408,11 @@ class Run {
       let gen; try { gen = JSON.parse(disk[f]).generatedFile; } catch { fault('broken', `${f}: not JSON`); continue; }
       if (!gen || this.git?.has(f)) continue;
       if (disk[gen] === undefined) { fault('hdl', `${f}: its HDL file ${gen} is not there`); continue; }
-      const store = { readProject: async () => json, fileTree: async () => Object.keys(disk), readFile: async (_n, p) => { if (disk[p] === undefined) throw new Error('no file'); return disk[p]; }, readSources: async () => json.files.map(x => ({ ...x, text: disk[x.path] })), writeFile: async () => {}, deleteFile: async () => {} };
+      let made = null;
+      const store = { readProject: async () => json, fileTree: async () => Object.keys(disk), readFile: async (_n, p) => { if (disk[p] === undefined) throw new Error('no file'); return disk[p]; }, readSources: async () => json.files.map(x => ({ ...x, text: disk[x.path] })), writeFile: async (_n, _p, t) => { made = t; }, deleteFile: async () => {} };
       const s = await syncDrawing(store, PROJECT, f).catch(e => ({ stale: e.message }));
-      if (s?.written) fault('hdl', `${f}: ${gen} is not made from it as it is now`);
+      // (its comments left out: they name the drawing's file, which a rename leaves as it was, the owner's own too)
+      if (s?.written && code(made) !== code(disk[gen])) fault('hdl', `${f}: ${gen} is not made from it as it is now`);
     }
     // the marks: each once, or taken off, or said
     const where = new Map();

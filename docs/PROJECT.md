@@ -2188,6 +2188,7 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   is read, through the same checks. What the owner typed or drew in a shared document and had not saved is everyone's already: it is saved
   then, and the owner's console says so. What is typed in a document just opened is kept too when a page, the owner's or an editor's, is
   loaded again at once (#12009).
+  A page loaded again before it is back, the owner's, an editor's or a follower's, comes back all the same.
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
   restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*
   opened then has it (#11426).
@@ -2198,7 +2199,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   same for everyone, and so do a truth table's inputs, whose order makes its rows. The owner's side does it, for every editor.
 - **A character is never cut** (#9378): an emoji replaced by another is replaced whole.
 - **Joining** (#9350): a follower takes only frames the owner signed. A signature that comes first on a connection, its
-  frame sent before the follower was in the room, is left; an unsigned frame, or another's signature, is refused and said.
+  frame sent before the follower was in the room, is left; another's signature is refused and said. A frame whose signature never
+  came is never taken; a single one is the owner's connection lost between the two, and nothing is said (#12011), two in a row are refused and said.
 - **A change that comes after its file is gone** (#9376, `core/collab-late.js`): an editor offline, or its change still on
   its way, while the owner, another editor or a program on the owner's disk renames or deletes the file. It goes into the
   renamed file, merged as above. Of a file deleted, or where both changed the same part, the editor's version is kept
