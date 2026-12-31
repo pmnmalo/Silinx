@@ -507,6 +507,8 @@ async function onEdits(s, ev) {
     ...(r.apart || []).filter(p => r.written.includes(p)).map(path => ({ path, kind: 'created' })),   // (#9516)
     ...(r.project ? [{ path: 'silinx.json', kind: 'changed' }] : [])];
   if (changed.length && S.project?.name === s.project) await (await import('./project-watch.js')).applyChanges({ project: s.project, changes: changed, by: 'an editor' });
+  // (a drawing renamed, a change made before that put in it: its HDL made of it as it is, #12001)
+  for (const c of ev.changes) if (liveDrawing(c.path) && r.written.includes(c.path)) drawingWrite(s, () => hdlOf(c.path));
   return !!(r.undone.length || r.gone || r.refused || changed.length);   // (published again once no change waits: editQueue)
 }
 
@@ -521,9 +523,11 @@ function resumeWaiting(s, { events, texts, own, drawings, ownDrawings, refused }
     try {
       const { overDisk } = await import('/core/collab-disk.js');
       const r = await overDisk(s.doc, path, { ...diskOf(s), write: (p, text, opts) => quietly(() => s.orig.writeFile(s.project, p, text, opts)), untrust: async () => {} },
-        { warn: text => collabLog(`WARNING: ${text}.`, 'warn'), has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) });
-      if (r.apart) s.queue.push({ changes: [{ path: r.apart, kind: 'created' }], project: false });
-      if (r.text !== undefined) saved(path);
+        { warn: () => {}, has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) });
+      if (r.apart) {
+        collabLog(`WARNING: ${path}: your change, in the same lines as another program's, is kept in ${r.apart}.`, 'warn');
+        s.queue.push({ changes: [{ path: r.apart, kind: 'created' }], project: false });
+      } else if (r.text !== undefined) saved(path);
     } catch (e) { (s.refused ||= new Set()).add(path); collabLog(`WARNING: ${path}: changed before the page was loaded again, and not saved: ${e.reason || e.message}.`, 'warn'); }
     return true;
   });
@@ -636,8 +640,8 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null, last = as
   } finally { done(); }
   const d = docsState.docs.find(x => x.path === path && editorOf(x));
   if (d && sameDrawing(drawingText(path, modelOf(editorOf(d))), gated)) app.setDirty(d, false);
-  const m = await import('./drawings.js');
   // (its HDL made again, as its save does: core/drawing-sync.js, #4750)
-  await m.syncDrawingHdl(path).catch(e => collabLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
+  await hdlOf(path);
   return true;
 }
+const hdlOf = async path => (await import('./drawings.js')).syncDrawingHdl(path).catch(e => collabLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));

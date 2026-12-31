@@ -294,6 +294,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S.*): changed in the shared project and not saved before the page was loaded again: saved now\.$/, '$1: alterado no projeto partilhado e não guardado antes de a página ser carregada de novo: guardado agora.'],
   [/^(\S.*): changed before the page was loaded again, and not saved: (.+)\.$/, (m, p, why) => `${p}: alterado antes de a página ser carregada de novo, e não guardado: ${t(why)}.`],
   // (an editor's change that came after its file was renamed or deleted, #9376: core/collab-late.js)
+  [/^(\S.*): your change, in the same lines as another program's, is kept in (.+)\.$/, '$1: a sua alteração, nas mesmas linhas que a de outro programa, fica guardada em $2.'],   // (#12008)
   [/^(\S.*): an editor's change made before it was renamed is in (.+)\.$/, '$1: a alteração de um editor feita antes de mudar de nome está em $2.'],
   [/^(\S.*): an editor's change made before it was renamed, of what (.+) changed too, is kept in (.+)\.$/, '$1: a alteração de um editor feita antes de mudar de nome, do que $2 também mudou, fica guardada em $3.'],
   [/^(\S.*): an editor's change, of what another program changed too, is kept in (.+)\.$/, '$1: a alteração de um editor, do que outro programa também mudou, fica guardada em $2.'],

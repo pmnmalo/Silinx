@@ -2186,7 +2186,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
 - **The owner's page loaded again** (#12008) loses nothing that is in the shared project: what the editors changed and was not on the owner's
   disk yet (a text, a drawing, a file created, renamed or deleted, the project's description) is taken up when it is back, before the disk
   is read, through the same checks. What the owner typed or drew in a shared document and had not saved is everyone's already: it is saved
-  then, and the owner's console says so. What is typed in a document just opened is kept too when a page, the owner's or an editor's, is
+  then, and the owner's console says so. A file another program changed while the page was away keeps that change: both are in it, and
+  where the same lines were changed the disk's text stays and the shared one's is kept in `<name>.late.<ext>`, said. What is typed in a document just opened is kept too when a page, the owner's or an editor's, is
   loaded again at once (#12009).
   A page loaded again before it is back, the owner's, an editor's or a follower's, comes back all the same.
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or

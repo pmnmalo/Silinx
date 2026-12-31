@@ -29,6 +29,8 @@ export const MIXES = {
   programs: { type: 20, draw: 6, program: 14, save: 4, undo: 2 },
   files: { type: 16, draw: 6, rename: 6, remove: 3, create: 4, undo: 2, setting: 3 },
   network: { type: 18, draw: 6, offline: 6, reload: 3, undo: 3, rename: 1 },
+  // (another program writes while a page is being loaded again: what is on the disk since then is no older text, #12008)
+  away: { type: 16, draw: 6, program: 14, reload: 9, save: 3 },
   server: { type: 18, draw: 10, down: 5, rename: 2, save: 3 },
   roles: { type: 40, erase: 4, draw: 4, undo: 2, role: 9 },
   everything: { type: 20, draw: 10, erase: 3, replace: 3, paste: 0.5, undo: 4, redo: 1, save: 2, program: 5, rename: 3, remove: 1.5, create: 2, setting: 2, offline: 3, reload: 1.5, role: 1, close: 1 },
