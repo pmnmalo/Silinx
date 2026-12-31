@@ -45,6 +45,7 @@ uiTest('#12008 what an editor typed, not on the disk yet as the owner\'s page is
     const one = `-- by Rui\n${TOP}`;
     await shows(page, one, 'the editor\'s change at the owner\'s');
     assert.equal(await readWs(env, 'Unwritten', PATH), TOP);
+    await page.waitConsole(/^WARNING: Project "Unwritten" was changed by an editor of its shared link/m);
     await page.reload();
     await page.waitConsole(/^Sharing project "Unwritten" again after the page was reloaded/m, 30000);
     await disk('Unwritten', one);
@@ -52,9 +53,8 @@ uiTest('#12008 what an editor typed, not on the disk yet as the owner\'s page is
     await shows(page, one, 'the owner\'s page');
     await ep.waitConsole(/^Ana is back: "Unwritten" as it is now\.$/m, 30000);
     await shows(ep, one, 'the editor\'s page');
-    const said = await warnings(page);
-    assert.equal(said.length, 1, said.join('\n'));
-    assert.match(said[0], /^WARNING: Project "Unwritten" was changed by an editor of its shared link/);
+    assert.deepEqual(await warnings(page), []);   // (the project untrusted before the page went, said there; untrusted still)
+    assert.equal(await page.eval(() => window.Silinx.project.trusted), false);
     // the editor's page: its document opened again, typed in at once, the page loaded again
     await ep.eval(async (p) => {
       const { closeDoc } = await import('/js/app.js');
