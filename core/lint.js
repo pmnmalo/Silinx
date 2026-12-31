@@ -32,7 +32,7 @@ import { readsOf } from './elaborate.js';
 import { simulationBranch, synthesisSkips } from './translate-off.js';
 import { mountDesignRules } from './lint-design.js';
 import { driverChecks } from './lint-drivers.js';
-import { vhdlTypeRules } from './lint-vhdl-types.js';
+import { explainErrors, vhdlTypeRules } from './lint-vhdl-types.js';
 import { outPortPlaces, waitsOnPort } from './lint-out-port.js';
 
 export const LINT_CHECKS = ['latch', 'sensitivity', 'comb-loop', 'unassigned-output', 'unused-input', 'unused-inout', 'unused-signal',
@@ -359,6 +359,7 @@ function caseComplete(n) {
 // ------------------------------------------------------------------------- main
 export function designChecks(lib, design, { lint = true, rules = true, sources = [], spare = null } = {}) {
   if (!design || !design.top) return [];
+  explainErrors(lib, design, sources);
   if ([...(lib?.errors || []), ...(design.diags || [])].some(d => d.severity === 'error')) return [];
   const parsed = lib?.parsed || [];
   const texts = new Map(parsed.map(p => [p.file, p.text]));

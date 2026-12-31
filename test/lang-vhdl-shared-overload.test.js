@@ -172,9 +172,9 @@ test('#12047 an operator of the design on an enumeration, which is not called: i
   const D = `type e0 is (wait_a, stop, run); type e1 is (done, wait_a); type e2 is (done, load, stop, wait_a, idle); signal s : e0;
   function c(x : e0) return e2 is begin return idle; end; function c(x : e1) return e0 is begin return run; end; function c(x : e2) return e1 is begin return done; end;
   function "not"(x : e2) return e0 is begin return stop; end; function "and"(x : e0; y : e2) return e0 is begin return stop; end;`;
-  const which = "the call of 'c' fits more than one declaration of it, as its literal is a value of more than one type: write the literal with its type, type'(literal)";
+  const said = o => `The design's operator "${o}", declared at line 6, is not called: Silinx would use VHDL's own. Declare it as a function with a name, and call that.`;   // (the literal's type written gives the same, #12077)
   const got = x => [...new Set(hdlCheck({ path: 't.vhd', sources: source(bench(D, x)), lint: false }).diags.map(d => d.message))];
-  for (const x of ['s <= not c(wait_a);', 's <= s and c(wait_a);', 's <= run and c(wait_a);']) assert.deepEqual(got(x).filter(m => m === which), [which], x);
+  for (const [o, x] of [['not', 's <= not c(wait_a);'], ['and', 's <= s and c(wait_a);'], ['and', 's <= run and c(wait_a);'], ['not', "s <= not c(e0'(wait_a));"]]) assert.deepEqual(got(x), [said(o)], x);
   assert.deepEqual(got('s <= c(wait_a);'), []);
 });
 

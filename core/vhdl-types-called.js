@@ -27,7 +27,7 @@ function holds(e, names) {
   if (!e || typeof e !== 'object') return false;
   if (Array.isArray(e)) return e.some(x => holds(x, names));
   if ((e.k === 'id' || e.k === 'sel') && names.has(e.n)) return true;
-  for (const key of ['p', 'e', 'first', 'ops', 'args']) if (e[key] && holds(e[key], names)) return true;
+  for (const key of ['p', 'e', 'first', 'ops', 'args', 'items']) if (e[key] && holds(e[key], names)) return true;
   return false;
 }
 
@@ -122,7 +122,8 @@ export class Called {
       case 'attr': { const of = pass.den(e.p, scope).type; for (const a of e.args) if (a.e && !pass.isRange(a.e, scope)) this.settle(a.e, (e.a !== 'val' && e.a !== 'value' && of) || null, scope); return; }
       case 'sel': if (!pass.den(e, scope).fns) { this.settle(e.p, null, scope); return; } break;
       case 'id': case 'call': break;
-      default: return;   // (an aggregate's elements and a qualified expression: each where its own type is wanted, expect)
+      case 'agg': this.elements(e, t, scope); return;
+      default: return;   // (a qualified expression, where its own type is wanted: expect)
     }
     const args = e.k === 'call' ? e.args : [], den = pass.den(e.k === 'call' ? e.p : e, scope);
     const each = to => args.forEach((a, k) => { if (a.e && !pass.isRange(a.e, scope)) this.settle(a.e, to(k), scope); });
@@ -136,6 +137,12 @@ export class Called {
     this.report(e, fit[0], fns, args, scope);
     const pairs = pass.associate(fit[0], args);
     each(k => pairs?.find(([, a]) => a === args[k])?.[0].t ?? null);
+  }
+  /** The elements of an aggregate of type t, an argument of an overloaded function (#12077). */
+  elements(e, t, scope) {
+    const { pass } = this, fields = t?.kind === 'record' && [...t.fields.values()];
+    const of = (it, k) => (fields ? (it.ch ? t.fields.get(it.ch.find(c => c.k === 'id')?.n) : fields[k]) : t?.kind === 'array' && t.index.length === 1 ? t.elem : null);
+    e.items.forEach((it, k) => { const el = of(it, k); if (el && !pass.isRange(it.e, scope) && (it.e.k === 'agg' || goes(pass.value(it.e, scope), el))) this.settle(it.e, el, scope); });
   }
   /** The one type of an operator's k-th operand with which the operator gives a t (any, when null); null: none, or several. */
   operand(o, parts, k, t, scope) {
