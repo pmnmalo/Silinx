@@ -12,7 +12,8 @@ const caseAttrs = s => CASE_ATTRS[s.q] ?? '';
 
 /** The items of the case s, of an expression of w bits, where they are all its values, a default or not (#11900): Yosys takes an operation
  *  on a sized part, 2'(c >> 0) & s, at the part's 8 bits, and at the choices' 32 one given plain numbers, where they are not all; a cast of its
- *  own, 2'(…), says that the other bits are 0. null: any other case, one whose expression leaves its width at the choices' too. */
+ *  own, 2'(…), says that the other bits are 0. A VHDL choice with an 'X', a 'Z' or a '-', "XX", is no value of a circuit's: left out (#12055).
+ *  null: any other case, one whose expression leaves its width at the choices' too. */
 function fullItems(s, w) {
   const at = Math.max(s.cw ?? w, w);
   if (w > 16 || (at > w && !holds(s.sel, w))) return null;
@@ -20,7 +21,9 @@ function fullItems(s, w) {
   for (const it of s.items) {
     const choices = [];
     for (const ch of it.choices) {
-      if (ch.k !== 'c' || ch.range || typeof ch.val?.v !== 'bigint' || ch.val.x) return null;
+      if (ch.k !== 'c' || ch.range || typeof ch.val?.v !== 'bigint') return null;
+      if (ch.val.x && s.ss === undefined && !s.match) continue;
+      if (ch.val.x) return null;
       const n = V.toBig(V.withSign(V.resize(V.withSign(ch.val, !!s.ss), at), !!s.ss)), own = BigInt.asUintN(w, n);
       if (n === (s.ss ? BigInt.asIntN(w, own) : own)) { given.add(own); choices.push(ch); }
     }
@@ -38,14 +41,14 @@ function ownWidthItems(s, w) {
   return s.items.map(it => ({ ...it, choices: it.choices.filter(known) })).filter(it => it.choices.length);
 }
 
-// A VHDL case with no others that chooses every value of its type (an enumeration, an integer's range, bits, a boolean): the last choice is
+// A VHDL case with no others that chooses every value of its type (an enumeration, an integer's range, a boolean): the last choice is
 // written as the default where Yosys sees a path more, which the language does not have, a latch of what the case gives (#11890): the codes
 // that are no value of the type, or a chain of ifs, a case of ranges. A type with a value for every code, its choices one by one: written as it
 // is, whatever the selector (an operation's width is its cast's, fullItems), so that nothing of its mapping changes (#12041: T80's register
-// file, no longer LUT RAM). (std_logic's other values, 'X' and the like, are none of a circuit's)
+// file, no longer LUT RAM); so too one of bits
 function lastAsDefault(s) {
   const { t } = s.sel, all = t.kind === 'enum' ? [t.rleft ?? 0, t.rright ?? t.names.length - 1].sort((a, b) => a - b) : t.kind === 'int' ? [t.rlo, t.rhi]
-    : t.kind === 'bool' || (t.kind === 'logic' && t.w <= 16) ? [0, 2 ** t.w - 1] : [];
+    : t.kind === 'bool' ? [0, 1] : [];
   if (s.def || s.match || s.ss !== undefined || !s.items.length || all[0] === undefined || all[1] === undefined) return s;
   if (all[1] - all[0] + 1 >= 2 ** t.w && !s.items.some(it => it.choices.some(ch => ch.range))) return s;
   const chosen = [];
