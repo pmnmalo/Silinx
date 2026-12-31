@@ -229,10 +229,10 @@ end rtl;
     ['process', 'constant c : real := 1.5e3', "7:29 expected ';' after '1.5e3'"],
     ['process', 'type t is range 0 to 7', "7:25 expected ';' after '7'"],
     ['process', 'attribute keep : string', "7:26 expected ';' after 'string'"],
-    ['process', 'function f(x : integer) return integer', "7:41 expected ';' after 'integer'"],
     ['package', 'signal s : std_logic_vector(7 downto 0) := 8x"FF"', `4:52 expected ';' after '8x"FF"'`],
     ['package', 'constant k : integer := 16#FF#', "4:33 expected ';' after '16#FF#'"],
     ['package', 'constant s : string := "a""b"', `4:32 expected ';' after "a""b"`],
+    ['package', 'function f(x : integer) return integer', "4:41 expected ';' after 'integer'"],
     ['package', 'procedure p(x : in integer)', "4:30 expected ';' after ')'"],
     ['package', 'attribute keep of z : constant is "true"', `4:43 expected ';' after "true"`],
   ];

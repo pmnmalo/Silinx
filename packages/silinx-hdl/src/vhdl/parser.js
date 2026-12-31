@@ -460,7 +460,7 @@ class Parser {
     }
     const pkgUses = [...uses];
     this.components = [];
-    const decls = this.parseDeclarativePart(pkgUses), components = this.components;
+    const decls = this.parseDeclarativePart(pkgUses, true), components = this.components;
     this.expectKw('end');
     if (this.acceptKw('package')) this.acceptKw('body');
     this.endOf();

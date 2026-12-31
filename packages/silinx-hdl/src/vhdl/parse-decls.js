@@ -2,21 +2,26 @@
 // variables, types and subtypes, components, attributes, aliases, subprograms), subtype indications and ranges, as
 // methods of the parser (Object.assign(Parser.prototype, declarationMethods) in parser.js).
 import { DECL_KWS, STD_LIBS } from './parse-defs.js';
-import { isRealRange, makeType } from './parse-helpers.js';
+import { isRealRange, joinBodies, makeType } from './parse-helpers.js';
 
 /** Parser's methods of this part, assigned to its prototype by parser.js. */
 export const declarationMethods = {
   // --- declarations -----------------------------------------------------------
-  /** Parse declarative items until `begin` / `end` (not consumed). */
-  parseDeclarativePart(uses) {
-    const decls = [];
+  /** Parse declarative items until `begin` / `end` (not consumed). pkg: a package's, whose subprograms' bodies are its body's. */
+  parseDeclarativePart(uses, pkg = false) {
+    const decls = [], errors = this.errors.length;
     while (!this.atEof() && !this.isKw('begin') && !this.isKw('end')) {
       const before = this.i;
       const ds = this.guard(() => this.parseDeclItem(uses), []);
       if (ds) decls.push(...ds);
       if (this.i === before) { this.diag(`unexpected ${this.describe(this.peek())} in declarative part`); this.next(); }
     }
-    return decls;
+    if (pkg) return decls;
+    // (a body that does not read has its own errors)
+    const read = !this.errors.slice(errors).some(e => e.severity === 'error');
+    return joinBodies(decls, d => {
+      if (read) this.diag(`${d.returnType ? 'function' : 'procedure'} '${d.name}' is declared here and never given a body with these parameters`, d.loc);
+    });
   },
 
   isDeclStart() {

@@ -823,6 +823,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   what reads it after its assignments has the latch's output, in the synthesis as in the simulation, in VHDL and in Verilog
   (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
   simulation has the value of the process's run before.
+* **A VHDL subprogram declared first** (#12068): a function or a procedure declared, and given its body later in the same declarative part (an
+  architecture's, an entity's, a process's, a subprogram's, a block's, a generate's), is one subprogram, as in a package: overloads by
+  their parameters' names and types, two that call each other, a default written in the declaration alone. One never given its body
+  there is an error at its line.
 * **A VHDL `case` complete by its type** (#11890): one with no `others` that chooses every value of its expression (of an
   enumeration, an integer's range, a `boolean`, a vector's 0 and 1) gives what each choice gives on every path, so it makes no
   latch, whatever the expression. The codes that are no value of the type (the fourth of three states) take its last choice.
