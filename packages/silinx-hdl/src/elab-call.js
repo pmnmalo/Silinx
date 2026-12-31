@@ -14,6 +14,7 @@ import { edgeOperand } from './bound-walk.js';
 import { namedTask } from './elab-disable.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
+import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, withBounds } from './elab-bounds.js';
 import { boundType, enumOf, oneResult, sharedLiteral } from './elab-literal.js';
@@ -426,6 +427,15 @@ export function pickOverload(E, entry, rawArgs, loc) {
     const n = own.get(x);
     return !n || (isChar(x) && (pt.char || (pt.kind === 'logic' && pt.scalar))) || fitsType(n, pt, strict);
   };
+  // (one with parts, VHDL-2008's, #11965: each of the type itself, their elements as many as its own; null: no part among them)
+  const partsFit = (items, pt, strict) => {
+    const el = pt.kind === 'array' ? pt.elem : BIT, one = items.map(i => itemFits(i.value, el, strict)), nodes = items.map(i => own.get(i.value));
+    const rows = nodes.map(n => !!n && isPart(E, n, pt)), size = t => (t.kind === 'array' ? t.len : t.w);
+    if (!rows.includes(true)) return null;
+    const known = !pt.unconstrained && items.every(i => !i.choices) && !nodes.some(n => n && (n.t.moving || hasLength(n)));
+    if (known && nodes.reduce((a, n, k) => a + (rows[k] ? size(n.t) : 1), 0) !== size(pt)) return false;
+    return rows.every((row, k) => (row ? fitsType(nodes[k], pt, strict) : one[k]));
+  };
   const aggFits = (items, pt, strict) => {
     const open = items.some(i => i.choices?.includes('others')), choices = items.flatMap(i => i.choices ?? [null]), F = pt.fields;
     if (F) {
@@ -438,6 +448,8 @@ export function pickOverload(E, entry, rawArgs, loc) {
       }));
     }
     if (pt.kind !== 'array' && (pt.kind !== 'logic' || pt.scalar)) return false;
+    const parts = partsFit(items, pt, strict);
+    if (parts !== null) return parts;
     if (pt.unconstrained ? open : !open && !choices.some(c => c?.range) && choices.length !== (pt.kind === 'array' ? pt.len : pt.w)) return false;
     return items.every(i => itemFits(i.value, pt.kind === 'array' ? pt.elem : BIT, strict));
   };
@@ -881,10 +893,10 @@ function exprOf(segs) {
 export function ownVector(E, items, signed, loc) {
   const ch = items.flatMap(i => i.choices ?? [null]);
   if (!ch.length || ch.includes('others')) return null;
-  if (ch.includes(null) && ch.some(c => c)) throw new ElabError('an aggregate mixes positional and named elements', loc);
+  if (ch.every(c => !c)) return { ...vecT(0, signed), unconstrained: true };   // (known once they are bound: one may be a vector, #11965)
+  if (ch.includes(null)) throw new ElabError('an aggregate mixes positional and named elements', loc);
   let empty = null;   // (an empty range, 3 downto 4: of no element, 4 to 3, #11696)
-  const at = ch.flatMap((c, k) => {
-    if (!c) return [[k, k]];
+  const at = ch.flatMap(c => {
     const r = c.range ? evalRange(E, c.range) : null, i = r ? 0 : V.toNum(constOf(E, bindExpr(E, c, null, loc), loc));
     if (r?.isNull) empty ??= { left: Math.max(r.left, r.right), right: Math.min(r.left, r.right), desc: false };
     return r ? (r.isNull ? [] : [[Math.min(r.left, r.right), Math.max(r.left, r.right)]]) : [[i, i]];
@@ -901,7 +913,7 @@ export function ownVector(E, items, signed, loc) {
 
 // VHDL's & of arrays that are not of bits (IEEE 1076, 9.2.5: arrays of one type and elements of it, #10396): the left
 // operand's elements, then the right one's; rows: which parts are arrays. Null: no array among them, nor expected
-const nest = t => (t?.kind === 'array' && !t.fields ? 1 + nest(t.elem) : 0);
+export const nest = t => (t?.kind === 'array' && !t.fields ? 1 + nest(t.elem) : 0);
 /** whether e is an & that gives an array of type t, not of bits (its operands may all be vectors: elements of it). */
 export const joins = (e, t) => e?.op === 'concat' && nest(t) > 0;
 /** The node of e, VHDL's & or SystemVerilog's {…} assigned to an unpacked array (IEEE 1800-2017 10.10, #10462): its parts bound. */

@@ -705,6 +705,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   error of the elaboration (`aggregate has two elements for index 3`), as in ISE, for a vector, an array and a string, and so is a record's field given
   twice. With no type of its own, beside `&` or given to a parameter with no range, one with named choices is a vector of their length, its bounds
   theirs, the least on the left (#11617); an empty range's, `(3 downto 4 => '1')`, are 4 and 3.
+* **A VHDL-2008 aggregate of slices** (#11965; IEEE 1076-2008, 9.3.3): what an aggregate gives may be an array of its own type and not of its elements',
+  `(v, h)`, `('1', v, "01")`, for a vector, an array and a string: it takes as many places as it has elements, its left one first whatever the two directions,
+  by its place or for a range of as many indexes, `(7 downto 4 => v, others => '0')`. One of another length than its range, more or fewer elements than the
+  array's, and one given to a single index or to `others`, are errors. Where the elements are arrays themselves (an array of vectors), a value of
+  the elements' type is an element. VHDL-93 has none of it: the type check refuses it there.
 * **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
   `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.
 * **A weak value compared** (#11184): in the simulation `'H'` is not `'1'` and `'L'` is not `'0'` to `=`, `/=`, `<`, a `case` and `clk'event and clk = '1'`, of a `std_logic` and of a `std_logic_vector`, as IEEE 1076 and GHDL have it.
