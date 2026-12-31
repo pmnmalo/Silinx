@@ -34,6 +34,9 @@ const VALUES = {
   '6RAMMODE': /^(SPRAM32|SRL32|DPRAM32|SPRAM64|DPRAM64|SRL16)$/, '5RAMMODE': /^(SPRAM32|SRL32|DPRAM32|SRL16)$/, DI1MUX: /^([A-D]X|BDI1|[B-D]MC31)$/,
 };
 
+// the names given twice in a slice or another site: ISE's xdl -xdl2ncd refuses them
+const twice = insts => insts.flatMap(i => i.cfg.filter((c, k) => c.name && i.cfg.findIndex(d => d.name === c.name) !== k).map(c => `${i.name} ${c.attr} ${c.name}`));
+
 test('every example as placed XDL on both parts: every LUT\'s equation its INIT, the configurations ISE\'s, the XDL read back, the pins the sites\'', { timeout: 600000 }, async () => {
   for (const { board, part } of S6_BOARDS) {
     const { device } = s6Device(part);
@@ -43,6 +46,7 @@ test('every example as placed XDL on both parts: every LUT\'s equation its INIT,
       const x = placedXdlS6(d.nl, d.packed, d.phys, r, { part, device, name });
       const text = writeXdl(x);
       const back = parseXdl(text);
+      assert.deepEqual(twice(back.insts), [], `${board} ${name}`);
       // (and the TIEOFFs of the power nets, a net each, as ISE writes them)
       const own = back.insts.filter(i => !i.name.startsWith('XDL_DUMMY_'));
       assert.equal(own.length, d.phys.insts.length, `${board} ${name}`);
@@ -180,4 +184,19 @@ test('an adder\'s carry in: PRECYINIT AX, ACY0 O5, A5LUT a route-through of DI<0
   const dnet = nl.cells[d.packed.slices[d.phys.insts[carry].slice].carry].pins['DI<0>'];
   assert.equal(net.name, d.phys.nets.find(n => n.net === dnet).name, `${pin}: DI<0>'s net`);
   assert.equal(x.nets.filter(n => n.inpins.some(q => q.inst === x.insts[carry].name && q.pin === 'AX')).length, 1);
+});
+
+test('#12017 one signal into two 5FFs of a slice, through two O5s: the LUTs named apart, the first as before', async () => {
+  const nl = await s6Verilog(`module m(input clk, input en, output reg q);
+  reg [1:0] a = 0; reg [11:0] x = 1; reg r = 1'b0, s = 1'b1;
+  always @(posedge clk) begin
+    a <= {a[0], x[0]}; x <= {x[10:0], x[11] ^ en} ^ {x[8:0], x[11:9]} & {12{x[5]}};
+    r <= a[1]; s <= a[1]; q <= (r & x[2]) ^ (s & x[3]) ^ a[0];
+  end
+endmodule`);
+  const d = s6Phys(nl), x = placedXdlS6(nl, d.packed, d.phys, await s6PlaceNextpnr(d, 'xc6slx16csg324-3'), { part: 'xc6slx16csg324-3' });
+  const names = x.insts.map(i => i.cfg.filter(c => /^a<1>_rt5/.test(c.name))).find(c => c.length === 2);
+  assert.ok(names, 'two route-throughs of a[1] in one slice');
+  assert.deepEqual(names.map(c => c.name), ['a<1>_rt5', `a<1>_rt5${names[1].attr[0]}`]);
+  assert.deepEqual(twice(parseXdl(writeXdl(x)).insts), []);
 });

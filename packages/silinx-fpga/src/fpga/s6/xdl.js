@@ -90,6 +90,9 @@ export function placedXdlS6(nl, packed, phys, placement, { part, name = 'top', d
     const carry = s.carry !== null ? cells[s.carry] : null;
     const ff = POS.map(p => s.pos[p].ff).find(c => typeof c === 'number') ?? POS.map(p => s.pos[p].ff5).find(c => typeof c === 'number');
     const kind = ff !== undefined ? ffKind(cells[ff].type) : null;
+    // a route-through's name, its net's: with the position too where the slice has one of that name (one net into two 5FFs), which ISE's
+    // xdl -xdl2ncd refuses ("Cannot continue: 'X'", #12017)
+    const through = new Set(), rtName = (p, nm) => { const n = through.has(nm) ? `${nm}${p}` : nm; through.add(n); return n; };
     POS.forEach((p, k) => {
       const q = s.pos[p], m = lp[p];
       // the LUTs
@@ -99,13 +102,13 @@ export function placedXdlS6(nl, packed, phys, placement, { part, name = 'top', d
         const c = cells[q.o6];
         if (!/^(LUT\d|INV|BUF)$/.test(c.type)) throw new XdlError(`${c.name} (${c.type}): not a LUT, RAM or shift register`);
         put(`${p}6LUT`, c.name, `#LUT:O6=${high(p, lutEquation(lutInit(c), lutInputsOf(c, m.o6)))}`);
-      } else if (typeof q.o6 === 'string' && q.o6.startsWith('thru:')) put(`${p}6LUT`, `${netNameOf(+q.o6.slice(5))}_rt`, `#LUT:O6=${high(p, eqPin(m.o6thru))}`);
+      } else if (typeof q.o6 === 'string' && q.o6.startsWith('thru:')) put(`${p}6LUT`, rtName(p, `${netNameOf(+q.o6.slice(5))}_rt`), `#LUT:O6=${high(p, eqPin(m.o6thru))}`);
       else if (typeof q.o6 === 'string') put(`${p}6LUT`, `${name}.${p}6LUT`, `#LUT:O6=${high(p, q.o6.slice(6))}`);
       else if (a6High.has(`${i}:${p}`)) put(`${p}6LUT`, `${name}.${p}6LUT`, `#LUT:O6=${high(p, '0')}`);
       else put(`${p}6LUT`, '', '#OFF');
       const di = carry ? carry.pins[`DI<${k}>`] ?? 0 : null;
       if (memCell) { /* (its O5: memPosCfg's) */ } else if (typeof q.o5 === 'number') put(`${p}5LUT`, cells[q.o5].name, `#LUT:O5=${lutEquation(lutInit(cells[q.o5]), lutInputsOf(cells[q.o5], m.o5))}`);
-      else if (typeof q.o5 === 'string') put(`${p}5LUT`, `${netNameOf(+q.o5.slice(5))}_rt5`, `#LUT:O5=${eqPin(m.o5thru)}`);
+      else if (typeof q.o5 === 'string') put(`${p}5LUT`, rtName(p, `${netNameOf(+q.o5.slice(5))}_rt5`), `#LUT:O5=${eqPin(m.o5thru)}`);
       else if (m.diThru) put(`${p}5LUT`, `${name}.${p}5LUT`, `#LUT:O5=${eqPin(m.o6thru)}`);
       else if (m.diConst === 'o5') put(`${p}5LUT`, `${name}.${p}5LUT`, `#LUT:O5=${di}`);
       else put(`${p}5LUT`, '', '#OFF');
