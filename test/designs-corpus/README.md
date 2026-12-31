@@ -269,19 +269,19 @@ stage, repeats counted. The I/O wrapper, the times and the cell counts of Yosys 
 | epfl-log2 | Verilog | MIT | pass | - | pass | pass | complete | XC3S1200E | 5333 | 10666 | 0 |  | 0 |
 | itc99-b01 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 5 | 9 | 5 | 2.565 | 0 |
 | itc99-b02 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 2 | 4 | 4 | 2.075 | 0 |
-| itc99-b03 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 16 | 28 | 30 | 5.395 | 0 |
+| itc99-b03 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 15 | 26 | 30 | 5.084 | 0 |
 | itc99-b04 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 97 | 183 | 66 | 11.187 | 0 |
-| itc99-b05 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 223 | 435 | 34 | 10.837 | 0 |
-| itc99-b06 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 5 | 10 | 8 | 3.241 | 0 |
-| itc99-b07 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 53 | 103 | 43 | 5.996 | 0 |
-| itc99-b08 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 18 | 34 | 21 | 6.088 | 0 |
-| itc99-b09 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 19 | 38 | 28 | 5.611 | 0 |
-| itc99-b10 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 21 | 41 | 24 | 5.367 | 0 |
+| itc99-b05 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 195 | 377 | 34 | 12.030 | 0 |
+| itc99-b06 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 5 | 9 | 8 | 2.479 | 0 |
+| itc99-b07 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 46 | 89 | 43 | 5.862 | 0 |
+| itc99-b08 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 17 | 31 | 21 | 5.952 | 0 |
+| itc99-b09 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 26 | 52 | 28 | 5.447 | 0 |
+| itc99-b10 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 22 | 44 | 24 | 4.856 | 0 |
 | itc99-b11 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 88 | 171 | 36 | 8.558 | 0 |
 | itc99-b12 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 183 | 364 | 119 | 8.975 | 1 (synth 1) |
 | itc99-b13 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 42 | 82 | 64 | 5.889 | 0 |
-| itc99-b14 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 648 | 1287 | 334 | 34.203 | 1 (flow 1) |
-| itc99-b15 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 1331 | 2650 | 546 | 18.978 | 3 (frontend 2, synth 1) |
+| itc99-b14 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 682 | 1353 | 334 | 29.977 | 1 (flow 1) |
+| itc99-b15 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 1218 | 2425 | 546 | 19.934 | 3 (frontend 2, synth 1) |
 | itc99-b17 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S500E | 3736 | 7438 | 1380 | 23.219 | 6 (frontend 2, synth 3, flow 1) |
 | itc99-b20 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 1377 | 2735 | 492 | 35.363 | 1 (flow 1) |
 | itc99-b21 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 1370 | 2727 | 492 | 36.941 | 1 (flow 1) |
