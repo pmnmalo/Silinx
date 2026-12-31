@@ -296,6 +296,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
  *  text: a read begun before that end may have an older text of the file, so it is not published, and the disk is read
  *  again after the save. */
 export function editQueue(apply, publish) {
+  const events = new Set();   // (the changes not dealt with yet, #12008)
   let chain = Promise.resolve(), waiting = 0, due = false, saving = 0, saved = 0;   // (saving: the owner's saves on their way; saved: those ended)
   const idle = () => waiting === 0 && saving === 0;
   const flush = async () => {
@@ -309,9 +310,10 @@ export function editQueue(apply, publish) {
   return {
     push(ev) {
       waiting++;
+      events.add(ev);
       chain = chain.then(async () => {
         try { if (await apply(ev)) due = true; } catch { due = true; }
-        finally { waiting--; }
+        finally { waiting--; events.delete(ev); }
         await flush();
       }).catch(() => { /* the next change */ });
     },
@@ -338,6 +340,8 @@ export function editQueue(apply, publish) {
       };
     },
     busy: () => waiting > 0,
+    /** The changes of `push` not dealt with yet, in their order: what a page loaded again takes up (core/collab-waiting.js, #12008). */
+    waiting: () => [...events],
   };
 }
 

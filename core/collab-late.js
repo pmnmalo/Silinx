@@ -54,12 +54,12 @@ export function latePath(path, has) {
 /** The owner's keeper of late changes. bases: the drawings' last texts put (core/collab-model.js syncDrawings').
  *  write(path, kind): a file of the document changed or created by it, for the owner to write on its disk;
  *  say(text), warn(text): a change taken into the renamed file, one kept apart. kept: snapshot()'s, of the page before
- *  it was loaded again. take(bytes, apply): an editor's admitted change, `apply()` applying it to the document;
+ *  it was loaded again; waiting: waiting()'s, of that page (#12008). take(bytes, apply): an editor's admitted change, `apply()` applying it to the document;
  *  written(path, text): the owner's disk has this text of it. */
-export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () => {}, warn = () => {}, kept = [], now = Date.now } = {}) {
+export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () => {}, warn = () => {}, kept = [], waiting = [], now = Date.now } = {}) {
   const files = doc.getMap('files'), drawings = doc.getMap('drawings');
   const known = new Set([...files.keys(), ...drawings.keys()]);
-  const dirty = new Map();      // path -> its text before the changes that the disk does not have yet
+  const dirty = new Map(waiting);      // path -> its text before the changes that the disk does not have yet
   let log = [Y.encodeStateAsUpdate(doc)];   // (the document as it was: its updates, applied only when a file goes)
   let removals = [], lost = kept.length > 0, seen = Y.createDeleteSet();   // (seen: what the change being taken deletes)
   const due = [];
@@ -199,6 +199,8 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     },
     /** The document has the disk's texts (published from it, no change waiting). */
     synced() { for (const p of dirty.keys()) if (!liveDrawing(p)) dirty.delete(p); },
+    /** The files with editors' changes the disk does not have yet, with their texts before them: [[path, text]]. */
+    waiting: () => [...dirty],
     /** The removals kept, for the page loaded again (core/collab-resume.js). */
     snapshot() { prune(); return removals.map(g => ({ at: g.at, state: [Y.encodeStateAsUpdate(g.ghost)], entries: [...g.entries] })); },
     off() { doc.off('update', onUpdate); doc.off('afterTransaction', onTransaction); doc.off('afterAllTransactions', onDone); removals = []; log = []; },
