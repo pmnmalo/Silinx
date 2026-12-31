@@ -43,7 +43,8 @@ const FOUND = [
   ['what an editor typed as the owner\'s page is loaded again is kept (#12008)', 'network', 'c40', [2, 4]],
   ['what an editor drew as the owner\'s page is loaded again is kept (#12008)', 'network', 'c81', [10, 11]],
   ['what the owner typed as its page is loaded again is kept (#12008)', 'network', 'c3', [6, 10]],
-  ['an editor\'s rename, and what others typed, as the owner\'s page is loaded again are kept (#12008)', 'network', 'c600', [1, 3, 4, 6, 10, 11]],
+  ['an editor\'s page loaded again, and again before it is back, comes back in (#12008)', 'network', 'c465', [2]],
+  ['the owner\'s connection lost between a change and its signature keeps nobody out, nor warns (#12011)', 'network', 'c282', [1, 2, 4, 8]],
   ['what is typed in a document just opened is kept when the page is loaded again at once (#12009)', 'network', 'c679', [3, 4]],
   ['Load from Disk of a drawing is the disk\'s for everyone (#11986)', 'programs', 'p12', [3, 4, 5]],
 ];

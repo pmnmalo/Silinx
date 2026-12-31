@@ -10,6 +10,7 @@
 // already carries is all a follower keeps; the owner's resume secret and meeting key stay in its own tab.
 //   ownerRecord(fields) / followerRecord(fields) -> the record, as JSON text (null: too large to keep)
 //   readRecord(text, now) -> the record checked (null: none, broken, too old, or of another version)
+//   recordAgain(text) -> the record as text, for the page loaded again before this one resumed
 //   restoredDoc(snapshot) -> the Y.Doc as it was, its client id the same
 import * as Y from 'yjs';
 import { KEY_RE } from './collab-crypto.js';
@@ -97,6 +98,14 @@ export function readRecord(raw, now = Date.now()) {
     }
   } catch { return null; }
   return null;
+}
+
+/** The record `raw` for a second page, the first gone before it was resumed (#12008): its presence starts later, since what that page said
+ *  of itself is known in the room already, and nothing older is taken there (the answer to the owner's challenge neither). */
+const CLOCK_STEP = 10_000;
+export function recordAgain(raw) {
+  const r = JSON.parse(raw);
+  return JSON.stringify({ ...r, session: { ...r.session, clock: r.session.clock + CLOCK_STEP } });
 }
 
 /** A session's document as it was (#4850): its state applied, then its client id the same (applied first under another
