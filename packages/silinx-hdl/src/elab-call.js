@@ -384,12 +384,17 @@ export function vectorRule(E, a, b) {
 }
 
 const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');
+// (the name of an array's type: a slice's is its array's)
+const arrayName = n => { while (n.k === 'aslice') n = n.base; return n.t.name; };
+// (the elements of an array whose type has no name here: of a type like pt?)
+const alike = (t, pt) => t?.kind === pt?.kind && (t.kind === 'logic' ? !!t.scalar === !!pt.scalar && sameType(t, pt) : !t.name || !pt.name || t.name === pt.name);
 
 /** Is the expression x (the parser's) a character literal? */
 export const isChar = x => !!(x && ((x.op === 'str' && x.char) || (x.op === 'lit' && x.scalar && x.ch)));
 
 // VHDL overloaded subprogram: the alternative whose parameter types fit the actuals (first
-// exactly - signedness, type marks -, then by kind of type); the last declared one otherwise.
+// exactly - signedness, type marks -, then with what has no type of its own, a string literal or an array's slice, of any
+// that it can have ('open', #12023), then by kind of type); the last declared one otherwise.
 export function pickOverload(E, entry, rawArgs, loc) {
   if (!entry.alts) return entry;
   let acts;
@@ -411,9 +416,12 @@ export function pickOverload(E, entry, rawArgs, loc) {
       case 'logic':
         if (pt.scalar ? !(at.w === 1 && at.scalar) : at.scalar) return false;
         if (!strict || pt.scalar) return true;
-        return sameType(argType(n), pt);
+        { const own = n.bare ? null : argType(n); return (strict === 'open' && !own) || sameType(own, pt); }
       case 'enum': return at.name === pt.name;
-      case 'array': return !strict || !pt.name || at.name === pt.name;
+      case 'array': {
+        const name = arrayName(n);
+        return !strict || !pt.name || name === pt.name || (strict === 'open' && !name && alike(at.elem, pt.elem));
+      }
       default: return true;
     }
   };
@@ -427,14 +435,16 @@ export function pickOverload(E, entry, rawArgs, loc) {
     const n = own.get(x);
     return !n || (isChar(x) && (pt.char || (pt.kind === 'logic' && pt.scalar))) || fitsType(n, pt, strict);
   };
+  let withParts = false;   // (its items its elements first, as VHDL-93 has them: (x, x) is two words before it is a vector of x & x)
   // (one with parts, VHDL-2008's, #11965: each of the type itself, their elements as many as its own; null: no part among them)
   const partsFit = (items, pt, strict) => {
-    const el = pt.kind === 'array' ? pt.elem : BIT, one = items.map(i => itemFits(i.value, el, strict)), nodes = items.map(i => own.get(i.value));
+    const el = pt.kind === 'array' ? pt.elem : BIT, one = items.map(i => itemFits(i.value, el, strict)), text = n => (n?.t.kind === 'str' ? strAsLogic(n, { t: pt }) : n);
+    const nodes = items.map(({ value: x }) => (isChar(x) || pt.kind !== 'logic' ? own.get(x) : text(own.get(x))));   // ("10": a vector's)
     const rows = nodes.map(n => !!n && isPart(E, n, pt)), size = t => (t.kind === 'array' ? t.len : t.w);
     if (!rows.includes(true)) return null;
     const known = !pt.unconstrained && items.every(i => !i.choices) && !nodes.some(n => n && (n.t.moving || hasLength(n)));
     if (known && nodes.reduce((a, n, k) => a + (rows[k] ? size(n.t) : 1), 0) !== size(pt)) return false;
-    return rows.every((row, k) => (row ? fitsType(nodes[k], pt, strict) : one[k]));
+    return rows.every((row, k) => (row ? fitsType(nodes[k], pt, strict || 'open') : one[k]));   // (never by its kind alone)
   };
   const aggFits = (items, pt, strict) => {
     const open = items.some(i => i.choices?.includes('others')), choices = items.flatMap(i => i.choices ?? [null]), F = pt.fields;
@@ -449,7 +459,7 @@ export function pickOverload(E, entry, rawArgs, loc) {
     }
     if (pt.kind !== 'array' && (pt.kind !== 'logic' || pt.scalar)) return false;
     const parts = partsFit(items, pt, strict);
-    if (parts !== null) return parts;
+    if (parts !== null) return withParts && parts;
     if (pt.unconstrained ? open : !open && !choices.some(c => c?.range) && choices.length !== (pt.kind === 'array' ? pt.len : pt.w)) return false;
     return items.every(i => itemFits(i.value, pt.kind === 'array' ? pt.elem : BIT, strict));
   };
@@ -472,7 +482,12 @@ export function pickOverload(E, entry, rawArgs, loc) {
     return ps.every((p, i) => used.has(i) || p.default);
   };
   if (acts.some(a => a?.lits)) oneResult(entry.alts.filter(a => fits(a, true)), loc);
-  return entry.alts.find(a => fits(a, true)) || entry.alts.find(a => fits(a, false)) || entry;
+  for (const [strict, parts] of [[true, false], ['open', false], [true, true], ['open', true], [false, false], [false, true]]) {
+    withParts = parts;
+    const alt = entry.alts.find(a => fits(a, strict));
+    if (alt) return alt;
+  }
+  return entry;
 }
 
 // The expected type of a subprogram's k-th actual when it is an aggregate: its parameter's type,

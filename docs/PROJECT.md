@@ -710,6 +710,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   by its place or for a range of as many indexes, `(7 downto 4 => v, others => '0')`. One of another length than its range, more or fewer elements than the
   array's, and one given to a single index or to `others`, are errors. Where the elements are arrays themselves (an array of vectors), a value of
   the elements' type is an element. VHDL-93 has none of it: the type check refuses it there.
+* **Which overloaded VHDL function is called** where an argument says no type by itself (#12023), a string literal, an aggregate or an array's slice: the one that the other
+  arguments' types say, the literal of any vector type, the slice of its array's type.
 * **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
   `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.
 * **A weak value compared** (#11184): in the simulation `'H'` is not `'1'` and `'L'` is not `'0'` to `=`, `/=`, `<`, a `case` and `clk'event and clk = '1'`, of a `std_logic` and of a `std_logic_vector`, as IEEE 1076 and GHDL have it.
