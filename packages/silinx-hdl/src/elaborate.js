@@ -22,7 +22,7 @@ import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, s
 import { PAD_ATTRS } from './pad-attrs.js';
 import { arrayOf, constrain, elementsFit, noBounds, partly, recordOf, settled, withBounds } from './elab-bounds.js';
 import { outsideErrors, valueWithin } from './elab-turns.js';
-import { boundType, defLiterals, enumOf, indexOf, literalsUse, markType, usedBoth, wholeType } from './elab-literal.js';
+import { baseOf, boundType, defLiterals, enumOf, indexOf, literalsUse, markType, usedBoth, wholeType } from './elab-literal.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 export { architectureOf, instanceModule, usedArchitectures } from './architectures.js';
@@ -318,7 +318,8 @@ export function bindDecl(E, d) {
       const prev = E.lang === 'verilog' ? E.sc.local?.(d.name) : null;   // (a typedef class's class, #8665)
       const fwd = prev?.kind === 'type' && prev.t?.kind === 'class' && prev.t.cls.pending ? prev.t : null;
       // (C #(…) of a class declared later by typedef class: bound at the package's end, uvm_event_pool, #8665)
-      const t = { ...(fwd ? svClasses(ElabError, d.loc).typedefClass(E, fwd, d.type) : elabType(E, d.type, E.lang === 'vhdl')), name: d.name };
+      const of = fwd ? svClasses(ElabError, d.loc).typedefClass(E, fwd, d.type) : elabType(E, d.type, E.lang === 'vhdl');
+      const t = { ...of, name: d.name, ...(E.lang === 'vhdl' && of.name && { root: baseOf(of) }) };   // (a subtype: of its base, #12084)
       E.sc.def(d.name, { kind: 'type', t });
       return;
     }

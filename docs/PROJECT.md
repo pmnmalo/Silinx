@@ -717,6 +717,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `&` of vectors, which may be an array of them (#12067); an aggregate's choices are of its array's index type. A condition wants a boolean, `if ready(idle) then`,
   a count, an index and a bound an integer, `to_unsigned(code(idle), 4)`, and the two sides of a comparison the one type that both may be of. Where nothing says which, an error says to write `type'(literal)`.
   An aggregate whose choices are an enumeration's names, `(run => "011", others => a)`, is of an array indexed by it, one whose choices are numbers of an array indexed by numbers (#12050), and the function is the one that takes it.
+  A value of a subtype, an enumeration's, an array's or a record's, is of the type that it is a subtype of: `f(z)` is the function for the enumeration, or for another subtype of it (#12084).
   An array indexed by an enumeration takes that type's literals wherever another type with the same ones is declared, before it or after it (#12053).
 * **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
   `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.

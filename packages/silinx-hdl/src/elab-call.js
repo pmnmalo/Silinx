@@ -17,7 +17,7 @@ import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNest
 import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, elementsFit, ofParts, sameSize, settled, withBounds } from './elab-bounds.js';
-import { argumentType, boundType, enumOf, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
+import { argumentType, boundType, enumOf, indexedBy, baseOf, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
 import { asSigned, besideSigned, castSlice, fromArray, hasLength, lengthOf, looseOf, markOf, namesNone, movingResult, noLength, ofLength, openSigned, resultType, signedActual, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -385,9 +385,9 @@ export function vectorRule(E, a, b) {
 
 export const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');
 // (the name of an array's type: a slice's is its array's)
-const arrayName = n => { while (n.k === 'aslice') n = n.base; return n.t.name; };
+const arrayName = n => { while (n.k === 'aslice') n = n.base; return baseOf(n.t); };
 // (the elements of an array whose type has no name here: of a type like pt?)
-const alike = (t, pt) => t?.kind === pt?.kind && (t.kind === 'logic' ? !!t.scalar === !!pt.scalar && sameType(t, pt) : !t.name || !pt.name || t.name === pt.name);
+const alike = (t, pt) => t?.kind === pt?.kind && (t.kind === 'logic' ? !!t.scalar === !!pt.scalar && sameType(t, pt) : !baseOf(t) || !baseOf(pt) || baseOf(t) === baseOf(pt));
 
 /** Is the expression x (the parser's) a character literal? */
 export const isChar = x => !!(x && ((x.op === 'str' && x.char) || (x.op === 'lit' && x.scalar && x.ch)));
@@ -417,10 +417,10 @@ export function pickOverload(E, entry, rawArgs, loc, expect = null) {
         if (pt.scalar ? !(at.w === 1 && at.scalar) : at.scalar) return false;
         if (!strict || pt.scalar) return true;
         { const own = n.bare ? null : argType(n); if (!own && pt.mark && !untyped(n) && namesNone(n)) return false; return (strict === 'open' && !own) || sameType(own, pt); }
-      case 'enum': return at.name === pt.name;
+      case 'enum': return baseOf(at) === baseOf(pt);
       case 'array': {
         const name = arrayName(n);
-        return !strict || !pt.name || name === pt.name || (strict === 'open' && !name && !pt.fields && alike(at.elem, pt.elem));
+        return !strict || !pt.name || name === baseOf(pt) || (strict === 'open' && !name && !pt.fields && alike(at.elem, pt.elem));
       }
       default: return true;
     }

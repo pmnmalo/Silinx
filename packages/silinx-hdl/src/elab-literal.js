@@ -10,6 +10,8 @@ let ElabError, Scope, elabType, packageScope, usesScope, bindExpr, pickOverload,
 export const literalsUse = x => { ({ ElabError, Scope, elabType, packageScope, usesScope, bindExpr, pickOverload, BOOL, INT } = x); };
 
 const same = (a, b) => a.names === b.names;   // (a type and its subtypes have the one list of names of its declaration)
+/** The type that t is, or is a subtype of (IEEE 1076-1993, 4.2, #12084): an enumeration's list of names; an array's or a record's name. */
+export const baseOf = t => (t.kind === 'enum' ? t.names : t.root ?? t.name);
 /** The enumeration that values of type t are of: t itself, or that of a loop's parameter over one (an integer, as it is kept); or null. */
 export const enumOf = t => (t?.kind === 'enum' ? t : t?.en) ?? null;
 /** What the values of type t are as an index or a loop's bounds (#12070): CHARACTER's its own; a bit's and a std_ulogic's their positions
@@ -92,7 +94,7 @@ export function oneResult(fit, expect, loc) {
     const t = elabType(a.E, a.decl.returnType, true);
     if (t.kind !== expect.kind) return false;
     if (t.kind === 'enum') return same(t, expect);
-    return t.kind === 'logic' ? !!t.scalar === !!expect.scalar && !!t.s === !!expect.s && (t.mark || '') === (expect.mark || '') : t.name === expect.name;
+    return t.kind === 'logic' ? !!t.scalar === !!expect.scalar && !!t.s === !!expect.s && (t.mark || '') === (expect.mark || '') : baseOf(t) === baseOf(expect);
   });
   let it = expect && fit[0].decl.returnType ? giving(expect) : [];
   if (!it.length && expect?.kind === 'logic' && !expect.scalar && !expect.orSigned && fit[0].decl.returnType) it = giving(INT);   // (u + code(idle): an integer beside a vector)
