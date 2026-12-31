@@ -13,14 +13,14 @@ import { collectRW, walk } from './bound-walk.js';
 const MAX_TURNS = 10000, MAX_STEPS = 1000000, MAX_CALLS = 50;
 const isVar = n => n?.k === 'sig' || n?.k === 'loc';
 const rootOf = n => { while (n?.base) n = n.base; return isVar(n) ? n : null; };
-const targets = L => (L?.k === 'cat' ? L.parts.flatMap(targets) : [rootOf(L)].filter(Boolean));
+export const targets = L => (L?.k === 'cat' ? L.parts.flatMap(targets) : [rootOf(L)].filter(Boolean));
 const sameVar = (a, b) => a.k === b.k && (a.k === 'sig' ? a.sig === b.sig : a.i === b.i && a.up == null && b.up == null);
 
 /** The variables that the statement s, a loop's first or step, assigns. */
-const assigned = s => { const out = []; walk(s, x => { if (x.k === 'asg') out.push(...targets(x.target)); return true; }); return out; };
+export const assigned = s => { const out = []; walk(s, x => { if (x.k === 'asg') out.push(...targets(x.target)); return true; }); return out; };
 
 /** The signals that the function fn, or one that it calls, assigns. */
-function writtenBy(fn, seen = new Set()) {
+export function writtenBy(fn, seen = new Set()) {
   if (!fn?.body || seen.has(fn)) return new Set();
   seen.add(fn);
   const out = new Set(collectRW(fn.body).writes);

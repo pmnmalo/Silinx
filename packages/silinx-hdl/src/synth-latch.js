@@ -405,10 +405,11 @@ export function latchedOf(p, follow = true) {
   return { signals: partly.filter(n => n.k === 'sig').map(n => n.sig), slots: new Set(partly.filter(n => n.k === 'loc').map(n => n.i)) };
 }
 
-/** The slots of the variables own (nodes of the subprogram fn's body) whose value of before the call one may read (#11907). */
+/** The slots of the variables own (nodes of the subprogram fn's body) that it assigns and whose value of before the call one may read (#11907); its
+ *  result (a node too) is read where it ends (#12099). Where it cannot tell: a task's all, a function's none. */
 export function readBefore(fn, own) {
-  const { of } = keptValues({ body: fn.body }, { later: true });
-  return own.filter(n => !of || of(n).read).map(n => n.i);
+  const { of } = keptValues({ body: { k: 'blk', stmts: [fn.body, ...own.filter(n => n.i === fn.retSlot).map(c => ({ k: 'assert', c }))] } }, { later: true });
+  return own.filter(n => (of ? of(n).read && of(n).some : !fn.retT)).map(n => n.i);
 }
 
 /** comb(p, ctx) of the module's writer: the body of a combinational process p. With a variable that keeps its value and is

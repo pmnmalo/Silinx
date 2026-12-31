@@ -833,7 +833,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   alone, so a warning of the rest is said once (#11928); a process that calls a function has it all in both.
   A static Verilog task's own variable that a call may read before it assigns it keeps its value from one call to the next (IEEE 1364-2005,
   10.2.3), so it is one latch, or one register in a clocked block, for all the calls of an `always` block (#11907). Where more than one block calls the
-  task, each has its own in the circuit, with a warning; the simulation has one for all.
+  task, each has its own in the circuit, with a warning; the simulation has one for all. A static function's own variables, and its result where
+  a path gives it no value, are kept the same way (10.4.1, #12099): the function is then written at each call, in its block or
+  its continuous assignment, one variable for the calls of each, with the same warnings. A call
+  with no place for a statement before it (a `case` item, a loop's condition or step, the index of a task's output), one that gives a loop's variable in its
+  body, whose turns are then known, and one of a function that calls itself, or that counts a loop by a value (which Yosys knows only with known arguments), are built with nothing kept, with a warning that says that the board can differ from the
+  simulation, and the way round: the call in a statement before, its result in a variable, or a value on every path. An `automatic` function keeps nothing.
   A value that a latch and another output both read is the same for both: Yosys took a constant of it for the latch's set or reset
   and away from the other output (#11855), so what a latch is given is written to Yosys behind a double inversion, `~(~(v))`,
   which its passes take away. A block with no latch is written as it is. What a variable is given is written so too, where it
