@@ -835,6 +835,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   alone, so a warning of the rest is said once (#11928); a process that calls a function has it all in both.
   A variable given to a procedure or a task as `inout` keeps what the procedure's paths leave as it was, and so what a static Verilog
   task's `output` gets no value on (#11819), and so does what a task or a procedure, or one it calls, assigns by its name (#11841); an `inout` that the procedure only reads takes the kept value (#11912); a VHDL procedure's `out` is a value of its own, copied back, and keeps nothing.
+  A static Verilog task's own variable that a call may read before it assigns it keeps its value from one call to the next (IEEE 1364-2005,
+  10.2.3), so it is one latch, or one register in a clocked block, for all the calls of an `always` block (#11907). Where more than one block calls the
+  task, each has its own in the circuit, with a warning; the simulation has one for all.
   A value that a latch and another output both read is the same for both: Yosys took a constant of it for the latch's set or reset
   and away from the other output (#11855), so what a latch is given is written to Yosys behind a double inversion, `~(~(v))`,
   which its passes take away. A block with no latch is written as it is. What a variable is given is written so too, where it
