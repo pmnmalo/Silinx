@@ -829,7 +829,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A variable that keeps its value** (#10745): in a combinational process, one that some path leaves unassigned is a latch, and
   what reads it after its assignments has the latch's output, in the synthesis as in the simulation, in VHDL and in Verilog
   (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
-  simulation has the value of the process's run before.
+  simulation has the value of the process's run before. The latch is written in a block of its own, with what its value depends on
+  alone, so a warning of the rest is said once (#11928); a process that calls a function has it all in both.
   A value that a latch and another output both read is the same for both: Yosys took a constant of it for the latch's set or reset
   and away from the other output (#11855), so what a latch is given is written to Yosys behind a double inversion, `~(~(v))`,
   which its passes take away. A block with no latch is written as it is. What a variable is given is written so too, where it
