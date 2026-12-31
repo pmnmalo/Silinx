@@ -24,7 +24,7 @@ export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
 import { noteBounds, ofElements, settled } from './elab-bounds.js';
 import { positionAttr } from './elab-position.js';
-import { boundType, elementType, enumOf, literalAlias, literalNode, pairType, sharedLiteral } from './elab-literal.js';
+import { besideType, boundType, conditionType, elementType, enumOf, literalAlias, literalNode, operandType, pairType, sharedLiteral, wantedOf, wholeType } from './elab-literal.js';
 import { besideEach, besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, openSigned, orderedArrays, toArray, toRecord, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
 import { packedElem, packedSlice, partNode } from './elab-packed.js';
@@ -248,7 +248,7 @@ function bindExpr0(E, e, expect, loc) {
       return fold({ k: 'repl', count: { k: 'c', val: V.fromInt(n), t: INT }, a, t: vecT(n * a.t.w), ...(E.lang === 'verilog' ? { vl: true } : {}) });
     }
     case 'unary': {
-      const v = asOperand(E, bindExpr(E, e.a, expect, loc)), a = e.o === 'abs' || (e.o === '-' && openSigned(v)) ? slvNum(E, v) : v;
+      const v = asOperand(E, bindExpr(E, e.a, operandType(E, expect, e.a), loc)), a = e.o === 'abs' || (e.o === '-' && openSigned(v)) ? slvNum(E, v) : v;
       let t;
       if (e.o === '+' && E.lang === 'vhdl') return a;
       if (a.t.kind === 'real' && (e.o === '-' || e.o === 'abs')) return fold({ k: 'un', o: e.o, a, t: REAL, fp: true });
@@ -410,7 +410,7 @@ const svString = (E, n) => n.t.kind === 'str' && strVec(E, n) === n;
 
 function indexNode(E, base, idxExpr, loc) {
   if (base.t.kind === 'queue' || base.t.kind === 'assoc') return svClasses(ElabError, loc).queueElem(E, base, idxExpr, loc);   // (#8782)
-  const index = vsize(E, bindExpr(E, idxExpr, base.t.ix, loc));
+  const index = vsize(E, bindExpr(E, idxExpr, base.t.ix ?? wholeType(E, idxExpr), loc));
   if (base.own) return ownIndex(base, index);
   const inPrefix = ofPrefix(base, b => ({ k: 'bit', base: b, index, t: BIT, chk: true }), index);
   if (inPrefix) return inPrefix;
@@ -585,7 +585,7 @@ function bindCond(E, e, expect, loc) {
   const chain = [];
   let x = e, l = loc;
   for (;;) {
-    chain.push([bindExpr(E, x.cond, null, l), bindExpr(E, x.then, expect, l)]);
+    chain.push([bindExpr(E, x.cond, conditionType(E, x.cond), l), bindExpr(E, x.then, expect, l)]);
     if (x.else.op !== 'cond') break;
     x = x.else;
     l = x.loc || l;
@@ -638,9 +638,9 @@ function bindBinary(E, e, expect, loc) {
 function bindBinary1(E, e, expect, loc, a) {
   const o = e.o;
   let b;
-  if (a) b = bindExpr(E, e.b, a.t.kind === 'logic' ? a.t : enumOf(a.t), loc);
+  if (a) b = bindExpr(E, e.b, a.t.kind === 'logic' ? a.t : (ARITH.has(o) || BITWISE.has(o) ? operandType(E, besideType(E, a.t, e.b, o), e.b) : besideType(E, a.t, e.b, o)), loc);
   else if (e.a.op === 'aggregate' && e.b.op !== 'aggregate') { b = bindExpr(E, e.b, null, loc); a = bindExpr(E, e.a, b.t, loc); }
-  else { a = bindExpr(E, e.a, ARITH.has(o) || BITWISE.has(o) ? expect : pairType(E, e.a, e.b, loc), loc); b = bindExpr(E, e.b, a.t.kind === 'logic' || joins(e.b, a.t) ? a.t : enumOf(a.t), loc); if (E.lang === 'vhdl' && a.t.kind === 'logic' && joins(e.a, b.t)) a = bindExpr(E, e.a, b.t, loc); }
+  else { a = bindExpr(E, e.a, (ARITH.has(o) || BITWISE.has(o)) && (expect || !wantedOf(E, e.a, BOOL)) ? operandType(E, expect, e.a) : pairType(E, e.a, e.b, loc, o), loc); b = bindExpr(E, e.b, a.t.kind === 'logic' || joins(e.b, a.t) ? a.t : (ARITH.has(o) || BITWISE.has(o) ? operandType(E, besideType(E, a.t, e.b, o), e.b) : besideType(E, a.t, e.b, o)), loc); if (E.lang === 'vhdl' && a.t.kind === 'logic' && joins(e.a, b.t)) a = bindExpr(E, e.a, b.t, loc); }
   if (E.lang === 'vhdl' && isText(e.b, a.t)) b = bindExpr(E, e.b, openText(a.t), loc);   // (m = "01", of any length)
   else if (E.lang === 'vhdl' && isText(e.a, b.t)) a = bindExpr(E, e.a, openText(b.t), loc);
   if (E.lang === 'vhdl' && CMP.has(o) && b.t.kind === 'enum' && a.t.kind !== 'enum' && isChar(e.a)) a = bindExpr(E, e.a, b.t, loc);   // ('B' = state, #11944)
@@ -721,7 +721,7 @@ function bindAttr(E, e, loc) {
     const it = pe && pe.kind === 'type' && pe.t && (pe.t.kind === 'enum' || pe.t.kind === 'bool') ? pe.t
       : e.prefix.op === 'ref' && /^boolean$/i.test(e.prefix.name) ? BOOL : e.prefix.op === 'ref' && /^character$/i.test(e.prefix.name) ? CHAR : null;
     // T'image(x): formatted as a value of T (boolean / enumeration prefixes)
-    const a = bindExpr(E, e.args[0], sharedLiteral(E, e.args[0]) ? it : null, loc);
+    const a = bindExpr(E, e.args[0], sharedLiteral(E, e.args[0]) ? it : wantedOf(E, e.args[0], it ?? (/^(integer|natural|positive)$/i.test(e.prefix.name ?? '') ? INT : pe?.t ?? null)), loc);
     if (it === CHAR && a.k === 'str' && a.value.length === 1) return { k: 'image', a: charConst(a.value), t: STR, it };
     return { k: 'image', a, t: STR, ...(it ? { it } : {}), ...(at === 'to_string' ? { ts: true } : {}) };
   }
@@ -769,10 +769,10 @@ function bindAttr(E, e, loc) {
     case 'high': return cint(t.desc === undefined ? Math.max(t.left, t.right) : t.desc ? t.left : t.right);
     case 'low': return cint(t.desc === undefined ? Math.min(t.left, t.right) : t.desc ? t.right : t.left);
     case 'pos': return fold({ k: 'conv', a: bindExpr(E, e.args[0], t, loc), ext: false, t: INT });
-    case 'val': return fold({ k: 'conv', a: bindExpr(E, e.args[0], null, loc), ext: true, t });
+    case 'val': return fold({ k: 'conv', a: bindExpr(E, e.args[0], wholeType(E, e.args[0]), loc), ext: true, t });
     case 'succ': case 'pred': case 'leftof': case 'rightof': {
       // ('leftof is 'pred, 'rightof is 'succ; the other way round for a descending integer subtype)
-      const a = bindExpr(E, e.args[0], sharedLiteral(E, e.args[0]) ? t : null, loc);
+      const a = bindExpr(E, e.args[0], sharedLiteral(E, e.args[0]) ? t : wantedOf(E, e.args[0], t), loc);
       const up = at === 'succ' || (at === 'rightof') !== !!t.rdown;
       if (t.kind === 'int') return fold({ k: 'bin', o: up ? '+' : '-', a, b: cint(1), t: INT });
       return fold({ k: 'bin', o: up ? '+' : '-', a, b: { k: 'c', val: V.fromInt(1, a.t.w, false), t: vecT(a.t.w) }, t });
@@ -819,14 +819,14 @@ function bindApply(E, e, expect, loc) {
     // m(i, j) of a multi-dimensional array (an array of arrays): one index per dimension
     while (args.length > 1 && base.t.kind === 'array') {
       const a = args.shift();
-      base = fold({ k: 'elem', base, index: bindExpr(E, a.named !== undefined ? a.value : a, base.t.ix, loc), t: base.t.elem });
+      base = fold({ k: 'elem', base, index: bindExpr(E, a.named !== undefined ? a.value : a, base.t.ix ?? wholeType(E, a.named !== undefined ? a.value : a), loc), t: base.t.elem });
     }
     if (args.length !== 1) throw new ElabError(`'${name}' indexed with ${args.length} indices`, loc);
     const a = args[0].named !== undefined ? args[0].value : args[0];
     if (a.op === 'slice' && a.base == null) return fold(sliceNode(E, base, a.left, a.right, loc, a.dir));
     return fold(indexNode(E, base, a, loc));
   }
-  if (entry && entry.kind === 'func') return !e.pkg && packageCall(E, entry, name, args, { bind: a => bindExpr(E, a, null, loc), elabType, argType, sameType, refused }) ? bindBuiltin(E, name, args, expect, loc) : bindCall(E, entry, args, name, loc);
+  if (entry && entry.kind === 'func') return !e.pkg && packageCall(E, entry, name, args, { bind: a => bindExpr(E, a, null, loc), elabType, argType, sameType, refused }) ? bindBuiltin(E, name, args, expect, loc) : bindCall(E, entry, args, name, loc, expect);
   if (entry && entry.kind === 'type') {
     const a = bindExpr(E, positional(args)[0], null, loc);
     const t = entry.t ?? (entry.unconstrained && elabType(E, { kind: 'named', name: e.name, pkg: e.pkg }, true));

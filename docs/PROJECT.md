@@ -712,7 +712,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the elements' type is an element. VHDL-93 has none of it: the type check refuses it there.
   Given to a parameter with no bounds, it has the direction of its slice's range: `(0 => a, 2 downto 1 => s)` is `2 downto 0` (#12029).
 * **Which overloaded VHDL function is called** where an argument says no type by itself (#12023), a string literal, an aggregate or an array's slice: the one that the other
-  arguments' types say, the literal of any vector type, the slice of its array's type.
+  arguments' types say, the literal of any vector type, the slice of its array's type. A literal of more than one enumeration is of any of them there: the
+  function is the one that gives the type wanted of the call (#12047), `q <= nxt(idle)`, and so is it for an aggregate whose choices are such literals and for an
+  `&` of vectors, which may be an array of them (#12067); an aggregate's choices are of its array's index type. A condition wants a boolean, `if ready(idle) then`,
+  a count, an index and a bound an integer, `to_unsigned(code(idle), 4)`, and the two sides of a comparison the one type that both may be of. Where nothing says which, an error says to write `type'(literal)`.
   An array indexed by an enumeration takes that type's literals wherever another type with the same ones is declared, before it or after it (#12053).
 * **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
   `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.
@@ -922,7 +925,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     and `-- silinx: ignore declared-operator` keeps a line whose operator does what VHDL's own does.
   - **A function or a procedure with several declarations of its name** (#11989, #11990, #11991) is the one VHDL calls, by the types
     of its arguments and of its result (`core/vhdl-types-called.js`). Where Silinx would call another, since they differ only in
-    the result, in `bit` and `std_logic` or in two integer types, or since the one needed is an IEEE package's that the design's
+    the result, in `bit` and `std_logic` or in two integer types, since an argument is a vector's literal of no type of its own
+    (`"010"`, `b & b`, `(b, b)`, #12047), or since the one needed is an IEEE package's that the design's
     hides, the call is an error at its line that names both, with where they are declared, and says to give one another name.
     A call that Silinx makes rightly has no message, whatever the other declarations are; `-- silinx: ignore other-overload`
     silences a line.

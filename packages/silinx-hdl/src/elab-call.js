@@ -17,7 +17,7 @@ import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNest
 import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, elementsFit, ofParts, sameSize, settled, withBounds } from './elab-bounds.js';
-import { boundType, enumOf, oneResult, sharedLiteral } from './elab-literal.js';
+import { argumentType, boundType, enumOf, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
 import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -93,7 +93,7 @@ export function given(args, i, name, loc) {
 
 export function bindBuiltin(E, name, rawArgs, expect, loc) {
   const args = positional(rawArgs);
-  const A = i => bindExpr(E, given(args, i, name, loc), null, loc);
+  const A = i => bindExpr(E, given(args, i, name, loc), argumentType(E, name, i, args[i], expect), loc);
   const C = i => V.toNum(constOf(E, A(i), loc));
   const conv = (a, w, s, ext = a.t.s, kind) => fold({ k: 'conv', a, ext, t: kind === 'int' ? INT : vecT(w, s) });
   // (std_logic_arith's conversions: an unknown bit makes the whole result X, #11150)
@@ -395,17 +395,17 @@ export const isChar = x => !!(x && ((x.op === 'str' && x.char) || (x.op === 'lit
 // VHDL overloaded subprogram: the alternative whose parameter types fit the actuals (first
 // exactly - signedness, type marks -, then with what has no type of its own, a string literal or an array's slice, of any
 // that it can have ('open', #12023), then by kind of type); the last declared one otherwise.
-export function pickOverload(E, entry, rawArgs, loc) {
+export function pickOverload(E, entry, rawArgs, loc, expect = null) {
   if (!entry.alts) return entry;
   let acts;
   try {
     acts = rawArgs.map(a => {
       const x = a?.named !== undefined ? a.value : a;
-      const lits = sharedLiteral(E, x);
-      return a == null ? null : x.op === 'aggregate' ? { named: a.named, items: x.items } : lits ? { named: a.named, lits } : { named: a.named, n: bindExpr(E, x, null, loc) };
+      const lits = sharedLiteral(E, x) ?? (sharedCall(E, x) && pickOverload(E, E.sc.lookup(x.name), x.args, loc, 'all').map(f => ({ t: elabType(f.E, f.decl.returnType, true) })));   // (nxt(idle): of the types it may give)
+      return a == null ? null : x.op === 'aggregate' ? { named: a.named, items: x.items, shared: sharedChoice(E, x.items) } : lits ? { named: a.named, lits } : { named: a.named, n: bindExpr(E, x, null, loc), cat: x.op === 'concat' && x };
     });
   } catch (e) {
-    if ((e instanceof ElabError || e instanceof SimError) && !e.callNesting) return entry;
+    if ((e instanceof ElabError || e instanceof SimError) && !e.callNesting && !e.whichCall) return expect === 'all' ? entry.alts : entry;
     throw e;
   }
   const fitsType = (n, pt, strict) => {
@@ -457,7 +457,7 @@ export function pickOverload(E, entry, rawArgs, loc) {
         return (c === 'others' ? F.filter(x => !given.includes(x)) : [f]).every(x => itemFits(i.value, x.t, strict));
       }));
     }
-    if (pt.kind !== 'array' && (pt.kind !== 'logic' || pt.scalar)) return false;
+    if ((pt.kind !== 'array' && (pt.kind !== 'logic' || pt.scalar)) || !indexedBy(E, choices, pt.ix)) return false;
     const parts = partsFit(items, pt, strict);
     if (parts !== null) return withParts && parts;
     if (pt.unconstrained ? open : !open && !choices.some(c => c?.range) && choices.length !== (pt.kind === 'array' ? pt.len : pt.w)) return false;
@@ -465,6 +465,7 @@ export function pickOverload(E, entry, rawArgs, loc) {
   };
   // a character literal ('q') is a character, not a one-character string (it binds as either)
   const charLit = k => { const r = rawArgs[k]; const x = r && r.named !== undefined ? r.value : r; return isChar(x?.op === 'qualified' && x.type === 'character' ? x.expr : x); };
+  let joined = expect === 'all' || acts.some(a => a?.lits || a?.shared);   // (an & of vectors may be an array of them: the function that gives the array wanted, or the only one, #12067)
   const fits = (alt, strict) => {
     const ps = alt.decl.params, used = new Set();
     if (acts.length > ps.length) return false;
@@ -477,17 +478,27 @@ export function pickOverload(E, entry, rawArgs, loc) {
       let pt;
       try { pt = elabType(alt.E, ps[i].type, true); } catch { return false; }
       if (charLit(k)) { if (pt.char) continue; if (pt.kind === 'str' && strict) return false; }
-      if (a.items ? !aggFits(a.items, pt, strict) : a.lits ? !a.lits.some(l => fitsType(l, pt, strict)) : !fitsType(a.n, pt, strict)) return false;
+      if (a.items ? !aggFits(a.items, pt, strict) : a.lits ? !a.lits.some(l => fitsType(l, pt, strict)) : !fitsType(a.n, pt, strict) && !(joined && joins(a.cat, pt) && a.n.t.kind === 'logic')) return false;
     }
     return ps.every((p, i) => used.has(i) || p.default);
   };
-  if (acts.some(a => a?.lits)) oneResult(entry.alts.filter(a => fits(a, true)), loc);
+  const able = joined ? entry.alts.filter(a => fits(a, 'open')) : [];
+  if (expect === 'all') return able;
+  if (able.length) return oneResult(able, expect, loc);   // (by the type wanted of it, #12047)
+  if (expect?.kind === 'array' && acts.some(a => a?.cat)) {
+    joined = true;
+    const it = entry.alts.filter(a => a.decl.returnType && alike(expect, elabType(a.E, a.decl.returnType, true)) && fits(a, 'open'));   // (a slice's type has no name)
+    if (it.length === 1) return it[0];
+    joined = false;
+  }
   for (const [strict, parts] of [[true, false], ['open', false], [true, true], ['open', true], [false, false], [false, true]]) {
     withParts = parts;
     const alt = entry.alts.find(a => fits(a, strict));
     if (alt) return alt;
   }
-  return entry;
+  joined = true;
+  const it = entry.alts.filter(a => fits(a, 'open'));
+  return it.length === 1 ? it[0] : entry;
 }
 
 // The expected type of a subprogram's k-th actual when it is an aggregate: its parameter's type,
@@ -495,10 +506,12 @@ export function pickOverload(E, entry, rawArgs, loc) {
 // (#10459), or a vector with no range for named choices (#11617), or VHDL's & for a parameter of an array type (#10396); null otherwise
 export function aggregateParamType(entry, k, a, E) {
   const text = entry.E?.lang === 'vhdl' && (a?.op === 'str' || (a?.op === 'lit' && !a.scalar));   // (a string literal, #11311)
-  if (a?.op !== 'aggregate' && a?.op !== 'pattern' && a?.op !== 'concat' && !text && !sharedLiteral(E, a)) return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
+  const several = a?.op === 'apply' && !a.pkg && entry.E?.lang === 'vhdl' && !!E.sc.lookup(a.name)?.alts;   // (a call that its result may settle, #12047)
+  if (a?.op !== 'aggregate' && a?.op !== 'pattern' && a?.op !== 'concat' && !text && !several && !sharedLiteral(E, a)) return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
   let at = null;
   try { at = elabType(entry.E, entry.decl.params[k].type, true); } catch { at = null; }
   if (text) return isText(a, at) ? at : null;
+  if (several) return at?.kind === 'array' || sharedCall(E, a) ? at : null;
   if (a.op === 'ref') return enumOf(at);   // (a literal of more than one type, #11944)
   return at && (a.op === 'concat' ? joins(a, at) : !at.unconstrained || (a.op === 'aggregate' && (at.kind === 'array' || (at.kind === 'logic' && a.items.some(i => i.choices))))) ? at : null;
 }
@@ -525,9 +538,9 @@ export function turnTo(n, t) {
   return fold({ k: 'turn', a: n, t: as(n.t, t) });
 }
 
-export function bindCall(E, entry, rawArgs, name, loc) {
+export function bindCall(E, entry, rawArgs, name, loc, expect = null) {
   if (entry.method) return svClasses(ElabError, loc).callNode(E, bindExpr(E, { op: 'ref', name: 'this' }, null, loc), entry.mname, rawArgs, loc, false);   // (a class's method in another: this's, #8804)
-  entry = pickOverload(E, entry, rawArgs, loc);
+  entry = pickOverload(E, entry, rawArgs, loc, expect);
   const decl = entry.decl;
   if (decl.kind === 'task') throw new ElabError(`'${name}' is a procedure/task, not a function`, loc);
   if (rawArgs.filter(a => !(a && a.named !== undefined)).length > decl.params.length) throw new ElabError(`too many arguments in call to '${name}'`, loc);

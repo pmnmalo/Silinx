@@ -208,7 +208,9 @@ export class Pass {
       case 'wait': this.condition(s.c, scope); if (s.t) this.expect(s.t, this.standard.time, scope, 'value'); break;
       case 'assert':
         this.condition(s.c, scope);
+        this.called.message = true;
         if (s.msg) this.expect(s.msg, this.standard.string, scope, 'value');
+        this.called.message = false;
         if (s.sev) this.expect(s.sev, this.standard.severity, scope, 'value');
         break;
       case 'return': this.condition(s.c, scope); if (s.e) { if (ret) this.expect(s.e, ret, scope, 'value', { to: 'return' }); else this.value(s.e, scope); } break;
@@ -248,7 +250,7 @@ export class Pass {
     const fns = (den.fns || []).filter(d => d.d === 'fn' && !d.ret);
     if (!fns.length || scope.open) return;
     const found = fns.filter(f => this.matches(f, args, scope));
-    this.called.procedure(p, args, found, fns);
+    this.called.procedure(p, args, found, fns, scope);
     if (found.length === 1) { this.intoParams(found[0], args, scope); for (const [q, a] of this.associate(found[0], args) || []) if (a.e && !this.isRange(a.e, scope)) this.called.settle(a.e, q.t, scope); }
     if (!found.length) this.badCall(p.k === 'call' ? p : { k: 'call', p, args, line: p.line, col: p.col }, fns, scope);
   }
