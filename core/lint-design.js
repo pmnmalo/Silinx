@@ -1,9 +1,10 @@
 // Silinx design checks - the later rules (#405: out of designChecks in core/lint.js): combinational loops, signals
 // unused or never assigned (inputs bit by bit), names that differ only in case, clocks, Verilog's = and <= in
 // clocked and combinational blocks, integers without a range.
+import { calledBodies } from './bound-walk.js';
 import { readsOf } from './elaborate.js';
 import { undrivenParts } from './lint-undriven.js';
-import { addBits, eachStmt, exprsOf, hasEdgeOf, readBits, sameBits, short, targetBits, targetIndexExprs, unusedRanges } from './lint.js';
+import { addBits, eachStmt, exprsOf, givenOf, hasEdgeOf, readBits, sameBits, short, targetBits, targetIndexExprs, unusedRanges } from './lint.js';
 
 /** designChecks' later rules, their findings added (nothing returned). */
 export function mountDesignRules(ctx) {
@@ -109,7 +110,7 @@ export function mountDesignRules(ctx) {
       if (!st.has(p.inst)) continue;
       if (p.kind === 'native' || !p.body) return null;
       const r = new Map();
-      eachStmt(p.body, (s) => readBits(exprsOf(s), r));
+      for (const b of [p.body, ...calledBodies(p.body)]) eachStmt(b, (s) => readBits(givenOf(s), r));
       for (const tr of p.triggers || []) if (tr.sig === sig && tr.edge !== 'any') return null;
       if (!r.has(sig) || r.get(sig) === null) return null;
       for (const b of r.get(sig)) if (typeof b === 'number') bits.add(b); else return null;

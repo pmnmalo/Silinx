@@ -671,6 +671,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `'event`, `'stable`, `'last_value` and `'last_event` take such a part too, and speak of its own events (#11310); a clock or a reset kept in a record or in an array is synthesized as any other.
   A sensitivity list with a part of a signal, in a process that reads another part of it, has the warning of a missing signal, which names the whole signal (#11319). At an index that changes, it is given only when every value
   that the index can have is known (a loop's constant bounds, its subtype or its width) and one of them reads a part that is not listed.
+* **What a task, a void function or a procedure reads** (#11913) by its name, or is given in its call, the process that calls it reads: Check Syntax does not say of such an input or signal that it is never used, and of a bus
+  it names the bits alone that neither the process nor what it calls reads. What nothing calls reads nothing. So two drivers of a signal that only a
+  procedure reads are an error.
 * **SystemVerilog's `always_comb` and `always_latch`** (#11908; IEEE 1800-2017, 9.2.2.2.1) run first at time 0, after every `initial` and `always` has started, and then when a signal
   changes that they read, or that a function they call reads, by those that it calls too; not one that only a task reads. A signal that the block gives with `<=` and reads wakes it too, so
   that the simulation does as the circuit. An `always @*`, or an `always_comb` that calls a task, whose signals only the task or the function it calls reads waits for nothing:

@@ -1,8 +1,8 @@
 // Silinx design checks - the parts of a signal or of an output port that nothing assigns, the rest assigned (#11592): a
 // vector's bits, an array's element, a record's field. What a statement writes or reads and is not known is taken as the
 // whole signal when written, and the signal is then left alone when read: the rule says less than XST rather than more.
-import { collectRW, walk } from './bound-walk.js';
-import { eachStmt, exprsOf, indexValues, partsRead, rootSig, scalars, short, targetIndexExprs, unusedRanges } from './lint.js';
+import { calledBodies, collectRW, walk } from './bound-walk.js';
+import { eachStmt, givenOf, indexValues, partsRead, rootSig, scalars, short, targetIndexExprs, unusedRanges } from './lint.js';
 
 const INNER = new Set(['blk', 'if', 'case', 'for', 'forrange', 'while', 'repeat', 'forever', 'event', 'delay', 'fork']);
 const SKIP = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers', 'inst']);
@@ -15,7 +15,8 @@ const steady = n => !n?.base || (!INDEXES.some(k => n[k]?.k && changing(n[k])) &
 function partsOf(p, write) {
   const out = new Map();
   let values = null;
-  const valuesOf = n => (values ??= indexValues(p.body))(n);
+  let body = p.body;   // (the process's, then those of what it calls: each its own loops, #11913)
+  const valuesOf = n => (values ??= indexValues(body))(n);
   const all = sig => out.set(sig, null);
   const put = (n, sig) => {
     if (out.get(sig) === null) return;
@@ -37,12 +38,14 @@ function partsOf(p, write) {
     return false;
   }, SKIP);
   const target = L => { if (L.k === 'cat') L.parts.forEach(target); else if (rootSig(L)) put(L, rootSig(L)); };
-  eachStmt(p.body, (s) => {
+  const visit = (s) => {
     if (s.k === 'asg') { if (write) target(s.target); else { read(s.value); targetIndexExprs(s.target).forEach(read); } return; }
-    if (!write) exprsOf(s).forEach(read);
+    if (!write) givenOf(s).forEach(read);
     // (a procedure's or a task's: whole when written, not known when read)
     if (!INNER.has(s.k)) for (const sig of collectRW(s)[write ? 'writes' : 'reads']) if (write || !out.has(sig)) all(sig);
-  });
+  };
+  eachStmt(body, visit);
+  if (!write) for (body of calledBodies(p.body)) { values = null; eachStmt(body, visit); }
   return out;
 }
 

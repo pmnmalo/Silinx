@@ -27,7 +27,7 @@
 // Testbench files (role 'sim') only get the rules, not the warnings.
 import * as V from './values.js';
 import { clocksOf } from './schematic.js';
-import { unseenReads, walk } from './bound-walk.js';
+import { calledBodies, collectRW, unseenReads, walk } from './bound-walk.js';
 import { readsOf } from './elaborate.js';
 import { simulationBranch, synthesisSkips } from './translate-off.js';
 import { mountDesignRules } from './lint-design.js';
@@ -87,6 +87,8 @@ export function exprsOf(s) {
     default: return [];
   }
 }
+/** The same, and what a call of a task or a procedure is given (#11913). */
+export const givenOf = s => (s.k !== 'task' ? exprsOf(s) : [...(s.args || []), ...(s.sigReads || []), ...(s.outTargets || []).flatMap(L => targetIndexExprs(L))].filter(Boolean));
 export function targetIndexExprs(L, out = []) {
   if (!L || typeof L !== 'object') return out;
   if (L.k === 'cat') { L.parts.forEach(p => targetIndexExprs(p, out)); return out; }
@@ -450,6 +452,7 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
   const push = (m, k, v) => { let a = m.get(k); if (!a) m.set(k, a = []); if (!a.includes(v)) a.push(v); };
   for (const p of procs) {
     for (const s of p.reads || []) push(readers, s, p);
+    if (p.body) for (const b of calledBodies(p.body)) for (const s of collectRW(b).reads) push(readers, s, p);   // (what a task or a procedure it calls reads by name, #11913)
     for (const t of p.triggers || []) if (t.edge !== 'any' || p.kind === 'native') push(readers, t.sig, p);
     for (const s of p.writes || []) push(writers, s, p);
   }
