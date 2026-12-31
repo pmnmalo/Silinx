@@ -21,7 +21,7 @@ import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js'
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
-import { withBounds } from './elab-bounds.js';
+import { arrayOf, constrain, elementsFit, noBounds, partly, recordOf, settled, withBounds } from './elab-bounds.js';
 import { outsideErrors, valueWithin } from './elab-turns.js';
 import { boundType, defLiterals, enumOf, literalsUse, markType, usedBoth } from './elab-literal.js';
 export { bindBlock, cI } from './elab-stmt.js';
@@ -319,14 +319,15 @@ export function bindDecl(E, d) {
       const prev = E.lang === 'verilog' ? E.sc.local?.(d.name) : null;   // (a typedef class's class, #8665)
       const fwd = prev?.kind === 'type' && prev.t?.kind === 'class' && prev.t.cls.pending ? prev.t : null;
       // (C #(…) of a class declared later by typedef class: bound at the package's end, uvm_event_pool, #8665)
-      const t = { ...(fwd ? svClasses(ElabError, d.loc).typedefClass(E, fwd, d.type) : elabType(E, d.type)), name: d.name };
+      const t = { ...(fwd ? svClasses(ElabError, d.loc).typedefClass(E, fwd, d.type) : elabType(E, d.type, E.lang === 'vhdl')), name: d.name };
       E.sc.def(d.name, { kind: 'type', t });
       return;
     }
     case 'const': {
-      const t = d.type ? elabType(E, d.type, true) : null;
+      let t = d.type ? elabType(E, d.type, true) : null;
       if (d.specparam) E.ctx.specparams = true; else refuseSpecparam(E, d.value, d.loc);   // (#11232)
       let n = bindExpr(E, d.value, t, d.loc);
+      if (t?.partial) t = settled(t, n.t, `the constant '${d.name}'`, d.loc);   // (#11966)
       if (E.entry && !isConstNode(n)) { atEntry(E, d, t && !t.unconstrained && !t.signedOnly ? t : n.t, true); return; }
       if (t?.signedOnly) n = signedOnly(n);
       else if (E.lang === 'verilog' && t && t.kind !== 'str') { n = strVec(E, n); ctxSize(n, t.w); }   // (a string's: its text)
@@ -440,14 +441,16 @@ const elementsOf = t => (t.kind !== 'array' ? 0 : t.fields ? t.fields.reduce((a,
 
 /** The type that ts describes; a type larger than MAX_BITS or MAX_ELEMENTS is an error, before any value of it is made. */
 export function elabType(E, ts, allowUnconstrained = false) {
-  const t = typeOf(E, ts, allowUnconstrained);
+  const t = typeOf(E, ts);
   if (t.kind === 'array') { const n = elementsOf(t); if (n > MAX_ELEMENTS) throw new ElabError(`array too large (${n} elements)`); }
   const w = bitsOf(t);
   if (w > MAX_BITS) throw new ElabError(widthMessage('the type', w));
+  if (!allowUnconstrained && E.lang === 'vhdl' && (t.partial || (t.kind === 'array' && t.unconstrained))) throw noBounds(t);
   return t;
 }
 
-function typeOf(E, ts, allowUnconstrained) {
+function typeOf(E, ts) {
+  if (ts.con && ts.kind !== 'named') return constrain(E, elabType(E, { ...ts, con: null, range: null, unconstrained: ts.kind === 'logic' && !!(ts.range || ts.unconstrained) }, true), ts.con);
   // SystemVerilog packed dimensions after the first one (logic [0:3][7:0]): the outer dimensions
   // are arrays of the inner ones
   if (ts.kind === 'logic' && ts.inner?.length) {
@@ -535,12 +538,11 @@ function typeOf(E, ts, allowUnconstrained) {
     case 'character': return ts.range ? ranged(E, CHAR, ts.range) : CHAR;
     case 'vif': return svClasses(ElabError, ts.loc).vifType(E, ts);   // (a virtual interface, #8836)
     case 'array': {
-      const elem = elabType(E, ts.elem);
+      const elem = elabType(E, ts.elem, true);
       if (ts.range?.dyn) return svClasses(ElabError, ts.loc).queueType(E, ts.range, elem, ts.loc || E.inst?.loc);   // (a dynamic array, a queue: #8782)
-      if (!ts.range) return { kind: 'array', unconstrained: true, elem, w: 0, ...indexStart(E, ts.index) };
-      const r = evalRange(E, ts.range, ts.index && E.ctx.sharedLits ? indexStart(E, ts.index).ix : null), { left, right, desc } = r;
-      const lo = Math.min(left, right), len = rangeLen(r);
-      return { kind: 'array', left, right, desc, lo, len, elem, w: elem.w, ...(r.ix && { ix: r.ix }) };
+      if (!ts.range) return { kind: 'array', unconstrained: true, elem, w: 0, ...indexStart(E, ts.index), ...partly(elem) };
+      const r = evalRange(E, ts.range, ts.index && E.ctx.sharedLits ? indexStart(E, ts.index).ix : null);
+      return arrayOf(elem, r, rangeLen(r));
     }
     case 'named': {
       // (p::t written as one name, in a class's method: its package's, when no scope names it so, #8665)
@@ -552,13 +554,9 @@ function typeOf(E, ts, allowUnconstrained) {
         throw new ElabError(`unknown type '${ts.name}'`);
       }
       if (e.t?.kind === 'classtpl' || ts.params) return svClasses(ElabError, ts.loc).specialize(E, e.t, ts.params || [], ts.name, ts.loc);   // (#8804)
-      if (e.unconstrained) {
-        if (!ts.range) {
-          if (allowUnconstrained) return { kind: 'array', unconstrained: true, elem: elabType(E, e.unconstrained.elem), w: 0, name: e.name, ...indexStart(E, e.unconstrained.index) };
-          throw new ElabError(`unconstrained type '${ts.name}' needs an index range`);
-        }
-        return { ...elabType(E, { ...e.unconstrained, range: ts.range }), name: e.name };
-      }
+      const con = ts.con ?? (ts.range && (e.unconstrained || (e.t.kind === 'array' && e.t.unconstrained)) ? [ts.range] : null);
+      const base = e.unconstrained ? { ...elabType(E, e.unconstrained, true), name: e.name } : e.t;
+      if (con || e.unconstrained) return con ? constrain(E, base, con, ts.loc) : base;
       if (ts.range && e.t.kind === 'logic') return elabType(E, { kind: 'logic', range: ts.range, signed: e.t.s, mark: e.t.mark });
       // (a Verilog typedef: the type itself; a virtual interface's name is its interface's, kept: C #(T) with T a virtual
       // interface the same specialization as C #(virtual bus_if), #9092)
@@ -568,9 +566,7 @@ function typeOf(E, ts, allowUnconstrained) {
     case 'enum': throw new ElabError('anonymous enum types are not supported');
     case 'record': {
       // a record is an array of its fields (values: JS arrays), with one type per field
-      const fields = ts.fields.map(f => ({ name: f.name, t: elabType(E, f.type) }));
-      const n = fields.length;
-      return { kind: 'array', fields, left: 0, right: n - 1, desc: false, lo: 0, len: n, elem: fields[0]?.t || INT, w: fields.reduce((a, f) => a + (f.t.w || 0), 0) };
+      return recordOf(ts.fields.map(f => ({ name: f.name, t: elabType(E, f.type, true) })));
     }
   }
   throw new ElabError(`unsupported type '${ts.kind}'`);
@@ -957,6 +953,7 @@ export function checkAssignable(E, target, value, loc) {
   const tw = target.t.w, vw = value.t.w;
   if (target.t.kind === 'logic' && value.t.kind === 'logic' && tw !== vw && !value.t.scalar && !target.t.scalar && value.k !== 'c' && !target.t.moving && !value.t.moving)   // (moving: no length known here, #10628)
     diag(E, `width mismatch: target is ${tw} bits, value is ${vw} bits`, loc, 'warning');
+  elementsFit(target.t, value.t, 'the target', loc);   // (#11966)
 }
 
 // ---------------------------------------------------------------- read/write analysis

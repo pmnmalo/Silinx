@@ -5,7 +5,8 @@
 // is bound.
 import { boundsOf as runtimeBounds, isSlice } from './elab-length.js';
 import { hasLength, lengthOf } from './elab-sign.js';
-import { INT, fold, stdTypeName } from './elaborate.js';
+import { bindExpr } from './elab-expr.js';
+import { ElabError, INT, elabType, evalRange, fold, stdTypeName } from './elaborate.js';
 import * as V from './values.js';
 
 const LOGIC = new Set(['&', '|', '^', '~^', 'nand', 'nor']);
@@ -66,4 +67,106 @@ export function withBounds(n, e) {
 export function commonBounds(ns) {
   const [t] = ns.map(n => n.t);
   return t?.left !== undefined && ns.every(n => n.t.left === t.left && n.t.right === t.right && !!n.t.desc === !!t.desc) ? { left: t.left, right: t.right, desc: !!t.desc } : {};
+}
+
+// ---------------------------------------------------------------- the elements' bounds
+// VHDL-2008's arrays and records whose elements have no bounds of their own (#11966; IEEE 1076-2008, 5.3.2, 5.3.3 and 6.3):
+// type m is array (natural range <>) of std_logic_vector; signal x : m(0 to 1)(3 downto 0); a record's field, r(d(1 downto 0)).
+// A type with such an element still to be given its bounds is `partial` (at any depth); an object of one takes them from
+// its value where it has one (a constant, a parameter, a port and its actual), and is an error where it has none.
+
+/** Whether type t, or an element of it, has no bounds yet. */
+const isOpen = t => !!t && !!(t.unconstrained || t.partial);
+export const partly = (...ts) => (ts.some(isOpen) ? { partial: true } : null);
+const nameOf = t => t.name ?? 'the array';
+const sizeOf = t => (t.kind === 'array' && !t.fields ? t.len : t.w);
+
+/** An array type of `elem`, its bounds r an evaluated range's; one of fields, a record. */
+export const arrayOf = (elem, r, len) => ({ kind: 'array', left: r.left, right: r.right, desc: r.desc, lo: Math.min(r.left, r.right), len, elem, w: elem.w, ...(r.ix && { ix: r.ix }), ...partly(elem) });
+export const recordOf = fields => ({ kind: 'array', fields, left: 0, right: fields.length - 1, desc: false, lo: 0, len: fields.length, elem: fields[0]?.t || INT, w: fields.reduce((a, f) => a + (f.t.w || 0), 0), ...partly(...fields.map(f => f.t)) });
+// (a record with its fields' types given: still that record, `base`, to a conversion)
+const refield = (t, types) => ({ ...recordOf(t.fields.map((f, k) => ({ ...f, t: types[k] }))), base: t.base ?? t.fields, ...(t.name && { name: t.name }) });
+const reelem = (t, elem) => { const { partial: _p, ...rest } = t; return { ...rest, elem, w: t.unconstrained ? 0 : elem.w, ...partly(elem) }; };
+
+/** Type t with the constraints `con` of a subtype indication (the parser's, each level's: a range, null for `open`, or a record's
+ *  { fields: [{ name, con }] }). */
+export function constrain(E, t, con, loc) {
+  if (!con.length) return t;
+  const [c, ...rest] = con;
+  if (c?.fields) {
+    if (!t.fields) throw new ElabError(`a constraint of a record's fields given to '${nameOf(t)}', which is no record`, loc);
+    if (rest.length) throw new ElabError(`'${nameOf(t)}' has no elements to give bounds to: it is a record`, loc);
+    for (const { name } of c.fields) if (!t.fields.some(f => f.name === name)) throw new ElabError(`record '${nameOf(t)}' has no field '${name}'`, loc);
+    return refield(t, t.fields.map(f => { const own = c.fields.find(x => x.name === f.name); return own ? constrain(E, f.t, own.con, loc) : f.t; }));
+  }
+  if (t.fields) throw new ElabError(`a range given to '${nameOf(t)}', a record: write its fields' bounds, as in r(d(7 downto 0))`, loc);
+  const array = t.kind === 'array';
+  if (c && !t.unconstrained && t.kind !== 'str') throw new ElabError(array || (t.kind === 'logic' && !t.scalar) ? 'bounds given to an array that has its own already' : 'bounds given to an element that is no array', loc);
+  if (!array) {
+    if (rest.length) throw new ElabError('bounds given to an element that is no array', loc);
+    return !c ? t : t.kind === 'str' ? elabType(E, { kind: 'string', range: c }) : elabType(E, { kind: 'logic', range: c, signed: t.s, mark: t.mark });
+  }
+  const elem = constrain(E, t.elem, rest, loc);
+  if (!c) return reelem(t, elem);
+  const r = evalRange(E, c, t.ix);   // (ix: its index's type, a literal of two types there, #11944)
+  return { ...arrayOf(elem, r, r.isNull ? 0 : Math.abs(r.left - r.right) + 1), ...(t.name && { name: t.name }) };
+}
+
+/** Type t, as declared, its missing bounds those of type `of`, its value's: `what` names it. A length that t has is the value's too. */
+export function settled(t, of, what, loc) {
+  if (!isOpen(t)) {
+    if (sizeOf(t) !== sizeOf(of) && t.kind === of.kind && (t.kind === 'array' || t.kind === 'logic')) throw new ElabError(`${what}: a length of ${sizeOf(t)} is wanted, and what it is given has ${sizeOf(of)}`, loc);
+    if (t.kind === 'array' && !t.fields && t.len > 1 && !!t.desc !== !!of.desc) throw new ElabError(`${what}: an array of vectors against its value's direction is not supported`, loc);
+    return t;
+  }
+  if (t.kind !== of.kind || !!t.fields !== !!of.fields || isOpen(of) || of.moving) throw noBounds(t, loc);
+  if (t.kind !== 'array') return { ...of, s: t.s, ...(t.mark && { mark: t.mark }) };
+  if (t.fields) return refield(t, t.fields.map((f, k) => settled(f.t, of.fields[k].t, what, loc)));
+  const { unconstrained: _u, ...own } = t, elem = settled(t.elem, of.elem, what, loc);
+  if (!t.unconstrained && t.len !== of.len) throw new ElabError(`${what}: a length of ${t.len} is wanted, and what it is given has ${of.len}`, loc);
+  return reelem(t.unconstrained ? { ...own, left: of.left, right: of.right, desc: !!of.desc, lo: of.lo, len: of.len } : t, elem);
+}
+
+/** An error where two arrays, or two records, of one type have elements of other lengths: what takes (`what`, of type t) and what it is given. */
+export function elementsFit(t, of, what, loc) {
+  if (t.kind !== 'array' || of.kind !== 'array' || !!t.fields !== !!of.fields) return;
+  const wrong = t.fields ? (t.base ?? t.fields) === (of.base ?? of.fields) && t.fields.some((f, k) => !isOpen(f.t) && !sameSize(f.t, of.fields[k].t)) : !isOpen(t.elem) && !sameSize(t.elem, of.elem);
+  if (wrong) throw new ElabError(`${what} and what it is given have elements of two lengths`, loc);
+}
+
+/** The error of an object of type t, whose elements have no bounds, naming what to write. */
+export function noBounds(t, loc) {
+  if (t.unconstrained && t.kind === 'array') return new ElabError(`unconstrained type '${nameOf(t)}' needs an index range`, loc);
+  if (t.fields) {
+    const f = t.fields.find(x => isOpen(x.t));
+    return new ElabError(`the field '${f.name}' of '${nameOf(t)}' has no length here: give it, as in ${t.name ?? 'r'}(${f.name}(7 downto 0))`, loc);
+  }
+  return new ElabError(`the elements of '${nameOf(t)}' have no length here: give it, as in ${t.name ?? 'm'}(0 to 1)(7 downto 0)`, loc);
+}
+
+/** Type t, what an aggregate e is wanted of, its elements' missing bounds those of the elements that e gives, all of one length. */
+export function ofElements(E, e, t, loc) {
+  if (!t?.partial || t.kind !== 'array') return t;
+  if (t.fields) {
+    const given = f => { const k = t.fields.indexOf(f), it = e.items.some(i => i.choices) ? e.items.find(i => i.choices?.some(c => c === 'others' || c.name === f.name)) : e.items[k]; return it?.value; };
+    return refield(t, t.fields.map(f => (isOpen(f.t) && given(f) ? ofValue(E, given(f), f.t, loc) : f.t)));
+  }
+  const of = e.items.map(i => ofValue(E, i.value, t.elem, loc)), a = of[0];
+  if (!a) throw noBounds(t, loc);
+  for (const b of of) if (!sameSize(a, b)) throw new ElabError(`the elements that an aggregate gives '${nameOf(t)}' are not of one length`, loc);
+  return reelem(t, a);
+}
+
+/** The array type T of a concatenation, its elements' missing bounds those of its first operand's. */
+export const ofParts = (T, parts, nest, loc) => reelem(T, settled(T.elem, nest(parts[0].t) === nest(T) ? parts[0].t.elem : parts[0].t, `an element of '${nameOf(T)}'`, loc));
+export const sameSize = (a, b) => sizeOf(a) === sizeOf(b) && (a.kind !== 'array' || (a.fields ? a.fields.every((f, k) => sameSize(f.t, b.fields[k].t)) : sameSize(a.elem, b.elem)));
+
+// the type of e, a value of type t with no bounds
+function ofValue(E, e, t, loc) {
+  if (!isOpen(t)) return t;
+  if (e.op === 'aggregate' && t.kind === 'array') {
+    const to = ofElements(E, e, t, loc);
+    return to.unconstrained ? bindExpr(E, e, to, loc).t : to;
+  }
+  return settled(t, bindExpr(E, e, t, loc).t, `an element of '${nameOf(t)}'`, loc);
 }

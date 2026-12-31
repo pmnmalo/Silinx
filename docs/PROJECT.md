@@ -714,6 +714,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   arguments' types say, the literal of any vector type, the slice of its array's type.
 * **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
   `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.
+* **A VHDL-2008 array or record whose elements have no bounds** (#11966; IEEE 1076-2008, 5.3.2 and 5.3.3), `type m is array (natural range <>) of std_logic_vector`,
+  has them where it is used, a level at a time: `m(0 to 1)(3 downto 0)`, `m(open)(3 downto 0)`, a record's field `r(d(1 downto 0))`, at any depth, in a signal,
+  a variable, a subtype, a port. A constant, a parameter, a port, a generic and a function's result take from their value what their type leaves out. An object that has
+  nothing to take them from is an error that names the form to write (`the elements of 'm' have no length here: give it, as in m(0 to 1)(7 downto 0)`), and so are
+  bounds given twice, bounds of a field that the record has not, and a whole array or record given to one whose elements have another length.
 * **A weak value compared** (#11184): in the simulation `'H'` is not `'1'` and `'L'` is not `'0'` to `=`, `/=`, `<`, a `case` and `clk'event and clk = '1'`, of a `std_logic` and of a `std_logic_vector`, as IEEE 1076 and GHDL have it.
   `to_X01`, `to_bit`, `rising_edge`, `falling_edge`, `numeric_std`'s comparisons and those of `std_logic_arith`, `std_logic_unsigned` and `std_logic_signed` read the level. The first time that a weak value makes a line's comparison
   go another way than its level would, a warning at that line says so and names `to_X01`; none where the value written there is the weak one (`s = 'H'`). The synthesis, and a constant worked out before the simulation, take the level.

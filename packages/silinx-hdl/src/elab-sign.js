@@ -251,7 +251,7 @@ export function withLength(o, n, loc) {
 
 // ---------------------------------------------------------------- conversions between arrays (#11320, IEEE 1076-1993 7.3.5)
 // whether two types are one type to a conversion's elements: bits, integers, one enumeration, one record, arrays of them
-const sameType = (a, b) => a.kind === b.kind && a.w === b.w && !!a.s === !!b.s && a.names === b.names && a.fields === b.fields &&
+const sameType = (a, b) => a.kind === b.kind && a.w === b.w && !!a.s === !!b.s && a.names === b.names && (a.base ?? a.fields) === (b.base ?? b.fields) &&
   (a.kind !== 'array' || !!a.fields || (a.len === b.len && sameType(a.elem, b.elem)));
 const isBits = t => t.kind === 'logic' && !!t.scalar;
 
@@ -270,7 +270,7 @@ export function toArray(n, T, name, loc) {
 /** VHDL's T(n), T (named `name`) a record type of the design (#11852): n as it is, a record of that type, or of a subtype of it; no other is
  *  closely related (IEEE 1076-1993, 7.3.5). */
 export function toRecord(n, T, name, loc) {
-  if (n.t.fields !== T.fields) throw new ElabError(`a conversion to '${name}' of a value that is no record of that type`, loc);
+  if ((n.t.base ?? n.t.fields) !== (T.base ?? T.fields)) throw new ElabError(`a conversion to '${name}' of a value that is no record of that type`, loc);
   return n;
 }
 
