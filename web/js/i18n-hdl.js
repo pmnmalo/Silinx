@@ -232,6 +232,8 @@ const HDL_PT_PATTERNS = [
   [/^'(.*)' has no range$/, "'$1' não tem limites"],
   [/^cannot assign to '(.*)'$/, "não é possível atribuir um valor a '$1'"],
   [/^'(.*)' redeclared$/, "'$1' declarado de novo"],
+  [/^function '(.*)' is declared here and never given a body with these parameters$/, "a função '$1' é declarada aqui e nunca recebe um corpo com estes parâmetros"],
+  [/^procedure '(.*)' is declared here and never given a body with these parameters$/, "o procedimento '$1' é declarado aqui e nunca recebe um corpo com estes parâmetros"],
   [/^width mismatch: target is (.*) bits, value is (.*) bits$/, 'larguras diferentes: o destino tem $1 bits, o valor tem $2 bits'],
   // the simulation (interp*.js, simulator.js)
   [/^process '(.*)' loops forever without waiting \(missing wait\/delay\?\)$/, "o processo '$1' repete-se para sempre sem esperar (falta um wait / atraso?)"],

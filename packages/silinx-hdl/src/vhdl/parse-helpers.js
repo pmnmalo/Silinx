@@ -77,12 +77,13 @@ export function forRangeParts(v, range) {
 /** Merge package-body decls into package decls (bodies replace declarations, deferred constants get values). */
 export function mergePackageDecls(into, decls) {
   for (const d of decls) {
-    const idx = into.findIndex((x) => x.name === d.name && x.kind === d.kind &&
+    // (overloads whose parameters have the same names: the declaration with their types first, #12068)
+    const exact = d.kind === 'function' ? into.findIndex((x) => declares(x, d)) : -1;
+    const idx = exact >= 0 ? exact : into.findIndex((x) => x.name === d.name && x.kind === d.kind &&
       (d.kind !== 'function' || (x.declOnly && sameParams(x, d))));
     if (idx >= 0 && d.kind === 'function') {
       if (d.declOnly) continue;
-      // (impure in the package declaration: the body is impure too)
-      into[idx] = into[idx].purity === 'impure' && !d.purity ? { ...d, purity: 'impure' } : d;
+      into[idx] = bodyOf(into[idx], d);
     } else if (idx >= 0 && d.kind === 'const' && into[idx].value === null) {
       into[idx] = { ...into[idx], value: d.value, type: into[idx].type || d.type };
     } else {
@@ -90,6 +91,31 @@ export function mergePackageDecls(into, decls) {
     }
   }
 }
+
+/**
+ * The declarative part of an architecture, an entity, a process, a subprogram, a block or a generate: each subprogram declared
+ * first and given its body later (IEEE 1076-1993, 2.2) one, at its declaration's place (#12068). missing(d): one never given its body.
+ */
+export function joinBodies(decls, missing) {
+  if (!decls.some((d) => d.declOnly)) return decls;
+  const out = [];
+  for (const d of decls) {
+    const idx = d.kind === 'function' && !d.declOnly ? out.findIndex((x) => declares(x, d)) : -1;
+    if (idx >= 0) out[idx] = bodyOf(out[idx], d); else out.push(d);
+  }
+  return out.filter((d) => { if (d.declOnly) missing(d); return !d.declOnly; });
+}
+
+// The body d of the declaration x: impure when either is, with the defaults written in the declaration alone.
+function bodyOf(x, d) {
+  const params = d.params.map((p, k) => (p.default || !x.params[k].default ? p : { ...p, default: x.params[k].default }));
+  return { ...d, params, ...(x.purity === 'impure' && !d.purity ? { purity: 'impure' } : {}) };
+}
+
+// x is the declaration of the subprogram d: the same name, parameters, their types and the result's (a type's package written or not)
+const typeText = (t) => JSON.stringify(t, (k, v) => (k === 'loc' || k === 'pkg' ? undefined : v));
+const declares = (x, d) => !!x.declOnly && x.name === d.name && sameParams(x, d) &&
+  typeText([x.returnType, x.params.map((p) => p.type)]) === typeText([d.returnType, d.params.map((p) => p.type)]);
 
 function sameParams(a, b) {
   if (a.params.length !== b.params.length) return false;
