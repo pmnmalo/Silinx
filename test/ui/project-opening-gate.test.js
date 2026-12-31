@@ -67,17 +67,23 @@ const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row
 const errors = async (page) => (await page.consoleText()).split('\n').filter((l) => /^\s*(ERROR|WARNING|ERRO|AVISO)/.test(l));
 const dialog = (page, title) => page.eval((t) => [...document.querySelectorAll('.dlg-overlay')].some((d) => d.textContent.includes(t)), title);
 
-// Every read of a project failing from the moment `name` is the open one, as those a reload cuts
+// Every read of a project failing from the moment `name` is the open one, as those a reload cuts (the browser edition's, its storage's:
+// the reads that take its lock and the drawings' check's, as it is, which take none, #12033)
 const cut = (page, name) => page.eval((n) => {
   let on = false, p = window.Silinx.project;
-  const f = window.fetch, L = window.LockManager?.prototype, r = L?.request, fail = () => { throw new TypeError('the request was cut'); };
+  const f = window.fetch, G = window.Storage.prototype, r = G.getItem, fail = () => { throw new TypeError('the request was cut'); };
   window.fetch = async (u, o) => { if (on && (o?.method ?? 'GET') === 'GET' && /\/api\/projects\/[^/]+$/.test(new URL(String(u?.url ?? u), location.href).pathname)) fail(); return f(u, o); };
-  if (r && !document.querySelector('script[type="module"][src$="/js/app.js"]')) L.request = async function (...a) { if (on) fail(); return r.apply(this, a); };
+  if (!document.querySelector('script[type="module"][src$="/js/app.js"]')) G.getItem = function (k) { if (on && k.startsWith('silinx.standalone.project:')) fail(); return r.call(this, k); };
   Object.defineProperty(window.Silinx, 'project', { configurable: true, enumerable: true, get: () => p, set: (v) => { p = v; on = v?.name === n; } });
+}, name);
+// the browser edition's record of `name` gone from the moment it is the open one
+const goneOnceOpen = (page, name) => page.eval((n) => {
+  let p = window.Silinx.project;
+  Object.defineProperty(window.Silinx, 'project', { configurable: true, enumerable: true, get: () => p, set: (v) => { p = v; if (v?.name === n) localStorage.removeItem(`silinx.standalone.project:${n}`); } });
 }, name);
 const said = (why) => [`WARNING: the drawings' HDL files not checked: ${why}`, `ERROR: Open Project: ${why}`];
 SERVER.cut = said('the Silinx server is not running (start it with: node bin/silinx.js serve)');
-BROWSER.cut = said('the request was cut');
+BROWSER.cut = said('the browser storage could not be read (the request was cut)');
 const last = (page) => page.eval(() => [localStorage, sessionStorage].map((s) => s.getItem(Object.keys(s).find((k) => /lastProject$/.test(k)) ?? 'silinx.lastProject')));
 
 for (const ed of [SERVER, BROWSER]) {
@@ -141,12 +147,18 @@ for (const ed of [SERVER, BROWSER]) {
   ui('an opening that fails once the new one is the open one: said, no project open, the Start page; the next opens', async (page) => {
     await ed.make(page, 'FailA', 'FailB');
     await page.openProject('FailA');
-    await hold(page, 'FailB');
-    await open(page, 'FailB');
-    await held(page);
-    // (its folder, or its record, gone meanwhile)
-    if (ed === SERVER) await env.server.api('DELETE', '/api/projects/FailB'); else await page.eval(() => localStorage.removeItem('silinx.standalone.project:FailB'));
-    await release(page);
+    // (its folder, or its record, gone meanwhile, before the drawings' check reads it)
+    if (ed === SERVER) {
+      await hold(page, 'FailB');
+      await open(page, 'FailB');
+      await held(page);
+      await env.server.api('DELETE', '/api/projects/FailB');
+      await release(page);
+    } else {
+      await goneOnceOpen(page, 'FailB');
+      await open(page, 'FailB');
+      await page.eval(() => window.__open);
+    }
     await page.waitConsole(/^ERROR: Open Project: .*FailB/m);
     assert.deepEqual(await page.eval(() => [window.Silinx.project, document.getElementById('left').dataset.page, document.title.includes('Fail')]), [null, 'start', false]);
     assert.deepEqual((await errors(page)).map((l) => l.replace(/no project 'FailB'.*|project 'FailB' not found.*/, 'gone')), ["WARNING: the drawings' HDL files not checked: gone", 'ERROR: Open Project: gone']);
@@ -209,6 +221,28 @@ for (const ed of [SERVER, BROWSER]) {
     for (const l of await errors(page)) assert.match(l, /cannot save .*same\.vhd: the disk is full/);
   });
 }
+
+// (#12033: the check reads the project as it is, once the opening's own read migrated it)
+uiTest('#12033 browser edition: an HDL file changed while its project was closed is made again from its drawing at each opening, a warning', BROWSER.env, async (page) => {
+  const N = 'StaleB', V = 'basys2/src/lamps.vhd', edit = (mark) => page.eval((n, f, m) => { const k = `silinx.standalone.project:${n}`, p = JSON.parse(localStorage.getItem(k)); p.files[f] = p.files[f].replace('library', `-- ${m}\nlibrary`); localStorage.setItem(k, JSON.stringify(p)); }, N, V, mark);
+  const { project: json, files } = await env.server.api('GET', '/api/templates/traffic-fpga/files');
+  const ls = memStorage(), store = browserStore(ls);
+  await projectOps(() => store, { 'traffic-fpga': { json, files } }).create({ name: N, template: 'traffic-fpga' });
+  await page.goto(site.url);
+  await page.booted({ devices: true, what: 'site boot' });
+  await page.eval((all) => { for (const [k, v] of all) localStorage.setItem(k, v); }, [...ls.m]);
+  const lamps = await BROWSER.text(page, N, V);
+  assert.match(lamps, /library/);
+  for (const k of [1, 2]) {
+    await edit(`closed ${k}`);
+    assert.notEqual(await BROWSER.text(page, N, V), lamps);
+    await page.openProject(N);
+    assert.equal(await BROWSER.text(page, N, V), lamps);
+    assert.deepEqual((await errors(page)).slice(-1).map((l) => l.trim().replace(/version \d+/, 'version n')), [`WARNING: ${V} was changed outside Silinx: made again from basys2/src/lamps.bool.json, the drawing being its source; the changed file is kept in version n ("${V} changed outside Silinx").`]);
+    await page.eval(() => window.SilinxApp.closeProject());
+  }
+  assert.ok((await errors(page)).every((l) => l.includes(V)));
+}, { url: BROWSER.url, timeout: 240000 });
 
 uiTest('#11241 a project that cannot be opened: its error and the Start page, after each reload too, and another opens from there', () => env, async (page) => {
   await SERVER.make(page, 'BadA', 'BadB');
