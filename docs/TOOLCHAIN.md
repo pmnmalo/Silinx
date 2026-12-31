@@ -747,6 +747,10 @@ that one is taken (by a register of the LUT that selects the carry: `p <= not a;
 slice by the multiplexed output (AMUX to DMUX). The position's second flip-flop leaves by the same output, so Map puts none there.
 nextpnr's packer does not have the rule: such a design has Silinx's Map and nextpnr places its sites, as above.
 
+**The Spartan-6's route-through names** (#12017, `src/fpga/s6/xdl.js`): a LUT that only passes a signal on is named after it (`<signal>_rt`,
+`<signal>_rt5`). A second one of the same signal in a slice has its position's letter too (`<signal>_rt5C`): ISE's `xdl -xdl2ncd` refuses a
+slice with a name given twice.
+
 **The Spartan-6's F7 multiplexers in nextpnr** (#11906, `src/fpga/s6/f7-loops.js`): nextpnr's packer times an F7 from all of its slice's LUTs and
 bypass inputs, not from its own two LUTs and its select. When logic from its output comes back to the slice, nextpnr sees a combinational
 loop the design does not have, and stops. Place & Route looks for such a loop first, and gives the design Silinx's Map, whose sites
