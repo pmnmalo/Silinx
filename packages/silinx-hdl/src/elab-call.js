@@ -439,8 +439,8 @@ export function pickOverload(E, entry, rawArgs, loc) {
   // (one with parts, VHDL-2008's, #11965: each of the type itself, their elements as many as its own; null: no part among them)
   const partsFit = (items, pt, strict) => {
     const el = pt.kind === 'array' ? pt.elem : BIT, one = items.map(i => itemFits(i.value, el, strict)), text = n => (n?.t.kind === 'str' ? strAsLogic(n, { t: pt }) : n);
-    const nodes = items.map(({ value: x }) => (isChar(x) || pt.kind !== 'logic' ? own.get(x) : text(own.get(x))));   // ("10": a vector's)
-    const rows = nodes.map(n => !!n && isPart(E, n, pt)), size = t => (t.kind === 'array' ? t.len : t.w);
+    const nodes = items.map(({ value: x }) => (isChar(x) || pt.kind !== 'logic' ? own.get(x) : text(own.get(x))));   // ("10": a vector's; v(0 downto 0) is one too)
+    const rows = nodes.map(n => !!n && (isPart(E, n, pt) || (pt.kind === 'logic' && n.t.kind === 'logic' && !n.t.scalar))), size = t => (t.kind === 'array' ? t.len : t.w);
     if (!rows.includes(true)) return null;
     const known = !pt.unconstrained && items.every(i => !i.choices) && !nodes.some(n => n && (n.t.moving || hasLength(n)));
     if (known && nodes.reduce((a, n, k) => a + (rows[k] ? size(n.t) : 1), 0) !== size(pt)) return false;

@@ -5,7 +5,7 @@ import * as V from './values.js';
 import { bitpos } from './interp.js';
 import { MAX_BITS, MAX_ELEMENTS, widthMessage } from './util.js';
 import { BIT, CHAR, ElabError, INT, STR, constOf, defaultValue, evalRange, fold, vecT } from './elaborate.js';
-import { nest, ownVector } from './elab-call.js';
+import { nest, ownVector, turnTo } from './elab-call.js';
 import { bindExpr, bindTo } from './elab-expr.js';
 import { concatNode, hasLength, noLength } from './elab-sign.js';
 
@@ -41,11 +41,19 @@ const ofSign = (n, s) => (!!n.t.s === !!s ? n : { ...n, ...(n.k === 'c' && { val
 // the array of the type t of positional elements and parts (an array's evaluated once each), as & joins them
 const joined = (vals, rows, t, loc) => fold({ k: 'acat', parts: vals, rows, t, loc });
 
+// The direction of a named aggregate with no bounds of its own is that of a part's range, whether it goes down, null with no part
+// (IEEE 1076-2008, 9.3.3.3): (0 => e, 2 downto 1 => p) is (2 downto 0). part(k): whether the k-th item's value is one.
+function partsDesc(E, items, part, ix) {
+  for (const [k, it] of items.entries()) for (const c of it.choices ?? []) if (c.range && part(k)) return !!evalRange(E, c.range, ix).desc;
+  return null;
+}
+
 // An aggregate of an unconstrained array type takes its bounds (IEEE 1076-2008 9.3.3.3, #2548): a positional one
 // from the index subtype's left bound in its direction (`natural range <>`: 0 to n - 1), a named one from its
 // choices, in the index subtype's direction. (Elements are stored from the low index up.)
 function unconstrainedAggregate(E, e, expect, loc) {
-  const desc = !!expect.idesc, mk = (lo, len, elems) => fold({
+  let desc = !!expect.idesc;
+  const mk = (lo, len, elems) => fold({
     k: 'arr', elems, t: { ...expect, unconstrained: false, left: desc ? lo + len - 1 : lo, right: desc ? lo : lo + len - 1, desc, lo, len },
   });
   if (e.items.every(i => !i.choices)) {
@@ -57,9 +65,11 @@ function unconstrainedAggregate(E, e, expect, loc) {
     return mk(desc ? lb - elems.length + 1 : lb, elems.length, desc ? elems.reverse() : elems);
   }
   const at = new Map(), chosen = [];
-  for (const it of e.items) {
-    if (!it.choices) throw new ElabError('an aggregate mixes positional and named elements', loc);
-    const val = bindExpr(E, it.value, expect.elem, loc), part = isPart(E, val, expect);
+  if (e.items.some(it => !it.choices)) throw new ElabError('an aggregate mixes positional and named elements', loc);
+  const vals = e.items.map(it => bindExpr(E, it.value, expect.elem, loc)), parts = vals.map(n => isPart(E, n, expect));
+  desc = partsDesc(E, e.items, k => parts[k], expect.ix) ?? desc;
+  for (const [k, it] of e.items.entries()) {
+    const val = vals[k], part = parts[k];
     for (const ch of it.choices) {
       if (part && ch === 'others') onePlace(loc);
       if (ch === 'others') throw new ElabError('aggregate with others needs a constrained target', loc);
@@ -159,7 +169,8 @@ export function bindAggregate(E, e, expect, loc) {
   }
   if (expect.kind === 'array') {
     if (expect.unconstrained) return unconstrainedAggregate(E, e, expect, loc);
-    const slots = new Array(expect.len).fill(null), chosen = [], vals = e.items.map(it => bindTo(E, it.value, expect.elem, loc)), rows = vals.map(x => isPart(E, x, expect));
+    const slots = new Array(expect.len).fill(null), chosen = [], bound = e.items.map(it => bindTo(E, it.value, expect.elem, loc)), rows = bound.map(x => isPart(E, x, expect));
+    const vals = bound.map((x, k) => (rows[k] ? turnTo(x, { ...x.t, elem: expect.elem }) : x));   // (a part's elements as the array's own)
     if (rows.includes(true) && e.items.every(it => !it.choices)) {
       const len = vals.reduce((a, x, k) => a + (rows[k] ? x.t.len : 1), 0);
       if (len !== expect.len) wrongLength(len, expect.len, loc);
@@ -209,8 +220,9 @@ export function bindAggregate(E, e, expect, loc) {
     }
     const own = ownVector(E, e.items, !!expect.s, loc);   // (its choices' range, #11617)
     if (!own) throw new ElabError('aggregate with others needs a constrained target', loc);
-    const n = bindAggregate(E, e, own, loc);
-    return { ...n, t: { ...n.t, left: own.left, right: own.right, desc: false } };
+    const down = partsDesc(E, e.items, k => isPart(E, bindExpr(E, e.items[k].value, BIT, loc), BIT), null), to = down ? { ...own, left: own.right, right: own.left, desc: true } : own;
+    const n = bindAggregate(E, e, to, loc);
+    return { ...n, t: { ...n.t, left: to.left, right: to.right, desc: !!down } };
   }
   const w = t.w;
   // the bits each element gives, by bit position, [lo, hi, value] (a range of them one entry: #3555, no list of the
