@@ -32,8 +32,17 @@ const isVar = n => n?.k === 'sig' || n?.k === 'loc';
 const rootOf = n => { while (n?.base) n = n.base; return isVar(n) ? n : null; };
 // what tells an object: its signal, or its slot of the process's frame (null: an inlined procedure's own)
 const keyOf = n => (n.k === 'sig' ? n.sig : n.up == null ? n.i : null);
-/** Whether the value v may be the object L itself: b <= d when g = '1' else b; */
-const keepsIn = (v, L) => sameExpr(v, L) || (v.k === 'conv' && v.t.w === v.a.t.w && keepsIn(v.a, L)) || (v.k === 'cond' && (keepsIn(v.a, L) || keepsIn(v.b, L)));
+/** The values that the ways through value's ?: give, where one of them may be the object L itself (b <= d when g = '1' else b;): L, and
+ *  the others as they are; null when none is. With no recursion, for a chain of thousands of ?: (#3375). */
+function waysOf(value, L) {
+  const all = [{ v: value, up: null, own: false }];
+  for (const x of all) {
+    const { v } = x, inner = v.k === 'cond' ? [v.a, v.b] : v.k === 'conv' && v.t.w === v.a.t.w ? [v.a] : [];
+    if (sameExpr(v, L)) for (let y = x; y && !y.own; y = y.up) y.own = true;
+    else for (const a of inner) all.push({ v: a, up: x, own: false });
+  }
+  return all[0].own ? all.filter(x => (x.own ? sameExpr(x.v, L) : x.up.own)).map(x => x.v) : null;
+}
 
 /** Whether what the procedure fn calls names fn's own parameter q. */
 function reached(fn, q, body = fn.body, seen = new Set()) {
@@ -196,10 +205,8 @@ function keptValues(p, { later = false, env: known = new Map(), depth = 0 } = {}
         const { target: L, value: v } = s;
         if (s.nb && !later) return read(v, st);
         if (sameExpr(v, L)) return;
-        if (later && keepsIn(v, L)) {
-          if (v.k === 'conv') return run({ ...s, value: v.a }, st);
-          return join(st, [v.a, v.b].map(value => { const way = copy(st); run({ ...s, value }, way); return way; }));
-        }
+        const ways = later ? waysOf(v, L) : null;
+        if (ways) return join(st, ways.map(value => { const way = copy(st); run({ ...s, value }, way); return way; }));
         if (v.k === 'cond' && (sameExpr(v.a, L) || sameExpr(v.b, L))) {   // (x := v when c else x)
           read(v.c, st);
           const way = copy(st);

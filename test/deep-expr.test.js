@@ -123,6 +123,14 @@ function run(srcs) {
   return r.sim.log.map(l => `${l.kind}: ${l.text}`);
 }
 
+test(`#11855: the synthesis input of a latch that a chain of ${N} ?: keeps, with no warnings`, () => {
+  const chain = Array.from({ length: N }, (_, i) => `s == ${i} ? d[${i % 8}] : `).join('');
+  const text = `module chain(input [15:0] s, input [7:0] d, output reg y);\n  always @* y = ${chain}y;\nendmodule\n`;
+  const { text: out, warnings } = synthesisInput(elaborate(compile([{ path: 'chain.v', text }]), 'chain'));
+  assert.deepEqual(warnings, []);
+  assert.ok((out.match(/ \? /g) || []).length >= N);
+});
+
 for (const lang of ['vhdl', 'verilog']) {
   test(`#3375 ${lang}: expressions of ${N} terms check with no warnings and simulate as their short equivalents`, () => {
     const long = make(lang, N), short = make(lang, N, { short: true });
