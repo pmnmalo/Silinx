@@ -2250,6 +2250,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   drawing before they learnt that it was gone is both kept, as above (#9379).
 - **An editor's rename** (#9377) is made on the owner's disk as the owner's own: the file keeps its encoding, and a
   drawing whose generated HDL is renamed is linked to its new path. Only a file the owner shares is renamed.
+  One to another spelling of the same name (`m` to `M`, one file on many disks, #6240) is not made: the file stays as it was, a
+  drawing with what was drawn in it (#12092).
 - **Only a shared file is changed, renamed or deleted by an editor** (#9515, `core/collab-shared.js`): the owner's side
   checks it before each write, for a text and a drawing alike. Another file of the owner's folder (one too large to be
   shared) stays as it is, the editor's change undone, and the owner is told, in the console or `share_project`'s status. A

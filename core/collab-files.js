@@ -222,7 +222,8 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     const ok = c.kind === 'created'
       ? !onDisk.has(c.path) && (!same || (textEditable(doc, same, generated) && isShared(doc, same)))
       : onDisk.has(c.path) && isShared(doc, c.path) && textEditable(doc, c.path, generated);
-    if (!ok) { (c.kind === 'changed' && !onDisk.has(c.path) && textEditable(doc, c.path, generated) ? (out.gone ||= []) : out.undone).push(c.path); continue; }
+    // (not taken, a drawing's: its own file stays, never deleted for its new spelling, #12092)
+    if (!ok) { if (same) kept.add(same); (c.kind === 'changed' && !onDisk.has(c.path) && textEditable(doc, c.path, generated) ? (out.gone ||= []) : out.undone).push(c.path); continue; }
     // (a drawing whose HDL would be made over a file that is not shared)
     const why = whyNotWritten(doc, path, text, { files: onDisk, was: diskText(doc, path) });
     if (why) { warn(`${c.path}: an editor's change not written: ${why}`); out.refused = true; continue; }

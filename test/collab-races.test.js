@@ -43,6 +43,7 @@ const FOUND = [
   ['Load from Disk of a drawing while an editor\'s change of it is being written: the disk\'s for everyone, and on the disk (#11986)', 'programs', 'c946', [1, 3, 4, 6, 7]],
   ['live sharing goes on when the owner renames a drawing as an editor renames a text (#12004)', 'files', 'c198', [1, 2, 3, 4, 5]],
   ['an editor\'s change that comes before the one it builds on, the owner\'s connection lost between them, is kept (#11996)', 'everything', 's10', [3, 4, 5, 8]],
+  ['an editor changes only the case of a drawing\'s name: the drawing stays, with what that editor drew in it (#12092)', 'network', 'c75', [4, 8]],
   ['a page loaded again after its network went with no word comes back in (#11997)', 'network', 's65', [4, 7, 8]],
   ['what an editor typed as the owner\'s page is loaded again is kept (#12008)', 'network', 'c40', [2, 4]],
   ['what an editor drew as the owner\'s page is loaded again is kept (#12008)', 'network', 'c81', [10, 11]],

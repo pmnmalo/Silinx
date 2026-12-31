@@ -606,3 +606,18 @@ test('#11389 ownSaves: a file is read while no save of the owner\'s is on its wa
   await assert.rejects(saves.read('a', async () => { throw new Error('gone'); }), /gone/);
   assert.deepEqual([saves.begun('a'), saves.begun('b')], [2, 0]);   // (#11391)
 });
+
+test('#12092 an editor changes only the case of the name of a drawing, or of a generated HDL file: not taken, and the file stays on the owner\'s disk', async () => {
+  const M = 'src/m.fsm.json', fsm = JSON.stringify({ version: 1, kind: 'fsm', name: 'm', inputs: [], outputs: [], states: [{ id: 's1', name: 'IDLE', x: 1, y: 1 }], transitions: [], initial: 's1', generatedFile: 'src/m.vhd' }, null, 2);
+  for (const [from, to] of [[M, 'src/M.fsm.json'], ['src/m.vhd', 'src/M.vhd']]) {
+    const files = { [M]: fsm, 'src/m.vhd': '-- generated\n' }, owner = projectDoc(), editor = new Y.Doc(), { d, calls, store } = disk({ files }), warned = [];
+    publishProject(owner, { project: d.json, files, owner: 'Ana', bases: new Map() });
+    Y.applyUpdate(editor, Y.encodeStateAsUpdate(owner));
+    const ev = nextChange(owner);
+    renameFile(editor, from, to);
+    Y.applyUpdate(owner, Y.encodeStateAsUpdate(editor, Y.encodeStateVector(owner)), 'remote');
+    const r = await applyEdits(owner, await ev, store, { warn: t => warned.push(t), generated: new Set(['src/m.vhd']) });
+    assert.deepEqual([r.written, r.removed, r.undone, r.refused], [[], [], [to], false], from);
+    assert.deepEqual([d.files, calls, warned], [files, [], []], from);
+  }
+});
