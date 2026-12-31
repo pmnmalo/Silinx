@@ -5,6 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
 import { simulate } from '../core/compile.js';
+import { loadInterfaces } from '../packages/silinx-hdl/src/verilog/sv-interfaces-lazy.js';
+
+await loadInterfaces();   // (an assignment pattern's module is loaded with the classes, as the app's compiles await them, #12025)
 
 function run(source) {
   const r = simulate([source], 'tb');
