@@ -47,17 +47,38 @@ test('delayed(): a WebSocket whose messages go and come that much later, in thei
 // that took its whole part 1.7 times slower than others). The work is none of Silinx's: a slower product moves the median alone
 const fileBound = work => 60 * Math.max(1, work / 5);
 const fileInTime = r => r.median < fileBound(r.work);
+// the cursor's and the activity's (ms): a frame after the event, then at once: the views are 50 to 150 ms apart, more than
+// OWNER_VIEW_MS (before #4647: 140 ms and more). Those are two timers, each as late as the machine fires them before and after
+// (#11812); a product that keeps the page busy, which makes them late meanwhile, does not move it
+const pacedBound = timers => SOON_MS + OWNER_VIEW_MS + 2 * timers;
+// (Windows' timers tick every 15.6 ms: a message's wait can take one tick, the manual CI's 15.5 ms, #4938)
+const TICK = process.platform === 'win32' ? 16 : 0;
+const bound = (c, r) => (c === 'file' ? fileBound(r.work) : r.timers !== undefined ? pacedBound(r.timers) : 15 + TICK);
+// a case late is measured again, twice at most: a machine busy for a second is not the next time (#11812: the activity's 109.5 ms
+// on a Windows runner), the product's delay is there each time
+async function settled(c, r, again) {
+  for (let i = 0; i < 2 && !(r.median < bound(c, r)); i++) r = await again();
+  return r;
+}
+// a file held for three times the bound of this machine as it is now. It may slow down while the file is measured, its bound with it
+// (#11812: held 245 ms, the CI's Mac three times slower meanwhile, its bound 254 ms): then the hold says nothing of the detection,
+// and it is measured again with the hold of the slower machine. What decides it is the fixed work alone, never the file's time
+async function heldFile(path, { measured = measure, work = fixedWork, tries = 5 } = {}) {
+  let ms = summary([await work(), await work(), await work()]).median;
+  for (let i = 1; ; i++) {
+    const hold = 3 * fileBound(ms), { file } = await measured({ path, rtt: 2 * hold, cases: ['file'], n: 10, work: true });
+    if (2 * fileBound(file.work) <= hold || i === tries) return { hold, file, tries: i };
+    ms = file.work;
+  }
+}
 
 test('on each path, no delay: a keystroke, a drawing\'s edit and an editor\'s keystroke in a few ms; the cursor and the activity within the owner\'s pace', async () => {
   for (const path of PATHS) {
-    const r = await measure({ path, rtt: 0, cases: ['keystroke', 'drawing', 'editor', 'cursor', 'activity', 'file'], n: 10, work: true });
-    // (Windows' timers tick every 15.6 ms: a message's wait can take one tick, the manual CI's 15.5 ms, #4938)
-    const tick = process.platform === 'win32' ? 16 : 0;
-    for (const c of ['keystroke', 'drawing', 'editor']) assert.ok(r[c].median < 15 + tick, `${path} ${c}: ${JSON.stringify(r[c])}`);
-    assert.ok(fileInTime(r.file), `${path} file: ${JSON.stringify(r.file)}, ${Math.round(fileBound(r.file.work))} ms at most`);
-    // (a frame after the event, then at once: the views are 50 to 150 ms apart, more than OWNER_VIEW_MS; before #4647:
-    // 140 ms and more)
-    for (const c of ['cursor', 'activity']) assert.ok(r[c].median < SOON_MS + OWNER_VIEW_MS, `${path} ${c}: ${JSON.stringify(r[c])}`);
+    const cases = ['keystroke', 'drawing', 'editor', 'cursor', 'activity', 'file'], all = await measure({ path, rtt: 0, cases, n: 10, work: true });
+    for (const c of cases) {
+      const r = await settled(c, all[c], async () => (await measure({ path, rtt: 0, cases: [c], n: 10, work: true }))[c]);
+      assert.ok(r.median < bound(c, r), `${path} ${c}: ${JSON.stringify(r)}, ${Math.round(bound(c, r))} ms at most`);
+    }
   }
 });
 
@@ -66,16 +87,51 @@ test('a large file\'s bound follows the machine, not the product (#11451): a del
   assert.ok(fileInTime({ median: 60.7, work: 8 }));
   for (const work of [1, 5]) assert.ok(!fileInTime({ median: 60.7, work }), 'a fast machine\'s bound is the 60 ms of before');
   assert.ok(!fileInTime({ median: 130, work: 10 }), 'twice slower: 120 ms');
-  // a file held for three times the bound of this machine, now (it may slow down meanwhile): late on each path; the fixed work
-  // does not take the delay in
-  const hold = 3 * fileBound(summary([await fixedWork(), await fixedWork(), await fixedWork()]).median);
+  // a file held for three times the bound of this machine: late on each path; the fixed work does not take the delay in
   for (const path of PATHS) {
-    const { file } = await measure({ path, rtt: 2 * hold, cases: ['file'], n: 10, work: true });
+    const { hold, file } = await heldFile(path);
     assert.ok(file.median >= hold && file.work < hold, `${path}: ${JSON.stringify(file)}`);
     assert.ok(!fileInTime(file), `${path}: a file ${Math.round(hold)} ms late not found: ${JSON.stringify(file)}, ${Math.round(fileBound(file.work))} ms at most`);
   }
   // asked for alone: a measure without it says none
-  assert.ok(!('work' in (await measure({ path: 'p2p', rtt: 0, cases: ['keystroke'], n: 3 })).keystroke));
+  const plain = await measure({ path: 'p2p', rtt: 0, cases: ['keystroke', 'cursor'], n: 3 });
+  assert.ok(!('work' in plain.keystroke) && !('timers' in plain.cursor));
+});
+
+test('the machine slower while a held file is measured (#11812): held again for what it takes there, the delay found', async () => {
+  // (the CI's Mac: the fixed work 6.8 ms before, 21.2 ms while the file was measured; the machine `works[i]` in the i-th measure)
+  const machine = works => {
+    let i = -1;
+    return { work: async () => 6.8, measured: async ({ rtt }) => { i++; const work = works[Math.min(i, works.length - 1)]; return { file: { median: rtt / 2 + 8.5, work } }; } };
+  };
+  const once = await heldFile('p2p', { ...machine([21.2]), tries: 1 });
+  assert.deepEqual([Math.round(once.hold), once.file.median < 254, fileInTime(once.file)], [245, true, true], 'as before: the delay not found');
+  const again = await heldFile('p2p', machine([21.2]));
+  assert.deepEqual([Math.round(again.hold), again.tries, fileInTime(again.file)], [763, 2, false]);
+  assert.deepEqual([(await heldFile('p2p', machine([6.8]))).tries, (await heldFile('p2p', machine([9]))).tries], [1, 1], 'as fast, or a little slower: once');
+  assert.equal((await heldFile('p2p', machine([20, 60, 180, 540, 1620, 4860]))).tries, 5, 'ever slower: five times at most');
+});
+
+test('a case late once is measured again; one late each time is the product\'s (#11812)', async () => {
+  // (the Windows runner's activity: 109.5 ms once, its bound 66)
+  const late = { median: 109.5, timers: 0 }, usual = { median: 18, timers: 0 };
+  let asked = 0;
+  const next = (...rs) => { asked = 0; return async () => rs[Math.min(asked++, rs.length - 1)]; };
+  assert.deepEqual([await settled('activity', usual, next(late)), asked], [usual, 0], 'in time: not again');
+  assert.deepEqual([await settled('activity', late, next(usual)), asked], [usual, 1]);
+  assert.deepEqual([await settled('activity', late, next(late)), asked], [late, 2], 'late each time: said');
+  assert.deepEqual([pacedBound(0), pacedBound(15)], [66, 96], 'two timers, each as late as the machine\'s');
+  // an owner's page kept busy for 100 ms at each activity: late each time, its own timers late with it
+  const busy = async () => (await measure({ path: 'p2p', rtt: 0, cases: ['activity'], n: 10, work: true, publishing: () => { const t0 = performance.now(); while (performance.now() - t0 < 100); } })).activity;
+  const b = await settled('activity', await busy(), busy);
+  assert.ok(b.median >= bound('activity', b), JSON.stringify(b));
+  // a page that looks at itself once a second, on this machine: late each time, however late its timers
+  const pace = { ...PACES.before, track: 1000 };
+  for (const c of ['cursor', 'activity']) {
+    const slow = async () => (await measure({ path: 'p2p', rtt: 0, cases: [c], n: 10, pace, work: true }))[c];
+    const r = await settled(c, await slow(), slow);
+    assert.ok(r.median >= bound(c, r), `${c}: ${JSON.stringify(r)}`);
+  }
 });
 
 // the latency with `rtt` of round trip, against what the delay's holds took: `hops` each of rtt / 2 and their lateness
