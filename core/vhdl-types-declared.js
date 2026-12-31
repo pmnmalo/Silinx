@@ -15,3 +15,11 @@ export function declaredOperator(sets, fns) {
   const same = f => own.some(o => o.params.every((p, k) => p.t === f.params[k].t));
   return fit.every(f => f.file || same(f)) ? own[0] : null;
 }
+
+/** The same of an operator whose result is wanted as a t, `made` the types that the language's own gives: what its operands do not say, an
+ *  aggregate and a literal, its result does (#12080). */
+export function operatorFor(sets, fns, t, made) {
+  if (made.some(x => goes([x], t))) return null;
+  const fit = fns.filter(f => goes([f.ret], t) && sets.every((s, k) => goes(s, f.params[k].t)));
+  return fit.length && fit.every(f => f.file) ? fit[0] : null;
+}
