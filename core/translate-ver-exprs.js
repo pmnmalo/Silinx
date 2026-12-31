@@ -346,9 +346,14 @@ function aggregateV(cx, e, want) {
     lo = Math.min(...ends); n = Math.max(...ends) - lo + 1;
   } else return cannot('an aggregate with named choices', e);
   const bits = Array(n).fill(null);
+  let place = 0;   // (of the elements given by their place, from the left, before `others`: #12013)
   for (const it of e.items) {
     const v = it.value.op === 'lit' && it.value.scalar ? { lit: it.value.bits } : exprV(cx, it.value);
     if (!v.lit && v.t === 'vec') cannot('an aggregate with named choices of values that are not single bits', e);
+    if (!it.choices) {
+      if (place >= n) cannot('an aggregate of more elements than its vector', e);
+      bits[rising ? place : n - 1 - place] = v; place++;
+    }
     for (const c of it.choices || []) {
       if (c === 'others') { for (let i = 0; i < n; i++) if (bits[i] == null) bits[i] = v; continue; }
       const [a, b] = idx(c);
