@@ -283,7 +283,8 @@ flow takes fewer LUTs than Vivado does (1,181 against 1,267 on the Basys 3; up t
 and about half as many again in feed-throughs; Silinx's synthesis placed by Vivado takes 1,162. nextpnr's frequency
 estimate, its delays fitted to Vivado's (#3516) and the DSP48E1 timed, is 0.7–0.95 times Vivado's timing of the same
 netlist (nextpnr's placement less compact than Vivado's), 0.74 times Vivado's own flow's (the geometric mean): every
-example still meets the boards' 100 MHz on it, stopwatch with the best of 3 seeds. With nextpnr-xc7 0.1.2 it was 1.2–1.75
+example still meets the boards' 100 MHz on it, stopwatch with the best of 3 seeds, but micro80 since its ROM's upper half is timed
+(#12094, #12095). With nextpnr-xc7 0.1.2 it was 1.2–1.75
 times Vivado's on the same netlist, stopwatch's 2.2 times (its DSP48E1s not timed). Vivado accepts every netlist of
 Silinx's: no DRC error, one net with no routable load (RTSTAT-10, a warning), its bitstream written. Two netlist details
 the comparison handles: a port of one bit (`btn(0 downto 0)`) is a scalar in Silinx's netlist, its pin named so in the
@@ -687,9 +688,14 @@ on these families. On the 7-series
 nextpnr's timing leaves out paths of some blocks (#9916, #9958; `UNTIMED_BLOCKS` in `src/timing-untimed.js`): from the clock to the
 output of a LUT used as a shift register or as a RAM, and to an `SRL16E`'s data or a `RAM32M`'s odd data bits; from a `RAMB36E1`'s
 outputs, and to its addresses and data (a `RAMB18E1` is timed, its output register with the delay of the output without it, the
-longer); to and from a `DSP48E1` with any register of its own; to and from the pins' DDR registers and SERDES. The timing step says
+longer, and, read more than 18 bits wide, its upper half on the clock that reads it, #12094, below); to and from a `DSP48E1` with any register of its own; to and from the pins' DDR registers and SERDES. The timing step says
 how many of each the design has (information, no warning) and that the constraints were met on the paths timed, or that no clock was
-timed when the design has no other path; so do the Design Summary and the MCP server's report. On the 7-series Place & Route
+timed when the design has no other path; so do the Design Summary and the MCP server's report. nextpnr takes the
+upper half of a `RAMB18E1` read more than 18 bits wide (`RAM_MODE` "SDP") as clocked by the RAM's other port; when that port's clock
+is tied off, as a ROM's, Silinx counts those paths on the clock that reads the RAM (#12094, `src/xc7-wide-ram.js`): its frequency,
+the verdict, the best seed and the paths listed have them. nextpnr's placement and routing do not work on them yet (#12095); with the two ports on two
+clocks of the design, the RAM's paths are the pair of clocks said not timed; a write more than 18 bits wide has its upper half checked on
+the other port's clock too, which only differs with two clocks. On the 7-series Place & Route
 refuses a design with a latch, before nextpnr, which has no place for one (#9964, `src/xc7-latches.js`): the error names each
 latch's signal and its place in the sources. On the 7-series a `create_clock` on a name that
 is no port of the design is a warning of Place & Route.

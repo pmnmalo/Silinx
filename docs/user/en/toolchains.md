@@ -117,16 +117,17 @@ default there), and in the browser edition (#3143: about 6.5 MB downloaded on th
 the local server's byte for byte): Yosys's `synth_xilinx`, nextpnr-himbaechel's xilinx
 micro-architecture, and the `.bit` written from nextpnr's FASM on Project X-Ray's database; its timing is nextpnr's estimate,
 with delays fitted to Vivado's and conservative against its timing (0.7–0.95 times its Fmax on the same netlist, #3875). Every
-example builds on both boards with no warning, its clock at the board's 100 MHz (#3147; stopwatch with the best of 3 seeds), and
+example builds on them with no warning, its clock at the board's 100 MHz (#3147; stopwatch with the best of 3 seeds), but micro80,
+which reaches 96–99.8 MHz on nextpnr's estimate on the 100 MHz boards and says so (#12095), and
 runs on them in Try it. Process Properties ▸ *Place & Route (7-series)*: *Best of 3 seeds (router2)* (off
 by default, one seed) has nextpnr route it three times and keeps the fastest: about 3 % more Fmax for three times the
 time (#3825). The `.bit` is compressed when the XDC sets `BITSTREAM.GENERAL.COMPRESS`, as the boards' do: about 300 KB
 instead of 2.19 MB on the Basys 3 (#3876). The Zynq-7000's programmable logic goes the same way on **the Digilent
 Zybo Z7-20 / 10** (XC7Z020 / XC7Z010-CLG400, #4680), AMD Vivado still the local server's default; its processing system,
 the Cortex-A9, runs a bare-metal C program (below). Every example builds on both with no warning, its clock at the board's 125 MHz,
-but micro80, which reaches 113–114 MHz on nextpnr's estimate (#4877; Vivado meets 125 MHz on it) and says so. So does
+but micro80, which reaches 91–100 MHz on nextpnr's estimate (#4877, #12094; Vivado meets 125 MHz on it) and says so. So does
 **the Digilent Arty Z7-20 / 10** (#4682; its programmable logic, the same parts), its examples' display and extra switches
-on its Pmods and its shield header, micro80 and pong below 125 MHz there (106–124 MHz), and
+on its Pmods and its shield header, micro80 and pong below 125 MHz there (95–124 MHz), and
 **the Digilent PYNQ-Z1** and **the TUL PYNQ-Z2** (#4692), their XC7Z020 and the examples' pins the Arty Z7-20's: the same builds; and **the Digilent Cora Z7-10** and **Cora Z7-07S** (#4692), with the examples' display, switches and LEDs past its two RGB ones on its Pmods and its shield header.
 The Z7-07S's XC7Z007S is the XC7Z010's die with one ARM core and fewer resources: it is built with the XC7Z010's databases, its `.bit`
 under its own ID code, and a design that takes more than its 14,400 LUTs, 28,800 registers, 50 block RAMs (36 Kb) or 66 DSPs is

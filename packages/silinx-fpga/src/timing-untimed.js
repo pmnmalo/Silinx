@@ -13,15 +13,15 @@ export const NEXTPNR_UNTIMED = 'no constraint between two clocks: nextpnr checks
 /** The verdict when every constraint was met and pairs were not timed. */
 export const metOnTimed = pairs => `The constraints were met on the paths timed; the paths between ${pairs.length} pair(s) of clocks were not.`;
 
-// nextpnr's nets of the constants: no clock (the clock of a block RAM's unused port, tied to 0 or 1)
-const CONSTANT = /^\$PACKER_(VCC|GND)/;
+/** nextpnr's nets of the constants: no clock (the clock of a block RAM's unused port, tied to 0 or 1; a wide one's: xc7-wide-ram.js). */
+export const CONSTANT_CLOCK = /^\$PACKER_(VCC|GND)/;
 
 /** The pairs of clocks of nextpnr's critical paths (its --report's critical_paths), by the clocks' names (clockName(net)). */
 export function nextpnrUntimed(report, clockName = n => n) {
   const net = e => /^(?:posedge|negedge) (.*)$/.exec(e || '')?.[1] ?? null, pairs = [];
   for (const cp of report?.critical_paths || []) {
     const a = net(cp.from), b = net(cp.to);
-    if (a != null && b != null && !CONSTANT.test(a) && !CONSTANT.test(b) && clockName(a) !== clockName(b)) pairs.push([clockName(a), clockName(b)]);
+    if (a != null && b != null && !CONSTANT_CLOCK.test(a) && !CONSTANT_CLOCK.test(b) && clockName(a) !== clockName(b)) pairs.push([clockName(a), clockName(b)]);
   }
   return uniquePairs(pairs);
 }
