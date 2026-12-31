@@ -4,6 +4,7 @@
 // calls share. One whose value of before a call may read is here a variable of the process instead, the same in all its calls;
 // the others, given on every path before they are read, are left as they are.
 import { walk } from './bound-walk.js';
+import { functionsAsTasks } from './synth-static-calls.js';
 import { readBefore } from './synth-latch.js';
 
 const KEPT = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers']);   // (not gone into, as bound-walk.js)
@@ -26,6 +27,7 @@ function keptBy(fn) {
   if (!slots.has(fn)) {
     const own = new Map(), params = new Set(fn.params.map(p => p.i));
     walk(fn.body, x => { if (x.k === 'loc' && x.up == null && !params.has(x.i)) own.set(x.i, x); return true; });
+    if (fn.retT && fn.retSlot != null) own.set(fn.retSlot, { k: 'loc', i: fn.retSlot, t: fn.retT, name: fn.name });
     slots.set(fn, own.size ? readBefore(fn, [...own.values()]) : []);
   }
   return slots.get(fn);
@@ -33,11 +35,12 @@ function keptBy(fn) {
 const tasksIn = body => { const out = []; walk(body, x => { if (x.k === 'task' && x.fn?.body) out.push(x.fn); return true; }); return out; };
 
 /** The processes of a design with such variables as their own, the others as they are. shared(task, variable): one that several processes
- *  call, each of which has its own in the circuit. */
-export function ownStatics(procs, shared) {
+ *  call, each of which has its own in the circuit; fail: a function's call where it cannot be (synth-static-calls.js). */
+export function ownStatics(procs, shared, fail) {
   const users = new Map();   // (a task's variable: the first process that has it)
-  return procs.map((p) => {
-    if (p.mode === 'initial' || p.mode === 'loop' || !p.body) return p;
+  return procs.map((was) => {
+    if (was.mode === 'initial' || was.mode === 'loop' || !was.body) return was;
+    const p = functionsAsTasks(was, keptBy, fail);
     const reached = new Set(), wait = tasksIn(p.body);
     for (let fn; (fn = wait.pop());) if (!reached.has(fn)) { reached.add(fn); wait.push(...tasksIn(fn.body)); }
     if (![...reached].some(fn => fn.static && !fn.level && keptBy(fn).length)) return p;

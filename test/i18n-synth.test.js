@@ -249,3 +249,11 @@ test('#11907 the warning of a static task\'s variable that each of two blocks ha
   assert.equal(t("task p: its variable 'q' keeps its value from one call to the next, and more than one always block calls it: in the circuit each block has its own (line 2)"),
     "tarefa p: a sua variável 'q' mantém o valor de uma chamada para a seguinte, e mais do que um bloco always a chama: no circuito cada bloco tem a sua (linha 2)");
 });
+
+test('#12099 what is said of a static function that keeps a value, in Portuguese, with its line', () => {
+  const rest = 'keeps its value from one call to the next, and more than one always block or continuous assignment calls it: in the circuit each has its own (line 2)';
+  assert.equal(t(`function f: its variable 'q' ${rest}`), "função f: a sua variável 'q' mantém o valor de uma chamada para a seguinte, e mais do que um bloco always ou atribuição contínua a chama: no circuito cada um tem a sua (linha 2)");
+  assert.equal(t(`function f: its result ${rest}`), 'função f: o seu resultado mantém o valor de uma chamada para a seguinte, e mais do que um bloco always ou atribuição contínua a chama: no circuito cada um tem o seu (linha 2)');
+  assert.equal(t('function f: it keeps a value from one call to the next, which cannot be synthesized here: assign its result to a variable first, or give it a value on every path (line 3)'),
+    'função f: mantém um valor de uma chamada para a seguinte, o que não pode ser sintetizado aqui: atribua primeiro o seu resultado a uma variável, ou dê-lhe um valor em todos os caminhos (linha 3)');
+});

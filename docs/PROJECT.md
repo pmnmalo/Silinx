@@ -837,7 +837,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   task's `output` gets no value on (#11819), and so does what a task or a procedure, or one it calls, assigns by its name (#11841); an `inout` that the procedure only reads takes the kept value (#11912); a VHDL procedure's `out` is a value of its own, copied back, and keeps nothing.
   A static Verilog task's own variable that a call may read before it assigns it keeps its value from one call to the next (IEEE 1364-2005,
   10.2.3), so it is one latch, or one register in a clocked block, for all the calls of an `always` block (#11907). Where more than one block calls the
-  task, each has its own in the circuit, with a warning; the simulation has one for all.
+  task, each has its own in the circuit, with a warning; the simulation has one for all. A static function's own variables, and its result where
+  a path gives it no value, are kept the same way (10.4.1, #12099): the function is then written at each call, in its block or
+  its continuous assignment, one variable for the calls of each, with the same warnings. Where its call has no place for a statement before it (a `case` item, a loop's condition or step), it is an error. An `automatic` function keeps nothing.
   A value that a latch and another output both read is the same for both: Yosys took a constant of it for the latch's set or reset
   and away from the other output (#11855), so what a latch is given is written to Yosys behind a double inversion, `~(~(v))`,
   which its passes take away. A block with no latch is written as it is. What a variable is given is written so too, where it
