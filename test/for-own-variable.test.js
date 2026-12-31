@@ -37,6 +37,11 @@ endmodule
 }
 
 const KNOWN = {
+  // (no value before the loop: each bit is given at a turn's constant index, no latch and no warning of one, #11936)
+  'a part-select at it, no value before (#11936)': module('', 'p = 0; for (i = 0; i < 4; i = i + 1) begin q[i +: 2] = d[i +: 2]; i = i + 1; end'),
+  'the index counted from the end, two bits a turn (#11936)': module('', 'p = 0; for (i = 0; i < 4; i = i + 1) begin q[3 - i] = d[i]; q[2 - i] = d[i + 1]; i = i + 1; end'),
+  'a concatenation, on both sides of an if (#11936)': module('', 'p = 0; for (i = 0; i < 4; i = i + 1) begin if (d[5]) {q[i + 1], q[i]} = d[i +: 2]; else q[i +: 2] = ~d[i +: 2]; i = i + 1; end'),
+  'a loop inside it that leaves its own alone (#11936)': module('', 'p = 0; for (i = 0; i < 4; i = i + 1) begin for (j = 0; j < 2; j = j + 1) q[i + j] = d[i + j]; i = i + 1; end'),
   'by a constant, each turn': module('', 'q = 0; p = 0; for (i = 0; i < 4; i = i + 1) begin q[i] = d[i]; i = i + 1; end'),
   'under a condition on the variable': module('', 'q = 0; p = 0; for (i = 0; i < 4; i = i + 1) begin q[i] = d[i]; if (i == 1) i = i + 1; else p[i] = d[4]; end'),
   'in a case of it, down': module('', 'q = 0; p = 0; for (i = 3; i >= 0; i = i - 1) begin q[i] = d[i]; case (i) 3: i = 2; 0: p = d[3:0]; default: p[i] = d[5]; endcase end'),

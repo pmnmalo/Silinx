@@ -825,7 +825,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   them. One that the circuit's inputs decide, by its value or a condition, is an error of the synthesis at its line, and so
   are one by a function, one by a variable given its value before the loop and a loop of more than 10000 turns; a change's error
   names the variable. The simulation and Check Syntax take them all. It is so on every family: XST does the same for the Spartan-6, but
-  for the Spartan-3E it ignores such a change without a word, a fault that Silinx does not follow.
+  for the Spartan-3E it ignores such a change without a word, a fault that Silinx does not follow. A bit written at an index of
+  the variable is the bit of that turn, so what the turns give whole is no latch, and none is said (#11936); a task called in the
+  loop that writes at its argument still has the warning, with no latch in the circuit.
 * **A variable that keeps its value** (#10745): in a combinational process, one that some path leaves unassigned is a latch, and
   what reads it after its assignments has the latch's output, in the synthesis as in the simulation, in VHDL and in Verilog
   (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
