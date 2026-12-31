@@ -989,6 +989,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A process's variables in a translated generate** (#11693): a variable of a process in a `for generate`, or in an `if generate`, is a reg of the
   generate's block, one for each turn, as VHDL has it; so is the `initial` block of an array declared there. Those of any other process are the
   module's. A loop's integer is the module's, as each block gives it a value before reading it.
+* **An aggregate with elements by their place and then `others`, translated to Verilog** (#12013): `('1', b, others => '0')` is `{1'b1, b, 6'b000000}`, its elements from the left,
+  whatever the vector's direction; more elements than the vector has are refused.
 * **A slice, or an element, of a function's result in a translated file** (#11720): Verilog has a part-select of a name alone, so the value is shifted
   right and its low bits are cut, `resize(a, 12)(7 downto 4)` as `low_4($unsigned({{4{1'b0}}, a} >> 4))`, by the bounds that the function's result has
   in VHDL (its type's, `n - 1 downto 0` for numeric_std's), an element's index that is not constant too. A slice of a slice of a name, `x(7 downto

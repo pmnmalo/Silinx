@@ -164,3 +164,38 @@ begin
 end;`;
   for (const src of [{ path: 'm.v', text }, { path: 'm.vhd', text: r.text }]) assert.deepEqual(run(src, tb), ['done'], src.path);
 });
+
+test('#12013 translate: elements by their place before others keep their bits, the leftmost first', () => {
+  assert.deepEqual(v("  y <= ('1', x, others => '0');"), ["assign y = {1'b1, x, 2'b00};"]);
+  assert.deepEqual(v("  y <= (x, '0', others => '1');"), ["assign y = {x, 3'b011};"]);
+  assert.deepEqual(v("  y <= ('1', '0', others => '1');"), ["assign y = 4'b1011;"]);
+  assert.deepEqual(v("  y <= (x and ci, others => ci);"), ['assign y = {x & ci, ci, ci, ci};']);
+  // (each place given: others has none)
+  assert.deepEqual(v("  y <= (x, ci, x, '0', others => '1');"), ["assign y = {x, ci, x, 1'b0};"]);
+  assert.deepEqual(v("  y <= (x, ci, x, '0', '1', others => '1');"), [{ line: 9, message: 'an aggregate of more elements than its vector cannot be translated to Verilog' }]);
+});
+test('#12013 the translation gives the values that GHDL 6.1.0 has of the VHDL, a rising range too', () => {
+  // [declarations, statements, z for (b, c) = 00, 10, 01, 11]
+  const FORMS = [
+    ['', "z <= ('1', b, others => '0');", '10000000 11000000 10000000 11000000'],
+    ['', "z <= (b, others => c);", '00000000 10000000 01111111 11111111'],
+    ['', "y <= ('1', b, others => '0'); z <= y;", '10000000 11000000 10000000 11000000'],
+    ['signal s : std_logic_vector(3 to 10);', "s <= (b, '1', others => c); z <= s;", '01000000 11000000 01111111 11111111'],
+    ["signal s : std_logic_vector(7 downto 0) := ('0', '1', others => '0');", 'z <= s;', '01000000 01000000 01000000 01000000'],
+    ['', "z(7 downto 4) <= (b, '1', others => c); z(3 downto 0) <= (c, others => b);", '01000000 11000111 01111000 11111111'],
+    ['', "process (b, c) variable t : std_logic_vector(7 downto 0); begin t := (c, b, others => '1'); z <= t; end process;", '00111111 01111111 10111111 11111111'],
+  ];
+  const run = (lang, text) => {
+    const tb = `module tb; reg b, c; wire [7:0] z; integer i; t u (.b(b), .c(c), .z(z));
+      initial for (i = 0; i < 4; i = i + 1) begin b = i; c = i >> 1; #1 $display("%b", z); end endmodule`;
+    const { errors, sim } = simulate([{ path: lang === 'vhdl' ? 't.vhd' : 't.v', lang, text }, { path: 'tb.v', lang: 'verilog', text: tb }], 'tb', { until: 1e9 });
+    assert.deepEqual(errors, []);
+    return sim.log.map((l) => l.text).join(' ');
+  };
+  for (const [decls, stmts, want] of FORMS) {
+    const text = `${HEAD}entity t is port (b, c : in std_logic; z : out std_logic_vector(7 downto 0)); end t;\narchitecture a of t is signal y : std_logic_vector(0 to 7); ${decls} begin ${stmts} end a;\n`;
+    const r = translateSource(text, { path: 't.vhd', to: 'verilog', sources: [] });
+    assert.deepEqual([stmts, r.errors, r.warnings ?? []], [stmts, [], []]);
+    for (const [lang, code] of [['vhdl', text], ['verilog', r.text]]) assert.equal(run(lang, code), want, `${lang}: ${stmts}`);
+  }
+});
