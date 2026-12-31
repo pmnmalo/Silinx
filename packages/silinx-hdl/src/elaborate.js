@@ -541,7 +541,7 @@ function typeOf(E, ts) {
       const elem = elabType(E, ts.elem, true);
       if (ts.range?.dyn) return svClasses(ElabError, ts.loc).queueType(E, ts.range, elem, ts.loc || E.inst?.loc);   // (a dynamic array, a queue: #8782)
       if (!ts.range) return { kind: 'array', unconstrained: true, elem, w: 0, ...indexStart(E, ts.index), ...partly(elem) };
-      const r = evalRange(E, ts.range, ts.index && E.ctx.sharedLits ? indexStart(E, ts.index).ix : null);
+      const r = evalRange(E, ts.range, ts.index ? indexStart(E, ts.index).ix : null);
       return arrayOf(elem, r, rangeLen(r));
     }
     case 'named': {
@@ -577,7 +577,7 @@ function typeOf(E, ts) {
 function indexStart(E, name) {
   const std = name && !E.sc.lookup(name) && stdTypeName(name);
   const it = !name ? null : std ? elabType(E, std) : elabType(E, { kind: 'named', name });
-  return it?.kind === 'int' ? { ileft: scalarBounds(it)[0], idesc: !!it.rdown } : { ileft: 0, idesc: false, ...(E.ctx.sharedLits && enumOf(it) && { ix: it }) };
+  return it?.kind === 'int' ? { ileft: scalarBounds(it)[0], idesc: !!it.rdown } : { ileft: 0, idesc: false, ...(enumOf(it) && { ix: it }) };
 }
 
 export function stdTypeName(n) {
@@ -619,7 +619,7 @@ function evalRange0(E, r, at) {
     const te = E.sc.lookup(r.of.name);
     const t = te ? te.t : elabType(E, stdTypeName(r.of.name));
     if (!t) throw new ElabError(`'${r.of.name}' has no range`, r.of.loc);
-    const scalar = ['int', 'enum', 'bool'].includes(t.kind), lr = scalar ? scalarBounds(t) : [t.left, t.right], desc = scalar ? !!t.rdown : t.desc, ix = E.ctx.sharedLits ? enumOf(t) ?? t.ix : null;
+    const scalar = ['int', 'enum', 'bool'].includes(t.kind), lr = scalar ? scalarBounds(t) : [t.left, t.right], desc = scalar ? !!t.rdown : t.desc, ix = enumOf(t) ?? t.ix;
     return r.reverse ? { left: lr[1], right: lr[0], desc: !desc, ix } : { left: lr[0], right: lr[1], desc, ix };
   }
   if (r.of) {

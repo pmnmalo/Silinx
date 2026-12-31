@@ -713,6 +713,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Given to a parameter with no bounds, it has the direction of its slice's range: `(0 => a, 2 downto 1 => s)` is `2 downto 0` (#12029).
 * **Which overloaded VHDL function is called** where an argument says no type by itself (#12023), a string literal, an aggregate or an array's slice: the one that the other
   arguments' types say, the literal of any vector type, the slice of its array's type.
+  An array indexed by an enumeration takes that type's literals wherever another type with the same ones is declared, before it or after it (#12053).
 * **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
   `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.
 * **A VHDL-2008 array or record whose elements have no bounds** (#11966; IEEE 1076-2008, 5.3.2 and 5.3.3), `type m is array (natural range <>) of std_logic_vector`,

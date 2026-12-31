@@ -73,12 +73,13 @@ export function pairType(E, a, b, loc) {
 
 /** The type of a range's bounds: the one its place asks for (an array's index type, a type mark), or what one bound says of the other. */
 export function boundType(E, left, right, t, loc) {
-  if (!E.ctx.sharedLits || E.lang !== 'vhdl') return null;
-  return enumOf(t) ?? pairType(E, left, right, loc) ?? pairType(E, right, left, loc);
+  if (E.lang !== 'vhdl') return null;
+  if (enumOf(t) || !E.ctx.sharedLits) return enumOf(t);
+  return pairType(E, left, right, loc) ?? pairType(E, right, left, loc);
 }
 
 /** The enumeration named by a range's type mark (`state range idle to run`: the parser's), or null. */
-export const markType = (E, r) => (E.ctx.sharedLits && r.mark ? enumOf((r.mark.pkg ? packageScope(E.ctx, r.mark.pkg, E.file, r.mark.loc, null) : E.sc)?.lookup(r.mark.name)?.t) : null);
+export const markType = (E, r) => (r.mark ? enumOf((r.mark.pkg ? packageScope(E.ctx, r.mark.pkg, E.file, r.mark.loc, null) : E.sc)?.lookup(r.mark.name)?.t) : null);
 
 /** The type that the & of e gives its literals: its array's elements', by the type expected or by another operand. */
 export function elementType(E, e, expect, loc) {
