@@ -51,6 +51,13 @@ function insideProject(dir, rel) {
   return full;
 }
 
+// core/compile.js, SystemVerilog's classes and interfaces loaded: its compile awaits nothing (#12031)
+async function compiler() {
+  const { loadInterfaces } = await import('../packages/silinx-hdl/src/verilog/sv-interfaces-lazy.js');
+  await loadInterfaces();
+  return import('../core/compile.js');
+}
+
 async function loadProject(dir) {
   let pj;
   try { pj = parseDescription(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')); }
@@ -99,7 +106,7 @@ async function main() {
     case 'check': case 'sim': {
       const dir = path.resolve(args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1]?.startsWith('--') !== true) || '.');
       const { pj, sources } = await loadProject(dir);
-      const { compile, elaborate } = await import('../core/compile.js');
+      const { compile, elaborate } = await compiler();
       const { Simulator, toVCD } = await import('../core/simulator.js');
       const top = opt('top', cmd === 'sim' ? pj.simTop : pj.top);
       const lib = compile(cmd === 'check' ? sources.filter(s => s.role !== 'sim') : sources);
@@ -126,7 +133,7 @@ async function main() {
       const dir = path.resolve(args.find(a => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.startsWith('--')) || '.');
       const { pj, sources } = await loadProject(dir);
       const { resolveBoard } = await import('../server/devices.js');
-      const { compile, elaborate } = await import('../core/compile.js');
+      const { compile, elaborate } = await compiler();
       const { boardAutoAssign, generateUcf } = await import('../packages/silinx-fpga/src/parts.js');
       const boardId = opt('board', pj.board);
       if (!boardId) { console.error('no board: give --board <id> (e.g. basys2, nexys2, s3e-starter) or set the board of the project'); process.exit(1); }

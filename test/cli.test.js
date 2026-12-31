@@ -80,12 +80,13 @@ async function freePort() {
 const TOP_V = 'module top(input clk, input [1:0] sw, output reg [1:0] led, output dbg);\n  always @(posedge clk) led <= sw;\n  assign dbg = 1\'b0;\nendmodule\n';
 const TB_V = (want) => `module tb;\n  reg clk = 0; reg [1:0] sw = 2'b10; wire [1:0] led; wire dbg;\n  top dut(.clk(clk), .sw(sw), .led(led), .dbg(dbg));\n  always #5 clk = ~clk;\n  initial begin #20 $display("led=%b", led); if (led != 2'b${want}) $error("mismatch"); $finish; end\nendmodule\n`;
 
-async function project(name, { tb = TB_V('10'), top = TOP_V, pj = {} } = {}) {
+async function project(name, { tb = TB_V('10'), top = TOP_V, pj = {}, sv = null } = {}) {
   const dir = path.join(tmp, 'projects', name);
   await fs.mkdir(path.join(dir, 'src'), { recursive: true });
   await fs.mkdir(path.join(dir, 'sim'), { recursive: true });
   await fs.writeFile(path.join(dir, 'src', 'top.v'), top);
   await fs.writeFile(path.join(dir, 'sim', 'tb.v'), tb);
+  if (sv) for (const [f, text] of [['src/top.sv', sv.top], ['sim/tb.sv', sv.tb]]) await fs.writeFile(path.join(dir, f), text);
   await fs.writeFile(path.join(dir, 'silinx.json'), JSON.stringify({
     name, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: 'top', simTop: 'tb',
     files: [{ path: 'src/top.v', lang: 'verilog', role: 'design' }, { path: 'sim/tb.v', lang: 'verilog', role: 'sim' }], ...pj,
@@ -183,6 +184,27 @@ test('sim: passing testbench (exit 0) with VCD, failing assertion (exit 2), --to
   r = await cli(['sim', broken]);
   assert.equal(r.code, 1);
   assert.match(r.out, /^ERROR: sim\/tb\.v:/m);
+});
+
+// SystemVerilog's classes and interfaces are loaded before the compile, which awaits nothing itself (#12031)
+test('check, sim and ucf: a project with a SystemVerilog class, one with an interface', async () => {
+  const sv = (name, top, tb, pj = {}) => project(name, { pj: { files: [{ path: 'src/top.sv', lang: 'verilog', role: 'design' }, { path: 'sim/tb.sv', lang: 'verilog', role: 'sim' }], ...pj }, sv: { top, tb } });
+  const inverter = 'module top(input logic a, output logic y);\n  assign y = ~a;\nendmodule\n';
+  const withClass = await sv('SvClass', inverter, `module tb;
+  class Item; int x; function new(int a); x = a; endfunction endclass
+  Item it; logic a, y;
+  top dut(.a(a), .y(y));
+  initial begin it = new(7); a = 1'b0; #1 $display("x=%0d y=%b", it.x, y); $finish; end
+endmodule\n`, { top: 'tb', files: [{ path: 'src/top.sv', lang: 'verilog', role: 'design' }, { path: 'sim/tb.sv', lang: 'verilog', role: 'all' }] });   // (check has it too)
+  const withInterface = await sv('SvInterface', `interface bus_if; logic a; logic y; endinterface
+module inv(bus_if b);\n  assign b.y = ~b.a;\nendmodule
+module top(input logic a, output logic y);\n  bus_if b();\n  assign b.a = a;\n  assign y = b.y;\n  inv u(.b(b));\nendmodule\n`,
+  `module tb;\n  logic a, y;\n  top dut(.a(a), .y(y));\n  initial begin a = 1'b0; #1 $display("y=%b", y); $finish; end\nendmodule\n`);
+  for (const [dir, line, size] of [[withClass, 'x=7 y=1', 'tb elaborated (3 signals, 2 processes)'], [withInterface, 'y=1', 'top elaborated (4 signals, 3 processes)']]) {
+    assert.deepEqual(await cli(['check', dir]), { code: 0, out: `OK: ${size}\n`, err: '' });
+    assert.deepEqual(await cli(['sim', dir]), { code: 0, out: `[1.000 ns] ${line}\n[1.000 ns] NOTE: simulation finished ($finish) at 1 ns\nSimulation stopped at 1 ns (finish)\n`, err: '' });
+  }
+  assert.equal((await cli(['ucf', withInterface, '--board', 'basys2'])).code, 0);
 });
 
 // ------------------------------------------------------------------------------------------------
