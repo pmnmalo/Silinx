@@ -191,6 +191,13 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
     if (live) { putDrawing(doc, path, { ...live.model, generatedFile: to }, { base: live.model }); await store.drawing(path); }
     else await store.write(path, drawingText(path, { ...d, generatedFile: to }));
   }
+  // (one of them renamed too, its own change not written yet: the shared one's link, #12001)
+  if (!/\.json$/i.test(from)) for (const [path] of [...doc.getMap('files')]) {
+    if (!VIEW_RE.test(path) || tree.includes(path)) continue;
+    let d = null;
+    try { d = JSON.parse(docFile(doc, path)); } catch { continue; }
+    if (d?.generatedFile === from) putFile(doc, path, drawingText(path, { ...d, generatedFile: to }), { shared: false });
+  }
   if (bench) await benchChanged(doc, store, follow, bench);
   return gated;
 }
