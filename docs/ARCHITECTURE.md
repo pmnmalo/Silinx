@@ -155,8 +155,8 @@ toolchain receives that, and reads no VHDL itself.
   (#11920). While a debugger has a
   breakpoint or a step, and with coverage, the interpreter runs them all. The closures are made when a simulation starts, which
   takes up to about 1 ms in the first one of a page, more than a very short one (1 µs) gains; it is accepted for the long ones,
-  two to four times faster (measured on a busy Mac). Making them later, after some runs of each process, was tried and only moves
-  that cost to a longer simulation.
+  two to four times faster (the examples' test benches, in the browser). Making them later, after some runs of each process, was
+  tried and only moves that cost to a longer simulation.
   `SILINX_SIM_INTERPRET=1` (in the browser's console, `globalThis.SILINX_SIM_INTERPRET = true` before the
   simulation starts) runs everything by the interpreter, to tell whether a problem is theirs; in code, `new Simulator(design,
   { numbers: false })` leaves out the plain numbers alone.

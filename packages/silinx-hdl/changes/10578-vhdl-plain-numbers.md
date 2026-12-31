@@ -1,7 +1,7 @@
 In short:
 
 - **Faster VHDL simulation:** a long simulation of a VHDL design runs two to four times faster (the examples' test benches, 0.1 to
-  1 ms of simulated time, in the browser, measured on a busy Mac), with the same waveforms and messages. The first simulation after
+  1 ms of simulated time, in the browser), with the same waveforms and messages. The first simulation after
   the page loads, when it is a very short one (1 µs), may take up to about 1 ms more; the next ones do not.
 
 In detail:
