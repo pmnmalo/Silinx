@@ -74,6 +74,7 @@ export function predefined({ bool, bit, bitv }, std) {
       else if (a.kind === 'str' && e.kind === 'enum' && fits(a, e)) out.push(catOf(e));
     }
     if (l === r && l.kind !== 'cat' && !['str', 'agg', 'uint', 'ureal'].includes(l.kind)) out.push(catOf(l));
+    else if (u && (u.kind === 'str' || (isVector(u) && (l.kind === 'str' || r.kind === 'str')))) out.push(catOf(u));   // (two elements, "10" & v, #12027)
     else if (!out.length && ((l.kind === 'uint' && r.kind === 'int') || (r.kind === 'uint' && l.kind === 'int'))) out.push(catOf(l.kind === 'int' ? l : r));
     else if (!out.length && ((l.kind === 'uint' && r.kind === 'uint') || (l.kind === 'agg' || r.kind === 'agg'))) out.push(ANY);
     return out;
