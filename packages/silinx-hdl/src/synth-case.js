@@ -39,14 +39,15 @@ function ownWidthItems(s, w) {
 }
 
 // A VHDL case with no others that chooses every value of its type (an enumeration, an integer's range, bits, a boolean): the last choice is
-// written as the default. Yosys sees a path more, which the language does not have, a latch of what the case gives (#11890): the codes
-// that are no value of the type, or, of an operation on a part of a vector (2'(c >> 2) & s), whose width it does not see, any other. A type with
-// a value for every code and a name as the selector: written as it is. (std_logic's other values, 'X' and the like, are none of a circuit's)
+// written as the default where Yosys sees a path more, which the language does not have, a latch of what the case gives (#11890): the codes
+// that are no value of the type, or a chain of ifs, a case of ranges. A type with a value for every code, its choices one by one: written as it
+// is, whatever the selector (an operation's width is its cast's, fullItems), so that nothing of its mapping changes (#12041: T80's register
+// file, no longer LUT RAM). (std_logic's other values, 'X' and the like, are none of a circuit's)
 function lastAsDefault(s) {
   const { t } = s.sel, all = t.kind === 'enum' ? [t.rleft ?? 0, t.rright ?? t.names.length - 1].sort((a, b) => a - b) : t.kind === 'int' ? [t.rlo, t.rhi]
     : t.kind === 'bool' || (t.kind === 'logic' && t.w <= 16) ? [0, 2 ** t.w - 1] : [];
   if (s.def || s.match || s.ss !== undefined || !s.items.length || all[0] === undefined || all[1] === undefined) return s;
-  if (all[1] - all[0] + 1 >= 2 ** t.w && ['sig', 'loc'].includes(s.sel.k)) return s;
+  if (all[1] - all[0] + 1 >= 2 ** t.w && !s.items.some(it => it.choices.some(ch => ch.range))) return s;
   const chosen = [];
   for (const ch of s.items.flatMap(it => it.choices)) {
     const [lo, hi] = ch.range ? [ch.range.lo, ch.range.hi] : [ch, ch];
