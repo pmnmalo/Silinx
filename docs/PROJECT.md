@@ -1963,7 +1963,7 @@ document in front at once.
 - **A page that stops being seen** (another tab or app in front, a tablet's screen off) saves its documents with changes at once,
   since the system may end it there with nothing asked (#11575).
 - **Closing or reloading the page** while a document has changes not saved yet shows the browser's own question; Silinx
-  does not promise a save as the page goes.
+  does not promise a save as the page goes (but in a project shared live, whose others have the change already: below, #12008).
 - **Never into another project:** a document writes in the project it was opened in only. A project followed live saves nothing. An editor of one
   changes its drawings and the text sources of every device (HDL, constraints, C and C++, sketches, assembly, linker scripts, Python and its data files, #11642) and
   its notes, written on the owner's computer through the import gate, the project untrusted from then on; not a `.hex` nor a `.mem`.
@@ -2183,6 +2183,11 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   made a viewer meanwhile. What is missing not come by then: refused, and it is said.
 - **A page loaded again after its network went with no word** (#11997) waits for the relay to let its old connection go (a minute at most), says
   so, and comes back in.
+- **The owner's page loaded again** (#12008) loses nothing that is in the shared project: what the editors changed and was not on the owner's
+  disk yet (a text, a drawing, a file created, renamed or deleted, the project's description) is taken up when it is back, before the disk
+  is read, through the same checks. What the owner typed or drew in a shared document and had not saved is everyone's already: it is saved
+  then, and the owner's console says so. What is typed in a document just opened is kept too when a page, the owner's or an editor's, is
+  loaded again at once (#12009).
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
   restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*
   opened then has it (#11426).

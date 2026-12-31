@@ -226,9 +226,11 @@ async function stopFollowing() {
   await fol.session.close();
 }
 // (the follow as its page keeps it for a reload, #4850)
-const kept = () => (fol?.session && !fol.session.closed()
-  ? followerRecord({ hash: fol.hash, name: fol.name, session: fol.session.snapshot(), following: fol.following })
-  : null);
+const kept = () => {
+  if (!fol?.session || fol.session.closed()) return null;
+  bindOpen();   // (what was typed in a document just opened, not live yet: in what is kept, #12009)
+  return followerRecord({ hash: fol.hash, name: fol.name, session: fol.session.snapshot(), following: fol.following });
+};
 
 function draw() {
   if (!fol) return;
@@ -313,6 +315,13 @@ function shownDrawing(path, model) {
   }
 }
 
+// the open text editors, live (#3182: an editor's own files to edit, the others read only), and its drawings
+function bindOpen() {
+  keepBound(fol.bound, docsState.docs, fol.session.doc.getMap('files'), p => !!d0(p) && api.shown(p));
+  // (an editor's drawings edited live, #3183: a merged model shown once it passes the import gate, as any file, #3361)
+  keepDrawingsBound(fol.drawn, docsState.docs, fol.session.doc, editsDrawingHere, { say: text => collabLog(text, 'warn'), accept: (m, path) => shownDrawing(path, m) });
+}
+
 // the owner's view followed; the follower's own, told; the others' cursors in the open text editors
 let busy = false, again = false;
 const tracking = soon(() => track());
@@ -341,10 +350,7 @@ async function track() {
       }
     }
     fol.front = liveKeyOf(docsState.active);
-    // (the open text editors, live, #3182: an editor's own files to edit, the others read only)
-    keepBound(fol.bound, docsState.docs, fol.session.doc.getMap('files'), p => !!d0(p) && api.shown(p));
-    // (an editor's drawings edited live, #3183: a merged model shown once it passes the import gate, as any file, #3361)
-    keepDrawingsBound(fol.drawn, docsState.docs, fol.session.doc, editsDrawingHere, { say: text => collabLog(text, 'warn'), accept: (m, path) => shownDrawing(path, m) });
+    bindOpen();
     // (the wires' style of its schematics and circuits: this participant's own, remembered for this project, #4239)
     if (S.project?.name === collab.project) keepWireStyles(docsState.docs, { owner: collab.owner, project: collab.project });
     const here = docPath(docsState.active);

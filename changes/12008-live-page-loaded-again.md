@@ -1,0 +1,11 @@
+In short:
+
+- **A project edited live, the owner's page loaded again:** what an editor had just changed is no longer lost.
+
+In detail:
+
+- **What an editor changed a moment before the owner's page was loaded again (#12008)** was taken off for everyone, unsaid: the page came
+  back with the shared project, then put the disk's older texts over it. It now keeps what it had still to write, and takes it up when it
+  is back: texts, drawings, files created, renamed or deleted, the project's settings. What the owner had typed in a shared document and
+  not saved is saved then, and said.
+- **What is typed in a document just opened (#12009)**, the page loaded again at once, was lost, the owner's or an editor's. It is kept.

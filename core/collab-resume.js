@@ -3,7 +3,7 @@
 // after the tab was closed: the browser's own scope for sessionStorage). The owner's record: its project, its name, the
 // way it shares (the relay's address and key, or the hosted room's meeting key), its session's snapshot
 // (core/collab-client.js shareRoom's: the document's state and client id, the links' keys, the room and the relay's
-// secret that resumes it, its awareness's clock), the drawings' bases, the followers it has said, the links it showed,
+// secret that resumes it, its awareness's clock), the drawings' bases, what it had not written on its disk yet, the followers it has said, the links it showed,
 // and a room it hosts its editors' last counters (an edit passed before the reload goes no further after it).
 // A follower's: the link it follows (the fragment it was opened at), its name, its session's snapshot (followRoom's:
 // the document's state and client id, an editor's own changes, the editors' key it signs with now). What the link
@@ -15,6 +15,7 @@ import * as Y from 'yjs';
 import { KEY_RE } from './collab-crypto.js';
 import { SIGN_RE, PUB_RE } from './collab-sign.js';
 import { ROOM_RE } from './collab-wire.js';
+import { waitingRead } from './collab-waiting.js';
 import { toBase64 as toB64, fromBase64 as fromB64 } from './base64.js';
 
 export const RECORD_VERSION = 1;
@@ -35,13 +36,14 @@ const text = rec => { const t = JSON.stringify(rec); return t.length <= RECORD_M
 
 /** The owner's record: { project, name, via, relay ({ address, key } | null), host ({ key (the meeting key's text),
  *  pub } | null), session (shareRoom's snapshot()), bases (Map), known ([[client, name]]), made ({ view, edit }) }. */
-export function ownerRecord({ project, name, via, relay = null, host = null, session, bases = new Map(), known = [], made = {}, seen = null, late = [], at = Date.now() }) {
+export function ownerRecord({ project, name, via, relay = null, host = null, session, bases = new Map(), known = [], made = {}, seen = null, late = [], waiting = null, at = Date.now() }) {
   const rec = {
     v: RECORD_VERSION, role: 'owner', at, project, name, via, relay, host,
     session: { ...session, doc: toB64(session.doc) },
     bases: [...bases], known: [...known], made: { view: !!made.view, edit: !!made.edit },
     // (a room this page hosts: its editors' last counters, core/collab-loop.js hostedRooms)
     ...(seen ? { seen } : {}),
+    ...(waiting ? { waiting } : {}),   // (what it had not written on its disk yet: core/collab-waiting.js, #12008)
   };
   // (the files removed, whose editors' late changes are still taken, core/collab-late.js, #9376: left out when too large)
   const removed = late.map(g => ({ ...g, state: g.state.map(toB64) }));
@@ -84,7 +86,7 @@ export function readRecord(raw, now = Date.now()) {
       if (!Array.isArray(r.known) || !r.known.every(([c, n]) => client(c) && str(n, 64))) return null;
       if (r.seen !== undefined && !(Array.isArray(r.seen) && r.seen.length <= SEEN_MAX && r.seen.every(e => Array.isArray(e) && str(e[0], 16) && Number.isSafeInteger(e[1]) && e[1] >= 0))) return null;
       const late = Array.isArray(r.late) && r.late.every(lateOk) ? r.late.map(g => ({ ...g, state: g.state.map(fromB64) })) : [];
-      return { ...r, late, session: { ...s, doc: fromB64(s.doc) }, bases: new Map(r.bases), known: new Map(r.known), made: { view: !!r.made?.view, edit: !!r.made?.edit } };
+      return { ...r, late, waiting: waitingRead(r.waiting), session: { ...s, doc: fromB64(s.doc) }, bases: new Map(r.bases), known: new Map(r.known), made: { view: !!r.made?.view, edit: !!r.made?.edit } };
     }
     if (r.role === 'follower') {
       if (!str(r.hash, 4000) || !b64(s.mine, true)) return null;

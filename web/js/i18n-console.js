@@ -290,6 +290,9 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Try it (\S+): (.+)$/, (m, f, l) => `Experimentar ${f}: ${t(l)}`],
   // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
   [/^(\S+) saved\.$/, '$1 guardado.'],
+  // (what was changed in a shared project, not saved before the owner's page was loaded again, #12008: web/js/collab-share.js)
+  [/^(\S.*): changed in the shared project and not saved before the page was loaded again: saved now\.$/, '$1: alterado no projeto partilhado e não guardado antes de a página ser carregada de novo: guardado agora.'],
+  [/^(\S.*): changed before the page was loaded again, and not saved: (.+)\.$/, (m, p, why) => `${p}: alterado antes de a página ser carregada de novo, e não guardado: ${t(why)}.`],
   // (an editor's change that came after its file was renamed or deleted, #9376: core/collab-late.js)
   [/^(\S.*): an editor's change made before it was renamed is in (.+)\.$/, '$1: a alteração de um editor feita antes de mudar de nome está em $2.'],
   [/^(\S.*): an editor's change made before it was renamed, of what (.+) changed too, is kept in (.+)\.$/, '$1: a alteração de um editor feita antes de mudar de nome, do que $2 também mudou, fica guardada em $3.'],

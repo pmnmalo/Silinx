@@ -41,6 +41,7 @@ import { followLink, relayUrl, relayAddress, withTop, workersRelay } from '/core
 import { shareMode, hostedPaths, withPaths } from '/core/collab-paths.js';
 import { newHostKey, hostKeyOf } from '/core/collab-meet.js';
 import { ownerRecord, restoredDoc } from '/core/collab-resume.js';
+import { waitingOf, takeUp } from '/core/collab-waiting.js';
 import { keepOnReload, forgetRecord } from './collab-resume.js';
 import { linkField } from './link-field.js';
 import { SHARE_WIDTH, howRow, shareTitle } from './share-how.js';
@@ -187,9 +188,13 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   // (#4850: the document as it was, its client id the same, the disk's changes since put into it as any)
   const doc = resumed ? restoredDoc(resumed.session) : projectDoc(), bases = resumed ? new Map(resumed.bases) : new Map();
   // (the editors' changes of a file no longer there, #9376; before a page loaded again reads the disk)
-  let writeLate = () => {};
-  const late = lateEdits(doc, { bases, write: (path, kind) => writeLate(path, kind), say: text => collabLog(`${text}.`, 'info'), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), kept: resumed?.late ?? [] });
-  publishProject(doc, { ...await readAll(project), owner: name, bases });
+  const came = [];   // (what the editors change before this page is ready to write it: a page loaded again, its room there already, #12008)
+  let writeLate = (path, kind) => came.push({ changes: [{ path, kind }], project: false });
+  const late = lateEdits(doc, { bases, write: (path, kind) => writeLate(path, kind), say: text => collabLog(`${text}.`, 'info'), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), kept: resumed?.late ?? [], waiting: resumed?.waiting?.dirty ?? [] });
+  const disk = await readAll(project);
+  // (a page loaded again: what was not written on the disk yet first, then the disk's: resumeWaiting, #12008)
+  const todo = resumed ? takeUp(doc, disk.files, resumed.waiting, { bases, editable: editableHere }) : publishProject(doc, { ...disk, owner: name, bases });
+  const offCame = [watchDoc(doc, ev => came.push(ev)), drawingsWatched(doc, paths => came.push({ drawings: paths }))];
   const host = via === 'host' ? (await import('./collab-host.js')).hostRoom(resumed?.session.room, resumed?.seen ?? null) : null;
   const hostKey = host ? (resumed?.host ? await hostKeyOf(resumed.host.key) : await newHostKey()) : null;
   // (a relay's room resumed with its secret; one this page hosts opened again with the same id and keys)
@@ -200,7 +205,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   const base = location.origin + location.pathname, pub = hostKey?.pub ?? null;
   // (#4643: the way chosen; a relay of the browser edition's is the Cloudflare one: hosted, Live's choice, or a Worker's)
   const mode = shareMode({ hosted: !!host, relay: other, cloudflare: !!other && (!!host || workersRelay(other)) });
-  share = { name, project, session, doc, made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late };
+  share = { name, project, session, doc, made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late, sent: new Map() };
   Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), pulled, took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
   share.saves = ownSaves();   // (#11389)
   ({ restore: share.restore, orig: share.orig } = hookApi(project, doc, share));
@@ -209,6 +214,8 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   const offFiles = watchDoc(doc, ev => s0.queue.push(ev)), offDrawings = watchDrawings(s0);
   writeLate = (path, kind) => { if (kind === 'changed' && drawingModel(doc, path)) drawingWrite(s0, () => onDrawingEdits(s0, [path])); else s0.queue.push({ changes: [{ path, kind }], project: false }); };
   share.unwatch = () => { offFiles(); offDrawings(); late.off(); };
+  for (const off of offCame) off();
+  if (todo) resumeWaiting(s0, todo, came);
   share.activity = ownerActivity(session);   // (#4002)
   share.timer = setInterval(track, TRACK_MS);
   // (#4647: a key, a click, a selection: looked at a frame later, not at the next look; the followers' views too)
@@ -243,9 +250,12 @@ export async function resumeSharing(rec) {
   return true;
 }
 // (the share as its page keeps it for a reload, #4850)
-const kept = () => (share && !share.session.closed()
-  ? ownerRecord({ project: share.project, name: share.name, via: share.via, relay: share.relay, host: share.hostText ? { key: share.hostText, pub: share.pub } : null, session: share.session.snapshot(), bases: share.bases, known: share.known, made: share.made, seen: share.hosted?.seen() ?? null, late: share.late.snapshot() })
-  : null);
+const kept = () => {
+  if (!share || share.session.closed()) return null;
+  if (S.project?.name === share.project) bindOpen();   // (what was typed in a document just opened, not live yet, #12009)
+  return ownerRecord({ project: share.project, name: share.name, via: share.via, relay: share.relay, host: share.hostText ? { key: share.hostText, pub: share.pub } : null, session: share.session.snapshot(), bases: share.bases, known: share.known, made: share.made, seen: share.hosted?.seen() ?? null, late: share.late.snapshot(),
+    waiting: waitingOf(share.doc, { events: share.queue.waiting(), dirty: share.late.waiting(), refused: share.refused ?? [], sent: share.sent, bases: share.bases }) });
+};
 
 /** Stops sharing: the followers are told, and see the project no longer. */
 export async function stopSharing(why = null) {
@@ -352,13 +362,18 @@ function ready(d) {
   return false;
 }
 
+// its open text editors, live (#3182), and its drawings (#3183)
+function bindOpen() {
+  keepBound(share.bound, docsState.docs, share.doc.getMap('files'), editableHere, { mine: true, ready });
+  keepDrawingsBound(share.drawn, docsState.docs, share.doc, drawingHere, { mine: true, say: sayLine, ready });
+}
+
 // the editor in front and its cursor, and the owner's activity (#4002), for the followers; another project opened:
 // sharing stops
 function track() {
   if (!share) return;
   if (S.project?.name !== share.project) { stopSharing(`Stopped sharing "${share.project}": another project was opened.`); return; }
-  keepBound(share.bound, docsState.docs, share.doc.getMap('files'), editableHere, { mine: true, ready });   // (its text editors, live, #3182)
-  keepDrawingsBound(share.drawn, docsState.docs, share.doc, drawingHere, { mine: true, say: sayLine, ready });   // (its drawings, #3183)
+  bindOpen();
   const d = docsState.active, path = d?.path || (/^(sch|asm|tt|fsm|pn):/.test(String(d?.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
   const c = path && d.editor?.getCursor ? d.editor.getCursor() : null;
   share.session.setView(path ? { path, line: c?.line ?? null, ch: c?.ch ?? null, sel: selectionOfDoc(d) } : null);   // (its selection, #4192)
@@ -394,7 +409,9 @@ async function publishDisk(s, fresh = () => true) {
 // (a drawing edited live, #3183: what the page changed in it since its last text put into its structure, what a bound
 // one's editor pushed already left as it is)
 function hookApi(project, doc, s) {
-  const orig = { writeFile: api.writeFile, renameFile: api.renameFile, deleteFile: api.deleteFile, saveProject: api.saveProject, commitChange: api.commitChange };
+  const real = { writeFile: api.writeFile, renameFile: api.renameFile, deleteFile: api.deleteFile, saveProject: api.saveProject, commitChange: api.commitChange };
+  // (the last texts asked to be written: a page loaded again before the answer finds one on the disk, its own, #12008)
+  const orig = { ...real, writeFile: (name, path, text, opts) => { if (name === project) s.sent.set(path, [...(s.sent.get(path) ?? []).slice(-1), text]); return real.writeFile(name, path, text, opts); } };
   const mine = name => name === project;
   const drawn = path => [...s.drawn.keys()].some(d => d.path === path);
   const save = async (name, path, text, opts) => {
@@ -433,7 +450,7 @@ function hookApi(project, doc, s) {
   api.renameFile = async (name, from, to) => { const r = await orig.renameFile(name, from, to); if (mine(name)) resync(); return r; };
   api.deleteFile = async (name, path, opts) => { const r = await orig.deleteFile(name, path, opts); if (mine(name)) resync(); return r; };
   api.commitChange = undefined;   // (Rename Module's one request, #11544: made step by step, each into the document)
-  return { restore: () => Object.assign(api, orig), orig };
+  return { restore: () => Object.assign(api, real), orig };
 }
 
 // the files an editor may change here: a text file of the project's that no drawing generates; a drawing edited live
@@ -493,6 +510,29 @@ async function onEdits(s, ev) {
   return !!(r.undone.length || r.gone || r.refused || changed.length);   // (published again once no change waits: editQueue)
 }
 
+// a page loaded again takes up what it had not written on the disk (#12008, core/collab-waiting.js): the editors' changes in their
+// line, as they came; what the owner typed or drew and had not saved, in the shared project already, saved, and said; then the disk's
+function resumeWaiting(s, { events, texts, own, drawings, ownDrawings, refused }, came) {
+  if (refused.size) s.refused = refused;
+  for (const ev of events) s.queue.push(ev);
+  if (texts.length) s.queue.push({ changes: texts.map(path => ({ path, kind: 'changed' })), project: false });
+  const saved = path => collabLog(`${path}: changed in the shared project and not saved before the page was loaded again: saved now.`, 'info');
+  for (const path of own) s.queue.task(async () => {
+    try {
+      const { overDisk } = await import('/core/collab-disk.js');
+      const r = await overDisk(s.doc, path, { ...diskOf(s), write: (p, text, opts) => quietly(() => s.orig.writeFile(s.project, p, text, opts)), untrust: async () => {} },
+        { warn: text => collabLog(`WARNING: ${text}.`, 'warn'), has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) });
+      if (r.apart) s.queue.push({ changes: [{ path: r.apart, kind: 'created' }], project: false });
+      if (r.text !== undefined) saved(path);
+    } catch (e) { (s.refused ||= new Set()).add(path); collabLog(`WARNING: ${path}: changed before the page was loaded again, and not saved: ${e.reason || e.message}.`, 'warn'); }
+    return true;
+  });
+  if (drawings.length) drawingWrite(s, () => onDrawingEdits(s, drawings));
+  for (const path of ownDrawings) drawingWrite(s, async () => { if (await writeMerged(s, path)) saved(path); else { revertDrawing(s.doc, path, s.bases); resync(); } });
+  for (const ev of came) if (!ev.drawings) s.queue.push(ev); else drawingWrite(s, () => onDrawingEdits(s, ev.drawings));
+  s.queue.again();
+}
+
 // the shared project, untrusted by an editor's change (#3355): its description saved so (madeBy 'editor'), said in the
 // console with the Trust Project button, as an imported project's when it opens
 async function untrustEdited(s) {
@@ -507,14 +547,11 @@ async function untrustEdited(s) {
 
 // what the editors change in the drawings (#3183): the document's remote transactions, each drawing's merged model
 // written to the disk, one write after the other (the newest model each time), its HDL generated again from it
-function watchDrawings(s) {
-  const fn = tr => {
-    if (tr.local || share !== s) return;
-    const paths = drawingPathsOf(tr);
-    if (paths.length) drawingWrite(s, () => onDrawingEdits(s, paths));
-  };
-  s.doc.on('afterTransaction', fn);
-  return () => s.doc.off('afterTransaction', fn);
+const watchDrawings = s => drawingsWatched(s.doc, paths => { if (share === s) drawingWrite(s, () => onDrawingEdits(s, paths)); });
+function drawingsWatched(doc, onPaths) {
+  const fn = tr => { const paths = tr.local ? [] : drawingPathsOf(tr); if (paths.length) onPaths(paths); };
+  doc.on('afterTransaction', fn);
+  return () => doc.off('afterTransaction', fn);
 }
 // (a read of the disk not published from now on, not only once the write begins: it would put what another program changed
 // over this change, unsaid, #9532)
