@@ -53,6 +53,7 @@ const FOUND = [
   ['what an editor types as the owner\'s page is loaded again twice is kept (#12008)', 'away', 'c1', [1, 3]],
   ['a drawing\'s HDL is made of what the owner drew before its page was loaded again, an editor renaming it meanwhile (#12008)', 'network', 'c138', [2, 3, 8]],
   ['what is typed in a document just opened is kept when the page is loaded again at once (#12009)', 'network', 'c679', [3, 4]],
+  ['an editor\'s change of a drawing that a save of the owner\'s wrote leaves the project untrusted', 'trust', 'c917', [1, 3]],
   ['Load from Disk of a drawing is the disk\'s for everyone (#11986)', 'programs', 'p12', [3, 4, 5]],
 ];
 const found = ([, mix, seed, ids]) => play(seed, sequence(seed, { mix }).filter(a => ids.includes(a.id)), { mix });
