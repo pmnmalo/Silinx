@@ -770,6 +770,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,
   whatever its bounds, and a concatenation with a `signed` among its parts are `signed`.
+  In VHDL-2008's logical operators between a vector and a single bit, `'1' and b` is one bit, whatever the result's length (#12048).
   With `std_logic_signed`, the same holds of a `std_logic_vector`, whatever it is made of: `(a & b) < 0`, `(not a) < 0`, `g(a) < 0`
   (#9955), a slice whose length is known at run time only among them (`c(k downto 0)`, #9963).
   A literal, bits joined and a logic operator of them alone, which name no type, are read as signed by its operators too, as GHDL has them
