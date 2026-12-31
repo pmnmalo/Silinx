@@ -9,7 +9,7 @@ import { zynqTargets, zynqParts, SLOW_ARTY } from './zynq-examples-lib.mjs';
 const QUALITY = {
   'cora-z7-07s': { 'gates-fpga': [1, 0, null], 'traffic-fpga': [75, 60, 137.97], 'blinky-fpga': [79, 96, 175.41],
     'pong-fpga': [235, 270, 120.38], 'stopwatch-fpga': [176, 213, 131.75], 'clock-fpga': [143, 168, 138.56], 'vga-fpga': [117, 59, 140.08],
-    'isqrt-fpga': [66, 87, 193.69], 'uart-fpga': [106, 143, 179.99], 'micro80-fpga': [150, 187, 108.84], 'lock-fpga': [105, 163, 144.24], 'selftest-fpga': [85, 63, 156.4] },
+    'isqrt-fpga': [66, 87, 193.69], 'uart-fpga': [106, 143, 179.99], 'micro80-fpga': [150, 187, 99.01], 'lock-fpga': [105, 163, 144.24], 'selftest-fpga': [85, 63, 156.4] },
 };
 
 xc7ExampleTests(zynqTargets('cora-z7', '07s'), { parts: zynqParts('cora-z7'), quality: QUALITY, expected: { 'cora-z7-07s': SLOW_ARTY } });

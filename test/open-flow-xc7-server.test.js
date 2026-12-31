@@ -19,6 +19,7 @@ import { loadBitDbXc7 } from '../packages/silinx-fpga/src/node.js';
 import { xc7BscanCells, xc7BscanTile } from '../packages/silinx-fpga/src/open-flow-xc7.js';
 import { exampleProject, XC7_TARGETS, SPARTAN7_BOARDS } from './examples-lib.mjs';
 import { run, xc7ExampleTests } from './xc7-examples-lib.mjs';
+import { SLOW_100 } from './xc7-slow.mjs';
 
 const BASYS3 = { family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' };
 const NEXYSA7 = { family: 'artix7', part: 'xc7a100t', package: 'csg324', speed: '-1' };
@@ -92,20 +93,20 @@ test('openSteps: the 7-series\' list (nextpnr maps in its Place & Route); the Sp
 // debouncers' 22-bit counters, #3922; their 2 bits counting ticks since #4377). Measured again with Yosys 0.71's netlists
 // (#5634: their cells in another order, which moves nextpnr's placement; pong on the Basys 3 133.07 -> 102.08 MHz, still
 // past the board's 100 MHz; the comparison of #5634 has pong's spread on Yosys 0.70 alone)
-// (micro80's measured again after its DAA's correction, #10524)
+// (micro80's measured again after its DAA's correction, #10524, and with the paths of its ROM's upper half, #12094)
 const QUALITY = {
   basys3: { 'gates-fpga': [1, 0, null], 'traffic-fpga': [74, 60, 130.38], 'blinky-fpga': [79, 96, 175.99],
     'pong-fpga': [243, 266, 102.08], 'stopwatch-fpga': [157, 208, 153.59], 'clock-fpga': [145, 164, 147.91], 'vga-fpga': [116, 58, 137.55],
-    'isqrt-fpga': [67, 87, 185.7], 'uart-fpga': [104, 142, 153.07], 'micro80-fpga': [151, 187, 112.28], 'lock-fpga': [107, 179, 134.88], 'selftest-fpga': [86, 63, 170.88] },
+    'isqrt-fpga': [67, 87, 185.7], 'uart-fpga': [104, 142, 153.07], 'micro80-fpga': [151, 187, 98.61], 'lock-fpga': [107, 179, 134.88], 'selftest-fpga': [86, 63, 170.88] },
   'nexys-a7': { 'gates-fpga': [1, 0, null], 'traffic-fpga': [74, 60, 130.77], 'blinky-fpga': [79, 96, 180.28],
     'pong-fpga': [243, 266, 117.14], 'stopwatch-fpga': [156, 208, 160.82], 'clock-fpga': [147, 164, 141.74], 'vga-fpga': [117, 58, 130.33],
-    'isqrt-fpga': [67, 87, 178.03], 'uart-fpga': [103, 142, 154.68], 'micro80-fpga': [150, 187, 102.79], 'lock-fpga': [107, 179, 145.31], 'selftest-fpga': [86, 63, 164.28] },
+    'isqrt-fpga': [67, 87, 178.03], 'uart-fpga': [103, 142, 154.68], 'micro80-fpga': [150, 187, 99.76], 'lock-fpga': [107, 179, 145.31], 'selftest-fpga': [86, 63, 164.28] },
 };
 
 // (the Arty A7's variants in a file of their own, for its time: test/open-flow-arty-a7-server.test.js, #6635)
 // (the Cmod A7's in a file of its own, for its time: test/open-flow-cmod-a7-server.test.js, #6636; the Spartan-7's boards too:
 // test/open-flow-spartan7-server.test.js, #6842)
-xc7ExampleTests(XC7_TARGETS.filter(t => t.board !== 'arty-a7' && t.board !== 'cmod-a7' && !SPARTAN7_BOARDS.includes(t.board)), { parts: PARTS, quality: QUALITY });
+xc7ExampleTests(XC7_TARGETS.filter(t => t.board !== 'arty-a7' && t.board !== 'cmod-a7' && !SPARTAN7_BOARDS.includes(t.board)), { parts: PARTS, quality: QUALITY, expected: { basys3: SLOW_100, 'nexys-a7': SLOW_100 } });
 
 test('the 7-series\' failure in the server: a pin the package does not have, Place & Route\'s error, no bitstream', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc7-'));

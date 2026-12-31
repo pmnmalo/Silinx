@@ -16,6 +16,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { netTcl, cfgmemTcl, cfgmemNumbers, runSh, netlistXdc, parseArgs, guardFailures, logWarnings, buildNumbers, silinxNumbers, mergeResults, comparisonTable, boardSummary, withTable, tableOf, RESULTS, DOC } from '../scripts/xc7-vivado-compare.mjs';
 import { EXAMPLES, XC7_TARGETS, SPARTAN7_BOARDS } from './examples-lib.mjs';
+import { SLOW_100 } from './xc7-slow.mjs';
 import { VIVADO_WARNINGS, vivadoDrc } from './vivado-examples-config.mjs';
 
 test('net.tcl: Silinx\'s netlist linked as it is (no opt_design), placed, routed, its reports under run.tcl\'s names, a bitstream', () => {
@@ -203,6 +204,10 @@ const UNCOMPRESSED = ['boolean', 'urbana'];
 // (#10373) stopwatch on the Artix-7's boards, recorded before to_decimal had a register of its value per multiplier (#5654):
 // no register removed, the multipliers' inputs not registered in them; their next run records the present design's
 const BEFORE_5654 = { warnings: [], drc: [['DPIP-1', 'Warning', 3], ['DPOP-2', 'Warning', 3]] };
+// (#12094) micro80's clock, on the boards where nextpnr's estimate does not meet it since its ROM's upper half is timed (#12095):
+// not met, with its one warning, from the next run's results on; those recorded before said it met
+const SLOW = ['basys3', 'nexys-a7', 'boolean'];
+const slow = (board, name, s) => name === 'micro80-fpga' && SLOW.includes(board) && s.met === false;
 const ownFlow = (board, name, v) => (name === 'stopwatch-fpga' && !SPARTAN7_BOARDS.includes(board) && !v.warnings.length ? BEFORE_5654
   : { warnings: VIVADO_WARNINGS[board][name], drc: vivadoDrc(board, name).map(([r, sev, , c]) => [r, sev, c]) });
 // Vivado's DRC on Silinx's netlist: one net with no routable load (RTSTAT-10, a warning), but on gates; on stopwatch,
@@ -222,8 +227,10 @@ for (const { board } of COMPARED) test(`the recorded comparison with Vivado on t
     const clocked = name !== 'gates-fpga';
     // Silinx's open flow: no warning, its clock met (nextpnr's estimate: 100 MHz, stopwatch with the best of 3 seeds, #3875),
     // a .bit (compressed as the board's XDC asks, #3876)
-    assert.deepEqual(s.warnings, [], name);
-    assert.equal(s.met, clocked ? true : null, name);
+    if (slow(board, name, s)) { assert.equal(s.warnings.length, 1, name); assert.match(s.warnings[0], SLOW_100[name][0]); } else {
+      assert.deepEqual(s.warnings, [], name);
+      assert.equal(s.met, clocked ? true : null, name);
+    }
     if (UNCOMPRESSED.includes(board)) assert.ok(s.bit > 2e6 && Math.abs(s.bit - v.bit) < 100, name);
     else assert.ok(s.bit > 1e5 && s.bit < 1e6, name);
     // Vivado's own flow on the HDL: its warnings the expected ones, routed, met, DRC clean but its advice, a .bit
@@ -250,7 +257,7 @@ for (const { board } of COMPARED) test(`the recorded comparison with Vivado on t
     assert.ok(s.lutSites <= Math.max(SITES * v.luts, 4), `${name}: Silinx ${s.lutSites} LUT sites, Vivado ${v.luts} LUTs`);
     assert.ok(n.luts <= Math.max(NETLIST_LUTS * v.luts, 4), `${name}: Silinx's netlist ${n.luts} LUTs in Vivado, Vivado ${v.luts}`);
     if (clocked) {
-      assert.ok(s.fmaxMHz >= 100, `${name}: ${s.fmaxMHz} MHz`);
+      assert.ok(slow(board, name, s) ? s.fmaxMHz < 100 : s.fmaxMHz >= 100, `${name}: ${s.fmaxMHz} MHz`);
       const under = UNDER_OF[board] ?? UNDER, over = OVER_OF[board] ?? OVER;
       if (v.luts > TINY) {
         assert.ok(s.fmaxMHz >= FMAX * v.fmaxMHz, `${name}: Silinx ${s.fmaxMHz} MHz, Vivado ${v.fmaxMHz}`);

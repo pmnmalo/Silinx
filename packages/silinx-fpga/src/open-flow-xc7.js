@@ -23,6 +23,7 @@ import { writeHighStarts } from './fpga/netlist.js';
 import { bitstreamXc7 } from './fpga/xc7/bitstream.js';
 import { xc7DbPart, xc7DieOf } from './fpga/xc7/die.js';
 import { constrainedNets, clockLine } from './nextpnr-timing.js';
+import { fromConstant, timedWideRams } from './xc7-wide-ram.js';
 import { NEXTPNR_UNTIMED, besideCapture, metOnTimed, nextpnrUntimed, untimedLine, untimedBlockLines, untimedBlocks } from './timing-untimed.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { XC7_STEPS } from './open-flow-steps.js';
@@ -305,7 +306,9 @@ function mountXc7(ctx) {
     const lines = [];
     try {
       const out = await run(args(seed), files, l => lines.push(l));
-      const nr = { ...JSON.parse(text(out['report.json'])), clockPorts, constrained: [...constrainedNets(lines).keys()] };   // (the clocks' ports, to name them)
+      const nets = constrainedNets(lines), said = JSON.parse(text(out['report.json']));
+      const timed = fromConstant(said) && out['routed.json'] ? timedWideRams(said, text(out['routed.json']), net => nets.get(net) ?? DEFAULT_MHZ) : said;
+      const nr = { ...timed, clockPorts, constrained: [...nets.keys()] };   // (the clocks' ports, to name them)
       return { seed, lines, out, nreport: nr, fmax: xc7Timing(nr, clockPorts)?.maxFreqMHz ?? null };
     } catch (error) { return { seed, lines, error }; }
   };

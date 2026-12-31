@@ -133,13 +133,15 @@ for (const f of FAMILIES) {
 
 // #9916: on the 7-series a clock whose registers became a shift register was missing, 'all constraints met' said over it
 const XC7 = FAMILIES.find(f => f.spec.family === 'artix7');
-const lutFlow = async body => {
+const lutFlow = async (body, warnings = []) => {
   const files = {}, log = [];
   const r = await runFlow({ top: 'top', steps: ['synth', 'translate', 'par', 'trce'], ...XC7.spec }, { log: l => log.push(l), ucf: XC7.cons, ucfName: 'top.xdc', yosys: yosysNode, nextpnr: XC7.nextpnr(), ...XC7.more,
     sources: () => [{ path: 'top.v', lang: 'verilog', text: `module top(input clk, input clk2, input d, output reg q);\n${body}\nendmodule\n` }], write: (n, x) => { files[n] = x; return n; }, read: n => files[n] ?? null, save() {} });
   assert.ok(r.ok, r.error);
-  assert.deepEqual(log.filter(l => /^(WARNING|ERROR)/.test(l)), []);
-  return { log, timing: r.report.timing, text: files['open/timing.txt'], timingLines: log.filter(l => /^(Timing(?! report)|Not timed)/.test(l)) };
+  const said = log.filter(l => /^(WARNING|ERROR)/.test(l));
+  assert.equal(said.length, warnings.length, said.join('\n'));
+  said.forEach((l, i) => assert.match(l, warnings[i]));
+  return { log, files, timing: r.report.timing, text: files['open/timing.txt'], timingLines: log.filter(l => /^(Timing(?! report)|Not timed)/.test(l)) };
 };
 
 test('#9916 artix7: a shift register on a clock of its own, a LUT RAM: said not timed, in the log and the report', { timeout: 300000 }, async () => {
@@ -180,6 +182,40 @@ test('#9958 artix7: a multiplier with registers, a RAMB36E1: said not timed; a R
   const small = await ram(10);
   assert.deepEqual([small.timing.met, small.timing.untimedBlocks, small.timingLines.length], [true, undefined, 1]);
   assert.match(small.timingLines[0], /: all constraints met, minimum period /);
+});
+
+test('#12094 artix7: a ROM read 36 bits wide, its upper half through two multipliers: timed on the clock that reads it, the constraint not met', { timeout: 300000 }, async () => {
+  const rom = (upper, warnings) => lutFlow(`reg [35:0] m [0:511]; reg [8:0] a = 1; reg [35:0] o = 0; integer i;
+    initial for (i = 0; i < 512; i = i + 1) m[i] = {i[3:0] ^ 4'h9, i * 32'h9E3779B1};
+    wire [15:0] w = ${upper ? 'o[33:18]' : 'o[15:0]'}; (* keep *) wire [31:0] x = w * ~w; (* keep *) wire [31:0] y = x[24:9] * w;
+    always @(posedge clk) begin a <= {a[7:0], a[8] ^ a[4]}; o <= m[a]; q <= ^y ^ ^o; end`, warnings);
+  const NOT = /^WARNING:Timing - the clock clk reaches [\d.]+ MHz, not the 100 MHz of its constraint \(nextpnr's estimate\)\.$/;
+  // (the lower half's nextpnr times, and warns of itself)
+  const OWN = /^WARNING:Place - Max frequency for clock '.+': [\d.]+ MHz \(FAIL at 100\.00 MHz\)$/;
+  const [hi, lo] = [await rom(true, [NOT]), await rom(false, [OWN, NOT])];
+  for (const r of [hi, lo]) {
+    assert.deepEqual([r.timing.met, r.timing.untimed, r.timing.untimedBlocks], [false, undefined, undefined]);
+    assert.match(r.text, /not met/);
+    const paths = JSON.parse(r.files['open/nextpnr-report.json']).critical_paths.filter(p => !/PACKER|async/.test(p.to));
+    assert.deepEqual(paths.filter(p => /PACKER/.test(p.from)), []);
+    const slowest = Math.max(...paths.map(p => p.path.reduce((ns, x) => ns + x.delay, 0)));
+    assert.ok(Math.abs(slowest - r.timing.minPeriodNs) < 0.01, `${slowest} ns, reported ${r.timing.minPeriodNs}`);
+  }
+  // (the upper half's about the lower's)
+  assert.ok(Math.abs(hi.timing.minPeriodNs - lo.timing.minPeriodNs) < 0.2 * lo.timing.minPeriodNs, `${hi.timing.minPeriodNs} and ${lo.timing.minPeriodNs} ns`);
+});
+
+test('#12094 artix7: a RAM read 36 bits wide on a second clock, a RAMB36E1 read 72 bits wide: said not timed, never all constraints met', { timeout: 300000 }, async () => {
+  const two = await lutFlow(`reg [35:0] m [0:511], o = 0, i = 0; reg [8:0] a = 0, b = 0;
+    always @(posedge clk) begin a <= a + 1'b1; i <= {i[34:0], d}; m[a] <= i; end
+    always @(posedge clk2) begin b <= b + 1'b1; o <= m[b]; q <= ^o; end`);
+  assert.deepEqual([two.timing.met, two.timing.untimed, two.timing.untimedBlocks], [true, [['clk', 'clk2']], undefined]);
+  assert.match(two.timingLines[0], /: the constraints met on the paths timed, minimum period /);
+  const wide = await lutFlow(`reg [71:0] m [0:511], o = 0; reg [8:0] a = 1; integer i;
+    initial for (i = 0; i < 512; i = i + 1) m[i] = {i * 32'h9E3779B1, i[7:0] ^ 8'h5A, i * 32'h85EBCA77};
+    always @(posedge clk) begin a <= {a[7:0], a[8] ^ a[4]}; o <= m[a]; q <= ^o; end`);
+  assert.ok(wide.timing.untimedBlocks?.blockRams >= 1, JSON.stringify(wide.timing.untimedBlocks));
+  assert.deepEqual(wide.timingLines.slice(1), [BRAM_LINE(wide.timing.untimedBlocks.blockRams)]);
 });
 
 test('#10097 the logic analyzer in a design with ports tck and sel of its own (Basys 3): placed and routed, no warning; the pair of the design\'s clocks said not timed, the analyzer\'s own in timing.txt alone', { timeout: 300000 }, async () => {
