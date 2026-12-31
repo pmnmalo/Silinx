@@ -9,5 +9,5 @@ import { routedTests } from './lattice-routed-lib.mjs';
 routedTests({ name: 'Gowin', backend: GOWIN, spec: { family: 'gowin', device: 'gw1nr-9c', pkg: 'qn88', speed: '-6', seed: 1 }, nextpnr: () => ({ gowin: nextpnrGowinNode() }),
   constraints: (ex) => CST.read(exampleUcf(ex, exampleBoard(ex, GOWIN_TARGETS[0])).text), library: '<silinx>/gowin.vhd',
   // (DFFC, DFFCE no longer: breadboard-fpga's 74LS chips' asynchronous clears made them, the example removed, #8041)
-  cells: ['ALU', 'DFF', 'DFFE', 'DFFR', 'DFFRE', 'DFFS', 'DFFSE', 'DP', 'DUMMY_CELL', 'GOWIN_GND', 'GOWIN_VCC', 'GSR', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT4',
+  cells: ['ALU', 'DFF', 'DFFE', 'DFFR', 'DFFRE', 'DFFS', 'DFFSE', 'DP', 'DUMMY_CELL', 'GOWIN_GND', 'GOWIN_VCC', 'GSR', 'IBUF', 'LUT4',
     'MULT18X18', 'OBUF', 'RAM16SDP4', 'SP'] });

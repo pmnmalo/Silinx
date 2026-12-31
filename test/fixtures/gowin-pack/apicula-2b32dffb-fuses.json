@@ -1,8 +1,8 @@
 {
   "apicula": "2b32dffbbb0c",
-  "note": "Each design's routed design (SHA-256; nextpnr-himbaechel-gowin 0.11.825, seed 1) and, by tile, the fuses Apicula's gowin_pack at that commit (2026-12-22, its published data 0.0.0.dev) sets and leaves clear, of those that differ from Apicula 0.32's for #11454, #11461 and #11463",
+  "note": "Each design's routed design (SHA-256; nextpnr-himbaechel-gowin 0.11.825, seed 1) and, by tile, the fuses Apicula's gowin_pack at that commit (2026-12-22, its published data 0.0.0.dev) sets and leaves clear, of those that differ from Apicula 0.32's for #11454, #11461 and #11463. Since #12073 the designs are placed otherwise, their pins where they were. The block RAMs of sdpb_16_16, sdpb_16_32 and dpb_16_16 are in other tiles: theirs here are the new place's, the fuses the same, moved, not from another run of that Apicula. In elvds, elvdst and elvdsio Apicula 0.32 now sets R29C1's 18,5 (the bank's voltage) too, as the cells come in another order",
   "designs": {
-    "tlvds": { "routed": "4f25acfff9f3701f05b11c425ea082fb392c3d96590d423203d82ba0d1583de0", "tiles": {
+    "tlvds": { "routed": "5e1755a901f096caf010a679f2acf0f9689f27f552841fcfbe168bb24d8b15ee", "tiles": {
       "R1C36": {"set":[],"clear":["0,48","3,5"]},
       "R1C37": {"set":[],"clear":["0,48","3,5"]},
       "R1C38": {"set":[],"clear":["0,48","3,5"]},
@@ -39,7 +39,7 @@
       "R25C47": {"set":[],"clear":["13,62","23,63"]},
       "R26C47": {"set":[],"clear":["13,62","23,63"]},
       "R27C47": {"set":[],"clear":["13,62","23,63"]} } },
-    "tlvdst": { "routed": "8d5d349ba93f29317f033fddfd1981d3972ea85835975ce49ad69dc4c0d7216b", "tiles": {
+    "tlvdst": { "routed": "d3fbeb4bcf952c43fbdcefabe2bf97cf3b24ae91a1e4aca5e3a73b1c0fe722b3", "tiles": {
       "R1C36": {"set":[],"clear":["0,48","3,5"]},
       "R1C37": {"set":[],"clear":["0,48","3,5"]},
       "R1C38": {"set":[],"clear":["0,48","3,5"]},
@@ -76,7 +76,7 @@
       "R25C47": {"set":[],"clear":["13,62","23,63"]},
       "R26C47": {"set":[],"clear":["13,62","23,63"]},
       "R27C47": {"set":[],"clear":["13,62","23,63"]} } },
-    "lvdsddr": { "routed": "c8ba8b23b273f8789ab62fa86a6cbaaa54f71f6e910d92946fd29643ffccf82f", "tiles": {
+    "lvdsddr": { "routed": "40946f8c4e097ba587f6faed74f71b269fe2dba0b2e2691538e5d9a71d519435", "tiles": {
       "R1C36": {"set":[],"clear":["0,48","3,5"]},
       "R1C37": {"set":[],"clear":["0,48","3,5"]},
       "R1C38": {"set":[],"clear":["0,48","3,5"]},
@@ -113,20 +113,20 @@
       "R25C47": {"set":[],"clear":["13,62","23,63"]},
       "R26C47": {"set":[],"clear":["13,62","23,63"]},
       "R27C47": {"set":[],"clear":["13,62","23,63"]} } },
-    "elvds": { "routed": "d0008291fd3752f6f13fce2a69568b080d3af47b9e6780ee12c05f821ccd0474", "tiles": {
+    "elvds": { "routed": "929332288accc62e680f9b6797beb1a6b858691f0fdba608ad1aa322243a6191", "tiles": {
       "R1C12": {"set":[],"clear":["0,48","1,20","3,5","3,14","3,16","3,18","3,39","3,42","3,43","3,53"]},
       "R15C1": {"set":[],"clear":["13,5"]},
       "R29C1": {"set":["18,5"],"clear":["14,5","15,5","17,5"]} } },
-    "elvdst": { "routed": "ceb607568c29aed6e9fae8bbb737725a68fca631affe907cb7daf491c7b6bb70", "tiles": {
+    "elvdst": { "routed": "b372e779a5ad6b123fe1b5f0416b6df21f87f8e07c8994b6cc850ca90acb87be", "tiles": {
       "R29C1": {"set":["18,5"],"clear":[]} } },
-    "elvdsio": { "routed": "0cc2e9ebf5c519869ef8716c8cdba54b4006e1bc2306e4f822441db75d61eeb9", "tiles": {
+    "elvdsio": { "routed": "532a8454c965cdce43ce82c458b15e1e9c9d1ece3fe4309c9a2325cdd4714894", "tiles": {
       "R1C12": {"set":[],"clear":["0,48","1,20","3,5","3,14","3,16","3,18","3,39","3,42","3,43","3,53"]},
       "R15C1": {"set":[],"clear":["13,5"]},
       "R29C1": {"set":["18,5"],"clear":["14,5","15,5","17,5"]} } },
-    "emulated_alone": { "routed": "e03dbc9b354e1ac36094d2a362c62221125c08c8e2edccdefb4d484577350668", "tiles": {
+    "emulated_alone": { "routed": "d625521763c38f01e793cbfc0570f3a95e3ac16b52ab602cdfd2ae47326351d9", "tiles": {
       "R1C12": {"set":[],"clear":["0,48","1,20","3,5","3,14","3,16","3,18","3,39","3,42","3,43","3,53"]},
       "R29C1": {"set":[],"clear":["14,5","15,5","17,5"]} } },
-    "emulated_25e": { "routed": "2704eeb7700c3d9335f3b59a16ed29a4c9dea332424ba54d61015d9b745c6e72", "tiles": {
+    "emulated_25e": { "routed": "9bc5b3c575752f35ad12b951544227cfa9acf0f119bf2e7475bedc6ef5e3f54f", "tiles": {
       "R1C2": {"set":[],"clear":["0,48","3,5"]},
       "R1C3": {"set":[],"clear":["0,48","3,5"]},
       "R1C4": {"set":[],"clear":["0,48","3,5"]},
@@ -163,7 +163,7 @@
       "R26C1": {"set":[],"clear":["13,5","23,4"]},
       "R27C1": {"set":[],"clear":["13,5","23,4"]},
       "R29C1": {"set":[],"clear":["14,5","15,5","17,5"]} } },
-    "tristate_33": { "routed": "1c6c01d7c73f1d57cb7dd86b4f3767448aa98bd00c72960f7062e206c0c4f8a1", "tiles": {
+    "tristate_33": { "routed": "3e58d183e91e9397bb18b1625d6031ae361000aa99c59862df5314e26a821d7f", "tiles": {
       "R1C36": {"set":[],"clear":["0,48","3,5"]},
       "R1C37": {"set":[],"clear":["0,48","3,5"]},
       "R1C38": {"set":[],"clear":["0,48","3,5"]},
@@ -200,7 +200,7 @@
       "R25C47": {"set":[],"clear":["13,62","23,63"]},
       "R26C47": {"set":[],"clear":["13,62","23,63"]},
       "R27C47": {"set":[],"clear":["13,62","23,63"]} } },
-    "true_20k": { "routed": "9aa3d3e3c7265d1580474c00563b08be796a6764ae17cc7363687eb33ea0eb0e", "tiles": {
+    "true_20k": { "routed": "a6832767b094446538631650c1968d7d02b119baceaf1b022e351c4834ed2609", "tiles": {
       "R55C1": {"set":["27,5"],"clear":["14,5","15,5","17,5"]},
       "R55C2": {"set":[],"clear":["24,5","27,48"]},
       "R55C3": {"set":[],"clear":["24,5","27,48"]},
@@ -226,30 +226,30 @@
       "R55C25": {"set":[],"clear":["24,5","27,48"]},
       "R55C26": {"set":[],"clear":["24,5","27,48"]},
       "R55C27": {"set":[],"clear":["24,5","27,48"]} } },
-    "pll_32": { "routed": "13180ebdaf0703b6273afeb950cbc028bf361e844fa72874d471590ae6f4ff18", "tiles": {
+    "pll_32": { "routed": "b3b0ba587072df13d4a901c745b86e67025f51b09b001fe51b6559151f5a45d3", "tiles": {
       "R10C45": {"set":["25,40"],"clear":[]} } },
-    "sdpb_16_16": { "routed": "d8713d80d44de97b275520f0f36c678a0e11ca5e1586287d14b2f8c88afea4a6", "tiles": {
-      "R28C14": {"set":["24,47","24,49"],"clear":[]},
-      "R28C15": {"set":["24,53","24,55"],"clear":[]} } },
-    "sdpb_16_32": { "routed": "9bb9c1739fdb4c78b17af75ceaff01acada0f7b55877b234c1b09a26252218a2", "tiles": {
-      "R28C14": {"set":["24,47","24,49"],"clear":[]},
-      "R28C15": {"set":["24,53","24,55"],"clear":[]} } },
-    "sdpb_16_8": { "routed": "fab8224410857fa0d9ef31e1d18f5bd66be858ec347fbf81ca3aada3b261034a", "tiles": {
+    "sdpb_16_16": { "routed": "01e963959a60c51fbac9c307daea7b433c17bf884f6bc779d0979641e01ee258", "tiles": {
+      "R28C20": {"set":["24,47","24,49"],"clear":[]},
+      "R28C21": {"set":["24,53","24,55"],"clear":[]} } },
+    "sdpb_16_32": { "routed": "e4f35766d05305982a27b3f58902bc5f7eb3563fe1b7ab37bb33a6afe8493f1e", "tiles": {
+      "R28C20": {"set":["24,47","24,49"],"clear":[]},
+      "R28C21": {"set":["24,53","24,55"],"clear":[]} } },
+    "sdpb_16_8": { "routed": "9940adfa6c8c8a4c2f53f2771557b49dfb80629320978c367cf10d920eabc14e", "tiles": {
       "R28C29": {"set":["24,47","24,49"],"clear":[]} } },
-    "sdpx9b_18_18": { "routed": "506fe0c1ae66ae591dd64b4193d260d06178c7d002e543740f314130754365d6", "tiles": {
+    "sdpx9b_18_18": { "routed": "5ce1003a4967b16025a20234045390d43f2cedb7876eed5bc655f09a90ff8786", "tiles": {
       "R28C17": {"set":["24,47","24,49"],"clear":[]},
       "R28C18": {"set":["24,53","24,55"],"clear":[]} } },
-    "sdpx9b_18_9": { "routed": "82f362f7d783a31a7e9c48abced6362266f8fc62687ce14f8f970e8a8d071675", "tiles": {
+    "sdpx9b_18_9": { "routed": "6227dd1f5ec3d2e86507285ed9c0af44a58392d057836f6647c6ceb8791f7e84", "tiles": {
       "R28C32": {"set":["24,47","24,49"],"clear":[]} } },
-    "dpb_16_16": { "routed": "f78b34584c648c6de4866a4f03a616738b66350a3c102949928ae10950284477", "tiles": {
-      "R28C29": {"set":["24,47","24,49"],"clear":[]},
-      "R28C30": {"set":["24,53","24,55"],"clear":[]} } },
-    "sdpb_20k": { "routed": "3639b1addccc6be9d2a005a92555ed74ad6d86ea798fed5ff5c71f9c0ed376bf", "tiles": {
+    "dpb_16_16": { "routed": "c3d007bbf192695b67323105f40fdbfd43acc1a019b0cf934c51f7db5a00467c", "tiles": {
+      "R28C32": {"set":["24,47","24,49"],"clear":[]},
+      "R28C33": {"set":["24,53","24,55"],"clear":[]} } },
+    "sdpb_20k": { "routed": "3de912950810d47c41f81da4fd3c34a6797cc20b49234f03d3638dcdd093c9cf", "tiles": {
       "R46C5": {"set":["24,47","24,49"],"clear":[]},
       "R46C6": {"set":["24,53","24,55"],"clear":[]} } },
-    "sp_1k": { "routed": "a6190fdc2ae4dcaacb7a052004335707c794f60dab943dbc2df3292fdc1867be", "tiles": {
+    "sp_1k": { "routed": "51c2cbdc269139c411f8fb6057aacc12610cd1176534ccf32196fc25510510ed", "tiles": {
       "R6C16": {"set":["24,9","25,4","25,6","25,7","25,12","25,16","25,17"],"clear":[]} } },
-    "sdpb_1k": { "routed": "a6c1f3284b9fd6fbf2b9a663f7042a161da86dba8cfba4acadcc8593bf24e0a4", "tiles": {
+    "sdpb_1k": { "routed": "a44703ef4c588e36d116af362b778574d9d19babf2d4902190f1c42b80386eb7", "tiles": {
       "R6C16": {"set":["24,9","25,4","25,6","25,7","25,12","25,16","25,17"],"clear":[]} } }
   }
 }

@@ -219,6 +219,10 @@ an error that names it.
 A carry chain whose carry in is a signal (`a + b + cin`) begins, in nextpnr's routed design, with an ALU that turns it into a carry; the
 pinned package gives that ALU a carry out that also depends on its own carry in, left open. Silinx writes the right LUT in the routed
 design (`src/gowin-carry-in.js`, #11824), as nextpnr does since 6030081 (2026-09-13); the module goes when the package has it.
+Every LUT is given to it as a LUT4 (`src/gowin-lut-timing.js`, #12073): the pinned package's databases have the delays of the LUT4 alone, and
+Yosys also makes LUT1, LUT2 and LUT3, whose paths were left out of the timing, of the placement's and of the routing's. The added inputs are at
+0, which nextpnr leaves unconnected: no routing, no other LUT. nextpnr corrected it in its #1850 (2026-10-17); the module goes when the package
+has it. The DSP blocks have no delays in nextpnr, its latest version's either (its #1906): a path through a product is still not timed.
 The GateMate is the fourth (#2431, `src/open-flow-gatemate.js`, `src/ccf.js`): `@yowasp/nextpnr-himbaechel-gatemate` the same way
 (4 MB packed), `io.nextpnr.gatemate` with gmpack (`pack(config)`), the routed design Project Peppercorn's text configuration
 (`open/routed.cfg`), the bitstream `<top>.bit`; its constraints Cologne Chip's CCF (`NET` / `Pin_in` / `Pin_out` / `Pin_inout`,

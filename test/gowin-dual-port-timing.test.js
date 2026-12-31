@@ -32,7 +32,8 @@ async function route(nextpnr, slow) {
 
 test('a port B address through a long chain misses the clock, warned, the critical path ending there; hidden by the package\'s own database', { timeout: 300_000 }, async () => {
   const hidden = await route(own, true), said = await route(corrected, true);
-  assert.ok(hidden.clock.achieved > 300, `${hidden.clock.achieved} MHz`);
+  // (its own chain of LUTs, timed since #12073, meets the clock)
+  assert.ok(hidden.clock.achieved > 150, `${hidden.clock.achieved} MHz`);
   assert.deepEqual(hidden.warnings, []);
   assert.doesNotMatch(hidden.ends, /ADB/);
   assert.ok(said.clock.achieved < 70, `${said.clock.achieved} MHz`);
@@ -43,7 +44,7 @@ test('a port B address through a long chain misses the clock, warned, the critic
 test('a port B address straight from flip-flops meets it on both databases, no warning', { timeout: 300_000 }, async () => {
   for (const db of [own, corrected]) {
     const r = await route(db, false);
-    assert.ok(r.clock.achieved > 200, `${r.clock.achieved} MHz`);
+    assert.ok(r.clock.achieved > 150, `${r.clock.achieved} MHz`);
     assert.deepEqual(r.warnings, []);
   }
 });

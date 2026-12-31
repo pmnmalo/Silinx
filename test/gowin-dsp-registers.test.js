@@ -76,15 +76,17 @@ test('#11457 two PADD18 in one DSP on two clocks, enables and resets: both halve
   const P = ".AREG(1'b1), .BREG(1'b1)";
   const { has, cells } = await built('p_two', design('p_two', `  assign p[53:18] = 0, q[53:18] = 0;\n${padd('u', P, 'p[17:0]', ".CE(1'b1), .CLK(clk), .RESET(1'b0)")}${
     padd('v', P, 'q[17:0]', '.CE(c[40]), .CLK(clk2), .RESET(r)')}`, ', input clk2', 'IO_LOC "clk2" 25;\n'));
-  const v = cells.find(([n]) => n === 'v')[1], at = Number(/(\d)$/.exec(v.attributes.NEXTPNR_BEL)[1]), index = k => parseInt(v.attributes[k], 2);
+  // (the PADD18 with a control net on its second index: which of the two is as nextpnr meets their nets)
+  const second = ([, c]) => ['CLK', 'CE', 'RESET'].some(k => parseInt(c.attributes[k], 2) === 1);
+  const [name, v] = cells.filter(([n]) => n === 'v' || n === 'u').sort(([a], [b]) => (a < b ? 1 : -1)).find(second) ?? cells.find(([n]) => n === 'v'), at = Number(/(\d)$/.exec(v.attributes.NEXTPNR_BEL)[1]), index = k => parseInt(v.attributes[k], 2);
   // the registers' own numbers: [low half, high half] of REGA0 and REGB0, then REGA1 and REGB1; the multiplier's REGMA0 and REGMA1 low
   const own = { CLK: [[61, 47], [63, 49], [62, 48], [64, 50]], CE: [[17, 3], [19, 5], [18, 4], [20, 6]], RESET: [[151, 137], [153, 139], [152, 138], [154, 140]] };
   const multiplier = { CLK: [65, 66], CE: [21, 22], RESET: [155, 156] }, value = { CLK: CLKIN1, CE: CEIN1, RESET: RSTIN1 };
   assert.ok(['CLK', 'CE', 'RESET'].some(k => index(k) === 1), 'no control net on its second index: the design shows nothing');
   for (const k of ['CLK', 'CE', 'RESET']) {
     assert.ok(index(k) < 2, `${k} ${index(k)}`);
-    for (const pair of own[k].slice(2 * at, 2 * at + 2)) for (const id of pair) assert.equal(has('v', id, value[k]), index(k) === 1, `${k} of ${id}`);
-    for (const id of multiplier[k]) assert.equal(has('v', id, value[k]), false, `${k} of the multiplier's ${id}`);
+    for (const pair of own[k].slice(2 * at, 2 * at + 2)) for (const id of pair) assert.equal(has(name, id, value[k]), index(k) === 1, `${k} of ${id}`);
+    for (const id of multiplier[k]) assert.equal(has(name, id, value[k]), false, `${k} of the multiplier's ${id}`);
   }
 });
 

@@ -9,53 +9,53 @@
       "fsBytes": 4618782
     },
     "traffic-fpga": {
-      "routed": "c2c7651e0225365fac15e9f3285b00437fcf0119497f89b294b40a1f10598495",
-      "fs": "cb08382dd1545863b486df1aa94a5392e4d54c929dd01a8f5f29abe4e44f2e15",
+      "routed": "688e381263ea7c959e7771b74659396e58f3b24cd61f5015cd0610d0fc7c7ddb",
+      "fs": "bfeda044d327502f354f790cbd96f219ca8eb4f67eab70435ecfe04f06345d58",
       "fsBytes": 4618782
     },
     "blinky-fpga": {
-      "routed": "7f0f53eb857f99cf6599b7109ec488f8ad40759cdecdb1aad9b760192b7238b4",
-      "fs": "199e07dafc65c2e186e150349fd9a3824c0e8da0ace6d35d152bc7fcb45a53af",
+      "routed": "2fe9344b8fe7ebb83c90bddcd3217757caabe7492f58159c272df02e43539670",
+      "fs": "efe21d40309b8017bbd1ed558ec769283759f0aec48865c53a848471a2c9d82c",
       "fsBytes": 4618782
     },
     "pong-fpga": {
-      "routed": "dae6f56cdc2338b118496b70723608117ae416ef8ff42286a7704a0c435057e8",
-      "fs": "86e21e6b0c2769ac952ce34ad6e44631defedc89f36f08613b25042e8b93c2c8",
+      "routed": "d7fd7d5fb8b7bc1f33fa5b8bff453d54792a82adfc478c1ab272b4e8885e648c",
+      "fs": "d988ff69aeb7a3a50a50595a559d11e7df7a64a01ea92232115c00b8b1ccd807",
       "fsBytes": 4618782
     },
     "stopwatch-fpga": {
-      "routed": "ba43229722f589d1a221eb7ba05be1275607a3536d511eecc96f06417f799199",
-      "fs": "31f5fc2d25cb45e73de3a675f690f4e6308c85019fabd404edc2be544159ddfe",
+      "routed": "cf955e02cbb3ffbfa0eefeda5b23dd6d7a435b0522019a358174f06c8f3ac723",
+      "fs": "45145d1882a46c21f2651f029513191a65a9702664c12fd5ecb87d0155a6530a",
       "fsBytes": 7261470
     },
     "clock-fpga": {
-      "routed": "ea25abff9cc942deb426d50b1d8ba285bc2c7d6dd7acd282dbb1569b05fd328f",
-      "fs": "a4fe72e6837ed30aa8d8e994ae24e30172e826643cb760bd4eae6d7e7cfc87f9",
+      "routed": "535fd978f75ee843ae21315880813b3893520f693005675306fad840f459f2f8",
+      "fs": "aa88f2541fd06c93fcba7cb60ce5d5dec2185115cb2ae313822b655e78e97423",
       "fsBytes": 4618782
     },
     "isqrt-fpga": {
-      "routed": "12ccfe304e7daf6cf8a494c713c934b10e26ddb8bb2e7809dc3e0c627cccdfe1",
-      "fs": "7e41ed187da3d138459320032ccbfa29cf5c479f39395b461ef46b9227d8ff23",
+      "routed": "14157fb10e1af9e0b9f2dc957690fbcae5629c10b55783f7eb88c5c226ce80dd",
+      "fs": "7fb382182f70caab1d7ebde0c4cfaa540a7f847b07221ce783093cbe4f90acb5",
       "fsBytes": 4618782
     },
     "uart-fpga": {
-      "routed": "9a9eafa3526a15fb6424ce3d33d84ad66f8b304eb647c18bd575dd30eaf03be7",
-      "fs": "79ff950a0e16df6f476eca8575fd7d257d09cc1cec35510ac56c5e93031e120d",
+      "routed": "1309332ab489563b5074717ad3246bb7db6951cf33fb825d9a2ab92c9b651d86",
+      "fs": "b01cefffd74de8a7bc75cbe434e8dfeb7868b2efc6571c1b80c1b2070808cc37",
       "fsBytes": 4618782
     },
     "micro80-fpga": {
-      "routed": "343b278a87555f31300238bdc8ce3385c5ad177b4274b4fac8bedab38f12556f",
-      "fs": "51a07b626617afe94f17aa8f14947bdd1b051bdb9420e3fd7dcff06b96a5c4aa",
+      "routed": "5b9330a05286a53892f00d82dc3221069d31b56d9edb0016590493cb66072a39",
+      "fs": "a976044fa810fd0c6065505bf9916c1dd8c8e4c7221eb6afd96c55dbcf05254c",
       "fsBytes": 7261470
     },
     "lock-fpga": {
-      "routed": "e99d473bdb7fd5ad975b90ec3cfd0324aa1b6d223d7c6082fc9503638f1cf650",
-      "fs": "c7ee7aa734af09d06d3c9332eb20c792c64362e45faaead4b870bc50bac44d96",
+      "routed": "ba13ee03d834499f7e825ab84f02c63386bc57542aedad9c84d2cb6e92fa52db",
+      "fs": "9d5ad7607a14feceab587755c13d04d5c68d859c4dee6e9f566cc1336435976c",
       "fsBytes": 4618782
     },
     "selftest-fpga": {
-      "routed": "6baf41f159a207e577d2959be486c44b1ebb75e94a32956e7b2fefda4ecabe87",
-      "fs": "50dcc405c19b83fa3e2428125d9fe4890f1ad61a6e8b5f1c858b334dcbb8b342",
+      "routed": "a89c7ac98af544cdcb0b93879bba0304b8ea40a611bf4e0249eef0e6dd2e4b69",
+      "fs": "55b9c84f128e28007a44c5a9b5984af647c3ae303f2d9f4a203000aed1b1e9f2",
       "fsBytes": 4618782
     }
   }

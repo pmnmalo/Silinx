@@ -44,7 +44,7 @@ for (const [what, text, more = {}] of [
     assert.equal(typeof e.ce, 'number');
     assert.equal(e.oce, e.ce, 'OCE is CE\'s net');
     assert.equal(parseInt(e.c.parameters.READ_MODE, 2), 0);
-    assert.equal(count(given, /^LUT4$/) - count(own, /^LUT4$/), more.lut ? 1 : 0, 'the decoder');
+    assert.equal(count(given, /^LUT[1-4]$/) - count(own, /^LUT[1-4]$/), more.lut ? 1 : 0, 'the decoder');
     if (more.ffs) assert.equal(count(given, more.ffs) - count(own, more.ffs), 8, 'the register\'s flip-flops');
     assert.deepEqual(await same(text, files['open/routed.json'], more.inputs || INPUTS, ['q'], 'q'), ['bad 0', 'q alive']);
   });

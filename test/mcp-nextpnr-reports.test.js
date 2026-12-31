@@ -33,10 +33,10 @@ const BOARDS = [
   { board: 'ulx3s', dir: 'ulx3s', tool: 'nextpnr-ecp5', part: 'lfe5u-85f-6cabga381', mhz: 25, util: ['DCCA', 'TRELLIS_COMB', 'TRELLIS_FF', 'TRELLIS_IO'], io: IO, warnings: [] },
   { board: 'tangnano9k', dir: 'tangnano9k', tool: 'nextpnr-himbaechel-gowin', part: 'gw1nr-9c-6qn88', mhz: 27, util: ['ALU', 'DFF', 'IOB', 'LUT4'], io: [],
     // (the switches read through swOn, #3710: before, sw_IBUF_I_O[2]'s; the sinks Yosys 0.71's netlist places, #5634, with
-    // the board's switches on its own parts since #8479, #8431, without MUX2_LUT5 since #9541. Its critical
-    // path since then all in the prescaler, counter.v: no box of the speed control's chart on it)
-    files: ['tangnano9k/src/counter.v'], chart: false,
-    warnings: ['X2Y20/C7', 'X2Y19/C6', 'X1Y20/C7', 'X1Y20/C6', 'X1Y20/C5', 'X1Y19/C7', 'X1Y19/C6', 'X2Y20/C6'].map(t => `WARNING:Place - Failed to route net 'swon[1]' from X28Y28/F6 to ${t} using dedicated routing.`) },
+    // the board's switches on its own parts since #8479, #8431, without MUX2_LUT5 since #9541, placed by every path's delay since #12073. Its critical
+    // path since then through the speed control, whose LUTs were not timed before)
+    files: ['tangnano9k/src/speed_ctrl.vhd', 'tangnano9k/src/bcd_counter.vhd', 'tangnano9k/src/knight.vhd'],
+    warnings: ['X3Y20/C3', 'X2Y20/C6', 'X2Y20/C7', 'X1Y20/C5', 'X1Y20/C6', 'X1Y19/C6', 'X1Y19/C7', 'X2Y20/C4'].map(t => `WARNING:Place - Failed to route net 'swon[1]' from X28Y28/F6 to ${t} using dedicated routing.`) },
 ];
 
 for (const b of BOARDS) {
