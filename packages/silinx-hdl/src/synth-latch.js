@@ -405,6 +405,12 @@ export function latchedOf(p, follow = true) {
   return { signals: partly.filter(n => n.k === 'sig').map(n => n.sig), slots: new Set(partly.filter(n => n.k === 'loc').map(n => n.i)) };
 }
 
+/** The slots of the variables own (nodes of the subprogram fn's body) whose value of before the call one may read (#11907). */
+export function readBefore(fn, own) {
+  const { of } = keptValues({ body: fn.body }, { later: true });
+  return own.filter(n => !of || of(n).read).map(n => n.i);
+}
+
 /** comb(p, ctx) of the module's writer: the body of a combinational process p. With a variable that keeps its value and is
  *  read after it is assigned, the process works on a copy of it that starts at the kept value, which a block of its own
  *  writes (ctx.keptBlocks): the same statements, what else they assign in names nothing reads. */

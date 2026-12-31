@@ -32,6 +32,7 @@ import * as V from './values.js';
 import { bitpos, psliceLo, exec, evalE, sameDeep } from './interp.js';
 import { writeModule } from './synth-module.js';
 import { unusedPads } from './pad-attrs.js';
+import { ownStatics } from './synth-static.js';
 import { mountStatements } from './synth-stmts.js';
 import { mountTables } from './synth-tables.js';
 import { mountOperators } from './synth-operators.js';
@@ -119,6 +120,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   const tapWires = new Map();
   const top = design.top;
   const warnings = [];
+  design = { ...design, procs: ownStatics(design.procs, (fn, v) => warnings.push(`task ${fn.name}: its variable '${v.name}' keeps its value from one call to the next, and more than one always block calls it: in the circuit each block has its own (line ${fn.loc?.line})`)) };
   const prefix = `${top.path}.`;
   const sigName = new Map();     // signal -> Verilog name
   const used = new Set();

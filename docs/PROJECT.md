@@ -831,6 +831,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
   simulation has the value of the process's run before. The latch is written in a block of its own, with what its value depends on
   alone, so a warning of the rest is said once (#11928); a process that calls a function has it all in both.
+  A static Verilog task's own variable that a call may read before it assigns it keeps its value from one call to the next (IEEE 1364-2005,
+  10.2.3), so it is one latch, or one register in a clocked block, for all the calls of an `always` block (#11907). Where more than one block calls the
+  task, each has its own in the circuit, with a warning; the simulation has one for all.
   A value that a latch and another output both read is the same for both: Yosys took a constant of it for the latch's set or reset
   and away from the other output (#11855), so what a latch is given is written to Yosys behind a double inversion, `~(~(v))`,
   which its passes take away. A block with no latch is written as it is. What a variable is given is written so too, where it

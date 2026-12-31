@@ -244,3 +244,8 @@ test('#2454 the C synthesis report\'s line on local arrays of vectors, in Portug
   for (const [a, b] of [["about 4 block RAMs, over half the device's 4", '4 block RAMs, mais de metade das 4'], ["about 1 block RAM, over half the device's 0", '1 block RAM, mais de metade das 0'],
     ["about 961 LUTs, over half the device's 1920", '961 LUTs, mais de metade das 1920'], ["about 961 registers, over half the device's 1920", '961 registos, mais de metade dos 1920']]) assert.equal(t(en(a)), pt(b));
 });
+
+test('#11907 the warning of a static task\'s variable that each of two blocks has, in Portuguese, with its line', () => {
+  assert.equal(t("task p: its variable 'q' keeps its value from one call to the next, and more than one always block calls it: in the circuit each block has its own (line 2)"),
+    "tarefa p: a sua variável 'q' mantém o valor de uma chamada para a seguinte, e mais do que um bloco always a chama: no circuito cada bloco tem a sua (linha 2)");
+});
