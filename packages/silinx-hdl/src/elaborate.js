@@ -20,7 +20,7 @@ import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js'
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
-import { arrayOf, constrain, elementsFit, noBounds, partly, recordOf, settled, withBounds } from './elab-bounds.js';
+import { arrayOf, constrain, elementsFit, lengthFits, noBounds, partly, recordOf, settled, withBounds } from './elab-bounds.js';
 import { outsideErrors, valueWithin } from './elab-turns.js';
 import { baseOf, boundType, defLiterals, enumOf, indexOf, literalsUse, markType, stateSubtype, usedBoth, wholeType } from './elab-literal.js';
 export { bindBlock, cI } from './elab-stmt.js';
@@ -953,9 +953,7 @@ export function lroot(L) {
 export function checkAssignable(E, target, value, loc) {
   if (target.konst || target.t.kind === 'class' || value.t.kind === 'class' || value.t.kind === 'null' || target.t.kind === 'vif' || value.t.kind === 'vif') svClasses(ElabError, loc).checkHandle(target.t, value.t, loc, target, E);   // (#8804)
   if (E.lang !== 'vhdl') return;
-  const tw = target.t.w, vw = value.t.w;
-  if (target.t.kind === 'logic' && value.t.kind === 'logic' && tw !== vw && !value.t.scalar && !target.t.scalar && value.k !== 'c' && !target.t.moving && !value.t.moving)   // (moving: no length known here, #10628)
-    diag(E, `width mismatch: target is ${tw} bits, value is ${vw} bits`, loc, 'warning');
+  lengthFits(E, target.t, value, loc);
   elementsFit(target.t, value.t, 'the target', loc);   // (#11966)
 }
 

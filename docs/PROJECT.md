@@ -788,6 +788,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   others kept, and nothing when it is null; the synthesis refuses one among the targets of an aggregate (#10628). A slice of
   an ascending vector (`z(k to k + 3)`) is at its own bits whatever its bounds (#10632). An assignment with a slice of a
   run-time length does not warn of a width mismatch.
+  An aggregate's element, of an array of vectors or of a record, of another length than the one declared has the warning that the value assigned alone has, `width mismatch: …` (#12016);
+  a literal or a constant has none yet, in either (#11947).
   A slice, read or written, whose run-time bounds are not all in the range of its vector or array stops the simulation with an error, as an index outside it
   (`slice 5 downto 0 out of range 3 downto 0`, #11432); a null one does not, whatever its bounds.
   An index or a slice's bound that is a constant (`z(0)`, z (1 to 4)), or made of a loop's variable (`for i in 3 downto 0 loop y(i) <= z(i);`), outside
