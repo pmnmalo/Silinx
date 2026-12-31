@@ -100,6 +100,24 @@ export function vhdlTypeRules(lib, insts, { add, lint, sources, taken }) {
   }
 }
 
+const NOT_THE_ONE = new Set(['declared-operator', 'other-overload']);
+/** An elaborated design's error on a line that calls what Silinx does not, the design's own operator or another function of the name: said as
+ *  that, not as what the one taken in its place makes of the line ("'x' is not declared", of a record's aggregate, #12077). In design.diags itself,
+ *  which every caller shows. */
+export function explainErrors(lib, design, sources) {
+  const { diags } = design;
+  if (lib?.errors?.some(d => d.severity === 'error') || !diags?.some(d => d.severity === 'error' && lib?.parsed?.some(p => p.file === d.file && p.lang === 'vhdl'))) return;
+  const why = checkedOf(lib, sources).findings.filter(f => NOT_THE_ONE.has(f.rule) && !suppressed(textOf(lib, f.file), f.line, checkOf(f.rule)));
+  const said = new Set();
+  design.diags = diags.flatMap((d) => {
+    const f = d.severity === 'error' && why.find(x => x.file === d.file && x.line === d.line);
+    if (!f) return [d];
+    if (said.has(f)) return [];
+    said.add(f);
+    return [{ ...d, col: f.col, message: f.message, check: checkOf(f.rule) }];
+  });
+}
+
 const textOf = (lib, file) => lib.parsed.find(p => p.file === file)?.text;
 const diagnostics = (lib, { sources, lint = false }, wanted, more = []) => [...checkedOf(lib, sources).findings, ...more].filter(f => wanted(f.file) && (f.severity === 'error' || lint) && !suppressed(textOf(lib, f.file), f.line, checkOf(f.rule)))
   .map(f => ({ file: f.file, line: f.line, col: f.col, severity: f.severity, message: f.message, tool: 'HDLCompiler', check: checkOf(f.rule), source: 'lint' }));
