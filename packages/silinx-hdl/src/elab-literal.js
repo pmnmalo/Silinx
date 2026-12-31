@@ -12,8 +12,16 @@ export const literalsUse = x => { ({ ElabError, Scope, elabType, packageScope, u
 const same = (a, b) => a.names === b.names;   // (a type and its subtypes have the one list of names of its declaration)
 /** The enumeration that values of type t are of: t itself, or that of a loop's parameter over one (an integer, as it is kept); or null. */
 export const enumOf = t => (t?.kind === 'enum' ? t : t?.en) ?? null;
+/** What the values of type t are as an index or a loop's bounds (#12070): CHARACTER's its own; a bit's and a std_ulogic's their positions
+ *  (positions, of: the type), whose loop's parameter is a value of `of`; null for any other type. */
+export const indexOf = t => (t?.char || t?.kind === 'positions' ? t : t?.kind === 'logic' && t.scalar && !t.s ? { kind: 'positions', of: t } : null);
+const ENDS = ['left', 'right', 'low', 'high'];
+// the type of the scalar that a range's bounds are of: by its type mark, or by a bound such as bit'left
+const scalarType = (E, x) => { const t = E.sc.lookup(x.name); return t ? t.kind === 'type' && indexOf(t.t) : /^(bit|std_u?logic|character)$/.test(x.name) && indexOf(elabType(E, { kind: 'named', name: x.name })); };
+const scalarBound = (E, x) => (x?.op === 'attr' && ENDS.includes(x.attr) && x.prefix.op === 'ref' && !x.prefix.pkg && scalarType(E, x.prefix)) || null;
+
 /** The type of a loop's parameter whose bounds are of type t: int, with its enumeration where a literal may need it. */
-export const loopType = (E, t, int) => (E.ctx.sharedLits && enumOf(t) ? { ...int, en: enumOf(t) } : int);
+export const loopType = (E, t, int) => ((E.ctx.sharedLits || t?.char) && enumOf(t) ? { ...int, en: enumOf(t) } : int);
 
 /** The literals of the enumeration type t, declared in E's scope: beside those of the same name of other types visible there. */
 export function defLiterals(E, t) {
@@ -131,12 +139,14 @@ export function pairType(E, a, b, loc, o) {
 /** The type of a range's bounds: the one its place asks for (an array's index type, a type mark), or what one bound says of the other. */
 export function boundType(E, left, right, t, loc) {
   if (E.lang !== 'vhdl') return null;
-  if (enumOf(t) || !E.ctx.sharedLits) return enumOf(t);
+  const own = indexOf(t) ?? enumOf(t) ?? scalarBound(E, left) ?? scalarBound(E, right);
+  if (own || !E.ctx.sharedLits) return own;
   return pairType(E, left, right, loc) ?? pairType(E, right, left, loc) ?? wholeType(E, left) ?? wholeType(E, right);
 }
 
-/** The enumeration named by a range's type mark (`state range idle to run`: the parser's), or null. */
-export const markType = (E, r) => (r.mark ? enumOf((r.mark.pkg ? packageScope(E.ctx, r.mark.pkg, E.file, r.mark.loc, null) : E.sc)?.lookup(r.mark.name)?.t) : null);
+/** The enumeration named by a range's type mark (`state range idle to run`: the parser's), or what bit, std_logic and character are (indexOf); or null. */
+export const markType = (E, r) => (!r.mark ? null : (!r.mark.pkg && scalarType(E, r.mark))
+  || enumOf((r.mark.pkg ? packageScope(E.ctx, r.mark.pkg, E.file, r.mark.loc, null) : E.sc)?.lookup(r.mark.name)?.t));
 
 /** The type that the & of e gives its literals: its array's elements', by the type expected or by another operand. */
 export function elementType(E, e, expect, loc) {

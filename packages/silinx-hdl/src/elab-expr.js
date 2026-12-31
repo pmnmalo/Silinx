@@ -23,7 +23,7 @@ import { ofPrefix, ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js
 export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
 import { noteBounds, ofElements, settled } from './elab-bounds.js';
-import { positionAttr } from './elab-position.js';
+import { positionAttr, positionOf } from './elab-position.js';
 import { besideType, boundType, conditionType, elementType, enumOf, literalAlias, literalNode, operandType, pairType, sharedLiteral, wantedOf, wholeType } from './elab-literal.js';
 import { besideEach, besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, openSigned, orderedArrays, toArray, toRecord, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
@@ -89,6 +89,7 @@ export function bindExpr(E, e, expect = null, loc) {
   const qn = E.lang === 'verilog' && queueHook(E, e, expect) ? svClasses(ElabError, e.loc || loc).bindQueueExpr(E, e, expect, e.loc || loc) : undefined;
   if (qn) return qn;
   if (E.lang === 'vhdl' && isText(e, expect)) e = textAggregate(e, expect, e.loc || loc);   // (an array of std_logic's "0110", #11311)
+  if (expect?.kind === 'positions') return positionOf(expect, e, t => bindExpr(E, e, t, loc), { BIT, BOOL, INT, fold });   // (#12070)
   const n = bindExpr0(E, e, expect, loc);
   if (E.lang === 'vhdl') noteBounds(E, e, n);
   // (an integral value where a SystemVerilog string is expected, {3{"ab"}}, 8'h41: its text, #8782)

@@ -25,6 +25,8 @@ export const SYNTH_PT = {
   '$readmemh / $readmemb (the file is not read by synthesis) cannot be synthesized': '$readmemh / $readmemb (o ficheiro não é lido pela síntese) não pode ser sintetizado',
   '$random cannot be synthesized': '$random não pode ser sintetizado',
   // the operators and the values (synth-operators.js, synth-values.js, synth-tables.js)
+  "a loop's parameter over the nine values of std_logic cannot be synthesized: a circuit has '0' and '1' alone (write: in std_logic range '0' to '1')":
+    "o parâmetro de um ciclo pelos nove valores de std_logic não pode ser sintetizado: um circuito só tem '0' e '1' (escreva: in std_logic range '0' to '1')",
   'real arithmetic cannot be synthesized': 'a aritmética de números reais não pode ser sintetizada',
   'std_match / matching comparison not supported by synthesis': 'std_match / comparação com valores indiferentes não suportada pela síntese',
   '** with a non-constant base other than 2': '** com uma base que não é constante nem 2',

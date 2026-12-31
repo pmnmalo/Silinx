@@ -2,6 +2,21 @@
 // nine values, IEEE 1164: U X 0 1 Z W L H -) and of bit (#11438). A U and an X are one value here, the X.
 import * as V from './values.js';
 
+/** The parameter of a loop over the type t (a bit, a std_ulogic): the value at the position n, which its 'pos gives back (#12070).
+ *  nine: over other values than '0' and '1', which a circuit has not. */
+export function loopValue(t, n, nine, K) {
+  const v = positionAttr('val', t, () => n, K);
+  return { ...v, std: { ...v.std, val: n, last: t.bit ? 1 : 8, ...(nine && { nine }) } };
+}
+
+/** The position of the parser's e, bound by bind(type), as an index of the type ix (indexOf, #12070): of 0 to 8 for a std_ulogic, 0 or 1 for
+ *  a bit. A 'U' is an X once bound: told by its literal (ch), or by std_ulogic'left. */
+export function positionOf(ix, e, bind, K) {
+  const n = bind(ix.of);
+  if (n.k === 'c' && !ix.of.bit && (e.ch === 'U' || e.op === 'attr') && V.toLogic(n.val) === 'X') return { k: 'c', val: V.fromInt(0), t: K.INT };
+  return n.std?.val || n.t.kind === 'logic' && n.t.w === 1 ? positionAttr('pos', ix.of, () => n, K) : n;   // (an integer: a position already)
+}
+
 /** The attribute `at` of the type t (std_ulogic, or bit: t.bit), of bind(type), its argument; null for any other attribute. The types and
  *  fold are elaborate.js's, handed in: this module imports none of the elaborator's, which import each other. */
 export function positionAttr(at, t, bind, { BIT, BOOL, INT, fold }) {
@@ -16,7 +31,7 @@ export function positionAttr(at, t, bind, { BIT, BOOL, INT, fold }) {
     return as(pick(one, { k: 'c', val: V.ONE, t: BIT }, { k: 'c', val: V.ZERO, t: BIT }, BIT), t, { val: n, last: t.bit ? 1 : 8 });
   };
   switch (at) {
-    case 'pos': return posOf(bind(t), t);
+    case 'pos': { const n = bind(t); return n.std?.val ?? posOf(n, t); }   // (a loop's parameter: the position it is the value of, #12070)
     case 'val': return valOf(bind(INT), t);
     case 'succ': case 'rightof': return valOf(fold({ k: 'bin', o: '+', a: posOf(bind(t), t), b: cint(1), t: INT }), t);
     case 'pred': case 'leftof': return valOf(fold({ k: 'bin', o: '-', a: posOf(bind(t), t), b: cint(1), t: INT }), t);
