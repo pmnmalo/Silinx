@@ -288,10 +288,10 @@
   "flow": "complete",
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 16,
-   "luts": 28,
+   "slices": 15,
+   "luts": 26,
    "ffs": 30,
-   "period": 5.395
+   "period": 5.084
   }
  },
  "itc99-b04": {
@@ -316,10 +316,10 @@
   "flow": "complete",
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 223,
-   "luts": 435,
+   "slices": 195,
+   "luts": 377,
    "ffs": 34,
-   "period": 10.837
+   "period": 12.03
   }
  },
  "itc99-b06": {
@@ -331,9 +331,9 @@
   "quality": {
    "part": "xc3s250ecp132-4",
    "slices": 5,
-   "luts": 10,
+   "luts": 9,
    "ffs": 8,
-   "period": 3.241
+   "period": 2.479
   }
  },
  "itc99-b07": {
@@ -344,10 +344,10 @@
   "flow": "complete",
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 53,
-   "luts": 103,
+   "slices": 46,
+   "luts": 89,
    "ffs": 43,
-   "period": 5.996
+   "period": 5.862
   }
  },
  "itc99-b08": {
@@ -358,10 +358,10 @@
   "flow": "complete",
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 18,
-   "luts": 34,
+   "slices": 17,
+   "luts": 31,
    "ffs": 21,
-   "period": 6.088
+   "period": 5.952
   }
  },
  "itc99-b09": {
@@ -372,10 +372,10 @@
   "flow": "complete",
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 19,
-   "luts": 38,
+   "slices": 26,
+   "luts": 52,
    "ffs": 28,
-   "period": 5.611
+   "period": 5.447
   }
  },
  "itc99-b10": {
@@ -386,10 +386,10 @@
   "flow": "complete",
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 21,
-   "luts": 41,
+   "slices": 22,
+   "luts": 44,
    "ffs": 24,
-   "period": 5.367
+   "period": 4.856
   }
  },
  "itc99-b11": {
@@ -452,10 +452,10 @@
   },
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 648,
-   "luts": 1287,
+   "slices": 682,
+   "luts": 1353,
    "ffs": 334,
-   "period": 34.203
+   "period": 29.977
   }
  },
  "itc99-b15": {
@@ -475,10 +475,10 @@
   },
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 1331,
-   "luts": 2650,
+   "slices": 1218,
+   "luts": 2425,
    "ffs": 546,
-   "period": 18.978
+   "period": 19.934
   }
  },
  "itc99-b17": {
