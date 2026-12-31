@@ -719,6 +719,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   a variable, a subtype, a port. A constant, a parameter, a port, a generic and a function's result take from their value what their type leaves out. An object that has
   nothing to take them from is an error that names the form to write (`the elements of 'm' have no length here: give it, as in m(0 to 1)(7 downto 0)`), and so are
   bounds given twice, bounds of a field that the record has not, and a whole array or record given to one whose elements have another length.
+* **An aggregate in a VHDL port map** (#12026) is of the port's type, by its places as by its names: `port map (("01", "10"), a)` for an array's port, `((b, v), r)` for a record's.
 * **A weak value compared** (#11184): in the simulation `'H'` is not `'1'` and `'L'` is not `'0'` to `=`, `/=`, `<`, a `case` and `clk'event and clk = '1'`, of a `std_logic` and of a `std_logic_vector`, as IEEE 1076 and GHDL have it.
   `to_X01`, `to_bit`, `rising_edge`, `falling_edge`, `numeric_std`'s comparisons and those of `std_logic_arith`, `std_logic_unsigned` and `std_logic_signed` read the level. The first time that a weak value makes a line's comparison
   go another way than its level would, a warning at that line says so and names `to_X01`; none where the value written there is the weak one (`s = 'H'`). The synthesis, and a constant worked out before the simulation, take the level.
