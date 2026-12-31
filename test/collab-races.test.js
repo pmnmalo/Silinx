@@ -118,6 +118,7 @@ test('the search finds a fault: the save of a drawing that took off what it did 
 
 test('the owner and an editor rename one file, the owner typing in it until it closes: two files, and nothing of it lost (#12001)', async () => {
   assert.doesNotMatch(told(await found(['', 'files', 'c49', [1, 2, 3, 4, 5, 6, 7, 8, 9]])).join('\n'), /^(lost|unsaid): /m);
+  assert.doesNotMatch(told(await found(['', 'files', 'c194', [1, 6, 12]])).join('\n'), /^(lost|unsaid): /m);   // (a drawing, drawn in after)
 });
 
 test('an editor bound again after a while: only what was typed in it since its file was last read is put into the shared text, never what the others wrote, nor what they took off (#11983)', async () => {
