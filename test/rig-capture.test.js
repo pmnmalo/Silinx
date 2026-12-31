@@ -9,6 +9,7 @@ import path from 'node:path';
 import { scratchEnv, ROOT, POSIX_ONLY } from './server-helpers.js';
 import { CAPTURES, captureDifference, captureOf, expectedCapture } from '../scripts/rig/capture.mjs';
 import { simulatedRig } from '../scripts/rig/simulated.mjs';
+import { deviceByKey } from '../core/bench-program.js';
 
 let tmp, sim, runCase, reportLines;
 before(async () => {
@@ -73,8 +74,16 @@ test('#1830 the cycle on simulated Basys2 boards: built with the logic analyzer,
   }
   assert.deepEqual((await run('stopwatch-fpga', 'wrong')).r, result('stopwatch-fpga', 'wrong', { ...bad, why: 'display.count was 0x11 4 cycle(s) before the trigger, 0x10 in the simulation' }));
   // (the design built above, on the board whose trigger never comes: not built again)
-  const { captureProject } = await import('../server/ila-board.js'), at = path.join(tmp, 'sim', 'boards', 'silent.json');
+  const { captureProject } = await import('../server/ila-board.js');
+  const { listUsbDevices } = await import('../server/usb-devices.js');
+  const at = path.join(tmp, 'sim', 'boards', 'silent.json');
   fs.writeFileSync(at, JSON.stringify({ ...JSON.parse(fs.readFileSync(at, 'utf8')), design: sim.read('right').design }));
-  await assert.rejects(captureProject('rig-right-stopwatch-fpga', { device: 3, timeoutMs: 1000 }), { message: 'The trigger has not come in 1 s: the capture stays armed' });
+  // (each board found by its serial number in the tools' own list, as the rig does, not by a place written here, #12036; the silent
+  // one waited for three times as long as the one that triggers takes on this machine: slowness is not taken for silence)
+  const capture = async (id, timeoutMs) => captureProject('rig-right-stopwatch-fpga', { device: deviceByKey(await listUsbDevices(), sim.read(id).serial).adept, timeoutMs });
+  const t0 = performance.now(), triggered = await capture('right', 60000);
+  assert.equal(triggered.capture.probes.length, 1);
+  const s = Math.max(1, Math.ceil(3 * (performance.now() - t0) / 1000));
+  await assert.rejects(capture('silent', s * 1000), { message: `The trigger has not come in ${s} s: the capture stays armed` });
   assert.equal(sim.read('other').files, undefined, 'another board of its kind: not written');
 });
