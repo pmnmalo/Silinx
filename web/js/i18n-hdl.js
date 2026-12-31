@@ -22,6 +22,8 @@ const HDL_PT = {
   // expressions (elab-expr.js)
   'slice bounds must be constant (or depend only on loop variables)': 'os limites de uma fatia têm de ser constantes (ou depender só de variáveis de ciclo)',
   'an aggregate mixes positional and named elements': 'um agregado mistura elementos por posição e por nome',
+  'aggregate gives an array to one element: give one of its elements, as in v(0), or, in VHDL-2008, give it to a range of as many indexes, 7 downto 4 => v':
+    'o agregado dá um array a um só elemento: dê um dos seus elementos, como em v(0), ou, em VHDL-2008, dê-o a uma gama com outros tantos índices, 7 downto 4 => v',
   'aggregate with others needs a constrained target': 'um agregado com others precisa de um destino com limites definidos',
   "'event requires a signal": "'event precisa de um sinal",
   "'value needs a constant string": "'value precisa de uma string constante",
@@ -132,6 +134,8 @@ const HDL_PT_PATTERNS = [
   [/^slice (.*) of '(.*)' against its direction \((.*)\)$/, (m, s, n, d) => `fatia ${s} de '${UNNAMED[n] ?? n}' no sentido contrário ao seu (${d})`],
   [/^part-select (\[.*?\]) of '(.*)' in the opposite order of its range (\[.*\])$/, "seleção $1 de '$2' na ordem inversa à dos seus limites $3"],
   [/^aggregate has no element for index (.*)$/, 'o agregado não tem elemento para o índice $1'],
+  [/^aggregate has a part of (\S+) elements? for a range of (\S+)$/, (m, n, len) => `o agregado tem uma parte de ${n} ${n === '1' ? 'elemento' : 'elementos'} para uma gama de ${len}`],
+  [/^aggregate of (\S+) elements? for an array of (\S+)$/, (m, n, len) => `agregado de ${n} ${n === '1' ? 'elemento' : 'elementos'} para um array de ${len}`],
   [/^aggregate has two elements for index (.*)$/, 'o agregado tem dois elementos para o índice $1'],
   [/^aggregate has two elements for field '(.*)'$/, "o agregado tem dois elementos para o campo '$1'"],
   [/^string aggregate: no value for character (.*)$/, 'agregado de uma string: nenhum valor para o carácter $1'],

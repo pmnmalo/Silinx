@@ -5,8 +5,9 @@ import * as V from './values.js';
 import { bitpos } from './interp.js';
 import { MAX_BITS, MAX_ELEMENTS, widthMessage } from './util.js';
 import { BIT, CHAR, ElabError, INT, STR, constOf, defaultValue, evalRange, fold, vecT } from './elaborate.js';
-import { ownVector } from './elab-call.js';
+import { nest, ownVector } from './elab-call.js';
 import { bindExpr, bindTo } from './elab-expr.js';
+import { concatNode, hasLength, noLength } from './elab-sign.js';
 
 // A VHDL aggregate gives each element once (IEEE 1076-1993, 7.3.2; #11696), as ISE and GHDL have it: chosen, the indexes that its choices give,
 // [least, greatest] for each. (In the time of the choices, not of the indexes: #3555.)
@@ -19,6 +20,27 @@ function onceEach(E, chosen, loc) {
 }
 const spanOf = r => [Math.min(r.left, r.right), Math.max(r.left, r.right)];
 
+// VHDL-2008 (IEEE 1076-2008, 9.3.3.3; #11965): what a VHDL aggregate gives may be a part of its array, a value of the array's own type and
+// not of its elements', in its place or for a range of indexes as long: (v, h), (7 downto 4 => v, others => '0'). (VHDL-93's
+// refusal of it is the type check's, core/vhdl-types*.js.)
+export const isPart = (E, n, t) => E.lang === 'vhdl' && (t.kind === 'array' ? n.t.kind === 'array' && nest(n.t) === nest(t) : n.t.kind === 'logic' && (n.t.w !== 1 || hasLength(n) || !!n.t.moving));
+function partLength(n, loc) {
+  if (n.t.moving || hasLength(n)) noLength('aggregate', loc);
+  return n.t.kind === 'array' ? n.t.len : n.t.w;
+}
+const badLength = (n, len, loc) => { throw new ElabError(`aggregate has a part of ${n} element${n === 1 ? '' : 's'} for a range of ${len}`, loc); };
+const wrongLength = (n, len, loc) => { throw new ElabError(`aggregate of ${n} element${n === 1 ? '' : 's'} for an array of ${len}`, loc); };
+const onePlace = loc => { throw new ElabError('aggregate gives an array to one element: give one of its elements, as in v(0), or, in VHDL-2008, give it to a range of as many indexes, 7 downto 4 => v', loc); };
+// the k-th element, from the left, of the array n
+const partElem = (n, k) => {
+  const { t } = n, i = t.desc ? t.left - k : t.left + k;
+  return n.k === 'arr' ? n.elems[i - t.lo] : fold({ k: 'elem', base: n, index: { k: 'c', val: V.fromInt(i), t: INT }, t: t.elem });
+};
+// the vector n as one of the sign s
+const ofSign = (n, s) => (!!n.t.s === !!s ? n : { ...n, ...(n.k === 'c' && { val: V.withSign(n.val, !!s) }), t: { ...n.t, s: !!s } });
+// the array of the type t of positional elements and parts (an array's evaluated once each), as & joins them
+const joined = (vals, rows, t, loc) => fold({ k: 'acat', parts: vals, rows, t, loc });
+
 // An aggregate of an unconstrained array type takes its bounds (IEEE 1076-2008 9.3.3.3, #2548): a positional one
 // from the index subtype's left bound in its direction (`natural range <>`: 0 to n - 1), a named one from its
 // choices, in the index subtype's direction. (Elements are stored from the low index up.)
@@ -27,22 +49,29 @@ function unconstrainedAggregate(E, e, expect, loc) {
     k: 'arr', elems, t: { ...expect, unconstrained: false, left: desc ? lo + len - 1 : lo, right: desc ? lo : lo + len - 1, desc, lo, len },
   });
   if (e.items.every(i => !i.choices)) {
-    const elems = e.items.map(i => bindExpr(E, i.value, expect.elem, loc)), lb = expect.ileft ?? 0;
+    const elems = e.items.map(i => bindExpr(E, i.value, expect.elem, loc)), lb = expect.ileft ?? 0, rows = elems.map(x => isPart(E, x, expect));
+    if (rows.includes(true)) {
+      const { t } = mk(0, elems.reduce((a, x, k) => a + (rows[k] ? x.t.len : 1), 0), []), lo = desc ? lb - t.len + 1 : lb;
+      return joined(elems, rows, { ...t, lo, left: desc ? lb : lo, right: desc ? lo : lo + t.len - 1 }, loc);
+    }
     return mk(desc ? lb - elems.length + 1 : lb, elems.length, desc ? elems.reverse() : elems);
   }
   const at = new Map(), chosen = [];
   for (const it of e.items) {
     if (!it.choices) throw new ElabError('an aggregate mixes positional and named elements', loc);
-    const val = bindExpr(E, it.value, expect.elem, loc);
+    const val = bindExpr(E, it.value, expect.elem, loc), part = isPart(E, val, expect);
     for (const ch of it.choices) {
+      if (part && ch === 'others') onePlace(loc);
       if (ch === 'others') throw new ElabError('aggregate with others needs a constrained target', loc);
       if (ch.range) {
         const r = evalRange(E, ch.range, expect.ix);
         if (!r.isNull && Math.abs(r.left - r.right) >= MAX_ELEMENTS) throw new ElabError(`array too large (${Math.abs(r.left - r.right) + 1} elements)`, loc);
         if (r.isNull) continue;
         chosen.push(spanOf(r));
-        for (let i = Math.min(r.left, r.right); i <= Math.max(r.left, r.right); i++) at.set(i, val);
-      } else { const i = V.toNum(constOf(E, bindExpr(E, ch, expect.ix, loc), loc)); chosen.push([i, i]); at.set(i, val); }
+        const [a, b] = spanOf(r);
+        if (part && val.t.len !== b - a + 1) badLength(val.t.len, b - a + 1, loc);
+        for (let i = a; i <= b; i++) at.set(i, part ? partElem(val, desc ? b - i : i - a) : val);
+      } else { const i = V.toNum(constOf(E, bindExpr(E, ch, expect.ix, loc), loc)); if (part) onePlace(loc); chosen.push([i, i]); at.set(i, val); }
     }
   }
   onceEach(E, chosen, loc);
@@ -70,24 +99,32 @@ export function bindAggregate(E, e, expect, loc) {
     // characters: its declared length, or as many characters as it lists (strings index from 1 here)
     const chars = [], chosen = [];
     let pos = 0, other = null;
-    const ch = it => String.fromCharCode(V.toNum(constOf(E, bindExpr(E, it.value, CHAR, loc), loc)) & 255);
+    const node = it => bindExpr(E, it.value, CHAR, loc), ch = n => String.fromCharCode(V.toNum(constOf(E, n, loc)) & 255);
+    // (a string of its own, VHDL-2008's part: its text, of other than one character)
+    const text = n => {
+      const v = E.lang !== 'vhdl' ? null : n.k === 'str' ? n.value : n.k === 'strcat' && n.parts.every(p => p.k === 'str') ? n.parts.map(p => p.value).join('') : null;
+      return v?.length === 1 ? null : v;
+    };
     for (const it of e.items) {
-      if (!it.choices) { chars[pos++] = ch(it); continue; }
+      const n = node(it), own = text(n);
+      if (!it.choices) { for (const x of own ?? ch(n)) chars[pos++] = x; continue; }
       for (const c of it.choices) {
-        if (c === 'others') { other = ch(it); continue; }
+        if (own !== null && !c.range) onePlace(loc);
+        if (c === 'others') { other = ch(n); continue; }
         if (c.range) {
           const r = evalRange(E, c.range), hi = Math.max(r.left, r.right);
           if (r.isNull) continue;
           // (a string past MAX_BITS, 8 bits a character: #3555)
           if (8 * hi > MAX_BITS) throw new ElabError(widthMessage('the expression', 8 * hi), loc);
-          const x = ch(it);
-          chosen.push(spanOf(r));
-          for (let i = Math.min(r.left, r.right); i <= hi; i++) chars[i - 1] = x;
+          const [lo] = spanOf(r), x = own ?? ch(n);
+          chosen.push([lo, hi]);
+          if (own !== null && own.length !== hi - lo + 1) badLength(own.length, hi - lo + 1, loc);
+          for (let i = lo; i <= hi; i++) chars[i - 1] = own === null ? x : own[i - lo];
           continue;
         }
         const i = V.toNum(constOf(E, bindExpr(E, c, null, loc), loc));
         chosen.push([i, i]);
-        chars[i - 1] = ch(it);
+        chars[i - 1] = ch(n);
       }
     }
     onceEach(E, chosen, loc);
@@ -122,26 +159,37 @@ export function bindAggregate(E, e, expect, loc) {
   }
   if (expect.kind === 'array') {
     if (expect.unconstrained) return unconstrainedAggregate(E, e, expect, loc);
-    const slots = new Array(expect.len).fill(null), chosen = [];
+    const slots = new Array(expect.len).fill(null), chosen = [], vals = e.items.map(it => bindTo(E, it.value, expect.elem, loc)), rows = vals.map(x => isPart(E, x, expect));
+    if (rows.includes(true) && e.items.every(it => !it.choices)) {
+      const len = vals.reduce((a, x, k) => a + (rows[k] ? x.t.len : 1), 0);
+      if (len !== expect.len) wrongLength(len, expect.len, loc);
+      return joined(vals, rows, expect, loc);
+    }
     let pos = 0;
-    for (const it of e.items) {
-      const val = bindTo(E, it.value, expect.elem, loc);
+    for (const [n, it] of e.items.entries()) {
+      const val = vals[n];
       if (!it.choices) {
-        const idx = expect.desc ? expect.left - pos : expect.left + pos;
-        pos++;
-        if (idx - expect.lo >= 0 && idx - expect.lo < expect.len) slots[idx - expect.lo] = val;
+        const len = rows[n] ? val.t.len : 1;
+        if (rows[n] && pos + len > expect.len) wrongLength(pos + len, expect.len, loc);
+        for (let k = 0; k < len; k++, pos++) {
+          const idx = expect.desc ? expect.left - pos : expect.left + pos;
+          if (idx - expect.lo >= 0 && idx - expect.lo < expect.len) slots[idx - expect.lo] = rows[n] ? partElem(val, k) : val;
+        }
         continue;
       }
       for (const ch of it.choices) {
+        if (rows[n] && ch === 'others') onePlace(loc);
         if (ch === 'others') { for (let k = 0; k < slots.length; k++) if (!slots[k]) slots[k] = val; }
         else if (ch.range) {
           const r = evalRange(E, ch.range, expect.ix);
           if (!r.isNull) chosen.push(spanOf(r));
           // (the array's elements only, #3555: a range past them is not walked)
-          const hi = Math.min(Math.max(r.left, r.right), expect.lo + expect.len - 1);
-          if (!r.isNull) for (let i = Math.max(Math.min(r.left, r.right), expect.lo); i <= hi; i++) slots[i - expect.lo] = val;
+          const hi = Math.min(Math.max(r.left, r.right), expect.lo + expect.len - 1), [a, b] = spanOf(r);
+          if (rows[n] && val.t.len !== (r.isNull ? 0 : b - a + 1)) badLength(val.t.len, r.isNull ? 0 : b - a + 1, loc);
+          if (!r.isNull) for (let i = Math.max(a, expect.lo); i <= hi; i++) slots[i - expect.lo] = rows[n] ? partElem(val, expect.desc ? b - i : i - a) : val;
         } else {
           const i = V.toNum(constOf(E, bindExpr(E, ch, expect.ix, loc), loc)), k = i - expect.lo;
+          if (rows[n]) onePlace(loc);
           chosen.push([i, i]);
           if (k >= 0 && k < expect.len) slots[k] = val;
         }
@@ -156,7 +204,8 @@ export function bindAggregate(E, e, expect, loc) {
   if (!t) {
     if (e.items.every(i => !i.choices)) {
       const parts = e.items.map(i => bindExpr(E, i.value, BIT, loc));
-      return fold({ k: 'cat', parts, t: vecT(parts.length) });
+      if (parts.some(x => isPart(E, x, BIT))) return ofSign(concatNode(parts), expect.s);
+      return fold({ k: 'cat', parts, t: vecT(parts.length, expect.s) });
     }
     const own = ownVector(E, e.items, !!expect.s, loc);   // (its choices' range, #11617)
     if (!own) throw new ElabError('aggregate with others needs a constrained target', loc);
@@ -168,29 +217,48 @@ export function bindAggregate(E, e, expect, loc) {
   // vector's bits), and the first others' value (the bits no element gives)
   const given = [], chosen = [];
   let others = null, pos = 0;
-  for (const it of e.items) {
-    const val = bindExpr(E, it.value, BIT, loc);
+  const vals = e.items.map(it => bindExpr(E, it.value, BIT, loc)), rows = vals.map(x => isPart(E, x, t)), whole = new Set();
+  if (rows.includes(true) && e.items.every(it => !it.choices)) {
+    const n = concatNode(vals);
+    if (!hasLength(n) && !vals.some(x => x.t.moving) && n.t.w !== w) wrongLength(n.t.w, w, loc);
+    return ofSign(n, t.s);
+  }
+  // (a part, at the bits lo to hi: a node of its own for each place)
+  const place = (val, lo, hi) => { const n = partLength(val, loc); if (n !== hi - lo + 1) badLength(n, hi - lo + 1, loc); if (n) { const x = { ...val }; whole.add(x); given.push([lo, hi, x]); } };
+  for (const [n, it] of e.items.entries()) {
+    const val = vals[n];
     if (!it.choices) {
+      if (rows[n]) {
+        const len = partLength(val, loc);
+        if (pos + len > w) wrongLength(pos + len, w, loc);
+        place(val, w - pos - len, w - pos - 1);
+        pos += len;
+        continue;
+      }
       const p = bitpos(t, t.desc ? t.left - pos : t.left + pos);
       pos++;
       given.push([p, p, val]);
       continue;
     }
     for (const ch of it.choices) {
+      if (rows[n] && ch === 'others') onePlace(loc);
       if (ch === 'others') others ??= val;
       else if (ch.range) {
-        const r = evalRange(E, ch.range);
-        if (!r.isNull) { chosen.push(spanOf(r)); const a = bitpos(t, r.left), b = bitpos(t, r.right); given.push([Math.min(a, b), Math.max(a, b), val]); }
-      } else { const i = V.toNum(constOf(E, bindExpr(E, ch, null, loc), loc)), p = bitpos(t, i); chosen.push([i, i]); given.push([p, p, val]); }
+        const r = evalRange(E, ch.range), a = bitpos(t, r.left), b = bitpos(t, r.right), at = [Math.min(a, b), Math.max(a, b)];
+        if (!r.isNull) chosen.push(spanOf(r));
+        if (rows[n]) place(val, ...(r.isNull ? [0, -1] : at)); else if (!r.isNull) given.push([...at, val]);
+      } else { const i = V.toNum(constOf(E, bindExpr(E, ch, null, loc), loc)), p = bitpos(t, i); if (rows[n]) onePlace(loc); chosen.push([i, i]); given.push([p, p, val]); }
     }
   }
   onceEach(E, chosen, loc);
   // (a null array: no element; its choices are still bound, for their diagnostics)
   if (w === 0) return { k: 'c', val: V.mk(0, 0n, 0n, !!t.s), t: vecT(0, t.s) };
   const runs = bitRuns(given, w, others || { k: 'c', val: V.ZERO, t: BIT });
+  for (const [n, a] of runs) if (whole.has(a) && n !== a.t.w) wrongLength(a.t.w, n, loc);   // (a part past the vector's bounds)
+  if (runs.length === 1 && whole.has(runs[0][1])) { const [[, x]] = runs; return !!x.t.s === !!t.s ? x : fold({ k: 'conv', a: x, ext: false, t: vecT(w, t.s) }); }
   if (runs.length === 1) return fold({ k: 'repl', count: { k: 'c', val: V.fromInt(w), t: INT }, a: runs[0][1], t: vecT(w, t.s) });
   // (a run of up to 64 bits: its bits one by one, as they were; a longer one replicated)
-  const parts = runs.flatMap(([n, a]) => (n <= 64 ? new Array(n).fill(a) : [fold({ k: 'repl', count: { k: 'c', val: V.fromInt(n), t: INT }, a, t: vecT(n) })]));
+  const parts = runs.flatMap(([n, a]) => (whole.has(a) ? [a] : n <= 64 ? new Array(n).fill(a) : [fold({ k: 'repl', count: { k: 'c', val: V.fromInt(n), t: INT }, a, t: vecT(n) })]));
   return fold({ k: 'cat', parts, t: { ...vecT(w, t.s) } });
 }
 
