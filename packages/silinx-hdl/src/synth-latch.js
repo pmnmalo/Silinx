@@ -4,6 +4,7 @@
 // proc_dlatch): q followed d. Such a variable's kept value is written in a block of its own, and the process works on a copy
 // that starts at it. Here: which ones they are, by going through the process's statements, its loops of constant bounds turn
 // by turn; the others are left as they are (one assigned on every path, or not read after its assignments).
+import { sliceOf } from './synth-slice.js';
 import * as V from './values.js';
 import { bitpos, caseHit, evalE, opposed, psliceLo } from './interp.js';
 import { collectRW, walk } from './bound-walk.js';
@@ -453,7 +454,7 @@ export const mountKept = ({ blockOf, isMem, localName, sigName, stmt, uniq, wire
       as.set(n, declare(c, n, uniq(`${c.base}_${plain(own(n))}`)));
       if (names.has(n)) pre += starts(as.get(n), unread.includes(n) ? null : names.get(n), n.t);   // (at 0: Yosys would see a latch of one whose value is read)
     }
-    const text = pre + shielded(write(c, as), through.includes(r) ? [] : [names.get(r)]);   // (what goes through a copy comes back as it is, for the latch to be seen)
+    const text = sliceOf(pre + shielded(write(c, as), through.includes(r) ? [] : [names.get(r)]), names.get(r));   // (what goes through a copy comes back as it is, for the latch to be seen; what r does not need left out, #11928)
     for (const n of as.keys()) if (n.k === 'loc') c.locals.delete(n.i);
     return blockOf(p, c, 'always @*', text, `: the value ${names.get(r).trim()} keeps`);
   });
