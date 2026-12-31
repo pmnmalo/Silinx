@@ -235,7 +235,11 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
       wrote(to, gated);
       out.written.push(to);
       out.removed.push(from);
-    } catch (e) { warn(`${to}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; }
+    } catch (e) {
+      // (renamed or deleted by the owner meanwhile: the editor's a file of its own, as when the owner's came first, #12001)
+      if (!((await store.read()).fileTree ?? []).includes(from)) { onDisk.delete(from); continue; }
+      warn(`${to}: an editor's change not written: ${e.reason || e.message}`); out.refused = true;
+    }
     changes = changes.filter(c => c.path !== from && c.path !== to);
   }
   // (a new file and a changed one first, the deleted ones after: a rename the gate refuses keeps its old file)

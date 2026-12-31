@@ -54,7 +54,7 @@ function room(files, n = 1, { now, kept, went } = {}) {
   const settle = async () => { await queue.again(); await queue.again(); };
   // (the owner renames on its disk, then publishes it)
   const move = (a, b, text = disk.get(a)) => { disk.set(b, text); disk.delete(a); };
-  return { doc, disk, editors, sent, arrive, settle, move, warnings, said, late, queue, bases };
+  return { doc, disk, store, editors, sent, arrive, settle, move, warnings, said, late, queue, bases };
 }
 const files = r => Object.fromEntries([...r.disk].sort());
 
@@ -362,6 +362,21 @@ test('#12001 an editor renames a drawing\'s HDL, then the drawing, both before t
   r.arrive();
   await r.settle();
   assert.deepEqual([[...r.disk.keys()].sort(), JSON.parse(r.disk.get(G)).generatedFile, r.said, r.warnings], [[G, 'src/new.vhd'], 'src/new.vhd', [], []]);
+});
+
+test('#12001 an editor renames a file as the owner renames it, the owner\'s first on the disk: two files, what the editor typed or drew in theirs kept, nothing refused', async () => {
+  const more = normalizeFsm({ ...FSM, inputs: [...FSM.inputs, { name: 'b', width: 1 }] });
+  for (const [from, to, mine, text, changed] of [[A, B, 'src/c.vhd', TEXT, at(TEXT, 2, 'line two\n')], [F, G, 'src/o.fsm.json', drawingText(F, FSM), drawingText(F, more)]]) {
+    const r = room({ [from]: text });
+    renameFile(r.editors[0], from, to);
+    putFile(r.editors[0], to, changed);
+    const store = { ...r.store, text: async () => { r.move(from, mine); throw new Error(`file '${from}' not found`); } };
+    const evs = [], off = watchDoc(r.doc, ev => evs.push(ev));
+    r.arrive();
+    const w = [], got = await applyEdits(r.doc, evs[0], store, { warn: t => w.push(t) });
+    if (typeof off === 'function') off();
+    assert.deepEqual([[...r.disk.keys()].sort(), r.disk.get(to), r.disk.get(mine), got.refused, w], [[mine, to].sort(), changed, text, false, []], from);
+  }
 });
 
 test('#12001 a drawing an editor renames while the owner draws in it: the owner\'s in the renamed one, what is drawn until it closes too; nothing drawn, nothing said', async () => {
