@@ -35,8 +35,8 @@ export const UNIT_TESTS = /^(?:test|packages\/silinx-fpga\/test)\/[^/]+\.test\.j
 /** The parts of CI's unit tests on each system: the one place that says how many (#11452; ci.yml's `parts` job makes the unit
  *  jobs' matrix of it). For a part of about 60 minutes at most on the slowest runners seen, of its job's 90: measured on
  *  2026-12-28, a Linux runner takes up to 1.38 times the recorded times and a Windows one up to 2, three files at a time.
- *  (macOS: 65 minutes a part, 85 at most; its machines are few, and a part more waits for one longer than it saves.) */
-export const UNIT_PARTS = { 'ubuntu-latest': 14, 'macos-latest': 8, 'windows-latest': 12 };
+ *  (macOS: its machines are few, so its parts are longer; one of eight was cancelled at the 90 minutes on 2026-12-31, #12061.) */
+export const UNIT_PARTS = { 'ubuntu-latest': 14, 'macos-latest': 9, 'windows-latest': 12 };
 
 /** The matrix of CI's unit jobs, whose systems ci.yml names itself (its runners, #482): each system's `parts`, the `shards`
  *  from 1 to the most of them, and the ones a system does not have (`exclude`: [{ os, shard }]). */
