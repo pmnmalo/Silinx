@@ -2,7 +2,7 @@
 // string literal beside a signed is a signed (c = "1000", c + "111"), a concatenation with a signed among its parts is
 // one, and one of literals and bits alone (a & "000") is what its neighbour is. Out of elab-expr.js, which calls them.
 import * as V from './values.js';
-import { BIT, BOOL, ElabError, INT, collectRW, containsKind, diag, fold, vecT, walk } from './elaborate.js';
+import { BIT, BOOL, ElabError, INT, bindExpr, collectRW, containsKind, diag, elabType, fold, vecT, walk } from './elaborate.js';
 
 /** A bit; Verilog's `reg signed s` a signed one, which a wider expression extends with its sign (#9962). */
 export const bitOf = s => (s ? { ...BIT, s: true } : BIT);
@@ -22,6 +22,33 @@ export const openSigned = (n, beside) => n.t.kind === 'logic' && !n.t.scalar && 
 export function besideSigned(n, other) {
   if (other.t.kind !== 'logic' || !other.t.s || n.t.s || !untyped(n)) return n;
   return { ...n, ...(n.k === 'c' && { val: V.withSign(n.val, true) }), t: { ...n.t, s: true } };
+}
+
+// What numeric_std makes of vectors that name no type, resize("110", 5) or "110" / 2, is as open as they are (#12049): its unsigned and its signed
+// both give one, and the type wanted says which is called (IEEE 1076-1993, 10.5). Bound with none it is the unsigned's, `loose`: bound again as a signed.
+const loose = n => !!(n.loose || n.src?.loose);
+const signedVector = t => t?.kind === 'logic' && !!t.s && !t.scalar;
+/** Whether n is a vector whose expression names no type, a literal or what is made of such ones. */
+export const namesNone = n => n.t.kind === 'logic' && !n.t.scalar && !n.t.s && (untyped(n) || loose(n));
+/** n, e (the parser's) bound, where a value of type t is wanted: a signed when t is one and e names no type. */
+export function asSigned(E, n, e, t, loc) {
+  if (E.lang !== 'vhdl' || !signedVector(t) || !namesNone(n)) return n;
+  return loose(n) ? bindExpr(E, e, vecT(n.t.w, true), loc) : besideSigned(n, { t });
+}
+/** The node n made of the operands `of`, integers aside: loose when none of them names a type. */
+export const looseOf = (E, n, ...of) => (E.lang === 'vhdl' && n.t.kind === 'logic' && !n.t.scalar && !n.t.s && of.some(namesNone) && of.every(x => x.t.kind === 'int' || x.ofInt || namesNone(x)) ? { ...n, loose: true } : n);
+/** The operands a and b (e's) of the operator o, whose result is wanted as t: signed beside a signed, or both where neither names a type and t is one. */
+export function signedPair(E, e, a, b, t, loc) {
+  const to = [a, b].every(x => x.t.kind === 'int' || namesNone(x)) ? t : null;
+  a = asSigned(E, a, e.a, signedVector(b.t) ? b.t : to, loc);
+  return [a, asSigned(E, b, e.b, signedVector(a.t) ? a.t : to, loc)];
+}
+/** The actual a of parameter k of the subprogram entry, bound as n: a signed for a signed parameter. */
+export function signedActual(E, n, a, entry, k, loc) {
+  if (E.lang !== 'vhdl' || !loose(n)) return n;
+  let t = null;
+  try { t = elabType(entry.E, entry.decl.params[k].type, true); } catch (x) { if (!(x instanceof ElabError)) throw x; }
+  return asSigned(E, n, a, t, loc);
 }
 
 const LOGIC_NAME = { __proto__: null, '|': 'or', '^': 'xor', '~^': 'xnor' };
