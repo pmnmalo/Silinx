@@ -60,7 +60,7 @@ export const HEAVY = [
   // above 40% when the timings were refreshed, #6975; a file a part, vga's apart, #6991)
   'test/arty-z7-10-routed-vga.test.js', 'test/arty-z7-10-routed.test.js', 'test/arty-z7-routed-2.test.js', 'test/arty-z7-routed.test.js', 'test/blockram-flow.test.js',
   'test/carry-chain.test.js', 'test/carry-select.test.js', 'test/clocking-flow.test.js', 'test/cora-z7-routed-vga.test.js', 'test/cora-z7-routed.test.js', 'test/examples-atlys.test.js',
-  'test/examples-cyclone5-2.test.js', 'test/examples-cyclone5.test.js', 'test/examples-nextpnr-s3e-2.test.js', 'test/examples-nextpnr-s3e-3.test.js', 'test/examples-nextpnr-s3e.test.js', 'test/examples-nextpnr-s6-2.test.js', 'test/examples-nextpnr-s6-pack-2.test.js', 'test/examples-nextpnr-s6-pack-atlys-clock.test.js',
+  'test/examples-cyclone5-2.test.js', 'test/examples-cyclone5.test.js', 'test/examples-nextpnr-s3e-2.test.js', 'test/examples-nextpnr-s3e-3.test.js', 'test/examples-nextpnr-s3e.test.js', 'test/examples-nextpnr-s6-2.test.js', 'test/examples-nextpnr-s6-pack-2.test.js', 'test/examples-nextpnr-s6-pack-atlys-2.test.js', 'test/examples-nextpnr-s6-pack-atlys-clock.test.js',
   'test/examples-nextpnr-s6-pack-atlys.test.js', 'test/examples-nextpnr-s6-pack-edge-spartan6.test.js', 'test/examples-nextpnr-s6-pack-mimas-v2-2.test.js', 'test/examples-nextpnr-s6-pack-mimas-v2.test.js', 'test/examples-nextpnr-s6-pack.test.js',
   'test/examples-nextpnr-s6.test.js', 'test/examples-nexys2-1200.test.js', 'test/examples-nexys2.test.js', 'test/examples-nexys3.test.js',
   // (every example implemented, then its routed design simulated against its netlist: 4 to 6 minutes a board, #7583)
