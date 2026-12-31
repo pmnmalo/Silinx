@@ -24,7 +24,9 @@ Two netlists are possible for a design:
 - Power-up: the netlist's flip-flops start at their INIT values; the RTL's signals at their
   declared initial values, 0 when there is none (as the FPGA). If that differs, the RTL is run
   again with the X's kept (the language's power-up): Yosys may give anything to a register or a
-  memory word that is never set.
+  memory word that is never set. If that differs too, it is run from the netlist's own starts: a
+  register with no initial value that became a set flip-flop powers up at 1 (#12037); one with an
+  initial value keeps it.
 - An output bit the RTL has at X or Z is not compared (don't care); every known bit must be equal.
 - A difference is reported with the design, the cycle, the inputs and both outputs.
 

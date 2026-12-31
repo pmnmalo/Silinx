@@ -33,7 +33,8 @@
 //
 // Power-up and X rule (what is compared):
 //   - the netlist starts with its flip-flops and latches at their INIT values (as after configuring
-//     the FPGA); Yosys takes INIT from the HDL's initial values, 0 when there is none;
+//     the FPGA); Yosys takes INIT from the HDL's initial values; when there is none the primitive's own
+//     value: 1 with a set or a preset, 0 otherwise (#11726);
 //   - the RTL starts with the declared initial values; signals without one (all X: VHDL 'U',
 //     Verilog x) start at 0 instead, as the FPGA powers up (option powerUp: false keeps the X's);
 //   - an output bit that the RTL has at X (or Z) is not compared (don't care: the RTL leaves it
@@ -48,7 +49,12 @@
 //     gives a known value that the netlist, powered up in a defined state, need not give, while
 //     the run at 0 has a known value for a latch or register that Yosys gave its own power-up value
 //     (#20). A difference is one from both runs (result powerUp: 'x' when the run with X's was
-//     needed). powerUp: true / false forces one rule.
+//     needed). powerUp: true / false forces one rule;
+//   - when these differ too and a register without an initial value has flip-flops that start at 1 in the
+//     netlist, the RTL is run once more with each such register at its flip-flops' values (netlistStarts), in
+//     the place of the run at 0 (#12037; result powerUp: 'netlist'): a start the language allows and the FPGA
+//     has. A register with an initial value keeps it, so that a wrong INIT is still a difference, and from its
+//     start on the RTL runs by itself, so that wrong logic is one too. The difference reported is then this run's.
 import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';
@@ -57,7 +63,7 @@ import { synthesizeOpen } from '../core/synth-front.js';
 import { cellCounts, QUIET } from '../packages/silinx-fpga/src/synth-open.js';
 import { SynthError } from '../core/synth-verilog.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
-import { readYosysJson } from '../packages/silinx-fpga/src/fpga/netlist.js';
+import { readYosysJson, topModule, startValue } from '../packages/silinx-fpga/src/fpga/netlist.js';
 import { netlistSim, CELLS_SIMULATED } from '../packages/silinx-fpga/test/fpga-sim.js';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -201,12 +207,35 @@ export function stimulus(r, sim, inputs, cycles) {
   return out;
 }
 
-/** Signals without an initial value (all X) start at 0, as the FPGA powers up. */
-export function powerUp(d) {
+/** (#12037) The registers with a flip-flop or a latch that starts at 1 in a Yosys JSON netlist: Map name in the flat module (u.q, a word
+ *  of an array mem[2]) -> its value, the bits of no flip-flop at 0. Seen through the buffers and inverters between the two. */
+export function netlistStarts(json, top) {
+  const [, mod] = topModule(typeof json === 'string' ? JSON.parse(json) : json, top);
+  const driver = new Map(), out = new Map();
+  for (const c of Object.values(mod.cells || {})) for (const pin of ['Q', 'O']) for (const b of c.connections[pin] || []) driver.set(b, c);
+  const startOf = (bit, depth = 0) => {   // (null: no register's)
+    const c = driver.get(bit);
+    if (!c || depth > 4) return null;
+    if (/^(FD|LD)/.test(c.type)) return startValue(c.parameters, /^(FD[PS]E?|LDPE?)(_1)?$/.test(c.type));
+    const v = c.type === 'INV' || c.type === 'OBUF' || BUFFERS.test(c.type) ? startOf(c.connections.I[0], depth + 1) : null;
+    return v !== null && c.type === 'INV' ? 1 - v : v;
+  };
+  for (const [name, n] of Object.entries(mod.netnames || {})) {
+    if (n.hide_name) continue;
+    const v = n.bits.reduce((a, b, i) => a | BigInt(startOf(b) ?? 0) << BigInt(i), 0n);
+    if (v) out.set(name, v);
+  }
+  return out;
+}
+
+/** Signals without an initial value (all X) start at 0, as the FPGA powers up, or at the values of `starts` (netlistStarts). */
+export function powerUp(d, starts = new Map()) {
   const allX = v => v && !Array.isArray(v) && v.w > 0 && v.x === V.mask(v.w) && !v.real;
+  const at = (v, name) => V.withSign(V.mk(v.w, (starts.get(name) ?? 0n) & V.mask(v.w)), v.s);
   for (const s of d.signals) {
-    if (Array.isArray(s.val)) s.val = s.val.map(e => (allX(e) ? V.withSign(V.fromInt(0, e.w, false), e.s) : e));
-    else if (allX(s.val)) s.val = V.withSign(V.fromInt(0, s.val.w, false), s.val.s);
+    const name = s.path.slice(d.top.path.length + 1);
+    if (Array.isArray(s.val)) s.val = s.val.map((e, k) => (allX(e) ? at(e, `${name}[${k}]`) : e));
+    else if (allX(s.val)) s.val = at(s.val, name);
   }
 }
 
@@ -214,9 +243,9 @@ export function powerUp(d) {
  * Run an elaborated design under the stimulus with Silinx's simulator.
  * Returns per cycle { port(lower case): { v, x } } for the `outs` ports.
  */
-export function runSilinx(design, { clocks, sim, stim, outs, P = 20000, power = true }) {
+export function runSilinx(design, { clocks, sim, stim, outs, P = 20000, power = true, starts }) {
   const s = new Simulator(design, { maxWaveEvents: 0, maxDeltas: 20000 });
-  if (power) powerUp(design);
+  if (power) powerUp(design, starts);
   const port = new Map(design.top.ports.map(p => [p.name.toLowerCase(), p]));
   for (const c of clocks) {
     const o = sim.clocks?.[c];
@@ -420,8 +449,9 @@ export function compareNetlist(design, syn, spec) {
     if (eng === 'cells') net = runCells(nl, { clocks, sim, stim, outs });
     else {
       // a flip-flop whose register had no initial value gets INIT x from Yosys, a block RAM never
-      // written INIT_xx / INITP_xx, INIT_A / B and SRVAL_A / B x: 0 in the bitstream
-      const text = syn.files[`${syn.top}_yosys.v`].replace(/\.(INIT\w*|SRVAL\w*)\((\d+)'([bh])([0-9a-fx]+)\)/g, (_, p, w, b, d) => `.${p}(${w}'${b}${d.replace(/x/g, '0')})`);
+      // written INIT_xx / INITP_xx, INIT_A / B and SRVAL_A / B x: 0 in the bitstream, a set or preset
+      // flip-flop's 1 (#11726)
+      const text = syn.files[`${syn.top}_yosys.v`].replace(/\b((?:FD[PS]E?|LDPE?)(?:_1)? #\(\s*\.INIT\(1'[bh])x\)/g, '$11)').replace(/\.(INIT\w*|SRVAL\w*)\((\d+)'([bh])([0-9a-fx]+)\)/g, (_, p, w, b, d) => `.${p}(${w}'${b}${d.replace(/x/g, '0')})`);
       const src = { path: `${syn.top}_yosys.v`, lang: 'verilog', text };
       const fn = frontEnd([UNISIM_SOURCE, src, ...harness], harness.length ? sim.harnessTop : syn.top);
       if (!fn.design) return done({ status: 'error', stage: 'netlist-sim', reason: `the Yosys netlist does not elaborate: ${fn.reason}`, cells: syn.cells, engine: eng });
@@ -445,6 +475,20 @@ export function compareNetlist(design, syn, spec) {
       const idle = mm ? null : idleReason({ rtl, stim, widths, sim, skip: sim.skip });
       if (!mm) return done({ status: 'pass', ...(idle && { idle }), engine: eng, cells: syn.cells, cycles: stim.length, states, powerUp: 'x' });
     } catch { rtlX = null; /* the first difference is reported */ }
+    // the registers without an initial value where the netlist's flip-flops start (#12037)
+    const starts = netlistStarts(syn.files[`${syn.top}.json`], syn.top);
+    if (starts.size) {
+      try {
+        const rtlN = runSilinx(design, { clocks, sim, stim, outs, starts });
+        const left = compareRuns(rtlN, net, widths, sim.skip || 0, rtlX);
+        if (spec.keep) spec.keep.rtlN = rtlN;
+        if (!left) {
+          const idle = idleReason({ rtl: rtlN, stim, widths, sim, skip: sim.skip });
+          return done({ status: 'pass', ...(idle && { idle }), engine: eng, cells: syn.cells, cycles: stim.length, states, powerUp: 'netlist' });
+        }
+        mm = left; rtl = rtlN;   // (the difference from the start the FPGA has)
+      } catch { /* the first difference is reported */ }
+    }
   }
   const k = mm.cycle, W = new Map(widths);
   const line = o => mm.ports.map(n => `${n}=${fmt(o[n], W.get(n))}`).join(' ');
