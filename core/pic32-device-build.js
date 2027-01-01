@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A bench's PIC32 node built by GNU GCC in WebAssembly (#11103; @silinx/mips-gcc, the version core/mips-gcc-pin.js pins), in
-// the browser and on the local server alike: its folder's C and headers (core/bench-plan.js nodePic32) given to the
+// the browser and on the local server alike: its folder's C, headers and assembly (core/bench-plan.js nodePic32) given to the
 // package's build for its device; its messages the console's lines by the project's file and line (core/avr-compile.js
 // compilerMessages, gcc's as avr-gcc's); its Intel HEX (the node's firmware); its memory report.
 //
@@ -13,8 +13,9 @@ import { MIPS_GCC_NAME } from './mips-gcc-pin.js';
 import { firmwareMemory, memoryLines } from './mcu-memory.js';
 import { mcuBoard } from './bench-doc.js';
 
-// the linker's line of a name no file defines, by its file and line, as the compiler's errors are
-const unresolved = (l) => l.replace(/^(\S+:\d+):\(\S+\): (?=undefined reference to|multiple definition of)/, '$1: error: ');
+/** The tools' log with every message as the compiler's are, `file:line: error: …`: the assembler's (`Error:`, `Warning:`, #12186), the
+ *  linker's of a name no file defines. */
+export const gnuLog = (log) => String(log ?? '').split('\n').map((l) => l.replace(/^(\S+:\d+): (?:Fatal )?(Error|Warning): /, (_, at, k) => `${at}: ${k.toLowerCase()}: `).replace(/^(\S+:\d+):\(\S+\): (?=undefined reference to|multiple definition of)/, '$1: error: ')).join('\n');
 
 /**
  * The node's program (nodePic32's: its device, its sources, its .hex) built by `gcc` (the package's createMipsGcc), its
@@ -26,9 +27,13 @@ export async function buildPic32Node(gcc, node, prog, read) {
   const files = {}, b = mcuBoard(node.board);
   for (const f of prog.sources) files[relInNode(f, node.id)] = await read(f);
   const r = await gcc.build({ files, device: prog.device, debug: true });
-  const { errors, warnings } = compilerMessages(r.log.split('\n').map(unresolved).join('\n'), (p) => (p in files ? `${node.id}/${p}` : null));
-  const units = prog.sources.filter((f) => /\.c$/i.test(f)).length;
-  const lines = [`${node.id}: its program (${units} C file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by ${MIPS_GCC_NAME}.`, ...errors, ...warnings];
+  // (the package reads the settings in the C alone: one in a .S would be lost in silence, #12186)
+  const lost = Object.entries(files).filter(([f]) => /\.S$/.test(f)).flatMap(([f, t]) => t.split('\n').flatMap((l, i) => (/^\s*#\s*pragma\s+config\b/.test(l)
+    ? [`WARNING: ${node.id}/${f}:${i + 1}: #pragma config is read in a C file (.c), not in assembly: this setting is not made`] : [])));
+  const { errors, warnings } = compilerMessages(gnuLog(r.log), (p) => (p in files ? `${node.id}/${p}` : null));
+  warnings.unshift(...lost);
+  const units = prog.sources.filter((f) => /\.(c|s)$/i.test(f)).length;
+  const lines = [`${node.id}: its program (${units} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by ${MIPS_GCC_NAME}.`, ...errors, ...warnings];
   if (!r.ok) {
     // (the linker's own lines, "mipsel-elf-ld: …", when no file's line says why: a memory overflowed)
     const said = errors.length ? [] : r.log.split('\n').filter((l) => /^mipsel-elf-\w+: /.test(l)).map((l) => `ERROR: ${l}`).slice(0, 5);

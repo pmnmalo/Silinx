@@ -134,6 +134,7 @@ test('#9463 a device\'s own Build: every line of its own in Portuguese, each kin
     ['pico: its program (2 C and assembly file(s) of pico/) for the RP2040 (Raspberry Pi Pico), by clang and lld in this browser.', 'pico: o seu programa (2 ficheiro(s) C e assembly de pico/) para o RP2040 (Raspberry Pi Pico), por clang e lld neste navegador.'],
     ['pic32: its program (2 C file(s) of pic32/) for the PIC32MX360F512L (Explorer 16/32 (PIC32MX360F512L)), by Silinx\'s mipsel-elf-gcc 16.2.0 (GNU GCC in WebAssembly, @silinx/mips-gcc 0.1.0).',
       'pic32: o seu programa (2 ficheiro(s) C de pic32/) para o PIC32MX360F512L (Explorer 16/32 (PIC32MX360F512L)), pelo mipsel-elf-gcc 16.2.0 do Silinx (o GCC da GNU em WebAssembly, @silinx/mips-gcc 0.1.0).'],
+    ['WARNING: pic32/main.S:2: #pragma config is read in a C file (.c), not in assembly: this setting is not made', 'WARNING: pic32/main.S:2: #pragma config é lido num ficheiro C (.c), não em assembly: esta configuração não é feita'],
     ['pic32: its firmware pic32/build/blinky.hex, 3200 bytes of the flash.', 'pic32: o seu firmware pic32/build/blinky.hex, 3200 bytes da flash.'],
     ['pico: its firmware pico/build/pico.hex, 3652 byte(s) of flash.', 'pico: o seu firmware pico/build/pico.hex, 3652 byte(s) da flash.'],
     ['ERROR: uno: arduino-cli failed (exit code 1): no message', 'ERROR: uno: o arduino-cli falhou (código de saída 1): sem mensagem'], ['ERROR: pic: XC16 failed: ld: no memory', 'ERROR: pic: o XC16 falhou: ld: no memory'],

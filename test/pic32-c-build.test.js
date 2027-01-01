@@ -35,8 +35,8 @@ test('#11103 the program a PIC32\'s folder holds: its C and headers, its build/ 
   const files = ['pic32/main.c', 'pic32/io.h', 'pic32/build/x.c', 'other/a.c', 'pic32/notes.txt'];
   const prog = { device: 'pic32mx360f512l', sources: ['pic32/io.h', 'pic32/main.c'], hex: 'pic32/build/pic32.hex' };
   assert.deepEqual([nodePic32(NODE, files), nodePic32({ ...NODE, firmware: 'pic32/a.hex' }, files).hex, nodeProgramOf(NODE, files)], [prog, 'pic32/a.hex', { kind: 'pic32', prog }]);
-  assert.deepEqual([nodePic32(NODE, ['pic32/io.h']), nodePic32({ id: 'pic', board: 'explorer-1632' }, files)],
-    [{ error: 'pic32: no C in its folder pic32/ (its main.c: write one)' }, { error: 'pic: its board explorer-1632 is not a PIC32 board' }]);
+  assert.deepEqual([nodePic32(NODE, ['pic32/io.h', 'pic32/a.asm']), nodePic32({ id: 'pic', board: 'explorer-1632' }, files)],
+    [{ error: 'pic32: no C or assembly in its folder pic32/ (its main.c: write one)' }, { error: 'pic: its board explorer-1632 is not a PIC32 board' }]);
 });
 
 test('#11103 the board\'s starter built by the server\'s Build, no warning, the lines it says; the page\'s Build makes the same .hex; its LED D3 blinks every half second', RUN, async () => {
@@ -44,7 +44,7 @@ test('#11103 the board\'s starter built by the server\'s Build, no warning, the 
   const j = await build('start');
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(told(j.lines), []);
-  assert.ok(j.lines.includes(`pic32: its program (1 C file(s) of pic32/) for the PIC32MX360F512L (${NAME}), by ${MIPS_GCC_NAME}.`), j.lines.join('\n'));
+  assert.ok(j.lines.includes(`pic32: its program (1 C and assembly file(s) of pic32/) for the PIC32MX360F512L (${NAME}), by ${MIPS_GCC_NAME}.`), j.lines.join('\n'));
   assert.ok(j.lines.some((l) => /^pic32: its firmware pic32\/build\/pic32\.hex, \d+ bytes of the flash\.$/.test(l)), j.lines.join('\n'));
   const hex = hexOf('start'), r = await buildFiles({ 'main.c': await P.readFile('start', 'pic32/main.c') });
   assert.deepEqual([r.ok, r.errors, r.warnings, r.hex === hex, r.memory.rows.map((x) => x.size)], [true, 0, 0, true, [512 * 1024, 32 * 1024]], r.lines.join('\n'));

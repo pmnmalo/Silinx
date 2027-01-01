@@ -30,6 +30,13 @@ const AVR_DIRECTIVES = words('.include .device .equ .set .def .undef .org .cseg 
 const PIC_DIRECTIVES = words('.include .global .equ .set .org .section .text .data .bss .word .pword .space .skip .align .end');
 // (msp430-elf-as's, #6648)
 const MSP430_DIRECTIVES = words('.include .global .equ .set .org .section .text .data .bss .byte .word .long .space .skip .align .balign .end .type .size');
+// (GNU as's for MIPS, and the MIPS32's instructions that the PIC32MX has, then the assembler's own that it makes of them, #12186)
+const MIPS_DIRECTIVES = words('.include .global .equ .set .section .text .data .rdata .bss .byte .half .word .space .ascii .asciiz .align .ent .end .macro .endm .extern');
+const MIPS_MNEMONICS = words(`add addi addiu addu sub subu and andi or ori xor xori nor lui slt slti sltiu sltu movz movn mul mult multu div divu madd maddu msub msubu
+  mfhi mflo mthi mtlo clz clo seb seh wsbh ext ins sll sllv srl srlv sra srav rotr rotrv lb lbu lh lhu lw lwl lwr ll sb sh sw swl swr sc
+  beq bne blez bgtz bltz bgez bltzal bgezal j jal jr jalr mfc0 mtc0 di ei eret wait ehb ssnop sync syscall break sdbbp teq tne tge tgeu tlt tltu rdhwr rdpgpr wrpgpr nop
+  la li move neg negu not b bal beqz bnez beql bnel bgt bge blt ble bgtu bgeu bltu bleu`);
+const MIPS_REGISTERS = words('zero at v0 v1 a0 a1 a2 a3 t0 t1 t2 t3 t4 t5 t6 t7 s0 s1 s2 s3 s4 s5 s6 s7 t8 t9 k0 k1 gp sp fp ra');
 
 const avrAsm = (N) => [
   ...of(mnemonicsOf(N), 'instruction'), ...of(AVR_DIRECTIVES, 'directive'),
@@ -61,6 +68,8 @@ const VOCABULARIES = {
   // (an MSP430's: its instructions (silinx-msp430's), msp430-elf-as's directives, R0..R15, #6648)
   'asm-msp430': () => [...of(MSP430_MNEMONICS.map((m) => m.toLowerCase()), 'instruction'), ...of(MSP430_DIRECTIVES, 'directive'),
     ...of(Array.from({ length: 16 }, (_, i) => `R${i}`), 'register', (r) => r)],
+  // (a PIC32's, #12186: $0..$31 by their o32 names)
+  'asm-mips': () => [...of(MIPS_MNEMONICS, 'instruction'), ...of(MIPS_DIRECTIVES, 'directive'), ...MIPS_REGISTERS.map((r, i) => ({ label: `$${r}`, type: 'register', detail: `$${i}` }))],
   c: (cpu, N) => cWords(false, cpu, N), cpp: (cpu, N) => cWords(true, cpu, N), arduino: (cpu, N) => cWords(true, cpu ?? 'avr', N),
 };
 const made = new Map();

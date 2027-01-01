@@ -48,7 +48,7 @@ export async function sourceText(kind, { file, lang = 'vhdl', pj = {}, entity, a
     case 'sketch': return `// ${file}.ino: an Arduino sketch.\n\nvoid setup() {\n}\n\nvoid loop() {\n}\n`;
     case 'c_source': return device === 'pic24' ? pic24C(file, 'PIC24') : device === 'dspic33' ? pic24C(file, 'dsPIC33') : device === 'pic32' ? `/* ${file}.c: a C source of the PIC32's program (xc.h: the device's registers). */\n#include <xc.h>\n` : device === 'pic16' ? `/* ${file}.c: a C source of the PIC16's program (xc.h: the device's registers). */\n#include <xc.h>\n` : device === 'stm32' ? `/* ${file}.c: a C source of the program (Silinx's stm32.h: the part's registers). */\n#include "stm32.h"\n` : device === 'ra4m1' ? `/* ${file}.c: a C source of the program (Silinx's ra4m1.h: the part's registers). */\n#include "ra4m1.h"\n` : device === 'msp430' ? `/* ${file}.c: a C source of the program (TI's msp430.h: the device's registers). */\n#include <msp430.h>\n` : `// ${file}.c: a C source of the program.\n`;
     case 'cpp_source': return `// ${file}.cpp: a C++ source of the program.\n`;
-    case 'assembly': return device === 'pic24' ? pic24Asm(file) : device === 'stm32' || device === 'ra4m1' ? stm32Asm(file) : device === 'msp430' ? msp430Asm(file) : `; ${file}.asm: an AVR assembly program (avra).\nloop:\n    rjmp loop\n`;
+    case 'assembly': return device === 'pic24' ? pic24Asm(file) : device === 'stm32' || device === 'ra4m1' ? stm32Asm(file) : device === 'msp430' ? msp430Asm(file) : device === 'pic32' ? pic32Asm(file) : `; ${file}.asm: an AVR assembly program (avra).\nloop:\n    rjmp loop\n`;
     case 'c_header': { const g = `${n.toUpperCase()}_H`; return `// ${file}.h: a C header of the program.\n#ifndef ${g}\n#define ${g}\n\n#endif\n`; }
     case 'python': return `# ${file}.py: a Python program (MicroPython or CircuitPython).\n`;
     default: throw new Error(`no source of kind '${kind}'`);
@@ -74,6 +74,16 @@ add1:
     bx lr
 `;
 const pic24Asm = file => `; ${file}.s: a PIC24 assembly program (xc16-as).\n    .include "p24FJ1024GB610.inc"\n    config __FWDT, FWDTEN_OFF   ; the watchdog off\n    .global __reset\n    .text\n__reset:\n    mov #__SP_init, w15     ; the stack\n    mov #__SPLIM_init, w0\n    mov w0, SPLIM\nloop:\n    bra loop\n`;
+// a PIC32's assembly (#12186): GNU as's for MIPS, a function C calls (o32: its argument in $a0, its result in $v0)
+const pic32Asm = file => `# ${file}.s: an assembly source of the program (GNU as, MIPS32). A function C calls: int add1(int x).
+    .text
+    .global add1
+    .ent add1
+add1:
+    addiu $v0, $a0, 1
+    jr $ra
+    .end add1
+`;
 // an MSP430's assembly (#6648): msp430-elf-as's syntax, a function C calls (msp430-gcc's ABI: its argument and its result
 // in R12)
 const msp430Asm = file => `; ${file}.s: an assembly source of the program (msp430-elf-as). A function C calls: int add1(int x).

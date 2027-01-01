@@ -46,8 +46,8 @@ test('EDITOR_LANGS: each language its name, its comments, its indentation; edito
     assert.ok(l.block === null || (Array.isArray(l.block) && l.block.length === 2), id);
     assert.ok(Number.isInteger(l.indent) && l.indent > 0, id);
   }
-  assert.deepEqual(Object.fromEntries(['vhdl', 'verilog', 'asm-avr', 'asm-arm', 'python', 'cst', 'json'].map((k) => [k, EDITOR_LANGS[k].line])),
-    { vhdl: '--', verilog: '//', 'asm-avr': ';', 'asm-arm': '@', python: '#', cst: '//', json: null });
+  assert.deepEqual(Object.fromEntries(['vhdl', 'verilog', 'asm-avr', 'asm-arm', 'asm-mips', 'python', 'cst', 'json'].map((k) => [k, EDITOR_LANGS[k].line])),
+    { vhdl: '--', verilog: '//', 'asm-avr': ';', 'asm-arm': '@', 'asm-mips': '#', python: '#', cst: '//', json: null });
   assert.equal(EDITOR_LANGS.python.indent, 4);
   assert.equal(EDITOR_LANGS.c.indent, 2);
   assert.equal(editorLangName('arduino'), 'Arduino');

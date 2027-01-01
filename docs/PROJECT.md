@@ -311,6 +311,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   * an Arduino (AVR): `.ino`, C, C++ (`.c`, `.cc`, `.cpp`, `.cxx`, their headers), `.S`, `.asm`, `.hex`; a PIC24: `.c`,
     `.h`, `.s`, `.asm`, `.hex`; a dsPIC33: `.c`, `.h`, `.hex` (#11169); all three the drawings their generators make code of (state diagrams, ASM charts, Petri nets,
     truth tables: `core/drawing-code.js`), never a schematic, a circuit nor a register map (hardware);
+  * a PIC32: `.c`, `.h`, `.s`, `.S`, `.hex` (#12186);
   * an STM32, an MSP430: `.c`, `.h`, `.s`, `.S`, `.hex`, and the same drawings, their C made (#7842); the drawings a
     microcontroller takes are one list, `CPU_DRAWINGS`, its row switched on when its generator is;
   * an ESP32, a Pico (RP2040, RP2350): MicroPython (`.py`) and its file system's data files (`.toml`, `.txt`, `.csv`),

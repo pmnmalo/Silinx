@@ -115,7 +115,7 @@ it is what its bench holds, any device kind on any bench.
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
 | Microcontroller: dsPIC33 (the Explorer 16/32 with its dsPIC33EP512MU810 module) | C with assembly (XC16, #11044) | Silinx's dsPIC33 emulator, `packages/silinx-pic24`'s `dspic` (#5506) | a `.hex` |
-| Microcontroller: PIC32 (the Explorer 16/32 with its PIC32MX360F512L module) | C (GNU GCC in WebAssembly, `@silinx/mips-gcc`, #11103) | Silinx's PIC32MX emulator, `packages/silinx-pic24`'s `pic32` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC32's) |
+| Microcontroller: PIC32 (the Explorer 16/32 with its PIC32MX360F512L module) | C with assembly (GNU GCC in WebAssembly, `@silinx/mips-gcc`, #11103, #12186) | Silinx's PIC32MX emulator, `packages/silinx-pic24`'s `pic32` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC32's) |
 | Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630 or PIC16F684) | C (Silinx's own compiler, #10325) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC8's) |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Nucleo-F446RE, the Blue Pill, the Black Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: RA4M1 (the Arduino Uno R4 Minima and WiFi, #10124) | C with assembly (Silinx's clang) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
@@ -1897,7 +1897,7 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
   a warning says that the port does not drive them. The starter does.
 - **63 of its port pins take 5 V** while the board is powered, as its data sheet's pin diagram marks them; RB0 to RB15, RA9,
   RA10 and RC12 to RC15 do not.
-- **Its program** is C (`.c`, `.h`) in its folder, or a given `.hex`. **Build** compiles it by the GNU Project's GCC 16.2.0 and
+- **Its program** is C (`.c`, `.h`) and assembly (`.s`, `.S`) in its folder, or a given `.hex`. **Build** compiles it by the GNU Project's GCC 16.2.0 and
   binutils 2.45 in WebAssembly, the package `@silinx/mips-gcc` (#11103, `core/pic32-device-build.js`), in the browser and on the
   local server alike, and gives the same `.hex`. A new project has a starter `main.c` (its LED D3 blinked, by the core's timer at
   the FRC's 8 MHz), its firmware `pic32/build/pic32.hex`, which its first Build makes; Build All, Program, Try it and Simulate
@@ -1915,7 +1915,13 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
   - Its program is graded, on its pins and its USB-UART's text.
   - Its examples are the dsPIC33's five, on this chip's registers: `blinky-pic32`, `traffic-pic32`, `stopwatch-pic32`,
     `clock-pic32` and `lock-pic32`.
-  - **Not yet**: its drawings make no code, an assembly file is not built, the debugger shows no line nor variable of its C, and Try
+  - **Its assembly** (#12186) is GNU as's for MIPS: a `.s` is assembled, a `.S` preprocessed first (`<xc.h>` is C's: an assembly file
+    does not include it). Both know the registers by the data sheet's names, which the linker script defines (`sw $t0, LATASET`).
+    A program of assembly alone is a program, as an MSP430's is (and a PIC24's): it defines `main`, which the start-up code
+    calls. The configuration words are set by `#pragma config` in a `.c` alone, which may hold nothing else; a word not set
+    is an erased one, whose watchdog is on. A `#pragma config` in a `.S` is not read, and a warning at its line says so. The
+    assembler's errors and warnings are lines by file and line too. Its editor is PIC32 Assembly's: its colours, its words, its symbols.
+  - **Not yet**: its drawings make no code, the debugger shows no line nor variable of its C, and Try
     it calls none of its functions alone.
 - **Programmed by hand:** Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
@@ -2893,6 +2899,14 @@ its C), run from its reset to its `main` (the start-up code's `.data` and `.bss`
 calls it, until its RET: its registers and SR's flags (V, N, Z, C), the RAM it changed by its labels, the pins, its cycles.
 The device's Try it is its `main.c`, else its first `.c`, else its assembly. `try_it` with an MSP430's `.c` (with
 `arguments`), its `.s` or `.S` (with `registers`) or its `node` does the same.
+
+**Try it a PIC32's assembly routine** (#12186, `core/try-asm-pic32.js`, `server/pic32-asm-try.js`): the editor of its `.s` or `.S` offers its
+routines (the labels of its code, from its text, as an MSP430's) and its input registers by their o32 names (`a0=5 a1=0x1F`:
+v0, v1, a0 to a3, t0 to t9, s0 to s7). The device's program is built as its Build builds it, the routine kept in it though nothing
+calls it, and run from its reset to its `main`; then the routine is called as a JAL calls it, until it returns to `$ra`: its
+registers, HI and LO, the RAM it changed by its labels (its stack left out), the pins, its cycles. A MIPS has no flags: no line
+says them. The device's Try it is its `main.c`, else its first `.c`, else its assembly. `try_it` with its `.s` or `.S` and
+`registers` does the same.
 
 **Try it a MicroPython function** (#6603, #6541's phase 3c, `core/try-python.js`): the editor of a Pico's, an ESP32's or a
 micro:bit's `.py` offers its file's top-level `def`s (their parameters and defaults), their arguments typed as Python's (`3, [1, 2]`).

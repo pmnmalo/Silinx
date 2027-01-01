@@ -11,7 +11,7 @@
 import { toolError, projectText } from './mcp-util.js';
 import { mcuBoard } from '../core/bench-doc.js';
 import { isXc16 } from '../core/xc16-compile.js';
-import { isRa4m1, isStm32, isMsp430, isRp2040C, isEsp32c3C } from '../core/bench-plan.js';
+import { isRa4m1, isStm32, isMsp430, isPic32, isRp2040C, isEsp32c3C } from '../core/bench-plan.js';
 import { relInNode } from '../core/bench-layout.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
@@ -88,6 +88,15 @@ async function tryMsp430(name, file, routine, args, regs, maxCycles) {
   return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
 }
 
+// a PIC32's assembly routine tried (#12186): built by GNU as and ld in WebAssembly here, as the browser's Try it builds it
+async function tryPic32Routine(name, n, file, routine, regs, maxCycles) {
+  let r;
+  try { r = await (await import('./pic32-asm-try.js')).tryPic32Asm(name, n, { file, routine, regs, maxCycles }); } catch (e) { throw toolError(e.message); }
+  if (r.error) throw toolError(r.error);
+  const { lines, ...data } = r;
+  return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
+}
+
 // a MicroPython function of the node's file tried: its node alone run here (an ESP32's MicroPython in a Worker, a Pico's
 // rp2040js, a micro:bit's the ESP32's engine, #6576), its folder's files on its file system
 async function tryPy(name, n, file, fn, args, ms) {
@@ -118,6 +127,7 @@ export async function tryProgram(name, { file, routine, registers = {}, argument
   if (isRp2040C(n) || isEsp32c3C(n)) return tryPicoC(name, n, file, routine, args, maxCycles);
   if (/\.c$/i.test(file) && isXc16(n)) return tryPic24C(name, file, routine, args, maxCycles);
   if (isStm32(n) || isRa4m1(n)) return tryStm32(name, file, routine, args, registers, maxCycles);
+  if (/\.s$/i.test(file) && isPic32(n)) return tryPic32Routine(name, n, file, routine, registers, maxCycles);
   if (isMsp430(n)) return tryMsp430(name, file, routine, args, registers, maxCycles);
   if (/\.(ino|c|cpp|cc|cxx)$/i.test(file)) return tryC(name, n, file, routine, args, maxCycles);
   const source = await projectText(name, file, `no file '${file}' in the project '${name}'`);

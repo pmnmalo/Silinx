@@ -286,6 +286,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\w+) built by XC16 on the local server…$/, '$1 construída pelo XC16 no servidor local…'],   // (a PIC24's C function, #6652)
   [/^(\w+) built by clang…$/, '$1 construída pelo clang…'],   // (an STM32's C function, #7081)
   [/^(\w+) built by Silinx's XC16 in this page…$/, '$1 construída pelo XC16 do Silinx nesta página…'],   // (a PIC24's C function in the browser edition, #7897)
+  [/^(\w+) built by mipsel-elf-gcc…$/, '$1 construída pelo mipsel-elf-gcc…'],   // (a PIC32's assembly routine, #12186)
   [/^(\w+) built by msp430-elf-gcc…$/, '$1 construída pelo msp430-elf-gcc…'],   // (an MSP430's C function or assembly routine, #7082)
   [/^Try it (\S+): (.+)$/, (m, f, l) => `Experimentar ${f}: ${t(l)}`],
   // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
