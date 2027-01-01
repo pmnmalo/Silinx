@@ -84,3 +84,18 @@ begin process begin report integer'image(sin(cos)); wait; end process; end;`;
   const r = simulate(src(text), 't', { until: 10 });
   assert.deepEqual(r.sim.log.map(l => l.text.trim()), ['5']);
 });
+
+test('#11975 arguments given by name, in any order, are their parameters\': arctan, log, and numeric_std\'s too', () => {
+  const near6 = s => log(s, 'variable v : real := 8.0;').flatMap(l => l.split(' ').map(x => Number(x).toFixed(6)));
+  assert.deepEqual(near6(`report real'image(arctan(x => 2.0, y => 1.0)) & " " & real'image(arctan(y => v, x => 2.0)) & " " & real'image(arctan(y => 1.0)) & " " & real'image(arctan(1.0, x => 2.0));
+    report real'image(log(base => 2.0, x => v)) & " " & real'image(log(x => v, base => 2.0)) & " " & real'image(realmax(y => 2.0, x => v));`),
+  ['0.463648', '1.325818', '0.785398', '0.463648', '3.000000', '3.000000', '8.000000']);
+  const text = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;\nentity t is end;
+architecture a of t is signal s : unsigned(7 downto 0); signal u : unsigned(3 downto 0) := "0110"; begin
+  s <= to_unsigned(size => 8, arg => 5), resize(new_size => 8, arg => u) after 2 ns, resize(shift_left(count => 1, arg => u), 8) after 4 ns;
+  process begin for i in 1 to 3 loop wait for 1 ns; report integer'image(to_integer(s)); wait for 1 ns; end loop; wait; end process; end;`;
+  assert.deepEqual(checked(text), []);
+  const r = simulate(src(text), 't', { until: 1e7 });
+  assert.deepEqual([...(r.errors ?? []), ...r.design.diags, ...r.sim.log.filter(l => l.kind !== 'note')].map(d => d.message ?? d.text), []);
+  assert.deepEqual(r.sim.log.map(l => l.text.trim()), ['5', '6', '12']);
+});

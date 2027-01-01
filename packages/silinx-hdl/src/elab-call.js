@@ -17,7 +17,7 @@ import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNest
 import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, elementsFit, ofParts, sameSize, settled, withBounds } from './elab-bounds.js';
-import { argumentType, boundType, enumOf, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
+import { argumentType, boundType, enumOf, inOrder, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
 import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -92,7 +92,7 @@ export function given(args, i, name, loc) {
 }
 
 export function bindBuiltin(E, name, rawArgs, expect, loc) {
-  const args = positional(rawArgs);
+  const args = positional(inOrder(name, rawArgs));
   const A = i => bindExpr(E, given(args, i, name, loc), argumentType(E, name, i, args[i], expect), loc);
   const C = i => V.toNum(constOf(E, A(i), loc));
   const conv = (a, w, s, ext = a.t.s, kind) => fold({ k: 'conv', a, ext, t: kind === 'int' ? INT : vecT(w, s) });

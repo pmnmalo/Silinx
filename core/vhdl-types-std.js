@@ -143,9 +143,9 @@ const numeric_std_unsigned = () => [
 const math_real = () => [
   ...'e 1_over_e pi 2_pi 1_over_pi pi_over_2 pi_over_3 pi_over_4 3_pi_over_2 log_of_2 log_of_10 log2_of_e log10_of_e sqrt_2 1_over_sqrt_2 sqrt_pi deg_to_rad rad_to_deg'
     .split(' ').map(c => `constant math_${c} : real := 1.0;`),
-  ...'sign ceil floor round trunc sqrt cbrt exp log log2 log10 sin cos tan arcsin arccos arctan sinh cosh tanh arcsinh arccosh arctanh'.split(' ').map(f => fn(f, 'x : real', 'real')),
+  ...'sign ceil floor round trunc sqrt cbrt exp log log2 log10 sin cos tan arcsin arccos sinh cosh tanh arcsinh arccosh arctanh'.split(' ').map(f => fn(f, 'x : real', 'real')),
   fn('"mod"', 'x, y : real', 'real'), fn('realmax', 'x, y : real', 'real'), fn('realmin', 'x, y : real', 'real'), fn('"**"', 'x : integer; y : real', 'real'),
-  fn('"**"', 'x : real; y : real', 'real'), fn('log', 'x : real; base : real', 'real'), fn('arctan', 'y : real; x : real', 'real'),
+  fn('"**"', 'x : real; y : real', 'real'), fn('log', 'x : real; base : real', 'real'), fn('arctan', 'y : real', 'real'), fn('arctan', 'y : real; x : real', 'real'),
   'procedure uniform (variable seed1, seed2 : inout positive; variable x : out real);'];
 
 const textio = v2008 => ['type line is access string; type text is file of string; type side is (right, left); subtype width is natural;',
