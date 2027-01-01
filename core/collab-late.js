@@ -12,7 +12,8 @@
 import { foldName } from './fold-name.js';
 import * as Y from 'yjs';
 import { withoutDeletions } from './collab-update.js';
-import { docFile, putFile, editFile, editablePath, watchDoc, textBefore, mergeInto } from './collab-doc.js';
+import { twinsOf } from './collab-twins.js';
+import { docFile, isShared, putFile, editFile, editablePath, watchDoc, textBefore, mergeInto } from './collab-doc.js';
 import { liveDrawing, drawingKind, VIEW_KINDS } from './drawing-kinds.js';
 import { drawingModel, drawingText, drawingClashes, drawingPathsOf, putDrawing, pruneDrawing, sameDrawing } from './collab-model.js';
 import { generatedFiles } from './collab-files.js';
@@ -76,7 +77,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
   const dirty = new Map(waiting);      // path -> its text before the changes that the disk does not have yet
   let log = [Y.encodeStateAsUpdate(doc)];   // (the document as it was: its updates, applied only when a file goes)
   let removals = [], lost = kept.length > 0, seen = Y.createDeleteSet(), added = null;   // (seen: what the change being taken deletes; added: what it adds)
-  const due = [];
+  const due = [], twins = [];
 
   const removal = ({ at, state, entries }) => {
     const ghost = new Y.Doc();
@@ -142,6 +143,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
   const onUpdate = u => { log.push(u); if (log.length > LOG_MAX) log = [Y.mergeUpdates(log)]; };
   const onTransaction = tr => {
     if (!tr.local) edited = true;
+    if (!tr.local && added) twins.push(...twinsOf(tr, files, seen));
     const gone = [], fresh = [];
     for (const map of [files, drawings]) for (const p of tr.changed.get(map) ?? []) {
       if (p === null) continue;
@@ -190,7 +192,19 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     removals = removals.slice(-REMOVALS_MAX);
   };
   // (once the change is told to all: a file it created is first written so)
-  const onDone = () => { for (const [g, p, who] of due.splice(0)) { settle(g, p, who); } };
+  const onDone = () => {
+    for (const [g, p, who] of due.splice(0)) { settle(g, p, who); }
+    for (const t of twins.splice(0)) twin(t);
+  };
+  // (a new file of a name another has just taken: the first keeps it, this one beside it, #12139)
+  const twin = ({ path, text, first, stays }) => {
+    if (generatedFiles(doc).has(path)) return;
+    if (stays) putFile(doc, path, first);
+    const apart = latePath(path, p => files.has(p));
+    if (!putFile(doc, apart, apartText(path, text), { shared: false })) { warn(`${path}: an editor's new file, of the name of another just made, could not be kept`); return; }
+    write(apart, 'created');
+    warn(`${path}: an editor's new file, of the name of another just made, is kept in ${apart}`);
+  };
   // whether an editor's removal of a file was made without all that is in it
   // (character by character: those typed one after the other are one item here, of which that editor may have had the first ones only)
   const had = (i, k = 0) => Y.isDeleted(seen, { client: i.id.client, clock: i.id.clock + k });
@@ -254,6 +268,8 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
       const live = liveDrawing(path) ? drawingModel(doc, path) : null;
       if (live || docFile(doc, path) === text) dirty.delete(path); else dirty.set(path, text);
     },
+    /** The owner writes `text` in a new file, of a name an editor's may have taken, not on the disk yet: that one is kept beside it (#12139). */
+    taken(path, text) { const t = isShared(doc, path) ? null : docFile(doc, path); if (t !== null && t !== text) twin({ path, text: t, first: text, stays: true }); },
     /** The document has the disk's texts (published from it, no change waiting). */
     synced() { for (const p of dirty.keys()) if (!liveDrawing(p)) dirty.delete(p); },
     /** The files with editors' changes the disk does not have yet, with their texts before them: [[path, text]]. */
