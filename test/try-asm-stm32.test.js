@@ -112,7 +112,7 @@ test('#7288 errors: no such label (no build), a register not an input or past 32
   assert.deepEqual(await tryRoutine({ board: 'bluepill', source: ASM, label: 'add', regs: { r0: 2 ** 32 } }), { error: 'r0: from 0 to 4294967295' });
   const bad = await tryIt('add', {}, { asm: ASM.replace('adds  r0, r0, r1', 'addz  r0, r0, r1') });
   assert.match(bad.error, /^nucleo\/sub\.s does not build: ERROR: nucleo\/sub\.s:12:\d+: invalid instruction/);
-  assert.deepEqual(await tryRoutine({ board: 'basys2', source: ASM, label: 'add' }), { error: 'a routine is tried on an Arduino\'s, a PIC24\'s, an MSP430\'s or an STM32\'s assembly program (not basys2)' });
+  assert.deepEqual(await tryRoutine({ board: 'basys2', source: ASM, label: 'add' }), { error: 'a routine is tried on an Arduino\'s, a PIC24\'s, an MSP430\'s, an STM32\'s or a PIC32\'s assembly program (not basys2)' });
 });
 
 let tmp;

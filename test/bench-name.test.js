@@ -18,7 +18,7 @@ const PT = LOCALES.pt;
 
 // "assembly" said of the language: a source type's label or id, its processor's, its files (.asm, .s), the assembler,
 // a program, files, a routine, source or code in it (Try it's, #6577, #6599), C with it, "em assembly" in Portuguese
-const LANGUAGE = /^(Assembly|assembly|Código Assembly)$|\b(AVR|PIC24|MSP430|ARM|C|sketch|programa em|ficheiros de|conditional|in)\b[^.;]*assembl|\bem assembly\b|assembl\w*\s+(program|file|routine|source|code|AVR|PIC24|MSP430|ARM)|\.(asm|s)\b|assembler|\bassembl(e|es|ed|a)\b/i;
+const LANGUAGE = /^(Assembly|assembly|Código Assembly)$|\b(AVR|PIC24|PIC32|MSP430|ARM|C|sketch|programa em|ficheiros de|conditional|in)\b[^.;]*assembl|\bem assembly\b|assembl\w*\s+(program|file|routine|source|code|AVR|PIC24|PIC32|MSP430|ARM)|\.(asm|s)\b|assembler|\bassembl(e|es|ed|a)\b/i;
 // (the word, not WebAssembly nor a module's path: core/project-assembly.js, core/circuit-assemblies.js)
 const ASSEMBLY = /(?<![\w/-])assembl(y|ies)\b(?!\.js)/i;
 const isLanguage = s => !ASSEMBLY.test(s) || LANGUAGE.test(s);
@@ -32,7 +32,7 @@ function literals(dir) {
 }
 
 test('#6466 the rule: the language\'s texts pass, the bench\'s of before fail', () => {
-  for (const s of ['Assembly', 'Código Assembly', 'AVR Assembly (GNU)', 'Assembly PIC24', '; blink.asm: an AVR assembly program (avra).',
+  for (const s of ['Assembly', 'Código Assembly', 'AVR Assembly (GNU)', 'Assembly PIC24', 'PIC32 Assembly', '; blink.asm: an AVR assembly program (avra).',
     'uno: its program hello.asm for Arduino Uno, by Silinx\'s AVR assembler.', 'no C or assembly in its folder pic/', '(#pragma config JTAGEN = OFF; in assembly config __FICD, JTAGEN_OFF)',
     'não do programa ($3; em assembly $4)', '$1: o dispositivo não tem sketch (um .ino) nem programa em assembly (um .asm)', 'WebAssembly', '/core/project-assembly.js',
     'Try it an assembly routine', 'a processor\'s assembly routine tried', 'its assembly source', 'the assembly code of the routine']) assert.ok(isLanguage(s), s);
