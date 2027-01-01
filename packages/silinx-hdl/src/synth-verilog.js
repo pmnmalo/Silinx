@@ -138,7 +138,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   // (what a static task or function keeps from one call to the next: its process's, #11907, #12099)
   design = { ...design, procs: ownStatics(design.procs, (fn, v) => warn(fn.was
     ? `function ${fn.name}: its ${v.name === fn.name ? 'result' : `variable '${v.name}'`} keeps its value from one call to the next, and more than one always block or continuous assignment calls it: in the circuit each has its own`
-    : `task ${fn.name}: its variable '${v.name}' keeps its value from one call to the next, and more than one always block calls it: in the circuit each block has its own`, fn), fail) };
+    : `task ${fn.name}: its ${fn.params.some(p => p.i === v.i) ? 'output' : 'variable'} '${v.name}' keeps its value from one call to the next, and more than one always block calls it: in the circuit each block has its own`, fn), fail) };
 
   // ---------------- primitives instantiated by name
   // An instance of a module of Silinx's own UNISIM library (core/unisim.js, file <silinx>/…) is a

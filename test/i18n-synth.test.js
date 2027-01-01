@@ -248,6 +248,9 @@ test('#2454 the C synthesis report\'s line on local arrays of vectors, in Portug
 test('#11907 the warning of a static task\'s variable that each of two blocks has, in Portuguese, with its line', () => {
   assert.equal(t("task p: its variable 'q' keeps its value from one call to the next, and more than one always block calls it: in the circuit each block has its own (line 2)"),
     "tarefa p: a sua variável 'q' mantém o valor de uma chamada para a seguinte, e mais do que um bloco always a chama: no circuito cada bloco tem a sua (linha 2)");
+  // (#12149: an output argument)
+  assert.equal(t("task p: its output 'q' keeps its value from one call to the next, and more than one always block calls it: in the circuit each block has its own (line 2)"),
+    "tarefa p: a sua saída 'q' mantém o valor de uma chamada para a seguinte, e mais do que um bloco always a chama: no circuito cada bloco tem a sua (linha 2)");
 });
 
 test('#12099 what is said of a static function that keeps a value, in Portuguese, with its line', () => {

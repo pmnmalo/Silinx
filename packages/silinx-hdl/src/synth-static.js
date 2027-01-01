@@ -2,17 +2,21 @@
 //   task p; reg q; begin if (a) q = d; y = q; end endtask
 // Each call is written with variables of its own (synth-stmts.js), given nothing of the call before: q had no latch, nor a register that two
 // calls share. One whose value of before a call may read is here a variable of the process instead, the same in all its calls;
-// the others, given on every path before they are read, are left as they are.
+// the others, given on every path before they are read, are left as they are. An output argument is one of them (#12149): its value is copied to
+// the call's own after it.
 import { walk } from './bound-walk.js';
+import { opposed } from './interp.js';
 import { functionsAsTasks } from './synth-static-calls.js';
 import { readBefore } from './synth-latch.js';
+import { elementOf } from './synth-values.js';
 
 const KEPT = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers']);   // (not gone into, as bound-walk.js)
-/** The tree n with f(node) in the place of each node that f gives one for; n itself where nothing changes. */
+/** The tree n with f(node) in the place of each node that f gives one for (one with `whole`: as it is, not gone into); n itself where nothing changes. */
 function mapped(n, f) {
   if (!n || typeof n !== 'object') return n;
   if (Array.isArray(n)) { let out = n; n.forEach((x, k) => { const y = mapped(x, f); if (y !== x) { if (out === n) out = n.slice(); out[k] = y; } }); return out; }
   const to = f(n);
+  if (to?.whole) return to.whole;
   let out = to ?? n;
   for (const key in n) {
     if (KEPT.has(key) || !n[key] || typeof n[key] !== 'object') continue;
@@ -22,13 +26,21 @@ function mapped(n, f) {
   return out;
 }
 
+const isMem = t => t?.kind === 'array' && !t.fields;
+const along = new WeakMap();   // fn -> its arguments that keep nothing, copied with the others
 const slots = new WeakMap();   // fn -> the slots of its own variables that a call may read before it assigns them
 function keptBy(fn) {
   if (!slots.has(fn)) {
-    const own = new Map(), params = new Set(fn.params.map(p => p.i));
+    const own = new Map(), params = new Set(fn.params.filter(p => fn.retT || p.dir !== 'out').map(p => p.i));
     walk(fn.body, x => { if (x.k === 'loc' && x.up == null && !params.has(x.i)) own.set(x.i, x); return true; });
     if (fn.retT && fn.retSlot != null) own.set(fn.retSlot, { k: 'loc', i: fn.retSlot, t: fn.retT, name: fn.name });
-    slots.set(fn, own.size ? readBefore(fn, [...own.values()]) : []);
+    const kept = own.size ? readBefore(fn, [...own.values()]) : [];
+    // (one output kept: the others too, all copied after the call in their order, which is what one variable given to two of them keeps)
+    if (fn.params.some(p => kept.includes(p.i))) {
+      along.set(fn, new Set(fn.params.filter(p => p.dir !== 'in' && !kept.includes(p.i)).map(p => p.i)));
+      kept.push(...along.get(fn));
+    }
+    slots.set(fn, kept);
   }
   return slots.get(fn);
 }
@@ -51,7 +63,7 @@ export function ownStatics(procs, shared, fail) {
         of.set(x.i, start.length + inits.length);
         inits.push([fn, x.i]);
         const by = users.get(fn.static) ?? users.set(fn.static, new Map()).get(fn.static);
-        if (!by.has(x.i)) by.set(x.i, p); else if (by.get(x.i) !== null) { by.set(x.i, null); shared(fn, x); }
+        if (!by.has(x.i)) by.set(x.i, p); else if (by.get(x.i) !== null && !along.get(fn)?.has(x.i)) { by.set(x.i, null); shared(fn, x); }
       }
       return of.get(x.i);
     };
@@ -61,10 +73,26 @@ export function ownStatics(procs, shared, fail) {
       const copy = { ...fn, level: 1 };
       made.set(fn, copy);
       const kept = new Set(fn.static && !fn.level ? keptBy(fn) : []);
-      copy.body = calls(fn.body, x => (x.k === 'loc' && x.up == null && kept.has(x.i) ? { ...x, i: slotOf(fn, x), up: 0 } : null));
+      copy.body = calls(fn.body, x => (x.k === 'loc' && x.up == null && kept.has(x.i) ? { ...x, i: slotOf(fn, x), up: 0 } : null), { up: 0 });
       return copy;
     };
-    const calls = (body, f = () => null) => mapped(body, x => (x.k === 'task' && x.fn?.body && !x.fn.level ? { ...x, fn: own(x.fn) } : f(x)));
+    const calls = (body, f = () => null, up = {}) => mapped(body, x => {
+      if (x.k !== 'task' || !x.fn?.body || x.fn.level) return f(x);
+      const fn = own(x.fn), kept = new Set(x.fn.static ? keptBy(x.fn) : []), given = x.fn.params.map((q, k) => kept.has(q.i) && x.outTargets?.[k]);
+      if (!given.some(Boolean)) return { ...x, fn };
+      const as = (n, t) => (isMem(t) && opposed(n.t, t) ? { k: 'turn', a: n, t } : n);   // (an array of the opposite direction, #10271)
+      const asg = (target, value, nb) => ({ k: 'asg', target, value: as(value, target.t), nb, delay: null, loc: x.loc }), into = [], from = [];
+      given.forEach((to, k) => {
+        if (!to) return;
+        const q = x.fn.params[k], mine = { k: 'loc', i: slotOf(x.fn, q), t: q.t, name: q.name, ...up }, its = calls(to, f, up);
+        // (a row of an array of arrays: element by element)
+        const pairs = isMem(q.t) && its.k !== 'sig' && its.k !== 'loc' ? Array.from({ length: q.t.len }, (_, n) => [elementOf(as(its, q.t), n), elementOf(mine, n)]) : [[its, mine]];
+        if (q.dir === 'inout') into.push(...pairs.map(([a, b]) => asg(b, a, false)));
+        from.push(...pairs.map(([a, b]) => asg(a, b, q.sigNb || false)));
+      });
+      const without = list => list.map((a, k) => (given[k] ? null : calls(a, f, up)));
+      return { whole: { k: 'blk', stmts: [...into, { ...x, fn, args: without(x.args), outTargets: without(x.outTargets) }, ...from], loc: x.loc } };
+    });
     const body = calls(p.body);
     return { ...p, body, frameInit: () => [...(p.frameInit?.() ?? []), ...inits.map(([fn, i]) => fn.frameInit()[i])] };
   });
