@@ -98,8 +98,7 @@ export const PROGRAM_COMPILERS = {
   },
   // (no drawing's code is made for a PIC16)
   pic16: async (prog, { node, read }) => (await import('./pic16-device-build.js')).buildPic16Node(node, prog, read),
-  // (nor for a PIC32)
-  pic32: async (prog, { node, read, log, tools }) => (await import('./pic32-device-build.js')).buildPic32Node(await tools.mipsGcc(log), node, prog, read),
+  pic32: withUnits(async (node, prog, read, { log, tools }) => (await import('./pic32-device-build.js')).buildPic32Node(await tools.mipsGcc(log), node, prog, read)),
   msp430: withUnits(async (node, prog, read, { log, tools }) => (await import('./msp430-device-build.js')).buildMsp430Node(await tools.msp430Gcc(log), node, prog, read)),
   esp32c3: withUnits(async (node, prog, read, { log, signal, tools }) => (await import('./esp32c3-device-build.js')).buildEsp32c3Node(node, prog, read, await tools.clangRiscv(log, signal))),
   rp2040: withUnits(async (node, prog, read, { log, signal, tools }) => { const run = await tools.clang(log, signal); return (await import('./rp2040-device-build.js')).buildRp2040Node(node, prog, read, run); }),

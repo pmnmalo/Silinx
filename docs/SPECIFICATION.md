@@ -1915,7 +1915,13 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
   - Its program is graded, on its pins and its USB-UART's text.
   - Its examples are the dsPIC33's five, on this chip's registers: `blinky-pic32`, `traffic-pic32`, `stopwatch-pic32`,
     `clock-pic32` and `lock-pic32`.
-  - **Not yet**: its drawings make no code, an assembly file is not built, the debugger shows no line nor variable of its C, and Try
+  - **A drawing's C** (#12185, `core/reactive-c-pic32.js`): a state diagram, an ASM chart, a Petri net or a truth table in the
+    device's folder, or a Library one it lists, is a unit of its program as the PIC24's is, made from the moment the drawing is, on this
+    chip's registers: `TRISx`, `PORTx`, `LATxSET` and `LATxCLR`, a pin of port B made digital by `AD1PCFG`. A unit with a port on RA0, RA1, RA4
+    or RA5 (the LEDs D3, D4, D7, D8) turns the JTAG port off. Its ports' pins are the device's GPIO interfaces named as the ports, else the
+    buttons, the LEDs and the pins this module leaves free; RB0, RB1, RB6 and RB7 are taken only when given, and a port given a pin
+    the board uses is warned of. The tests build each kind of drawing, no warning, and run it against its model.
+  - **Not yet**: an assembly file is not built, the debugger shows no line nor variable of its C, and Try
     it calls none of its functions alone.
 - **Programmed by hand:** Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and

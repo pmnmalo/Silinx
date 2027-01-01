@@ -113,5 +113,5 @@ test('#9231 a drawing of the Library a C Pico lists: its C for the RP2040 not ma
   const log = [];
   await assert.rejects(compileRp2040Node({ log: (l) => log.push(l) }, 'listed', { files: await P.fileTree('listed') }, node, () => assert.fail('clang run')),
     { message: 'pico: a module it lists is not made (1 error(s))' });
-  assert.deepEqual(log, ['ERROR: pico: lib/seq.fsm.json: a drawing\'s C for the Raspberry Pi Pico\'s RP2040 is not made yet: only an Arduino\'s, a PIC24\'s, a dsPIC33\'s, an STM32\'s and an MSP430\'s are']);
+  assert.deepEqual(log, ['ERROR: pico: lib/seq.fsm.json: a drawing\'s C for the Raspberry Pi Pico\'s RP2040 is not made yet: only an Arduino\'s, a PIC24\'s, a dsPIC33\'s, a PIC32\'s, an STM32\'s and an MSP430\'s are']);
 });

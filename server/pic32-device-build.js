@@ -7,17 +7,17 @@
 import * as P from './projects.js';
 import { nodePic32 } from '../core/bench-plan.js';
 import { buildPic32Node } from '../core/pic32-device-build.js';
-import { keepFirmware, nodeRecord } from './device-build.js';
+import { keepFirmware, nodeSources } from './device-build.js';
 
 /** The node `node` of the project `name` (its System `sys`: { files }) built: compileOne's result. */
 export async function compilePic32Node(job, name, sys, node) {
   const prog = nodePic32(node, sys.files);
   if (prog.error) throw new Error(prog.error);
-  const record = await nodeRecord(name, node, prog);
+  const { own, record } = await nodeSources(job, name, sys, node, prog);
   const { serverMipsGcc } = await import('./mips-gcc.js');
   const gcc = await serverMipsGcc({ log: (l) => job.log(l) });
   job.checkCancelled?.();
-  const r = await buildPic32Node(gcc, node, prog, (f) => P.readFile(name, f));
+  const r = await buildPic32Node(gcc, node, { ...prog, sources: own.sources }, own.read);
   for (const l of r.lines) job.log(l);
   if (!r.ok) throw new Error(r.error);
   return keepFirmware(name, node, prog, r, record);
