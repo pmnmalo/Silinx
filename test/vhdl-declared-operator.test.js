@@ -77,3 +77,11 @@ function "-" (l : words) return words is begin return l; end;`.replace('\n', ' '
   }
   for (const x of ['s <= "0110" + "0011";', 'k <= ("01", "10");']) assert.deepEqual([check(own, x), found(x)], [[], []], x);   // (numeric_std's gives the type wanted)
 });
+
+test("#12080 the design's own operator of literals alone: the error too, and the line that keeps it", () => {
+  const own = o => `function "${o}" (l, r : std_logic_vector) return std_logic_vector is begin return l; end;`, one = o => `function "${o}" (l : std_logic_vector) return std_logic_vector is begin return l; end;`;
+  for (const [o, x] of [['+', 'u <= "0001" + "0010";'], ['-', 'u <= "0011" - "0010";'], ['mod', 'u <= "0011" mod "0010";'], ['+', 'u <= ("0001" + "0010");']]) assert.deepEqual(check(own(o), x), error(o), x);
+  for (const o of ['-', 'abs']) assert.deepEqual(check(one(o), `u <= ${o} "0011";`), error(o), o);
+  const text = unit(own('+'), 'u <= "0001" + "0010";   -- silinx: ignore declared-operator');
+  assert.deepEqual(hdlCheck({ path: 'e.vhd', sources: [{ path: 'e.vhd', lang: 'vhdl', text }], lint: false }).diags.map(d => d.message), []);
+});
