@@ -279,3 +279,42 @@ test('regression: a project of the workspace\'s repository renamed while another
     assert.equal(await trusted('F'), false);
   } finally { process.env.SILINX_WORKSPACE = own; }
 });
+
+test('regression: the user\'s trust with a mark that stays, when a rename is taken back, cannot be put back, or is cut short with another folder put at its old name: with its own project, never for another at the other name', async () => {
+  const fsp = (await import('node:fs')).promises, trust = await import('../server/trust-store.js');
+  const N = await import('../server/change-note.js');
+  const backups = await import('../server/backup-store.js');
+  const own = process.env.SILINX_WORKSPACE, many = path.join(tmp, 'kept'), at = n => path.join(many, n), rename = fsp.rename;
+  fs.mkdirSync(many);
+  process.env.SILINX_WORKSPACE = many;
+  try {
+    sh(many, 'init', '--quiet', '-b', 'main');
+    for (const n of ['A', 'C', 'E']) await P.createProject({ name: n, template: 'gates-fpga' });
+    fs.writeFileSync(mark(many), JSON.stringify({ version: 1, op: 'pull', before: null, had: ['a', 'c', 'e'], status: 'x', pid: 1, host: 'another-computer', time: 0 }));
+    for (const n of ['A', 'C', 'E']) { await P.trustProject(n); await backups.record(at(n), 'export'); }
+    // (the back-ups' record, moved last, refused)
+    const refused = async (from, to) => {
+      fsp.rename = async (a, b) => { if (path.basename(String(b)) === 'backups.json') throw Object.assign(new Error('full'), { code: 'ENOSPC' }); return rename(a, b); };
+      try { await assert.rejects(P.renameProject(from, to)); } finally { fsp.rename = rename; }
+    };
+    await refused('A', 'B');
+    await P.createProject({ name: 'B', template: 'gates-fpga' });
+    assert.deepEqual([await trusted('A'), await trusted('B')], [true, false], 'taken back');
+    // (its folder not put back: under its new name, the trust with it)
+    P.RENAME_TESTING.failUndo = true;
+    try { await refused('C', 'D'); } finally { P.RENAME_TESTING.failUndo = false; }
+    fs.cpSync(at('B'), at('C'), { recursive: true });
+    await P.listProjects();
+    await trust.record(at('C'), JSON.parse(fs.readFileSync(path.join(at('C'), 'silinx.json'), 'utf8')).id ?? null);
+    assert.deepEqual([await trusted('D'), await trusted('C')], [true, false], 'not put back');
+    // (stopped once the trust record had moved)
+    const key = trust.folderKey(at('E')), id = JSON.parse(fs.readFileSync(path.join(at('E'), 'silinx.json'), 'utf8')).id ?? null;
+    assert.equal(await N.noteRename({ ws: trust.folderKey(many), from: 'E', to: 'F', via: null, ino: String(fs.statSync(at('E'), { bigint: true }).ino), id, key, trusted: true }), true);
+    fs.renameSync(at('E'), at('F'));
+    await trust.move(key, at('F'));
+    fs.cpSync(at('B'), at('E'), { recursive: true });
+    await P.listProjects();
+    await trust.record(at('E'), JSON.parse(fs.readFileSync(path.join(at('E'), 'silinx.json'), 'utf8')).id ?? null);
+    assert.deepEqual([await trusted('F'), await trusted('E')], [true, false], 'cut short');
+  } finally { fsp.rename = rename; process.env.SILINX_WORKSPACE = own; }
+});

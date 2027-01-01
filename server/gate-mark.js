@@ -69,8 +69,10 @@ export async function gateBeforeRename(name) {
   if (await pendingIn(ws, P.projectDir(name))) await P.keepTrustInRepo(name, 'workspace', { fromOutside: true });
   return lines;
 }
-/** The user's trust with a mark still there goes with the project's folder, renamed: from its old folder's key. */
-export const moveAccepted = (fromKey, toDir) => accepted.change(({ projects: p }) => { if (fromKey in p) { const was = p[fromKey]; delete p[fromKey]; p[folderKey(toDir)] = was; } });
+/** Whether the user trusted the project of this folder's key with a mark still there. */
+export const hasAccepted = key => key in accepted.read().projects;
+/** That trust goes with the project's folder, renamed: from its old folder's key to its new one's (or back). */
+export const moveAccepted = (fromKey, toKey) => accepted.change(({ projects: p }) => { if (fromKey in p) { const was = p[fromKey]; delete p[fromKey]; p[toKey] = was; } });
 /** …and is gone with a project deleted. */
 export const forgetAccepted = key => accepted.change(({ projects: p }) => { delete p[key]; });
 
