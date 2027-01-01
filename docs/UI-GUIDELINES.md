@@ -479,6 +479,8 @@ viewer of its own:
   module); a module that is not a top has none. Two are notes, not commands (#7429, #7516): `[Library]` on a Library
   module's row and `[Virtual]` on a virtual chip of the bench, outlined in the text colour, not bold, and nothing happens
   on a click (`.row-tag.row-note`), their tip saying what they mean.
+  A tag's command runs as the menu's of the same name does (#12210, `web/js/tree-badges.js`): one Undo step of the
+  project, and a version of it kept first where the menu's command keeps one.
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
   project's row, Check Syntax in an FPGA's, #11304; the Start page's Project Commands: New Project…, Open Project… and Import Project…,
   no Export Project nor Close Project, #8874, #8936, the maintainer's decision of 2026-12-19 replacing #8840's Close

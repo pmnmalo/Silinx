@@ -7,7 +7,7 @@
 // rules (web/css/theme.css, web/css/app.css).
 import { h } from './dom.js';
 import { icon, icons } from './icons.js';
-import { throughGate } from './project-gate.js';
+import { runUserAction } from './ui.js';
 
 /** The badges `badges` ([{ text, title, base?, warn?, open(), context(e)? }]) of a row, in their span (null: none).
  *  `pick()`: the row selected first; `context(e, b)`: a badge's right-click (its own `b.context(e)` by default; with neither,
@@ -32,13 +32,13 @@ const rowMeta = (meta) => (meta ? h('span', { class: 'meta' }, meta) : null);
 
 /** A row's tags ([I/O Pins], #5878; the Simulation tab's top row's [Add], #9129: { id, text, title, run }), after its name,
  *  its badges and its meta, or null; one with nothing to run (the Library's, #7516) a note, outlined, no button. `pick()`:
- *  the row selected first. */
+ *  the row selected first. Its command runs as a menu's does (#12210): one Undo step, a version kept first. */
 function rowTags(tags, { pick = () => {} } = {}) {
   if (!tags?.length) return null;
   return h('span', { class: 'row-tags' }, ...tags.map(t => {
     if (!t.run) return h('span', { class: 'row-tag row-note', title: t.title, 'data-tag': t.id }, t.text);
     const b = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: t.title, 'data-tag': t.id }, t.text);
-    b.addEventListener('click', e => { e.stopPropagation(); pick(); throughGate(t.title, t.run); });
+    b.addEventListener('click', e => { e.stopPropagation(); pick(); runUserAction(t.title, t.run); });
     b.addEventListener('dblclick', e => e.stopPropagation());
     return b;
   }));
