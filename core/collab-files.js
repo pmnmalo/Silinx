@@ -11,7 +11,7 @@
 // What the owner never takes: a new file over one of its folder's that is not shared (too large, unreadable), a change of
 // such a file (core/collab-shared.js: a text's and a drawing's one rule), a change of
 // a file an editor does not change as text (a drawing's generated HDL, a drawing edited live), what the gate refuses.
-import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, descriptionText, editKey, baseKey, FILE_MAX } from './collab-doc.js';
+import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, descriptionText, editKey, baseKey, shareable, FILE_MAX } from './collab-doc.js';
 import { liveDrawing, VIEW_RE, drawingText } from './drawing-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel, putDrawing } from './collab-model.js';
@@ -21,6 +21,7 @@ import { BENCH_PATH } from './bench-doc.js';
 import { benchFollows, benchWithout } from './bench-paths.js';
 import { foldName } from './fold-name.js';
 import { overDisk, withDisk } from './collab-disk.js';
+import { latePath, apartText } from './collab-late.js';
 import { whyNotWritten } from './collab-shared.js';
 
 const fail = m => new Error(m);
@@ -243,7 +244,9 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     changes = changes.filter(c => c.path !== from && c.path !== to);
   }
   // (a new file and a changed one first, the deleted ones after: a rename the gate refuses keeps its old file)
-  const toWrite = changes.filter(x => x.kind !== 'deleted');
+  // (one made by the owner too since, its text here already: a change of it, #12139)
+  const since = c => c.kind === 'created' && onDisk.has(c.path) && isShared(doc, c.path) && textEditable(doc, c.path, generated);
+  const toWrite = changes.filter(x => x.kind !== 'deleted').map(c => (since(c) ? { ...c, kind: 'changed' } : c));
   for (const c of toWrite) {
     const text = docFile(doc, c.path);
     if (typeof text !== 'string') continue;   // (deleted since: its own change)
@@ -255,6 +258,18 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     const ok = c.kind === 'created'
       ? !onDisk.has(c.path) && (!same || (textEditable(doc, same, generated) && isShared(doc, same)))
       : onDisk.has(c.path) && isShared(doc, c.path) && textEditable(doc, c.path, generated);
+    // (a new file of a name the owner has just taken, not in the document yet: the owner's keeps it, this one beside it, #12139)
+    const twin = !ok && c.kind === 'created' && onDisk.has(c.path) && !isShared(doc, c.path) && !generated.has(c.path) && store.text ? await store.text(c.path).catch(() => null) : null;
+    if (shareable(c.path, twin)) {
+      (out.gone ||= []).push(c.path);
+      if (twin === text) continue;
+      const apart = latePath(c.path, p => onDisk.has(p) || docFile(doc, p) !== null);
+      if (putFile(doc, apart, apartText(c.path, text), { shared: false })) {
+        (out.apart ||= []).push(apart); toWrite.push({ path: apart, kind: 'created' });
+        warn(`${c.path}: an editor's new file, of the name of another just made, is kept in ${apart}`);
+        continue;
+      }
+    }
     // (not taken, a drawing's: its own file stays, never deleted for its new spelling, #12092)
     if (!ok) { if (same) kept.add(same); (c.kind === 'changed' && !onDisk.has(c.path) && textEditable(doc, c.path, generated) ? (out.gone ||= []) : out.undone).push(c.path); continue; }
     // (a drawing whose HDL would be made over a file that is not shared)

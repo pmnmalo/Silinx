@@ -421,3 +421,75 @@ test('#12001 a file renamed to another spelling of its own name (notes.txt, NOTE
     assert.deepEqual(told, went);
   }
 });
+
+test('#12139 two people make a file of one name, neither having seen the other\'s: the first to reach the owner keeps it, the other is beside it, whichever Yjs keeps', async () => {
+  const N = 'src/new.vhd', L = 'src/new.late.vhd';
+  for (const high of [true, false]) {   // (Yjs keeps the highest client's)
+    const ids = high ? [5, 9] : [9, 5];
+    // two editors
+    let r = room({ [A]: TEXT }, 2);
+    r.editors.forEach((d, i) => { d.clientID = ids[i]; putFile(d, N, `-- ${i}\n`); });
+    r.arrive(); await r.settle();
+    assert.deepEqual(files(r), { [A]: TEXT, [L]: '-- 1\n', [N]: '-- 0\n' }, `two editors, ${high}`);
+    assert.equal(docFile(r.doc, N), '-- 0\n');
+    assert.deepEqual(r.warnings, [`${N}: an editor's new file, of the name of another just made, is kept in ${L}`]);
+    // the owner's, in the document before the editor's comes; a third one too
+    r = room({ [A]: TEXT }, 2);
+    [r.doc.clientID, r.editors[0].clientID] = ids;
+    r.disk.set(N, '-- owner\n'); await r.settle();
+    r.editors.forEach((d, i) => putFile(d, N, `-- ${i}\n`));
+    r.arrive(); await r.settle();
+    assert.deepEqual(files(r), { [A]: TEXT, 'src/new.late-2.vhd': '-- 1\n', [L]: '-- 0\n', [N]: '-- owner\n' }, `the owner first, ${high}`);
+    // the same text, what the editor deleted in it since no part of it: one file, nothing said
+    r = room({ [A]: TEXT }, 1);
+    [r.doc.clientID, r.editors[0].clientID] = ids;
+    r.disk.set(N, '-- same\n'); await r.settle();
+    r.editors[0].transact(() => { putFile(r.editors[0], N, '-- same, and more\n'); editFile(r.editors[0], N, '-- same\n'); });
+    r.arrive(); await r.settle();
+    assert.deepEqual([files(r), r.warnings], [{ [A]: TEXT, [N]: '-- same\n' }, []], `one text, ${high}`);
+  }
+});
+
+test('#12139 the owner\'s new file on its disk, not in the document yet, as an editor\'s of that name comes: the owner\'s stays, the editor\'s beside it', async () => {
+  const N = 'src/new.vhd', L = 'src/new.late.vhd';
+  for (const same of [false, true]) {
+    const r = room({ [A]: TEXT });
+    putFile(r.editors[0], N, same ? '-- owner\n' : '-- editor\n');
+    r.disk.set(N, '-- owner\n');
+    r.arrive(); await r.settle();
+    assert.deepEqual(files(r), { [A]: TEXT, ...(same ? {} : { [L]: '-- editor\n' }), [N]: '-- owner\n' });
+    assert.equal(docFile(r.doc, N), '-- owner\n');
+    assert.deepEqual(r.warnings, same ? [] : [`${N}: an editor's new file, of the name of another just made, is kept in ${L}`]);
+  }
+  // (the owner's page saving it over the editor's, which is in the document and not on the disk yet)
+  const r = room({ [A]: TEXT });
+  putFile(r.editors[0], N, '-- editor\n');
+  r.arrive();
+  r.disk.set(N, '-- owner\n'); r.late.taken(N, '-- owner\n'); putFile(r.doc, N, '-- owner\n');
+  r.late.taken(A, 'another'); r.late.taken('src/none.vhd', 'x');   // (a shared file, none: nothing)
+  await r.settle();
+  assert.deepEqual(files(r), { [A]: TEXT, [L]: '-- editor\n', [N]: '-- owner\n' });
+  assert.deepEqual(r.warnings, [`${N}: an editor's new file, of the name of another just made, is kept in ${L}`]);
+});
+
+test('#12139 a new drawing of a name just taken is beside it with no HDL file; a file made again by who had seen the one there, or renamed to a name just taken', async () => {
+  const draw = n => drawingText(F, { ...FSM, outputs: [{ name: n }] });
+  let r = room({ [A]: TEXT });
+  r.disk.set(F, draw('own')); await r.settle();
+  putFile(r.editors[0], F, draw('its'));
+  r.arrive(); await r.settle();
+  const late = JSON.parse(r.disk.get('src/m.late.fsm.json'));
+  assert.deepEqual([late.outputs[0].name, late.generatedFile, JSON.parse(r.disk.get(F)).outputs[0].name], ['its', undefined, 'own']);
+  assert.equal(r.warnings.length, 1);
+  // (seen: its own change, as any)
+  r = room({ [A]: TEXT });
+  r.editors[0].transact(() => { r.editors[0].getMap('files').set(A, new Y.Text('new\n')); });
+  r.arrive(); await r.settle();
+  assert.deepEqual([files(r), r.warnings], [{ [A]: 'new\n' }, []]);
+  // (a rename: the file renamed is the one beside)
+  r = room({ [A]: TEXT });
+  r.disk.set(B, '-- owner\n'); await r.settle();
+  renameFile(r.editors[0], A, B);
+  r.arrive(); await r.settle();
+  assert.deepEqual(files(r), { [B]: '-- owner\n', 'src/b.late.vhd': TEXT });
+});

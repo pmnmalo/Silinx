@@ -448,6 +448,7 @@ function hookApi(project, doc, s) {
       // (a file an editor renamed or deleted while it was being saved: not made again, #12001)
       if (docsState.docs.some(d => d.path === path && d._went)) { s.queue.push({ changes: [{ path, kind: 'deleted' }], project: false }); return r; }
       if (now === null) {
+        s.late.taken(path, text);   // (an editor's new file of this name, not on the disk yet: beside it, #12139)
         const live = editableHere(path) && was !== null, first = live && typeof read === 'string' && read !== was;
         if (first) putFile(doc, path, read, { base: was });
         putFile(doc, path, text, { base: first ? read : live ? was : null });

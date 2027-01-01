@@ -41,7 +41,7 @@ function putSpans(yt, parts) {
   return true;
 }
 
-const shareable = (path, text) => sharedPath(path) && typeof text === 'string' && text.length <= FILE_MAX;
+export const shareable = (path, text) => sharedPath(path) && typeof text === 'string' && text.length <= FILE_MAX;
 
 /** An editor's text of a file, at the owner's, before it is written (#3355): through the import gate, as any file from
  *  outside (core/import-gate.js gateFile: its sizes, its content), the text to write; or a GateError, its `reason` the
