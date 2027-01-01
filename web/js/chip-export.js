@@ -15,7 +15,7 @@ import { panes } from './state-panes.js';
 import { fieldError } from './verify.js';
 import { field, select } from './wizards.js';
 import { PERIOD, PROCESSES, periodError, periodNote } from '/core/chip-process.js';
-import { MARK, UNCHECKED_NOTE } from '/core/chip-unchecked.js';
+import { UNCHECKED_NOTE } from '/core/chip-unchecked.js';
 import { naturalCompare } from '/core/hier-order.js';
 
 const PERIOD_KEY = prefKey('silinx.chip-clock-period');
@@ -70,7 +70,7 @@ export async function exportChip({ top, period, process, kind = 'librelane' }) {
     const { createZip, browserCodec } = await import('/core/zip.js');
     const blob = new Blob([await createZip(made.files.map(f => ({ path: f.path, data: f.text })), browserCodec())], { type: 'application/zip' }), name = `${top}-${kind}.zip`;
     downloadBlob(name, blob);
-    appLog(`Exported ${name}: ${kind === 'librelane' ? 'LibreLane' : 'Tiny Tapeout'} project of ${top} (${Math.max(1, Math.round(blob.size / 1024))} KB)${r.unchecked ? `, ${MARK}` : ''}.`, 'ok');
+    appLog(`Exported ${name}: ${kind === 'librelane' ? 'LibreLane' : 'Tiny Tapeout'} project of ${top} (${Math.max(1, Math.round(blob.size / 1024))} KB)${r.unchecked ? ', reset not checked' : ''}.`, 'ok');
     for (const n of made.notes) appLog(n, n === UNCHECKED_NOTE ? 'warn' : undefined);
   } catch (e) { commandError('Export Project', e.message); }
 }
