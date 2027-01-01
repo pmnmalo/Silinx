@@ -335,7 +335,8 @@ uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the ma
   const projects = (await env.server.api('GET', '/api/projects')).flatMap((p) => [p.name, p.top, p.board]);
   const data = new Set([...projects, ...db.boards.map((b) => b.name), tc.ise.help, tc.ise.reason, 'LangPj', 'top', 'tb_top', 'basys2', 'in', 'out', 'inout',
     'impact', 'djtgcfg', 'adepttool', 'xc3sprog', 'openFPGALoader']);
-  const same = [/^\(.*\)$/, /^LangPj\//, /^basys2\/constraints\//, { test: (s) => data.has(s) }];
+  // (Digital: a Circuit Type of New Project's, #12125, the same word in Portuguese)
+  const same = [/^\(.*\)$/, /^LangPj\//, /^basys2\/constraints\//, /^Digital$/, { test: (s) => data.has(s) }];
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   const missing = [];
   const compare = async (where, collect) => {
