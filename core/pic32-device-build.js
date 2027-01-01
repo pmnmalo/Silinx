@@ -4,7 +4,7 @@
 // package's build for its device; its messages the console's lines by the project's file and line (core/avr-compile.js
 // compilerMessages, gcc's as avr-gcc's); its Intel HEX (the node's firmware); its memory report.
 //
-//   const r = await buildPic32Node(gcc, node, prog, read);   // { ok, hex, size, lines, errors, warnings, memory } or { ok: false, …, error }
+//   const r = await buildPic32Node(gcc, node, prog, read);   // { ok, hex, elf, size, lines, errors, warnings, memory } or { ok: false, …, error }
 //
 // Isomorphic ES module, no DOM.
 import { relInNode } from './bench-layout.js';
@@ -18,7 +18,7 @@ const unresolved = (l) => l.replace(/^(\S+:\d+):\(\S+\): (?=undefined reference 
 
 /**
  * The node's program (nodePic32's: its device, its sources, its .hex) built by `gcc` (the package's createMipsGcc), its
- * files read by `read(path)` (the project's text): { ok, hex, size (the program flash's bytes), lines (the console's:
+ * files read by `read(path)` (the project's text): { ok, hex, elf (its bytes, its debugger's), size (the program flash's bytes), lines (the console's:
  * what it does, its ERROR and WARNING lines, the firmware made, its memory), errors, warnings (their counts), error (why
  * it failed), memory (its memory report, core/mcu-memory.js) }.
  */
@@ -40,5 +40,5 @@ export async function buildPic32Node(gcc, node, prog, read) {
   lines.push(`${node.id}: its firmware ${prog.hex}, ${r.size} bytes of the flash.`);
   const memory = firmwareMemory(node, { flash: r.size, ram: r.data });
   lines.push(...memoryLines(memory));
-  return { ok: true, hex: r.hex, size: r.size, lines, errors: 0, warnings: warnings.length + memory.warnings.length, memory };
+  return { ok: true, hex: r.hex, elf: r.elf, size: r.size, lines, errors: 0, warnings: warnings.length + memory.warnings.length, memory };
 }

@@ -26,6 +26,11 @@ export class Pic32Node {
     this.due = [];
     this.arrive = () => this.arrived();
     this.out = [];
+    /** A debugger's hooks (null: none): `before()` before each instruction (false: the run stops there), a jump and its delay
+     *  slot one; `after(pc0, sp0)` once it ran, or an interrupt or an exception was taken: its address, and its stack pointer then. */
+    this.before = null;
+    this.after = null;
+    this.from = null;   // ({ pc, sp }: the jump whose delay slot is to run)
     ports.onOffer((pin, value) => this.out.push({ pin, t: this.timeAt(cpu.now), value }));
   }
 
@@ -83,7 +88,14 @@ export class Pic32Node {
     cpu.tick();   // (those of now: before the next instruction, however the time is cut in runs)
     while (cpu.cycles < this.end) {
       const left = this.end - cpu.cycles;
-      if (cpu.stuck || cpu.halted) cpu.idle(left); else cpu.step(left);
+      if (cpu.stuck || cpu.halted) { cpu.idle(left); continue; }
+      if (!cpu.slot) {
+        // (stopped: the time it got to, the pins' events to come kept)
+        if (this.before?.() === false) return { outputs: this.out.splice(0).sort((a, b) => a.t - b.t), t: this.time };
+        this.from = { pc: cpu.pc >>> 0, sp: cpu.r[29] >>> 0 };
+      }
+      cpu.step(left);
+      if (this.after && !cpu.slot) this.after(this.from.pc, this.from.sp);
     }
     return { outputs: this.out.splice(0).sort((a, b) => a.t - b.t), t: Math.max(t1, this.time) };
   }
