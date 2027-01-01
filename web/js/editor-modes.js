@@ -19,6 +19,8 @@ const stream = (lang, mode) => StreamLanguage.define({ ...mode, name: lang, lang
 // ------------------------------------------------------------------ assembly
 // One statement a line: a label (name:), its mnemonic (the statement's first word: a keyword), its operands (registers,
 // numbers, names), ';' comments; a GNU assembler's .S its /* */ and // comments and its preprocessor's # lines too.
+// (where # is a comment too, MIPS's: the preprocessor's own words alone, #12186)
+const CPP_LINE = /^#\s*(include|define|undef|if|ifdef|ifndef|elif|else|endif|error|warning|pragma|line)\b/;
 function asmMode({ registers, gnu = false, comment = ';' }) {
   return {
     startState: () => ({ block: false, op: false }),
@@ -31,7 +33,7 @@ function asmMode({ registers, gnu = false, comment = ';' }) {
       }
       if (stream.eatSpace()) return null;
       if ((comment === ';' && stream.match(';')) || (gnu && stream.match('//'))) { stream.skipToEnd(); return 'comment'; }
-      if (gnu && stream.sol() && stream.match(/^#\s*\w+/)) return 'meta';
+      if (gnu && stream.sol() && stream.match(comment === '#' ? CPP_LINE : /^#\s*\w+/)) return 'meta';
       if (comment === '#' && stream.match(comment)) { stream.skipToEnd(); return 'comment'; }
       if (comment === '#' && stream.match(';')) { st.op = false; return null; }   // (MIPS's: the next statement)
       if (stream.match(/^"(?:[^"\\]|\\.)*"?/) || stream.match(/^'(?:[^'\\]|\\.)'/)) return 'string';
