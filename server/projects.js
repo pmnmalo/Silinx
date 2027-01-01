@@ -39,7 +39,7 @@ import * as backupStore from './backup-store.js';
 import { forgetProjectSerials, moveProjectSerials } from './board-serials.js';
 import { noted, notedRenames, noteRename, forgetRename, renameLeft, sayAtOpening } from './change-note.js';
 import { projectRenameFinished, projectRenameTakenBack, projectRenameUnsettled } from '../core/change-note.js';
-import { acceptGate, forgetAccepted, gateBeforeRename, gatePending, moveAccepted } from './gate-mark.js';
+import { acceptGate, forgetAccepted, gateBeforeRename, gatePending, hasAccepted, moveAccepted } from './gate-mark.js';
 import { parseDescription, damagedMessage, damagedText, readDescription } from '../core/project-json.js';
 import { currentWorkspace, refuseUserWorkspaceInTests } from './workspace-folder.js';
 
@@ -570,13 +570,16 @@ const forgetOldClone = async (from, to) => { if (from.toLowerCase() !== to.toLow
 // the trust record of the rename `r`, whose folder is under its new name, or its hidden one, and whose old name another folder
 // has now: with its own folder, or gone (none was its own, or the folder is hidden); never the other's
 async function recordFromTaken(r, names) {
-  if (!trustStore.hasKey(r.key)) return;
+  const record = trustStore.hasKey(r.key), mark = hasAccepted(r.key);   // (the user's trust with a git command's mark: moved after its record, left alone by a stop between the two)
+  if (!record && !mark) return;
   const ino = dir => folderMarks(dir).then(m => m.ino, () => null), dst = projectDir(r.to);
   if (await ino(projectDir(r.from)) === r.ino) return;   // (its own folder, not begun or taken back)
   const moved = names.includes(r.to) && await ino(dst) === r.ino;
   if (!moved && !(r.via && names.includes(r.via) && await ino(path.join(workspaceDir(), r.via)) === r.ino)) return;
   const there = trustStore.folderKey(dst);
-  await (moved && r.trusted && !trustStore.hasKey(there) ? trustStore.moveKey(r.key, there) : trustStore.forget(r.key));
+  const its = moved && r.trusted;
+  if (record) await (its && !trustStore.hasKey(there) ? trustStore.moveKey(r.key, there) : trustStore.forget(r.key));
+  if (mark) await (its && !hasAccepted(there) ? moveAccepted(r.key, there) : forgetAccepted(r.key));
 }
 
 // the project's folder and all that goes by its name moved, under both names' locks; `at`: where its folder is, 'start' under
@@ -599,6 +602,7 @@ async function moveProject({ from, to, via, key, trusted }, at) {
       // name; one there that is not its own, the project having had none: gone, no trust given by it)
       const there = trustStore.folderKey(dst);
       if (!trustStore.hasKey(key) && trustStore.hasKey(there)) undo.unshift({ what: `${from}'s trust record`, run: () => (trusted ? trustStore.moveKey(there, key) : trustStore.forget(there)) });
+      if (!hasAccepted(key) && hasAccepted(there)) undo.unshift({ what: `${from}'s trust record`, run: () => (trusted ? moveAccepted(there, key) : forgetAccepted(there)) });
     }
     else if (at === 'hidden') { undone(dir, tmp); await move(tmp, dst); }
     // (a clone of the MCP's: its new name's record before the folder has it, or the rename is refused)
@@ -631,7 +635,12 @@ async function moveProject({ from, to, via, key, trusted }, at) {
       // (before its folder: a stop between the two leaves what one within the rename does, finished at the next opening)
       undo.unshift({ what: `${from}'s trust record`, run: () => trustStore.moveKey(now, key) });
     }
-    await moveAccepted(key, dst);
+    if (hasAccepted(key)) {
+      const now = trustStore.folderKey(dst);
+      undo.unshift({ what: `${from}'s trust record`, run: () => moveAccepted(now, key) });   // (before its folder too)
+      await moveAccepted(key, now);
+      did = true;
+    }
     await backupStore.move(key, dst);   // (#4971)
     return did;
   } catch (e) {
@@ -639,8 +648,8 @@ async function moveProject({ from, to, via, key, trusted }, at) {
     const left = [];
     for (const u of undo) await u.run().catch(x => left.push(`${u.what} (${x.code || 'failed'})`));
     // (its folder still under its new name: its trust record with it, not at the old name for another project put there)
-    const names = left.length && trustStore.hasKey(key) ? await fs.readdir(workspaceDir()).catch(() => []) : [];
-    if (names.includes(to) && !names.includes(from)) await trustStore.moveKey(key, trustStore.folderKey(dst)).catch(x => left.push(`${from}'s trust record (${x.code || 'failed'})`));
+    const names = left.length && (trustStore.hasKey(key) || hasAccepted(key)) ? await fs.readdir(workspaceDir()).catch(() => []) : [];
+    if (names.includes(to) && !names.includes(from)) for (const move of [trustStore.moveKey, moveAccepted]) await move(key, trustStore.folderKey(dst)).catch(x => left.push(`${from}'s trust record (${x.code || 'failed'})`));
     if (left.length) throw Object.assign(new HttpError(500, `could not rename the project '${from}' to '${to}' (${e.status ? e.message : e.code || e.message}), and putting it back failed too: ${left.join(', ')}. Look at the workspace's folders '${from}' and '${to}'.`), { halfway: true, why: e.status ? e.message : e.code || e.message, left: left.join(', ') });
     await unclone?.();   // (all of it back: the new name's record goes too; a folder that stayed there keeps it)
     throw e;
