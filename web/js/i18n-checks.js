@@ -157,6 +157,7 @@ const ports = (l) => l.replace(/\badded /g, 'acrescentados ').replace(/\bremoved
 // what is wrong with an instance, without its name (NAME: …)
 const INST = [
   [/^module '(.*)' not found in the project$/, "módulo '$1' não encontrado no projeto"],
+  [/^'(.+)' has the name '(.+)' now: nothing was renamed$/, "'$1' tem agora o nome '$2': nada mudou de nome"],   // (#12172)
   [/^no module selected$/, 'nenhum módulo escolhido'],
   [/^the symbol of module '(.*?)' is out of date \((?:its ports: (.+)|its symbol changed)\): Update Symbol$/,
     (m, mod, p) => `o símbolo do módulo '${mod}' está desatualizado (${p ? `os seus portos: ${ports(p)}` : 'o seu símbolo mudou'}): Atualizar Símbolo`],

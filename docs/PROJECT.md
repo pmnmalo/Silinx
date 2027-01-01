@@ -1875,6 +1875,9 @@ uno/src/prog.asm, stopped halfway, was finished." A bench or a drawing that anot
 (Rename Folder…, the MCP's `rename_file`) takes the same with it and is one noted change too (#11715), `{ "op": "folder", "from", "to", "folders": [[from, to]], … }`: that folder alone moved, and
 the drawings and the bench that name its files written. In a project shared live the owner's page does it for an editor's rename (`core/collab-files.js`).
 
+**A file renamed again at once** (#12172): the page makes one rename at a time, each one's editors open again before the next. A rename of a name the project spells
+another way by now, as one of its case alone just made left it, is refused, on a disk that takes both for one too: `'src/a.vhd' has the name 'src/A.vhd' now: nothing was renamed`.
+
 **A program deleted** (#11753, `core/file-delete.js` `deletingFiles`): when the program set as a microcontroller's top is deleted in Silinx, the device has none set from then on (its part's `firmware`
 taken out of the bench), and its build finds its program as for a device that never had one set. So does every way of deleting it: the Files view's Delete File… and Delete Folder…, Remove with
 its files deleted (alone, or with a Library module's local copies made), the MCP's `delete_file` and `remove_from_project`; the console and the tools say "uno: its program uno/blink.asm is deleted: no

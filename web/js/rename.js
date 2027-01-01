@@ -175,7 +175,10 @@ async function renameModuleNow(from, to, oldMod, newMod) {
   }
 }
 
-async function renameSource(from, to, oldMod, newMod) {
+// (one rename at a time, its editors open again before the next one closes them, #12172)
+let renaming = Promise.resolve();
+export function renameSource(...a) { return (renaming = renaming.catch(() => {}).then(() => renameNow(...a))); }
+async function renameNow(from, to, oldMod, newMod) {
   if (oldMod && newMod) return renameModuleNow(from, to, oldMod, newMod);
   // a file that defines no module, or several: the file alone, the drawings' links to it following it
   // and the bench's devices' files (core/file-rename.js, the MCP's rename_file's, #11753, #11754)
