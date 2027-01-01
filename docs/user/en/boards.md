@@ -16,6 +16,7 @@ another processor board is built and loaded as [processor boards](processor-boar
 | Family | Boards | Built by |
 |---|---|---|
 | Spartan-3E | Basys2-100 / 250, Nexys2-500 / 1200, Spartan-3E Starter Kit (gates-fpga only: it has no 7-segment display), Pano Logic G1 (no example builds on it, only designs of your own: below) | the Silinx toolchain |
+| Spartan-6 | Pano Logic G2 (XC6SLX150 or XC6SLX100: below) | none yet: design and simulation only |
 | Spartan-6 | Nexys3, Atlys, Mimas V2 (its display's fourth digit on a header pin), EDGE Spartan 6 | the Silinx toolchain |
 | iCE40 | iCEBreaker, iCEstick; UPduino v3 | the Silinx toolchain |
 | ECP5 | ULX3S; OrangeCrab r0.2 (a Feather board: the examples on its headers, the ports it has no pin for warned); Colorlight i5 (in its extension board) | the Silinx toolchain |
@@ -43,6 +44,31 @@ Two things are still open:
 - **The board has no drawing yet** ([#10667](https://github.com/pmnmalo/Silinx/issues/10667), waiting for photographs): the bench shows the chip alone.
 
 No bitstream of Silinx's has been tried on a real Pano Logic G1 yet.
+
+The **Pano Logic G2**, its successor, is a thin client with a large Spartan-6. Choose its variant by the revision on the label with its MAC
+address: **150** for revisions A and B (XC6SLX150), **100** for revision C (XC6SLX100).
+
+**You can design and simulate for it, not build a bitstream yet.** The Silinx toolchain has neither part
+([#12100](https://github.com/pmnmalo/Silinx/issues/12100)). In Xilinx's own tools, ISE WebPACK takes neither; the ISE 14.7 for Windows 10 takes both.
+
+Silinx has the pins of its clock, its button, its three LEDs (one light, in the button), DVI, micro-HDMI, Ethernet, USB, audio, SPI flash and the two
+DDR2 memories. Before you use them:
+
+- **The clock is 25 MHz, or 125 MHz.** It comes from the Ethernet chip: 25 MHz while that chip is in reset, which is so when your design does not use
+  `eth_rst_n`; 125 MHz once your design drives `eth_rst_n` high. Silinx's constraints say 25 MHz: change the period if you take it out of reset.
+- **The button reads 0 when pressed.**
+- **The two video outputs are not plain VGA.** Each is behind a transmitter chip (a CH7301C) that your design sets up over I2C before it shows a picture.
+
+**None of the FPGA examples runs on it as it is**: each needs switches, a 7-segment display, more LEDs and buttons or a serial line. Their simulation runs.
+
+Not confirmed on a real board:
+
+- **Revision C's speed grade:** its sources say -2 or -3. Silinx takes -2; a design that meets its timing at -2 meets it at -3.
+- **Revision A's pins:** its circuit board is another one. The pins here were found on the later revisions.
+- **Its drawing:** there is none yet, so the bench shows the chip alone. Photographs from above are needed.
+
+The pins come from the reverse engineering of [cyrozap](https://github.com/cyrozap/Pano-Logic-Zero-Client-G2-FPGA-Demo) and
+[Tom Verbeure](https://github.com/tomverbeure/panologic-g2), and from [LiteX](https://github.com/litex-hub/litex-boards)'s description of the board.
 
 *Design Properties* chooses the board. A project with no device on its bench has no board: it designs and simulates
 only.

@@ -394,7 +394,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   no board is selected (with a warning; with a board they must be assigned).
 - **Devices**: every FPGA family ISE 14.7 WebPACK implements — Spartan-3, Spartan-3E,
   Spartan-3A/3AN, Spartan-3A DSP, Spartan-6, Virtex-4/5/6, Artix-7, Kintex-7 and Zynq-7000
-  (WebPACK parts); the 7-series, the Spartan-7 too, are AMD Vivado's (#3895, [below](toolchains.md#the-artix-7-boards-with-amd-vivado)), the
+  (WebPACK parts, and the Spartan-6's XC6SLX100 and XC6SLX150, #12105); the 7-series, the Spartan-7 too, are AMD Vivado's (#3895, [below](toolchains.md#the-artix-7-boards-with-amd-vivado)), the
   Artix-7's XC7A35T / XC7A100T, the Spartan-7's XC7S50 and the Zynq-7000's XC7Z007S / XC7Z010 / XC7Z020 the Silinx toolchain's too (#3146, #6842, #4680, #4692). Full flows verified to a bitstream on Spartan-3E and Spartan-6. Beyond ISE, the
   Lattice iCE40 (LP, HX, Ultra, UltraPlus) builds with the Silinx toolchain's nextpnr-ice40 and icepack, and the Lattice
   ECP5 (LFE5U, LFE5UM, LFE5UM5G) with nextpnr-ecp5 and ecppack (Project Trellis), the Lattice MachXO2 (LCMXO2-640UHC, -1200HC / ZE)
