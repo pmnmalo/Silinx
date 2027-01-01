@@ -59,7 +59,7 @@ test('#2951 each output in its own form, the canonical SOP and POS among them: i
     'g <= (a or b or c) and (a or b or not c) and (a or not b or c) and (not a or b or c);',
     'h <= ((a nand a) nand c) nand (b nand (c nand c));',
   ]);
-  const head = generateTableHdl(doc).code.split('\n').filter(l => / = .*\(/.test(l) && !/Σm|don't care/.test(l));
+  const head = generateTableHdl(doc).code.split('\n').filter(l => / = .*\(/.test(l) && !/sum of m|don't care/.test(l));
   assert.deepEqual(head.map(l => l.replace(/^-- \w = .*?\s{3}/, '')), ['(canonical SOP, 8 gate(s), delay 3)', '(canonical POS, 5 gate(s), delay 2)', '(NAND gates only, from the minimal SOP, 4 literal(s), 5 gate(s), delay 3)']);
   for (const lang of ['vhdl', 'verilog']) {
     const t = simulated(doc, lang);

@@ -630,9 +630,9 @@ test('tables of more than 4 outputs: validated, saved and loaded, reshaped, K-ma
 test('HDL of a 6-output table: the exact VHDL and Verilog, which simulate to the table and read back with 6 outputs (#176)', () => {
   const doc = SIX();
   const vhd = generateTableHdl(doc, 'vhdl');
-  assert.equal(vhd.code.slice(vhd.code.indexOf('-- y4 =')), `-- y4 = Σm(0, 2)
+  assert.equal(vhd.code.slice(vhd.code.indexOf('-- y4 =')), `-- y4 = sum of m(0, 2)
 -- y4 = a'·c'   (minimal SOP, 2 literal(s), 1 gate(s), delay 1)
--- y5 = Σm(0, 6) + d(1, 3, 5, 7)
+-- y5 = sum of m(0, 6) + d(1, 3, 5, 7)
 -- y5 = a'·b' + a·b   (minimal SOP, 4 literal(s), 3 gate(s), delay 2)
 -- don't care: y5 = d(1, 3, 5, 7)
 
@@ -856,18 +856,18 @@ test("HDL with the XOR form (#435): form 'xor' uses it where it is simpler, else
   assert.deepEqual(['rows', 'cols', 'diagonal', undefined].map(kmapOrder => 'kmapOrder' in normalizeTable({ ...doc, kmapOrder }) && normalizeTable({ ...doc, kmapOrder }).kmapOrder), ['rows', false, false, false]);
   assert.equal(normalizeTable({ ...doc, form: 'esop' }).form, 'sop');
   const vhd = generateTableHdl(doc, 'vhdl');
-  assert.equal(vhd.code.slice(vhd.code.indexOf('-- y0 =')), `-- y0 = Σm(7)
+  assert.equal(vhd.code.slice(vhd.code.indexOf('-- y0 =')), `-- y0 = sum of m(7)
 -- y0 = a·b·c   (minimal SOP, 3 literal(s), 1 gate(s), delay 1)
--- y1 = Σm(1, 2, 3, 4, 5, 6, 7)
+-- y1 = sum of m(1, 2, 3, 4, 5, 6, 7)
 -- y1 = c + b + a   (minimal SOP, 3 literal(s), 1 gate(s), delay 1)
--- y2 = Σm(1, 2, 4, 7)
--- y2 = a ⊕ b ⊕ c   (XOR form, 3 literal(s), 1 gate(s), delay 1)
--- y3 = Σm(3, 5, 6, 7)
--- y3 = a·b + c·(a ⊕ b)   (XOR form, 5 literal(s), 4 gate(s), delay 3)
--- y4 = Σm(0, 2)
+-- y2 = sum of m(1, 2, 4, 7)
+-- y2 = a xor b xor c   (XOR form, 3 literal(s), 1 gate(s), delay 1)
+-- y3 = sum of m(3, 5, 6, 7)
+-- y3 = a·b + c·(a xor b)   (XOR form, 5 literal(s), 4 gate(s), delay 3)
+-- y4 = sum of m(0, 2)
 -- y4 = a'·c'   (minimal SOP, 2 literal(s), 1 gate(s), delay 1)
--- y5 = Σm(0, 6) + d(1, 3, 5, 7)
--- y5 = (a ⊕ b)'   (XOR form, 2 literal(s), 1 gate(s), delay 1)
+-- y5 = sum of m(0, 6) + d(1, 3, 5, 7)
+-- y5 = (a xor b)'   (XOR form, 2 literal(s), 1 gate(s), delay 1)
 -- don't care: y5 = d(1, 3, 5, 7)
 
 library ieee;

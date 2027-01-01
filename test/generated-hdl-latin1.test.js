@@ -1,5 +1,6 @@
 // The characters of the HDL made from the drawings (#11978): VHDL-93's are ISO 8859-1's, in a comment too (IEEE 1076-1993, 13.1), and GHDL
 // --std=93 stopped at the long dash of a schematic's first line, at a truth table's sigma and at the minus of a circuit's rail.
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import { loadCircuitHdl } from '../core/circuit-hdl-lazy.js';
 import { inLatin1 } from '../core/latin1.js';
 import { formatExpr, generateTableHdl, parseExpr } from '../core/logic.js';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const files = re => execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(f => re.test(f));
 const read = f => fs.readFileSync(root + f, 'utf8');
 const others = text => text.split('\n').filter(l => /[^\n\t\x20-\x7e\xa0-\xff]/.test(l));
