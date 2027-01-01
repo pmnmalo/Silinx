@@ -1,0 +1,59 @@
+// A VHDL string with bounds of its own, string(4 downto 1), string(3 to 5), and an alias that gives some (#12140): every string was numbered
+// from 1 upwards, with no message. The values are GHDL 6.1.0's (--std=93).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { simulate } from '../core/compile.js';
+import { hdlCheck } from '../core/hdl-check.js';
+
+const run = (s, v = '', d = '') => {
+  const sources = [{ path: 't.vhd', lang: 'vhdl', text: `entity tb is end;\narchitecture a of tb is\n${d}\nbegin\nprocess\n${v}\nbegin\n${s}\nwait; end process;\nend;` }];
+  assert.deepEqual(hdlCheck({ path: 't.vhd', sources, lint: false }).diags.map(x => x.message), []);
+  const r = simulate(sources, 'tb', { until: 1e7 });
+  assert.deepEqual([...(r.errors ?? []), ...r.design.diags].map(x => x.message), []);
+  return r.sim.log;
+};
+const said = (...a) => { const log = run(...a); assert.deepEqual(log.filter(l => l.kind !== 'note').map(l => l.text), []); return log.map(l => l.text.trim()); };
+const fails = (...a) => run(...a).map(l => l.text.trim())[0].replace(/ \(in .*/, '');
+const S = 'variable s : string(4 downto 1) := "abcd"; variable t : string(3 to 5) := "abc"; variable u : string(1 to 4) := "efgh";';
+const int = x => `integer'image(${x})`;
+
+test('#12140 characters, slices and attributes of a string declared with other bounds; a constant, a subtype, a signal, a record', () => {
+  assert.deepEqual(said(`report s(4) & s(1) & t(3) & t(5) & k(4) & h(8) & q.n(2); report s(3 downto 2) & t(4 to 5);
+    report ${int("s'left")} & ${int("s'right")} & ${int("s'high")} & ${int("s'low")} & ${int("s'length")} & ${int("t'left")} & ${int("t'right")} & boolean'image(s'ascending) & boolean'image(t'ascending);
+    report boolean'image(s = "abcd") & boolean'image(s < "b") & s & t;`, S,
+  'constant k : string(3 to 5) := "xyz"; subtype st is string(8 downto 5); signal h : st := "1234"; type r is record n : string(2 downto 1); end record; signal q : r := (n => "pq");'),
+  ['adacy1p', 'bcbc', '4141435falsetrue', 'truetrueabcdabc']);
+});
+
+test("#12140 its 'range and 'reverse_range", () => {
+  assert.deepEqual(said(`for i in s'range loop report ${int('i')} & s(i); end loop; for i in t'reverse_range loop report ${int('i')} & t(i); end loop;`, S), ['4a', '3b', '2c', '1d', '5c', '4b', '3a']);
+});
+
+test('#12140 as a target: a character and a slice, of a variable, a signal and a record', () => {
+  assert.deepEqual(said(`s(3) := 'Z'; s(2 downto 1) := "YX"; report s; t(5) := '5'; t(3 to 4) := "34"; report t;
+    g(4) <= '!'; g(2 downto 1) <= "??"; q.n(1) <= 'Q'; wait for 1 ns; report g & q.n;`, S,
+  'signal g : string(4 downto 1) := "abcd"; type r is record n : string(2 downto 1); end record; signal q : r := (n => "pq");'), ['aZYX', '345', '!b??pQ']);
+});
+
+test('#12140 an alias in the other direction, of a slice, and with other bounds', () => {
+  assert.deepEqual(said(`report a2(4) & a2(1) & a3(3) & a3(5) & a4(11) & a4(15); report a2(3 downto 2) & a4(12 to 13); a2(4) := 'J'; a2(2 downto 1) := "xy"; report v;
+    a4(14 to 15) := "zw"; report v; a2 := "abcd"; report v & a2; report ${int("a2'left")} & ${int("a4'high")};`,
+  'variable v : string(1 to 5) := "Hello"; alias a2 : string(4 downto 1) is v(1 to 4); alias a3 : string(3 to 5) is v(3 to 5); alias a4 : string(11 to 15) is v;'),
+  ['HlloHo', 'elel', 'Jexyo', 'Jexzw', 'abcdwabcd', '415']);
+});
+
+test('#12140 given to a parameter: with no bounds, its own are kept; with some, the parameter\'s', () => {
+  assert.deepEqual(said(`report first(s) & first(t) & first(u) & first("xy") & c4(u) & c4("qrst"); report ${int('l(s)')} & " " & ${int('l(t)')} & " " & ${int('l(u)')}; put(s(3 downto 2)); put(u(1 to 2)); report s & u;`, S,
+    `function first(x : string) return character is begin return x(x'left); end; function l(x : string) return integer is begin return x'left * 100 + x'right; end;
+    function c4(x : string(4 downto 1)) return character is begin return x(4); end; procedure put(x : out string(2 downto 1)) is begin x(2) := 'M'; x(1) := 'N'; end;`),
+  ['aaexeq', '401 305 104', 'aMNdMNgh']);
+});
+
+test('#12140 an index or a slice out of its bounds is said with its own numbers', () => {
+  const v = `${S} variable i : integer := 1;`;
+  assert.equal(fails('report "x" & t(i);', v), 'index 1 out of range for a string of length 3');
+  assert.equal(fails("t(i) := 'x';", v), 'index 1 out of range for a string of length 3');
+  assert.equal(fails('t(i to 3) := "xyz";', v), 'slice 1 to 3 out of range for a string of length 3');
+  const r = simulate([{ path: 't.vhd', lang: 'vhdl', text: 'entity tb is end;\narchitecture a of tb is\nsignal v : string(1 to 5) := "Hello"; alias b : string(4 downto 1) is v; begin end;' }], 'tb', { until: 1 });
+  assert.deepEqual(r.errors.map(e => `${e.line}: ${e.message}`), ["3: alias 'b' has 4 elements, and the object it names has 5"]);
+});

@@ -6,6 +6,7 @@ import * as V from './values.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { locAssign, locWrite } from './interp-locals.js';
 import { toStr } from './interp-format.js';
+import { strAt, strPart } from './vhdl-strings.js';
 import { SimError, bitpos, checkSlice, checkWithin, dasliceRange, evalE, indexError, isStr, locFrame, nullSlice, psliceLo } from './interp.js';
 
 // ---------------- assignment targets ----------------
@@ -65,9 +66,9 @@ function resolve(L, ctx, out) {
       const base = [];
       resolve(L.base, ctx, base);
       const i = evalE(L.index, ctx);
-      const at = i.x ? -1 : V.toNum(i) - 1, of = base[0].chrs;   // (of a slice's: an alias of one)
-      if (of != null && at >= of) throw new SimError(`index ${at + 1} out of range for a string of length ${of}`);
-      out.push({ ...base[0], chr: at < 0 ? at : (base[0].chr ?? 0) + at, chrs: null, whole: false });
+      const at = i.x ? -1 : strAt(L.base.t, V.toNum(i)), of = base[0].chrs;   // (of a slice's: an alias of one)
+      if (of != null && at >= of) throw new SimError(`index ${V.toNum(i)} out of range for a string of length ${of}`);
+      out.push({ ...base[0], chr: at < 0 ? at : (base[0].chr ?? 0) + at, chrs: null, said: V.toNum(i), whole: false });
       return;
     }
     case 'strslice': {   // s(l to r) := "…" (#12087): the characters from chr, as many as chrs; null: nothing written
@@ -76,9 +77,10 @@ function resolve(L, ctx, out) {
       const l = evalE(L.left, ctx), r = evalE(L.right, ctx);
       if (l.x || r.x) throw new SimError('a string slice with an unknown bound');
       const a = V.toNum(l), b = V.toNum(r);
-      if (L.dir === 'downto' || a > b) return;
-      if (base[0].chrs != null && (a < 1 || b > base[0].chrs)) throw new SimError(`slice ${a} to ${b} out of range for a string of length ${base[0].chrs}`);
-      out.push({ ...base[0], chr: (base[0].chr ?? 0) + a - 1, chrs: b - a + 1, whole: false });
+      const part = strPart(L.base.t, L.dir ?? (L.base.t.sdesc ? 'downto' : 'to'), a, b);
+      if (!part) return;
+      if (base[0].chrs != null && (part.from < 0 || part.to >= base[0].chrs)) throw new SimError(`slice ${a} to ${b} out of range for a string of length ${base[0].chrs}`);
+      out.push({ ...base[0], chr: (base[0].chr ?? 0) + part.from, chrs: part.to - part.from + 1, said: [a, b], whole: false });
       return;
     }
     case 'bit': case 'slice': case 'dslice': case 'pslice': {
@@ -131,11 +133,11 @@ export function applyWrite(cur, wr, val, inPlace = false) {
     const str = toStr(cur);
     if (wr.chrs != null) {
       const s = toStr(val), end = wr.chr + wr.chrs;
-      if (wr.chr < 0 || end > str.length) throw new SimError(`slice ${wr.chr + 1} to ${end} out of range for a string of length ${str.length}`);
+      if (wr.chr < 0 || end > str.length) throw new SimError(`slice ${wr.said.join(' to ')} out of range for a string of length ${str.length}`);
       if (s.length !== wr.chrs) throw new SimError(`a string of length ${s.length} given to a slice of ${wr.chrs}`);
       return { str: str.slice(0, wr.chr) + s + str.slice(end) };
     }
-    if (wr.chr < 0 || wr.chr >= str.length) throw new SimError(`index ${wr.chr + 1} out of range for a string of length ${str.length}`);
+    if (wr.chr < 0 || wr.chr >= str.length) throw new SimError(`index ${wr.said ?? wr.chr + 1} out of range for a string of length ${str.length}`);
     return { str: str.slice(0, wr.chr) + String.fromCharCode(Number(val.v & 255n)) + str.slice(wr.chr + 1) };
   }
   // (an associative array's element, or a part of one: the array with it, one it has not made from the default, #10467)
