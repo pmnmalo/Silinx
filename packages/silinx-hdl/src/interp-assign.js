@@ -76,7 +76,9 @@ function resolve(L, ctx, out) {
       const l = evalE(L.left, ctx), r = evalE(L.right, ctx);
       if (l.x || r.x) throw new SimError('a string slice with an unknown bound');
       const a = V.toNum(l), b = V.toNum(r);
-      if (L.dir === 'downto' || a > b) return;
+      if (L.dir && nullSlice(L.dir, a, b)) return;
+      // (as a vector's: an error where it is reached, but of one character)
+      if (L.dir === 'downto' && a !== b) throw new SimError(`slice ${a} downto ${b} of '${L.base.name ?? 'the value'}' against its direction (1 to ${base[0].chrs ?? L.base.t.slen ?? '?'})`);
       if (base[0].chrs != null && (a < 1 || b > base[0].chrs)) throw new SimError(`slice ${a} to ${b} out of range for a string of length ${base[0].chrs}`);
       out.push({ ...base[0], chr: (base[0].chr ?? 0) + a - 1, chrs: b - a + 1, whole: false });
       return;
