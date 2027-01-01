@@ -3392,6 +3392,8 @@ including file's messages name the including file.
   MCP's `simulate` (their `changes`, `width` null) and in the VCD (a `string` variable, white space and backslashes
   written `\xNN`): a string quoted (`"hi"`), a queue or a dynamic array `'{3, 4}`, an associative array
   `'{"a":1, "b":2}` in its keys' order, numbers in decimal. A fixed array is still not recorded.
+- **In the VCD** (#11974, IEEE 1364-2005, 18.2): a real is a `real` variable with its own value (`r0.1`), a Verilog event an
+  `event` one, a 1 at each time it is triggered; the arrays and the records, not recorded, are named in a `$comment` of their scope.
 - **Classes** (#8804, IEEE 1800 8), declared in a module or before the modules: `class C; … endclass [: C]`, its
   properties variables of any type (a handle to a class too, its own), each with its initial value, and its methods
   functions and tasks, automatic, a task's waits taken. `C h;` is a handle, `null` at first; `h = new;` or
