@@ -30,6 +30,7 @@
 //   its SAT solver (core/verify.js, #3177): VHDL's of severity warning, error or failure, Verilog's assert and assume)
 import * as V from './values.js';
 import { bitpos, psliceLo, exec, evalE, sameDeep } from './interp.js';
+import { sayEarlyReads } from './synth-latch.js';
 import { writeModule } from './synth-module.js';
 import { unusedPads } from './pad-attrs.js';
 import { ownStatics } from './synth-static.js';
@@ -186,6 +187,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   for (const p of design.procs) if (!skipProc.has(p)) findLoops(p.body);
   // the nonblocking assignments that no other assignment to their signal can precede in their process
   // (x[i] <= c ? v : x[i] there written if (c) x[i] <= v: readBack)
+  if (!simprim) sayEarlyReads(design.procs.filter(p => !skipProc.has(p)), warn);   // (not the compiled simulator's, which Check Syntax has told)
   const firstWrites = firstWritesOf(design.procs.filter(p => !skipProc.has(p)));
   for (const s of design.signals) {
     if (sigName.has(s) || skipSig.has(s)) continue;

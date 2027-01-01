@@ -40,6 +40,7 @@ export const HDL_CHECKS_PT_PATTERNS = [
     "O bloco always não corre quando estes sinais mudam, porque só '$1', que ele chama, os lê: $2"],
   [/^(.*) should be on the sensitivity list of the process$/, '$1 devia estar na lista de sensibilidade do processo'],
   // the later rules (core/lint-design.js)
+  [/^Variable <(.*?)> is read before it is assigned in a combinational block: the simulation reads the value of the block's run before, the circuit the one assigned after$/, 'A variável <$1> é lida antes de ser atribuída num bloco combinatório: a simulação lê o valor da execução anterior do bloco, o circuito o que é atribuído depois'],
   [/^Unit <(.*?)> : the following signal\(s\) form a combinatorial loop: (.*)\.$/, 'Unidade <$1> : o(s) seguinte(s) sinal(is) forma(m) um ciclo combinatório: $2.'],
   [/^Input <(.*)> is never used\.$/, 'A entrada <$1> nunca é usada.'],
   [/^Signal <(.*)>, unconnected in block <(.*)>, is tied to its initial value\.$/, 'O sinal <$1>, por ligar no bloco <$2>, fica preso ao seu valor inicial.'],

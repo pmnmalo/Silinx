@@ -30,6 +30,8 @@ const translated = (en) => {
 };
 
 const LINES = "x ? 'lines 4 and 9' : 'a.v line 4 and b.v line 9'";
+// (the one that synthesis gives too, written there, #12165)
+const EARLY = /earlyReadText = name => (`[^`]+`)/.exec(fs.readFileSync(path.join(ROOT, 'packages', 'silinx-hdl', 'src', 'synth-latch.js'), 'utf8'))[1];
 /** The messages of a source: [{ line, text }]: add(…)'s fifth argument, a diagnostic's message. */
 function messages(src) {
   const code = src.split('\n').map((l) => (/^\s*(?:\/\/|\*|\/\*)/.test(l) ? '' : l)).join('\n'), out = [];
@@ -38,7 +40,7 @@ function messages(src) {
     if (m[0] === 'add(') for (let k = 0; k < 4; k++) at = code.indexOf(',', at + expression(code, at).length) + 1;
     const said = expression(code, at);
     if (/^e\.message$/.test(said)) continue;   // (an elaboration's: test/i18n-hdl.test.js)
-    for (const text of textsOf(said, (e) => (/line|\.w\b/i.test(e) ? '4' : 'x1'), new Map([['lines', LINES]]))) out.push({ line: code.slice(0, m.index).split('\n').length, text });
+    for (const text of textsOf(said, (e) => (/line|\.w\b/i.test(e) ? '4' : 'x1'), new Map([['lines', LINES], ['earlyReadText(name)', EARLY]]))) out.push({ line: code.slice(0, m.index).split('\n').length, text });
   }
   return out;
 }

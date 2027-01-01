@@ -389,6 +389,13 @@ export const HINTS = [
       fix: "Apague uma das duas atribuições de '$1', ou dê à segunda o sinal a que se destinava." },
   },
   {
+    id: 'early-read', check: 'early-read', re: /^Variable <(.+?)> is read before it is assigned in a combinational block/,
+    en: { explain: "A combinational block runs from its first line each time an input changes. Here it uses '$1' before it gives it a value, so the simulation uses the value that the run before left in '$1'. A circuit with no clock cannot keep it: there '$1' is the value given further down. The simulation and the circuit then differ.",
+      fix: "Assign '$1' before the line that reads it. If you do want the earlier value, keep it in a register: assign '$1' in a clocked block." },
+    pt: { explain: "Um bloco combinatório corre desde a primeira linha de cada vez que uma entrada muda. Aqui usa '$1' antes de lhe dar um valor, por isso a simulação usa o valor que a execução anterior deixou em '$1'. Um circuito sem relógio não o pode guardar: nele '$1' é o valor dado mais abaixo. A simulação e o circuito são então diferentes.",
+      fix: "Atribua '$1' antes da linha que o lê. Se quer mesmo o valor anterior, guarde-o num registo: atribua '$1' num bloco com relógio." },
+  },
+  {
     id: 'comb-loop', check: 'comb-loop', re: /form a combinatorial loop: (.+)\.$/,
     en: { explain: "There is a combinational path from a signal back to itself ($1) without any flip-flop in between, e.g. 'a <= b; b <= not a;' or 'count <= count + 1' outside a clocked process. Such a loop oscillates or stays unknown (X): it is not a useful circuit.",
       fix: "Break the loop with a register: compute the new value in a clocked process (if rising_edge(clk) then count <= count + 1;). Otherwise check that you did not use the output of a block as its own input by mistake." },

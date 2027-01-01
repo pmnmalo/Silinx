@@ -166,7 +166,7 @@ test('#4773 compile without keep parses every time (synthesis, simulation, the t
 // file whose names are SystemVerilog's words (int, bit), none for its operators in a comment or a string
 test('#8034 the live check: SystemVerilog in a .v file said once per construct, in its order; a .sv file and plain Verilog none', () => {
   const text = 'module m(input logic clk, input [3:0] a, output logic [3:0] y);\n  typedef enum logic [1:0] { A, B } t;\n'
-    + '  always_ff @(posedge clk) y <= a inside {1, 2} ? \'0 : a;\n  always_comb begin int k; k++; end\nendmodule\n';
+    + '  always_ff @(posedge clk) y <= a inside {1, 2} ? \'0 : a;\n  always_comb begin int k; k = 0; k++; end\nendmodule\n';
   const warnings = (path) => hdlCheck({ path, sources: [{ path, text }] }).diags.filter(d => d.tool === 'Silinx').map(d => `${d.line} ${d.severity}: ${d.message}`);
   assert.deepEqual(warnings('m.v'), ['logic', 'typedef', 'enum', 'always_ff', 'inside', "'0", 'always_comb', 'int', '++'].map((w, i) =>
     `${[1, 2, 2, 3, 3, 3, 4, 4, 4][i]} warning: SystemVerilog construct '${w}' in a Verilog file: rename it .sv`));
