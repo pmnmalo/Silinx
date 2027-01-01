@@ -119,7 +119,7 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   assert.equal(await page.eval((t) => document.querySelectorAll(`${t} .tt-toolbar input[type=checkbox]`).length, T), 0);
   await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/maj3.vhd'] === 'xc3s250e/src/maj3.bool.json', [], { what: 'linked HDL' });
   assert.equal((await ttFile('TtPj', 'xc3s250e/src/maj3.bool.json')).generatedFile, 'xc3s250e/src/maj3.vhd');
-  await page.waitFor(async () => /f = Σm\(3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtPj/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'the HDL follows the table', timeout: 15000 });
+  await page.waitFor(async () => /f = sum of m\(3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtPj/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'the HDL follows the table', timeout: 15000 });
   let vhd = await readWs(env, 'TtPj', 'xc3s250e/src/maj3.vhd');
   assert.deepEqual(await consoleAfterOpen(page), [
     'xc3s250e/src/maj3.vhd generated from xc3s250e/src/maj3.bool.json (every source has its HDL)',
@@ -142,7 +142,7 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   // (in sync: its HDL file not shown in the toolbar, #2047)
   await page.waitFor((t) => { const l = document.querySelector(`${t} .tt-link`); return l.dataset.hdl === 'maj3.vhd' && l.textContent === ''; }, [T]);
   await page.click(`${T} .tt-cell[data-out=f][data-row="0"]`);       // f(0,0,0) = 1
-  await page.waitFor(async () => /f = Σm\(0, 3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtPj/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'HDL regenerated' });
+  await page.waitFor(async () => /f = sum of m\(0, 3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtPj/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'HDL regenerated' });
   vhd = await readWs(env, 'TtPj', 'xc3s250e/src/maj3.vhd');
   assert.equal(simTable(vhd, 'maj3.vhd', 'maj3').f, '10010111');
   // a don't care goes into the HDL comment
@@ -272,7 +272,7 @@ uiTest('Truth Table with many outputs (#176): 4 -> 16 outputs, cells of output 6
 
   // ---- its VHDL module (linked, following it, read-only: #1176): 16 outputs, simulates to the table
   await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/many.vhd'] === 'xc3s250e/src/many.bool.json', [], { what: 'linked HDL' });
-  await page.waitFor(async () => /y15 = Σm\(2\)/.test(await (await fetch('/api/projects/TtMany/file?path=xc3s250e%2Fsrc%2Fmany.vhd')).text()), [], { what: 'the HDL follows the table', timeout: 15000 });
+  await page.waitFor(async () => /y15 = sum of m\(2\)/.test(await (await fetch('/api/projects/TtMany/file?path=xc3s250e%2Fsrc%2Fmany.vhd')).text()), [], { what: 'the HDL follows the table', timeout: 15000 });
   const vhd = await readWs(env, 'TtMany', 'xc3s250e/src/many.vhd');
   assert.deepEqual(await consoleAfterOpen(page), ['ERROR: At least 1 output']);   // (the refused shape's, above: the console's, #4747)
   // the old schematic: a module of its own, beside the table's (Table, Schematic, VHDL)
@@ -440,7 +440,7 @@ uiTest('Truth Table (#196, #2107): input / output names applied on leaving the f
   // the table (every source has its HDL, #207; no Generate VHDL / Verilog module any more, #220)
   assert.equal((await ttFile('TtVlog', 'xc3s250e/src/tv.bool.json')).generatedFile, 'xc3s250e/src/tv.v');
   await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/tv.v'] === 'xc3s250e/src/tv.bool.json' && !window.Silinx.fileTree.includes('xc3s250e/src/tv.vhd'), [], { what: 'linked Verilog', timeout: 15000 });
-  await page.waitFor(async () => /g = Σm\(6, 7\)/.test(await (await fetch('/api/projects/TtVlog/file?path=xc3s250e%2Fsrc%2Ftv.v')).text()), [], { what: 'the Verilog follows the table', timeout: 15000 });
+  await page.waitFor(async () => /g = sum of m\(6, 7\)/.test(await (await fetch('/api/projects/TtVlog/file?path=xc3s250e%2Fsrc%2Ftv.v')).text()), [], { what: 'the Verilog follows the table', timeout: 15000 });
   assert.deepEqual(page.dialogs, []);
   const v = await readWs(env, 'TtVlog', 'xc3s250e/src/tv.v');
   assert.match(v, /module tv\s*\(/);
@@ -454,7 +454,7 @@ uiTest('Truth Table (#196, #2107): input / output names applied on leaving the f
   await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/tv.bool.json');
   await page.click(`${T} .tt-tab[data-out=g]`);
   await page.click(`${T} .tt-cell[data-out=g][data-row="0"]`);
-  await page.waitFor(async () => /g = Σm\(0, 6, 7\)/.test(await (await fetch('/api/projects/TtVlog/file?path=xc3s250e%2Fsrc%2Ftv.v')).text()), [], { what: 'Verilog regenerated' });
+  await page.waitFor(async () => /g = sum of m\(0, 6, 7\)/.test(await (await fetch('/api/projects/TtVlog/file?path=xc3s250e%2Fsrc%2Ftv.v')).text()), [], { what: 'Verilog regenerated' });
   assert.deepEqual(simTable(await readWs(env, 'TtVlog', 'xc3s250e/src/tv.v'), 'tv.v', 'tv'), { f: '01010101', g: '10000011' });
   // (but the refused shapes' errors, above: the console's, #4747)
   const refused = /^ERROR: (1 to 16 inputs|At least 1 output|the name '\w+' is used twice|'\w+' is a reserved word of [\w ]+: choose another name\.)$/;
@@ -533,14 +533,14 @@ end rtl;
 
   // ---- the HDL: the table's minimal SOP; the XOR form ticked (s, co; x has none simpler, #2951) puts it in the module
   await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/fa.vhd'] === 'xc3s250e/src/fa.bool.json', [], { what: 'linked HDL' });
-  await page.waitFor(async () => /co = Σm\(3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtXor/file?path=xc3s250e%2Fsrc%2Ffa.vhd')).text()), [], { what: 'the HDL of the table', timeout: 15000 });
+  await page.waitFor(async () => /co = sum of m\(3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtXor/file?path=xc3s250e%2Fsrc%2Ffa.vhd')).text()), [], { what: 'the HDL of the table', timeout: 15000 });
   assert.doesNotMatch(await readWs(env, 'TtXor', 'xc3s250e/src/fa.vhd'), /xor/);
   await tickForm(page, 'xor', ['s', 'co']);
   await page.waitFor(async () => /s <= a xor b xor c;/.test(await (await fetch('/api/projects/TtXor/file?path=xc3s250e%2Fsrc%2Ffa.vhd')).text()), [], { what: 'the HDL with the XOR form', timeout: 15000 });
   const vhd = await readWs(env, 'TtXor', 'xc3s250e/src/fa.vhd');
   assert.match(vhd, /^ {4}co <= \(a and b\) or \(c and \(a xor b\)\);$/m);
   assert.match(vhd, /^ {4}x <= c or \(a and b\);$/m);
-  assert.match(vhd, /^-- co = a·b \+ c·\(a ⊕ b\) {3}\(XOR form, 5 literal\(s\), 4 gate\(s\), delay 3\)$/m);
+  assert.match(vhd, /^-- co = a·b \+ c·\(a xor b\) {3}\(XOR form, 5 literal\(s\), 4 gate\(s\), delay 3\)$/m);
   assert.deepEqual(simTable(vhd, 'fa.vhd', 'fa'), fa.table);
   await page.waitFor(async () => JSON.stringify((await (await fetch('/api/projects/TtXor/file?path=xc3s250e%2Fsrc%2Ffa.bool.json')).json()).forms) === '{"s":"xor","co":"xor"}', [], { what: 'saved' });
   await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/fa.vhd'));
@@ -656,7 +656,7 @@ uiTest('#1427 Truth Table: Least gates and Least delay, every form\'s gates and 
   await tickForm(page, 'gates', ['co', 's']);
   await page.waitFor(async () => /least gates/.test(await (await fetch('/api/projects/TtCost/file?path=xc3s250e%2Fsrc%2Ffa.vhd')).text()), [], { what: 'the HDL of least gates', timeout: 15000 });
   const vhd = await readWs(env, 'TtCost', 'xc3s250e/src/fa.vhd');
-  assert.match(vhd, /^-- s = a ⊕ b ⊕ c {3}\(least gates: XOR form, 3 literal\(s\), 1 gate\(s\), delay 1\)$/m);
+  assert.match(vhd, /^-- s = a xor b xor c {3}\(least gates: XOR form, 3 literal\(s\), 1 gate\(s\), delay 1\)$/m);
   assert.match(vhd, /^-- co = .* {3}\(least gates: minimal SOP, 6 literal\(s\), 4 gate\(s\), delay 2\)$/m);
   assert.deepEqual(simTable(vhd, 'fa.vhd', 'fa'), fa.table);
   // in Portuguese

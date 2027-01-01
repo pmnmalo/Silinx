@@ -31,7 +31,7 @@ uiTest('Truth tables\' module: a new table, its HDL following it, read-only (#11
 
   // the table -> its VHDL module, linked
   await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/maj3.vhd'] === 'xc3s250e/src/maj3.bool.json', [], { what: 'linked HDL' });
-  await page.waitFor(async () => /f = Σm\(3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtMod/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'the HDL follows the table', timeout: 15000 });
+  await page.waitFor(async () => /f = sum of m\(3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtMod/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'the HDL follows the table', timeout: 15000 });
   assert.equal(truthTableFromModule([{ path: 'maj3.vhd', text: await readWs(env, 'TtMod', 'xc3s250e/src/maj3.vhd') }], 'maj3').table.f, '00010111');
   assert.equal(JSON.parse(await fileText(page, 'xc3s250e/src/maj3.bool.json')).generatedFile, 'xc3s250e/src/maj3.vhd');
   const lines = (await page.consoleText()).split('\n');
