@@ -491,15 +491,47 @@ export function nearestUiTests(f, files) {
   return [];
 }
 
+// what `read` finds in a file's text, worked out once while the text is the same (#11478: test/related-tests.test.js asks for
+// the tests of some hundred changes of the same repository, every file's imports read again for each)
+const once = read => {
+  const known = new Map();
+  return (f, text) => {
+    let k = known.get(f);
+    if (k?.text !== text) known.set(f, k = { text, its: read(f, text) });
+    return k.its;
+  };
+};
+
+/** The names a test's text may call an MCP tool by: `quoted`, a whole word between quotes ('x', or '/x'), and `called`, a helper's
+ *  first argument (call('x', …), ok('x', …), no(…), fails(…), err(…), tool(…), #8675). Read once a text: a pattern for
+ *  each tool over each test was five sixths of the script's time (#11478). */
+export function toolNames(text) {
+  return {
+    quoted: new Set([...text.matchAll(/['"`/](\w+)(?=['"`])/g)].map(m => m[1])),
+    called: new Set([...text.matchAll(/\b(?:call|ok|no|fails|err|tool)\w*\(\s*['"`](\w+)['"`]/g)].map(m => m[1])),
+  };
+}
+
+// (a page script's absolute import, as the server serves it: /core/… the repository's core/, /js/… web/js/, #2093)
+const resolve = (from, spec) => (spec.startsWith('/') ? (spec.startsWith('/js/') ? `web${spec}` : spec.slice(1))
+  : path.posix.normalize(path.posix.join(path.posix.dirname(from), spec)));
+// a file's `starts` (the entry files it starts, a worker's or a child process's: their code runs as an import's, #6292), its
+// `deps` (its imports resolved, a page script's absolute ones too, /core/… and /js/…, as the browser loads them, #2093, and its
+// starts), the modules it re-exports names of (`again`) and whether it only re-exports (`only`)
+const linksOf = once((f, t) => {
+  const starts = entryFiles(f, t);
+  return {
+    starts, deps: [...[...imports(t), ...(f.startsWith('web/js/') ? pageImports(t) : [])].map(s => resolve(f, s)), ...starts],
+    again: reexported(t).map(s => resolve(f, s)), only: reexportsOnly(t),
+  };
+});
+const dataOf = once(dataPaths), toolsIn = once((f, t) => toolNames(t));
+
 export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   const hub = f => hubs.includes(f);
-  // (a page script's absolute import, as the server serves it: /core/… the repository's core/, /js/… web/js/, #2093)
-  const resolve = (from, spec) => (spec.startsWith('/') ? (spec.startsWith('/js/') ? `web${spec}` : spec.slice(1))
-    : path.posix.normalize(path.posix.join(path.posix.dirname(from), spec)));
-  // (a page script's absolute imports too, /core/… and /js/…, as the browser loads them, #2093)
-  // (and the entry files it starts, a worker's or a child process's: their code runs as an import's, #6292)
-  const starts = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, entryFiles(f, t)]));
-  const deps = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, [...[...imports(t), ...(f.startsWith('web/js/') ? pageImports(t) : [])].map(s => resolve(f, s)), ...starts[f]]]));
+  const links = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, linksOf(f, t)]));
+  const each = key => Object.fromEntries(Object.entries(links).map(([f, l]) => [f, l[key]]));
+  const starts = each('starts'), deps = each('deps'), again = each('again');
   const isUnit = f => UNIT_TESTS.test(f);
   const isUi = f => /^test\/ui\/[^/]+\.test\.js$/.test(f);
   // (a helper at any depth of the tests' folders but the UI tests': test/schematic-corpus/lib.mjs, #2058)
@@ -508,7 +540,7 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   // a changed data file (#772): the sources that read it count as changed, and the modules that import one of them,
   // at any depth (what a module reads reaches its importers: the bit database, through bitdb-node.js, the open flow)
   const data = changed.filter(f => !/\.m?js$/.test(f));
-  const reads = f => dataPaths(f, files[f]).some(p => data.some(d => d === p || d.startsWith(`${p}/`)));
+  const reads = f => dataOf(f, files[f]).some(p => data.some(d => d === p || d.startsWith(`${p}/`)));
   const readers = new Set(data.length ? Object.keys(files).filter(reads) : []);
   for (let grew = readers.size > 0; grew;) {
     grew = false;
@@ -518,14 +550,13 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   // a module that only re-exports a changed one (the toolchain package's entries, #1677, #1678), or that re-exports
   // names of it (a module split, its old module exporting what moved: core/schdoc.js of core/schdoc-symbols.js, #2093)
   // counts as changed
-  const again = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, reexported(t).map(s => resolve(f, s))]));
   for (let grew = true; grew;) {
     grew = false;
-    for (const f of Object.keys(files)) if (!ch.has(f) && ((reexportsOnly(files[f]) && deps[f].some(d => ch.has(d))) || again[f].some(d => ch.has(d)))) { ch.add(f); grew = true; }
+    for (const f of Object.keys(files)) if (!ch.has(f) && ((links[f].only && deps[f].some(d => ch.has(d))) || again[f].some(d => ch.has(d)))) { ch.add(f); grew = true; }
   }
   // a changed module no test imports (#3544: core/translate-to-verilog.js, imported by core/translate.js only): its
   // importers count as changed for their tests, followed up to the modules the tests import
-  const reexports = (g, f) => again[g].includes(f) || (reexportsOnly(files[g]) && deps[g].includes(f));
+  const reexports = (g, f) => again[g].includes(f) || (links[g].only && deps[g].includes(f));
   const touched = new Set([...ch, ...untestedReach(files, deps, ch, f => isUnit(f) || isHelper(f), inTests, reexports)]);
   // a page module that wraps a changed one's function counts as changed for the unit tests that import it (#9472:
   // web/js/constraints-format.js of core/constraints-check.js); not a hub
@@ -544,8 +575,6 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   for (const t of scriptTests(files, deps, starts, ch, isUnit, isHelper)) unit.add(t);
   // a test that names a changed file it reads ('CLAUDE.md', '.github/workflows/ci.yml', 'ci.yml')
   const quoted = n => new RegExp(`['"\`/]${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`);
-  // (a tool called by a test's helper: call('x', …), ok('x', …), no(…), fails(…), err(…), tool(…), #8675)
-  const called = n => new RegExp(`\\b(?:call|ok|no|fails|err|tool)\\w*\\(\\s*['"\`]${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`);
   // (a hub's name in a UI test is its import in the page, import('/js/i18n.js'): no UI test of it, #4166)
   // (a module's quoted name with a path names that module only, #7167: '../core/asm.js' is not packages/silinx-msp430/src/asm.js;
   // a bare name, 'asm.js', or a path that ends the module's, './src/index.js', '/js/git.js', names any module of that name; a
@@ -574,13 +603,11 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   // the MCP tests that call a changed module's tool by name (#5951: New Source's change broke five, which reach
   // server/mcp-new-source.js through server/mcp.js, no import of theirs); the other unit tests that call one, its name a
   // helper's first argument (ok('set_process_properties', …): #8617 broke test/system-example.test.js, #8675)
+  const mcpTest = t => /^test\/mcp[^/]*\.test\.js$/.test(t);
+  const callers = tools => Object.keys(files).filter(t => (mcpTest(t) || isUnit(t)) && tools.some(n => toolsIn(t, files[t])[mcpTest(t) ? 'quoted' : 'called'].has(n)));
   for (const f of changed) {
     if (!/^server\/mcp[^/]*\.js$/.test(f) || files[f] == null) continue;
-    const tools = mcpTools(files[f]), names = tools.map(quoted), calls = tools.map(called);
-    if (!names.length) continue;
-    for (const [t, text] of Object.entries(files)) {
-      if (/^test\/mcp[^/]*\.test\.js$/.test(t) ? names.some(r => r.test(text)) : isUnit(t) && calls.some(r => r.test(text))) unit.add(t);
-    }
+    for (const t of callers(mcpTools(files[f]))) unit.add(t);
   }
   // the MCP tests that call a tool whose module imports a changed module, at any depth (#7918: PR 7916's format 5 broke
   // mcp-device-change, mcp-upduino, mcp-zynq-ps and the boards' new_project tests, which reach core/project-open.js
@@ -594,10 +621,7 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   const read = new Map();
   const toolTests = mods => {
     const key = mods.join();
-    if (!read.has(key)) {
-      const tools = mods.flatMap(m => mcpTools(files[m])), names = tools.map(quoted), calls = tools.map(called);
-      read.set(key, Object.keys(files).filter(t => (/^test\/mcp[^/]*\.test\.js$/.test(t) ? names.some(r => r.test(files[t])) : isUnit(t) && calls.some(r => r.test(files[t])))));
-    }
+    if (!read.has(key)) read.set(key, callers(mods.flatMap(m => mcpTools(files[m]))));
     return read.get(key);
   };
   for (const f of ch) {
