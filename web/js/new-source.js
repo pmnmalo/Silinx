@@ -5,7 +5,7 @@
 // copied in through the import gate (wizards.js importSources).
 import { api } from './api.js';
 import { icons, icon } from './icons.js';
-import { h, runAction } from './ui.js';
+import { h } from './ui.js';
 import { uutInfo } from '/core/uut-info.js';
 import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';
@@ -288,7 +288,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     extra: { label: 'Wizard >', value: 'wizard', shown: p => p === p1 && mode === 'new', disabled: () => !st?.wiz, validate: wizardError },
   });
   if (!ok) return;
-  if (mode === 'import') { const copy = () => importSources([...files.files], { node, ps }); return ps ? runAction('Add Source…', copy) : copy(); }   // (a PS's: one Undo with its device's setting, #11686)
+  if (mode === 'import') return importSources([...files.files], { node, ps });
   if (ok === 'wizard') return openWizard(st.wiz, { name: nameOf(), location: where(), lang: L(), choice: langSel.value, ext: st.ext,
     back: () => newSourceWizard({ type: st.id, name: fname.value.trim(), location, node }) });
   const n = nameOf();
@@ -309,8 +309,8 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // has no HDL file, as the MCP's new_source, #8939; a circuit there is the bench's already, #8391)
   const folder = kindNow() === 'bench' && isView(path) && !/\.circ\.json$/i.test(path)
     ? await (await import('/core/bench-hdl.js')).giveLoneFolder((await import('./page-store.js')).pageStore(), pj.name) : null;
-  // (a PS program and its device's setting, one Undo for both, from a row's [Add] too, #11686; its open bench shown it then)
-  if (st.id === 'ps') await runAction('Add Source…', async () => Ps.newPsProgram((await import('./page-store.js')).pageStore(), pj.name, Ps.psDevice(pj, path, benchNow()), path, text));
+  // (a PS program and its device's setting, #11686)
+  if (st.id === 'ps') await Ps.newPsProgram((await import('./page-store.js')).pageStore(), pj.name, Ps.psDevice(pj, path, benchNow()), path, text);
   else await api.writeFile(pj.name, path, text);   // registers the new file in silinx.json
   // reload first: saving the project settings from the old copy would drop that registration
   await app.reloadProject();
