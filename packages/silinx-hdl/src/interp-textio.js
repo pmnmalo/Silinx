@@ -141,7 +141,7 @@ export function textio(s, ctx) {
 }
 
 const VLOG_MATH = { $floor: Math.floor, $ceil: Math.ceil, $sqrt: Math.sqrt, $ln: Math.log, $log10: Math.log10, $exp: Math.exp, $pow: Math.pow, $sin: Math.sin, $cos: Math.cos, $tan: Math.tan, $asin: Math.asin, $acos: Math.acos, $atan: Math.atan, $atan2: Math.atan2, $hypot: Math.hypot, $sinh: Math.sinh, $cosh: Math.cosh, $tanh: Math.tanh };
-const ARC = { arcsin: Math.asin, arccos: Math.acos, arctanh: Math.atanh, arccosh: Math.acosh };
+const ARC = { __proto__: null, arcsin: Math.asin, arccos: Math.acos, arctanh: Math.atanh, arccosh: Math.acosh };
 export function mathReal(f, x, y) {
   if (VLOG_MATH[f]) return VLOG_MATH[f](x, y);   // Verilog's real math functions (IEEE 1800-2017 20.8)
   switch (f) {
