@@ -128,6 +128,9 @@ A JSON object, version 7. Coordinates are on a grid of 10.
 
 ### The HDL made from a schematic
 
+- what Silinx writes in the HDL of a schematic, of any other drawing and of a circuit, the comments too, has the characters of ISO
+  8859-1 alone, which are VHDL-93's (#11978): `sum of m(1, 2)` for a table's minterms, `/CLR` for an overlined name; a person's own
+  text, a description, may have others.
 - A line over the schematic's module says the file is made from the schematic and is not to be edited. The description
   follows, as comments. The module has the schematic's name, corrected with a warning when it is not an identifier.
 - The ports are the markers in their order: `std_logic` and `std_logic_vector(w-1 downto 0)` in VHDL, `[w-1:0]` in Verilog,

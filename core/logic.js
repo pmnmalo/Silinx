@@ -15,6 +15,7 @@
 //   form: the logic of the HDL module and schematic (#694): the minimal SOP, POS (the K-map's), Quine-McCluskey's (#3939),
 //   the XOR form where cheaper (#435, else the minimal SOP), NAND or NOR gates only (from the minimal SOP / POS), …
 
+import { inLatin1 } from './latin1.js';
 import { VHDL93_WORDS, VERILOG_WORDS, reservedError } from './reserved.js';
 import { NAME_RE } from './ident.js';
 import { reservedWarning } from './asm.js';
@@ -795,8 +796,8 @@ export function generateTableHdl(docIn, lang = docIn.lang || 'vhdl', { form, sou
     `${c}`,
   ];
   for (const { o, a, m } of res) {
-    head.push(`${c} ${o} = ${a.sigma}`);
-    head.push(`${c} ${o} = ${formatExpr(m.ast, 'textbook')}   (${m.what})`);
+    head.push(`${c} ${o} = ${inLatin1(a.sigma)}`);
+    head.push(`${c} ${o} = ${inLatin1(formatExpr(m.ast, 'textbook'))}   (${m.what})`);
     if (a.dcs.length) head.push(`${c} don't care: ${o} = d(${a.dcs.join(', ')})`);
   }
   const L = [...head, ''];
