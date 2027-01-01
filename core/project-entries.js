@@ -61,6 +61,15 @@ export function removeFromProject(pj, paths) {
   return pj;
 }
 
+/** Whether the HDL file `hdl` stays in the project as the files `removed` leave it (#12238): another drawing of the project (`texts`: the
+ *  drawings' paths -> their JSON) is its source too. */
+export function hdlStays(pj, hdl, removed, texts) {
+  return Object.entries(texts).some(([f, text]) => {
+    if (!DRAWING_RE.test(f) || removed.includes(f) || (pj.excluded || []).includes(f)) return false;
+    try { return JSON.parse(text)?.generatedFile === hdl; } catch { return false; }
+  });
+}
+
 /** The line a Remove from Project says of one source (#5720, the interface's and the MCP's remove_from_project): `file`,
  *  with `hdl` its drawing's HDL file removed with it (null: none, or not named: a design project's); `deleted`: the files
  *  deleted too (`trash`: moved to the workspace's .trash folder), else kept in the project folder. */

@@ -16,7 +16,7 @@ import { appLog, commandError, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { markStale, saveAll } from './processes.js';
 import { saveProjectJson, serialOp } from './design.js';
-import { deleteEntries, removeFromProject, removedMessage } from '/core/project-entries.js';
+import { deleteEntries, hdlStays, removeFromProject, removedMessage } from '/core/project-entries.js';
 import { inBench, inLibrary } from '/core/bench-layout.js';
 import { devicesInFolders } from './design-bench.js';
 import { deviceDir } from '/core/import-source.js';
@@ -118,6 +118,8 @@ export async function removeSources(sources, how = null, inUse = null) {
   const lost = sources.filter(r => r.missing), at = sources.filter(r => r.use && !r.missing), list = [];
   // (each file once; a drawing's HDL file chosen too goes with its drawing)
   for (const r of sources.filter(x => !x.use && !x.missing)) if (!list.some(x => x.file === r.file)) list.push({ file: r.file, hdl: r.hdl });
+  // (an HDL file that another drawing, which stays, is the source of too: it stays, #12238)
+  for (const r of list) if (r.hdl && hdlStays(S.project, r.hdl, list.map(x => x.file), designState.viewTexts ?? {})) r.hdl = null;
   const owned = new Set(list.map(r => r.hdl).filter(Boolean));
   const items = list.filter(r => !owned.has(r.file));
   if (!items.length && !at.length && !lost.length) return;

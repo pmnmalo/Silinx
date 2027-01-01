@@ -14,7 +14,7 @@ import { noted } from './mcp-library-moves.js';
 import { inBench, inLibrary } from '../core/bench-layout.js';
 import { NODE_UNSET_REFUSAL } from '../core/bench-top.js';
 import { deletingFiles } from '../core/file-delete.js';
-import { addToProject, addsToProject, addedMessage, declares, drawnHdlOf, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
+import { addToProject, addsToProject, addedMessage, declares, drawnHdlOf, hdlStays, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
 import { VIEW_RE } from '../core/drawing-kinds.js';
 
 // a used Library module's Remove, asked (#8231)
@@ -132,6 +132,12 @@ export const SOURCE_TOOLS = [
         for (const e of entries.filter(x => VIEW_RE.test(x.file))) {
           try { const g = JSON.parse(await P.readFile(name, e.file)).generatedFile; if (g && tree.includes(g) && pj0.files.some(f => f.path === g)) e.hdl = g; } catch { /* not a drawing's JSON */ }
         }
+      }
+      // (one that another drawing, which stays, is the source of too: it stays, #12238)
+      if (entries.some(e => e.hdl)) {
+        const texts = {};
+        for (const f of tree.filter(x => VIEW_RE.test(x))) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
+        for (const e of entries) if (e.hdl && hdlStays(pj0, e.hdl, files, texts)) e.hdl = null;
       }
       const owned = new Set(entries.map(e => e.hdl).filter(Boolean));
       const list = entries.filter(e => !owned.has(e.file));

@@ -255,6 +255,7 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+) updated from (\S+) \(the drawing was changed outside Silinx\)$/, '$1 atualizado a partir de $2 (o desenho foi alterado fora do Silinx)'],
   [/^(\S+) updated from (\S+) \(its text before, from a file with no silinx-sync line, is kept in version (\S+)\)$/, '$1 atualizado a partir de $2 (o seu texto anterior, de um ficheiro sem linha silinx-sync, fica guardado na versão $3)'],
   [/^(\S+) updated from (\S+) \(its text before could not be kept in a version: (.+)\)$/, '$1 atualizado a partir de $2 (o seu texto anterior não pôde ser guardado numa versão: $3)'],
+  [/^(\S+) is made from (\d+) drawings, (.+): this run uses (\S+)\. Remove from the project those you do not want, and run again\.$/, '$1 é gerado a partir de $2 desenhos, $3: esta execução usa $4. Retire do projeto os que não quer e execute de novo.'],
   [/^(\S+) was changed outside Silinx: made again from (\S+), the drawing being its source; the changed file is kept in version (\S+) \("(.+)"\)\.$/,
     '$1 foi alterado fora do Silinx: gerado de novo a partir de $2, o desenho sendo a sua fonte; o ficheiro alterado fica guardado na versão $3 ("$4").'],
   [/^(\S+) was changed outside Silinx: made again from (\S+), the drawing being its source; the changed file could not be kept in a version: (.+)\.$/,
