@@ -42,16 +42,18 @@ test('parts: every part has a known family, packages with user I/O and speed gra
     assert.ok(p.slices > 0 && p.luts > 0 && p.ffs > 0 && (p.brams > 0 || p.part === 'ice40lp384'), p.part);
   }
   // WebPACK limits (UG631 Table 2-1): parts outside WebPACK must not be offered.
-  for (const missing of ['xc6slx100', 'xc6slx150t', 'xc3s2000', 'xc3sd3400a', 'xc4vlx40', 'xc5vsx35t', 'xc6vlx130t', 'xc7k325t', 'xc7z045'])
+  for (const missing of ['xc6slx100t', 'xc6slx150t', 'xc3s2000', 'xc3sd3400a', 'xc4vlx40', 'xc5vsx35t', 'xc6vlx130t', 'xc7k325t', 'xc7z045'])
     assert.equal(dev.findPart(missing), null, missing);
   // (but the Basys 3's XC7A35T, Vivado's only: the 7-series' experimental family, #3142; and Vivado ML Standard's others, #3895:
   // the Spartan-7, the Zynq-7000S and the XC7Z015, not ISE 14.7's; the XC7K325T and the XC7Z045 are no free edition's)
   assert.equal(dev.findPart('xc7a35t').webpack, false);
   // (the Cmod A7-15T's XC7A15T, #6636: Vivado's only too)
   assert.equal(dev.findPart('xc7a15t').webpack, false);
+  // (NOT_WEBPACK, the one list of ISE's parts outside WebPACK: #12105; the others are Vivado's alone)
+  assert.deepEqual(dev.NOT_WEBPACK, ['xc6slx100', 'xc6slx150']);
   assert.deepEqual(dev.PARTS.filter(p => p.webpack === false).map(p => p.part),
-    ['xc7a15t', 'xc7a35t', 'xc7s6', 'xc7s15', 'xc7s25', 'xc7s50', 'xc7s75', 'xc7s100', 'xc7z007s', 'xc7z012s', 'xc7z014s', 'xc7z015']);
-  assert.equal(dev.partsOfFamily('spartan6').length, 9);
+    [...dev.NOT_WEBPACK, 'xc7a15t', 'xc7a35t', 'xc7s6', 'xc7s15', 'xc7s25', 'xc7s50', 'xc7s75', 'xc7s100', 'xc7z007s', 'xc7z012s', 'xc7z014s', 'xc7z015']);
+  assert.equal(dev.partsOfFamily('spartan6').length, 11);
   assert.equal(dev.partsOfFamily('Spartan3E').length, 5);
   assert.equal(dev.familyOf('xc7a35t'), 'artix7', 'name-based fallback for parts outside the DB');
 });
@@ -65,6 +67,9 @@ test('parts: spot checks against the data sheets', () => {
   assert.equal(p('xc6slx16').packages.csg324.userIo, 232);
   assert.equal(p('xc6slx45').packages.csg324.userIo, 218);
   assert.equal(p('xc6slx45').dsp, 58);
+  // (#12105)
+  assert.deepEqual([p('xc6slx100').slices, p('xc6slx100').ffs, p('xc6slx100').brams, p('xc6slx100').packages.fgg484.userIo], [15822, 126576, 268, 326]);
+  assert.deepEqual([p('xc6slx150').slices, p('xc6slx150').ffs, p('xc6slx150').brams, p('xc6slx150').packages.fgg484.userIo], [23038, 184304, 268, 338]);
   assert.equal(p('xc6slx4').packages.cpg196.userIo, 106);
   assert.ok(!p('xc6slx4').speeds.includes('-3N'), 'XC6SLX4 has no -3N grade (DS162)');
   assert.ok(!p('xc6slx25t').speeds.includes('-1L'), 'LXT parts have no -1L grade');
@@ -134,7 +139,7 @@ test('validateDevice accepts every family and rejects bad package / speed / part
   assert.equal(dev.validateDevice({ part: 'xc6slx9', package: 'fgg484', speed: '-2' }).length, 1);
   assert.equal(dev.validateDevice({ part: 'xc6slx75t', package: 'fgg484', speed: '-1L' }).length, 1);
   assert.equal(dev.validateDevice({ part: 'xc5vlx20t', package: 'ff323', speed: '-3' }).length, 1);
-  assert.match(dev.validateDevice({ part: 'xc6slx150', package: 'fgg676', speed: '-2' })[0], /WebPACK/);
+  assert.match(dev.validateDevice({ part: 'xc6slx150t', package: 'fgg676', speed: '-2' })[0], /WebPACK/);
   assert.match(dev.validateDevice({ part: 'xc9999', package: 'x', speed: '-1' })[0], /unknown part/);
 });
 

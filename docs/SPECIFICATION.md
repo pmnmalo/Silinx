@@ -211,7 +211,7 @@ its pins, each with its level, whether it takes 5 V, where it is on them and, a 
 | FPGA | Spartan-3E | Xilinx Spartan-3E Starter Kit (Digilent, rev D); Digilent Basys2; Digilent Nexys2; Pano Logic G1; Gadget Factory Papilio One | VHDL; Verilog | the Silinx toolchain | over JTAG |
 | FPGA | Spartan-3A / 3AN | Xilinx Spartan-3A Starter Kit; Numato Elbert V2 | VHDL; Verilog | — | over JTAG |
 | FPGA | Spartan-3A DSP | — | VHDL; Verilog | — | over JTAG |
-| FPGA | Spartan-6 | Digilent Nexys3; Digilent Atlys; Numato Mimas V2; EDGE Spartan 6 (allaboutfpga.com); Digilent Cmod S6 | VHDL; Verilog | the Silinx toolchain (6 of its 9 parts) | over JTAG |
+| FPGA | Spartan-6 | Digilent Nexys3; Digilent Atlys; Numato Mimas V2; EDGE Spartan 6 (allaboutfpga.com); Digilent Cmod S6 | VHDL; Verilog | the Silinx toolchain (3 of its 11 parts) | over JTAG |
 | FPGA | Virtex-4 | — | VHDL; Verilog | — | over JTAG |
 | FPGA | Virtex-5 | — | VHDL; Verilog | — | over JTAG |
 | FPGA | Virtex-6 | — | VHDL; Verilog | — | over JTAG |

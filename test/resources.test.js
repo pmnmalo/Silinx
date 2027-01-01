@@ -28,6 +28,8 @@ const DS160 = {
   xc6slx25: [3758, 30064, 229, 38, 52, 2, 2, 266, { ftg256: 186, csg324: 226, fgg484: 266 }],
   xc6slx45: [6822, 54576, 401, 58, 116, 4, 2, 358, { csg324: 218, csg484: 320, fgg484: 316, fgg676: 358 }],
   xc6slx75: [11662, 93296, 692, 132, 172, 6, 4, 408, { csg484: 328, fgg484: 280, fgg676: 408 }],
+  xc6slx100: [15822, 126576, 976, 180, 268, 6, 4, 480, { csg484: 338, fgg484: 326, fgg676: 480 }],
+  xc6slx150: [23038, 184304, 1355, 180, 268, 6, 4, 576, { csg484: 338, fgg484: 338, fgg676: 498, fgg900: 576 }],
   xc6slx25t: [3758, 30064, 229, 38, 52, 2, 2, 250, { csg324: 190, fgg484: 250 }],
   xc6slx45t: [6822, 54576, 401, 58, 116, 4, 2, 296, { csg324: 190, csg484: 296, fgg484: 296 }],
   xc6slx75t: [11662, 93296, 692, 132, 172, 6, 4, 348, { csg484: 292, fgg484: 268, fgg676: 348 }],
@@ -53,6 +55,8 @@ const ISE_SITES = {
   xc3sd1800a: { pkg: 'cs484', SLICE: 16640, BUFGMUX: 24 },
   xc4vlx15: { pkg: 'sf363', SLICE: 6144, BUFGCTRL: 32 },
 };
+// the parts whose device report is not read yet: their BUFH not known, null (the XC6SLX100's and the XC6SLX150's, #12105, until #12107)
+const NOT_MEASURED = ['xc6slx100', 'xc6slx150'];
 // the model's resource of each site type
 const SITE_RESOURCE = { SLICE: 'slices', IOB: 'iob', RAMB16BWER: 'ramb16bwer', RAMB8BWER: 'ramb8bwer', DSP48A1: 'dsp48a1', BUFGMUX: 'bufgmux', BUFGCTRL: 'bufgmux',
   BUFIO2: 'bufio2', BUFH: 'bufh', DCM: 'dcm', PLL_ADV: 'pll', MCB: 'mcb', RAMB16: 'ramb16', MULT18X18SIO: 'mult18x18' };
@@ -75,7 +79,7 @@ test('Spartan-6: every part\'s resources as DS160 gives them (a CMT 2 DCM + 1 PL
   for (const [part, [slices, ffs, distKb, dsp, brams, cmts, mcb, maxIo, pkgs]] of Object.entries(DS160)) {
     assert.deepEqual(counts(part), { ffs, luts: 4 * slices, slices, distRam: distKb * 1024, iob: maxIo,
       ramb16bwer: brams, ramb8bwer: 2 * brams, dsp48a1: dsp, bufgmux: 16, bufio2: 32,
-      bufh: ISE_SITES[part].BUFH, dcm: 2 * cmts, pll: cmts, mcb }, part);
+      bufh: NOT_MEASURED.includes(part) ? null : ISE_SITES[part].BUFH, dcm: 2 * cmts, pll: cmts, mcb }, part);
     assert.equal(ffs, 8 * slices, part);
     for (const [pkg, io] of Object.entries(pkgs)) assert.equal(resourceCount(findPart(part), 'iob', pkg), io, `${part} ${pkg}`);
     assert.deepEqual(Object.keys(findPart(part).packages).sort(), Object.keys(pkgs).sort(), part);
@@ -115,7 +119,7 @@ test('Spartan-6: the totals of ISE\'s MAP report of the LX16 and the LX45 (packa
 });
 
 test('ISE\'s device reports: every Spartan-6 part\'s sites (BUFH, BUFGMUX, BUFIO2 and the others), the global buffers of the Spartan-3, 3A, 3A DSP, 3E and Virtex-4 equal to the model\'s counts (#820, #821)', () => {
-  assert.deepEqual(Object.keys(ISE_SITES).filter(p => p.startsWith('xc6')), partsOfFamily('spartan6').map(p => p.part), 'every Spartan-6 part measured');
+  assert.deepEqual(Object.keys(ISE_SITES).filter(p => p.startsWith('xc6')), partsOfFamily('spartan6').map(p => p.part).filter(p => !NOT_MEASURED.includes(p)), 'every Spartan-6 part measured');
   for (const [part, { pkg, ...sites }] of Object.entries(ISE_SITES)) {
     for (const [type, n] of Object.entries(sites)) assert.equal(resourceCount(findPart(part), SITE_RESOURCE[type], pkg), n, `${part} ${type}`);
   }

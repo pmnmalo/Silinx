@@ -15,6 +15,7 @@ import { MCU_BOARDS, boardKind } from '../core/bench-doc.js';
 import { LANG_NAMES } from '../core/bench-layout.js';
 import { silinxImplements, toolchainsFor } from '../core/family-profile.js';
 import { usbOf } from '../core/usb-program.js';
+import { openStatus } from '../server/open-flow.js';
 
 export const DOC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'SPECIFICATION.md');
 const START = '<!-- the device classes\' table: made by `node scripts/device-classes-table.mjs --write`; do not edit by hand -->';
@@ -22,9 +23,12 @@ const END = '<!-- the end of the device classes\' table -->';
 const VENDORS = { vivado: 'AMD Vivado', quartus: 'Intel Quartus Prime' };
 
 const names = (list) => list.join('; ') || '—';
+// (a part the Silinx toolchain builds in one of its packages at least: silinxImplements takes every Spartan-6 LX part, whose
+// device descriptions are of three, #12105)
+const built = (p) => silinxImplements({ part: p.part }) && Object.keys(p.packages).some((k) => openStatus({ family: p.family, part: p.part, package: k, speed: p.speeds[0] }).available);
 // a family's implementation: the Silinx toolchain, of all its parts or of some, and its vendor's tool on the local server
 function familyBuilds(family) {
-  const parts = partsOfFamily(family).map((p) => ({ part: p.part })), open = parts.filter(silinxImplements).length;
+  const parts = partsOfFamily(family).map((p) => ({ part: p.part })), open = partsOfFamily(family).filter(built).length;
   const vendors = new Set(parts.map((d) => VENDORS[toolchainsFor(d).kind]).filter(Boolean));
   return names([...(open ? [`the Silinx toolchain${open < parts.length ? ` (${open} of its ${parts.length} parts)` : ''}`] : []), ...vendors]);
 }
