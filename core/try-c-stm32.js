@@ -9,7 +9,7 @@
 // objects in the SRAM), the board's pins it changed, its cycles from its entry to its return. The code editor's Try it
 // (web/js/try-routine-ui.js) and the MCP's try_it say the same lines (core/try-c.js cLines). A Raspberry Pi Pico's C
 // function's (#9231, core/try-c-rp2040.js) is built (buildArmTry) and read (tryArmFunction) here too. Isomorphic module.
-import { cFunctions, cLines, TYPES } from './try-c.js';
+import { cFunctions, noFunction, cLines, TYPES } from './try-c.js';
 import { mcuBoard } from './bench-doc.js';
 import { elfSymbols } from './elf-dwarf.js';
 import { ARM_BUILDS, armBoard, armProgram } from './arm-boards.js';
@@ -90,8 +90,8 @@ export async function tryStm32Function({ build, board, files, file, fn, args = [
 
 /** As tryStm32Function, the program run by `call(elf, entry)` (callIn's result). */
 export async function tryArmFunction({ build, files, file, fn, args, call }) {
-  const fns = cFunctions(files[file] ?? '', file), f = fns.find(x => x.name === fn);
-  if (!f) return { error: `no function '${fn}' of scalar parameters in ${file} (its functions: ${fns.map(x => x.name).join(', ') || 'none'})` };
+  const f = cFunctions(files[file] ?? '', file).find(x => x.name === fn);
+  if (!f) return { error: noFunction(files[file] ?? '', file, fn) };
   if (args.length !== f.params.length) return { error: `${fn} takes ${f.params.length} argument(s) (${f.params.map(p => `${p.type} ${p.name}`).join(', ') || 'none'}), not ${args.length}` };
   const r = await build({ harness: stm32Harness(f, args) });
   if (!r.ok) return { error: `its program does not build: ${r.log.trim().split('\n').filter(l => /error/i.test(l)).slice(0, 2).join(' ') || r.log.trim().split('\n').slice(-2).join(' ')}` };

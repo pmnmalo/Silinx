@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AVR_GCC } from '../core/avr-gcc-pin.js';
-import { cFunctions, parseArguments, tryCFunction } from '../core/try-c.js';
+import { cFunctions, noFunction, parseArguments, tryCFunction } from '../core/try-c.js';
 import { buildTryProgram } from '../core/try-c-build.js';
 import { scratchEnv } from './server-helpers.js';
 
@@ -34,6 +34,9 @@ before(async () => { gcc = await serverAvrGcc({ log: () => {} }); });
 after(() => { if (was === undefined) delete process.env.SILINX_AVR_GCC_DIR; else process.env.SILINX_AVR_GCC_DIR = was; });
 
 test('#6592 the functions offered: scalar parameters and result; setup, loop and a pointer\'s left out', () => {
+  // (a static one: the caller's file cannot call it, and the reason says so, #11103)
+  assert.deepEqual(cFunctions('static int s(int x) { return x; }\nint f(void) { return s(1); }\n', 'a.c').map(f => f.name), ['f']);
+  assert.equal(noFunction('static int s(int x) { return x; }\n', 'a.c', 's'), 's is static: only a.c can call it, take its static off to try it');
   assert.deepEqual(cFunctions(INO, 'm.ino').map(f => [f.name, f.ret, f.params.map(p => p.type).join(' ')]),
     [['add', 'int', 'int int'], ['mul', 'unsigned long', 'unsigned long byte'], ['half', 'float', 'float'], ['neg', 'char', 'char'], ['led', 'void', 'bool'], ['forever', 'void', 'int']]);
   assert.deepEqual(parseArguments('3, -1, 0x10, 2.5, true'), { args: [3, -1, 16, 2.5, 1] });

@@ -34,7 +34,9 @@ void led(int on) {
   if (on) LATASET = 1; else LATACLR = 1;
 }
 void forever(void) { for (;;) hits++; }
-int main(void) { for (;;) add(1, 2); }
+void sleepy(void) { __asm__ volatile ("wait"); }
+static int hidden(int x) { return x * 2; }
+int main(void) { for (;;) add(1, hidden(2)); }
 `;
 const RUN = { timeout: 300000 };
 async function tried(fn, args, more = {}, text = C) {
@@ -59,7 +61,11 @@ test('#11103 the pin it changed; a function that does not return stopped at the 
   const f = await tried('forever', [], { maxCycles: 5000 });
   assert.equal(f.returned, false);
   assert.match(f.lines[0], /^forever\(\) did not return within \d+ cycles: stopped\.$/);
-  assert.deepEqual(await tried('nope', []), { error: 'no function \'nope\' of scalar parameters in main.c (its functions: add, low, plain, half, sq, third, depth, led, forever)' });
+  // (WAIT with no interrupt to end it: no further than the limit)
+  const w = await tried('sleepy', [], { maxCycles: 20000 });
+  assert.deepEqual([w.returned, w.cycles], [false, 20001]);
+  assert.deepEqual(await tried('hidden', [2]), { error: 'hidden is static: only main.c can call it, take its static off to try it' });
+  assert.deepEqual(await tried('nope', []), { error: 'no function \'nope\' of scalar parameters in main.c (its functions: add, low, plain, half, sq, third, depth, led, forever, sleepy)' });
   assert.deepEqual(await tried('add', [1]), { error: 'add takes 2 argument(s) (int a, int b), not 1' });
   assert.match((await tried('add', [1, 2], {}, C.replace('return a + b', 'return a + z'))).error, /^its program does not build: ERROR: pic32\/main\.c:6:\d+: 'z' undeclared/);
 });

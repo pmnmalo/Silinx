@@ -9,7 +9,7 @@
 // (msp430-gcc's registers: R12, R13:R12, R15..R12 for a double), the global variables it changed (by their C names, the
 // ELF's objects in the RAM), the device's pins it changed, its cycles from its entry to its return, the compiler's
 // warnings and the emulator's messages. Isomorphic module.
-import { cFunctions, cLines, TYPES } from './try-c.js';
+import { cFunctions, noFunction, cLines, TYPES } from './try-c.js';
 import { elfSymbols } from './elf-dwarf.js';
 import { deviceByName } from '../packages/silinx-msp430/src/devices.js';
 import { compilerMessages } from './avr-compile.js';
@@ -74,8 +74,8 @@ export function msp430Globals(elf, device) {
  */
 export async function tryMsp430Function({ build, device, files, file, fn, args = [], maxCycles = TRY_MSP430_CYCLES, dir = '' }) {
   if (!msp430Ram(device)) return { error: `an MSP430's C function is tried on an MSP430 (not ${device})` };
-  const fns = cFunctions(files[file] ?? '', file), f = fns.find(x => x.name === fn);
-  if (!f) return { error: `no function '${fn}' of scalar parameters in ${file} (its functions: ${fns.map(x => x.name).join(', ') || 'none'})` };
+  const f = cFunctions(files[file] ?? '', file).find(x => x.name === fn);
+  if (!f) return { error: noFunction(files[file] ?? '', file, fn) };
   if (args.length !== f.params.length) return { error: `${fn} takes ${f.params.length} argument(s) (${f.params.map(p => `${p.type} ${p.name}`).join(', ') || 'none'}), not ${args.length}` };
   const r = await build({ harness: msp430Harness(f, args) });
   if (!r.ok) return { error: `its program does not build: ${r.log.trim().split('\n').filter(l => /error/i.test(l)).slice(0, 2).join(' ') || r.log.trim().split('\n').slice(-2).join(' ')}` };

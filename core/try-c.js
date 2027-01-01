@@ -23,8 +23,18 @@ export const TYPES = {
 const typeOf = t => { const k = String(t).replace(/\bconst\b|\bvolatile\b|\bstatic\b|\binline\b/g, '').replace(/\s+/g, ' ').trim(); return TYPES[k] ? k : null; };
 
 /** The functions Try it offers in the C or C++ file `text` (its name `file`): [{ name, ret, params: [{ type, name }],
- *  line, proto }], those whose parameters and result are scalars (setup and loop left out). */
-export function cFunctions(text, file = '') {
+ *  line, proto }], those whose parameters and result are scalars (setup and loop left out, and a static one, which the
+ *  caller's file cannot call). */
+export const cFunctions = (text, file = '') => scalarFunctions(text, file).filter(f => !f.isStatic).map(({ isStatic, ...f }) => f);
+
+/** Why `fn` is none of the functions Try it offers in `file` (its text `text`). */
+export function noFunction(text, file, fn) {
+  const all = scalarFunctions(text, file);
+  if (all.some(f => f.name === fn && f.isStatic)) return `${fn} is static: only ${file} can call it, take its static off to try it`;
+  return `no function '${fn}' of scalar parameters in ${file} (its functions: ${all.filter(f => !f.isStatic).map(f => f.name).join(', ') || 'none'})`;
+}
+
+function scalarFunctions(text, file) {
   return inoFunctions(String(text)).defs.flatMap(d => {
     const m = /^(.*?)\b([A-Za-z_]\w*)\s*\((.*)\)\s*(const)?;$/.exec(d.proto);
     if (!m || ['setup', 'loop', 'main'].includes(m[2])) return [];
@@ -32,7 +42,7 @@ export function cFunctions(text, file = '') {
     const raw = m[3].trim() === '' || m[3].trim() === 'void' ? [] : m[3].split(',').map(p => p.trim());
     const params = raw.map(p => { const x = /^(.*?)([A-Za-z_]\w*)$/.exec(p); return x && typeOf(x[1]) && typeOf(x[1]) !== 'void' ? { type: typeOf(x[1]), name: x[2] } : null; });
     if (!ret || params.some(p => !p)) return [];
-    return [{ name: m[2], ret, params, line: d.line, proto: d.proto.replace(/^static\s+/, ''), c: /\.c$/i.test(file) }];
+    return [{ name: m[2], ret, params, line: d.line, proto: d.proto.replace(/^static\s+/, ''), c: /\.c$/i.test(file), isStatic: /\bstatic\b/.test(m[1]) }];
   });
 }
 
@@ -81,7 +91,7 @@ export async function tryCFunction({ build, board, files, main = null, file, fn,
   const b = mcuBoard(board);
   if (!b || !b.firmwares?.includes('elf')) return { error: `a C function is tried on an Arduino's sketch (not ${board})` };
   const f = cFunctions(files[file] ?? '', file).find(x => x.name === fn);
-  if (!f) return { error: `no function '${fn}' of scalar parameters in ${file} (its functions: ${cFunctions(files[file] ?? '', file).map(x => x.name).join(', ') || 'none'})` };
+  if (!f) return { error: noFunction(files[file] ?? '', file, fn) };
   if (args.length !== f.params.length) return { error: `${fn} takes ${f.params.length} argument(s) (${f.params.map(p => `${p.type} ${p.name}`).join(', ') || 'none'}), not ${args.length}` };
   const r = await build({ files, main, board, harness: harnessText(f, args) });
   if (!r.ok) return { error: `its program does not build: ${r.log.trim().split('\n').filter(l => /error/.test(l)).slice(0, 2).join(' ') || r.log.trim().split('\n').slice(-2).join(' ')}` };

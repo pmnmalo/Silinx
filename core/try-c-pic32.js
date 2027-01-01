@@ -36,8 +36,8 @@ export async function tryPic32Function({ build, files, file, fn, args = [], maxC
 async function callIn(elf, hex, entry, maxCycles) {
   const { Pic32Mcu } = await import('../packages/silinx-pic24/src/pic32/index.js');
   const { cpu, ports, bus, device } = new Pic32Mcu(hex);
-  // (its handler failing goes no further)
-  const to = pc => { const c0 = cpu.cycles; while (cpu.pc >>> 0 !== pc && cpu.cycles - c0 <= maxCycles && !cpu.log.some(m => m.kind === 'error')) cpu.step(); return cpu.pc >>> 0 === pc; };
+  // (its handler failing goes no further; a WAIT that nothing ends, no further than the limit)
+  const to = pc => { const c0 = cpu.cycles; while (cpu.pc >>> 0 !== pc && cpu.cycles - c0 <= maxCycles && !cpu.log.some(m => m.kind === 'error')) cpu.step(c0 + maxCycles + 1 - cpu.cycles); return cpu.pc >>> 0 === pc; };
   if (!to(entry)) return { error: `its program did not reach the function within ${maxCycles} cycles` };
   const pins = [...ports.pins.keys()], level = () => pins.map(p => ports.level(p));
   // (the RAM's addresses in the program, cached or not, are the same memory's)

@@ -9,7 +9,7 @@
 // variables it changed (by their C names, the ELF's symbols of its data sections), the board's pins it changed, its
 // cycles from its entry to its return. The code editor's Try it (web/js/try-routine-ui.js) and the MCP's try_it say
 // the same lines (core/try-c.js cLines). Isomorphic module, no DOM.
-import { cFunctions, cLines, TYPES } from './try-c.js';
+import { cFunctions, noFunction, cLines, TYPES } from './try-c.js';
 import { mcuBoard } from './bench-doc.js';
 import { isXc16 } from './xc16-compile.js';
 import { xc16Chip } from './xc16-chip.js';
@@ -56,8 +56,8 @@ export function pic24Globals(elf, ram = [0x800, 0x87ff]) {
 export async function tryPic24Function({ build, board, files, file, fn, args = [], maxCycles = TRY_PIC24_CYCLES }) {
   const b = mcuBoard(board);
   if (!isXc16({ board })) return { error: `a C function of XC16's is tried on a PIC24's or a dsPIC33's device (not ${board})` };
-  const fns = cFunctions(files[file] ?? '', file), f = fns.find(x => x.name === fn);
-  if (!f) return { error: `no function '${fn}' of scalar parameters in ${file} (its functions: ${fns.map(x => x.name).join(', ') || 'none'})` };
+  const f = cFunctions(files[file] ?? '', file).find(x => x.name === fn);
+  if (!f) return { error: noFunction(files[file] ?? '', file, fn) };
   if (args.length !== f.params.length) return { error: `${fn} takes ${f.params.length} argument(s) (${f.params.map(p => `${p.type} ${p.name}`).join(', ') || 'none'}), not ${args.length}` };
   const r = await build({ harness: pic24Harness(f, args) });
   if (!r.ok) return { error: `its program does not build: ${r.log.trim().split('\n').filter(l => /error/i.test(l)).slice(0, 2).join(' ') || r.log.trim().split('\n').slice(-2).join(' ')}` };

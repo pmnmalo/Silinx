@@ -2830,6 +2830,7 @@ function after the core's `init()`; the ELF's symbols give the function's addres
 the board's emulated chip (an Uno's ATmega328P, a Mega 2560's ATmega2560, a Leonardo's ATmega32U4) to the function's entry, then to its return (its return address from the stack): its result
 (avr-gcc's registers: r24, r25:r24, r25..r22; a float's), the globals it changed by their names, the pins, its cycles from
 entry to return. `try_it` with a C file and `arguments` does the same (a trusted project's).
+A `static` function is not offered, on any board: only its own file can call it, which the refusal says when it is asked for by name (#11103).
 
 **Try it a C function of a PIC24 or a dsPIC33** (#6652, #6541's phase 3, #11044, `core/try-c-pic24.js`, `server/xc16-try.js`): the editor of a
 device's `.c` offers its functions the same way. On the local server the program is built by the XC16 its Build
