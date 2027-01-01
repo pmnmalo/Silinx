@@ -3374,6 +3374,9 @@ including file's messages name the including file.
   struct's or the array's, keys and positions mixed, keys for a queue, positions for an associative array, a field the
   struct has not, two defaults, a target of no such type (a vector, `$display`'s argument). In a `.v` file Check
   Syntax warns that it is SystemVerilog.
+- **A VHDL real type or subtype** keeps its range (#12175): `'left`, `'high` and the others, an object's first value (its left bound,
+  `real'left` with no range), and a value out of it, which stops the simulation as an integer's does (#11973). An INTEGER to a negative power
+  stops it too, and a power past INTEGER's range has the warning of the other operators (IEEE 1076-1993, 7.2.7).
 - **A real printed** (#10558, IEEE 1800 21.2.1): with no format of its own, in every radix's task, and with `%p` it is
   written as `%g`; `%g`, `%f` and `%e` write what C's do (six digits when none are said, a value just between two to the
   even one); `%d` writes the nearest integer, a half away from 0.

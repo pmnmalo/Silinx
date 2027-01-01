@@ -227,7 +227,7 @@ export const declarationMethods = {
         while (!this.atEof() && !this.isKw('end')) this.next();
         this.expectKw('end'); this.expectKw('units'); if (this.isId()) this.next();
         type = { kind: 'time' };
-      } else if (isRealRange(r)) type = { kind: 'real' };
+      } else if (isRealRange(r)) type = { kind: 'real', range: r };
       else type = { kind: 'integer', range: r };
     } else if (this.acceptKw('record')) {
       const fields = [];

@@ -255,6 +255,7 @@ const HDL_PT_PATTERNS = [
   [/^cannot execute '(.*)'$/, "não é possível executar '$1'"],
   [/^operator (.*) on (arrays|strings|real values)$/, (m, o, w) => `operador ${o} sobre ${w === 'real values' ? 'valores reais' : w}`],
   [/^unknown operator (.*)$/, 'operador $1 desconhecido'],
+  [/^an INTEGER to a negative power, (.*)$/, 'um INTEGER elevado a uma potência negativa, $1'],
   [/^division by zero \(operator (.*)\)$/, 'divisão por zero (operador $1)'],
   [/^function (.*) ended without return$/, 'a função $1 terminou sem return'],
   [/^function (.*) returned nothing$/, 'a função $1 não devolveu nenhum valor'],

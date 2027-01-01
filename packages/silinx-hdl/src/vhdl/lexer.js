@@ -236,9 +236,9 @@ export function lex(src) {
       }
       adv(j - i);
       if (isReal) {
-        push({ type: 'real', value: Number(text) * Math.pow(10, exp), line: l0, col: c0 });
+        push({ type: 'real', value: Number(`${text}e${exp}`), line: l0, col: c0 });
       } else if (hasExp && exp < 0) {
-        push({ type: 'real', value: Number(text) * Math.pow(10, exp), line: l0, col: c0 });
+        push({ type: 'real', value: Number(`${text}e${exp}`), line: l0, col: c0 });
       } else {
         let v = BigInt(text || '0');
         if (hasExp) v *= 10n ** BigInt(exp);
