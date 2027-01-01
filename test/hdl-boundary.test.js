@@ -33,6 +33,7 @@ const FRONT_END = new Set([
   'elab-packed.js',   // (a packed array's elements and parts, out of elab-expr.js: #11133)
   'interp-format.js', 'interp-textio.js', 'interp.js', 'simulator.js',
   'interp-locals.js',   // (a local variable waited on: #8895)
+  'static-frame.js',   // (the variables of a Verilog task that is not automatic: #11963)
   'interp-assign.js',   // (the interpreter's assignments, out of interp.js: #9110)
   'native.js', 'util.js', 'values.js',
   'sv-queue.js',   // (SystemVerilog's dynamic arrays and queues: #8782)
