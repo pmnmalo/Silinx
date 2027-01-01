@@ -100,6 +100,8 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   let st = listed.find(t => t.id === (LEGACY[type]?.[0] || type)) || listed.find(t => t.id === (design ? 'sch' : 'hdl')) || listed.find(t => !t.hidden);   // default: Module (HDL); a microcontroller's first
   const noXadc = !/^(artix7|kintex7|spartan7|zynq)/.test(part?.family || '');   // (its device's, #11286)
   const Ps = await import('/core/zynq-ps-new.js'), noPs = !Ps.hasPs(S.project, `${at?.node ?? ''}/x`, benchNow());   // (loaded when used)
+  // (why the PS program `p`, its device's first, cannot be set on the bench beside others, or null)
+  const benchUnsaved = p => (Ps.psOnBench(S.project, p, benchNow()) && systemDocOf(BENCH_PATH)?.dirty ? `${BENCH_PATH} has unsaved changes: save it first` : null);
   const shown = () => listed.filter(t => !(t.hidden || (t.id === 'xadcwiz' && noXadc) || (t.id === 'ps' && noPs)) || t === st);
   // language of HDL modules and test benches (Define Module / Associate Source pages)
   // (a multi-device project's: in the node's folder, in its base language, #5488)
@@ -155,7 +157,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     render: () => h('div', {}, offered.length && imports ? tabs : null, newPane, importPane),
     onShow: () => setTimeout(() => (mode === 'new' ? fname : null)?.focus(), 0),
     noNext: () => mode === 'new' && !!st.only,   // a wizard-only type: Wizard >
-    validate: () => (mode === 'import' ? (!files.files.length ? 'Select the files to import.' : null) : fileOk()),
+    validate: () => (mode !== 'import' ? fileOk() : !files.files.length ? 'Select the files to import.' : ps && [...files.files].some(f => /\.c$/i.test(f.name)) ? benchUnsaved(`${at?.node ?? ''}/ps/x.c`) : null),
   };
   // the file name and the location; Wizard (#958) opens the type's wizard with them (it asks the rest on its pages)
   const nameOf = () => sourceBase(fname.value);
@@ -173,7 +175,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
       if (st.id === 'ps') {   // (in ps/, #4686; its device's part of the bench written too, beside others, #11686)
         const why = Ps.newPsRefusal(S.project, p, benchNow());
         if (why) return why;
-        if (Ps.psOnBench(S.project, p, benchNow()) && systemDocOf(BENCH_PATH)?.dirty) return `${BENCH_PATH} has unsaved changes: save it first`;
+        if (benchUnsaved(p)) return benchUnsaved(p);
       }
       if (!['hdl', 'mem', 'lab', 'ps', ...FIRMWARE].includes(st.id)) {
         const r = reservedError(n.split('/').pop().replace(/[^A-Za-z0-9_]/g, '_'));
@@ -286,7 +288,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     extra: { label: 'Wizard >', value: 'wizard', shown: p => p === p1 && mode === 'new', disabled: () => !st?.wiz, validate: wizardError },
   });
   if (!ok) return;
-  if (mode === 'import') return importSources([...files.files], { node, ps });
+  if (mode === 'import') { const copy = () => importSources([...files.files], { node, ps }); return ps ? runAction('Add Source…', copy) : copy(); }   // (a PS's: one Undo with its device's setting, #11686)
   if (ok === 'wizard') return openWizard(st.wiz, { name: nameOf(), location: where(), lang: L(), choice: langSel.value, ext: st.ext,
     back: () => newSourceWizard({ type: st.id, name: fname.value.trim(), location, node }) });
   const n = nameOf();

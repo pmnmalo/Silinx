@@ -6,6 +6,9 @@
 // warnings; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { deviceFolders, oldSystemProject } from './old-system.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
@@ -361,4 +364,27 @@ uiTest('#11686 a Zynq alone, from its row\'s [Add]: the same, one Undo for the p
   await page.waitFor(() => !window.SilinxApp.S.fileTree.includes('zybo_z7/ps/main.c'), [], { what: 'the program undone' });
   assert.deepEqual(await psOnDisk('ZynqLone'), { zybo_z7: null });
   assert.deepEqual(await problems(page), []);
+});
+uiTest('#11686 the PS row\'s Import Files beside another device: the first .c its program on the open bench, one Undo for the files and the setting; an unsaved bench refused', E, async (page) => {
+  await openBench(page, 'ZynqImp');
+  const files = ['led.h', 'app.c', 'led.c'].map((f) => path.join(os.tmpdir(), `silinx-${process.pid}-${f}`)), names = files.map((f) => `zybo/ps/${path.basename(f)}`);
+  for (const f of files) fs.writeFileSync(f, '/* imported */\n');
+  try {
+    await clickTag(page, 'PS', 'add');
+    await page.waitDialog('Add Source');
+    await page.click('.dlg-overlay .add-source-tabs [data-tab=import]');
+    await page.setFiles('.dlg-overlay input[type=file]', files);
+    await page.eval(() => { window.Silinx.active.dirty = true; });
+    await page.dialogButton('Finish');
+    await page.waitFor(() => document.querySelector('.dlg-overlay')?.textContent.includes('bench.circ.json has unsaved changes: save it first'), [], { what: 'the refusal' });
+    await page.eval(() => { window.Silinx.active.dirty = false; });
+    await page.dialogButton('Finish');
+    await page.waitNoDialog();
+    await page.waitConsole(/^Added 3 source file\(s\)\.$/m);
+    assert.deepEqual(await psOnDisk('ZynqImp'), { zybo: names[1], b2: null });
+    await page.menu('Edit', 'Undo Add Source');
+    await page.waitFor((ns) => !ns.some((n) => window.SilinxApp.S.fileTree.includes(n)), [names], { what: 'the files undone' });
+    assert.deepEqual(await psOnDisk('ZynqImp'), { zybo: null, b2: null });
+    assert.deepEqual(await problems(page), []);
+  } finally { for (const f of files) fs.rmSync(f, { force: true }); }
 });

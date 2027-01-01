@@ -283,6 +283,8 @@ export const TRANSFER_TOOLS = [
       if (!written.length) return { text: [...lines, 'No source file added.'].join('\n'), data: { project: name, added: [], refused, constraints: null }, isError: true, untrusted: 'the names of the files copied' };
       // the association (role) of exactly the files written, and the constraints file
       await P.updateProject(name, p => assignImported(p, written, role, tree, at, { ps }));
+      // (a PS's first .c its device's program, alone or beside others, #11686)
+      if (ps) { const files = await P.fileTree(name); await (await import('../core/zynq-ps-new.js')).importedPs(P, name, written, before, { files, texts: await benchTexts(name, files, (await import('../core/bench-doc.js')).benchFileOf(files)) }); }
       // a drawing: its HDL file made (#3184), as the interface does when it reads the project again
       const { adoptDrawing, syncDrawing } = await import('./drawing-sync.js');
       for (const f of written.filter(f => VIEW_RE.test(f))) {

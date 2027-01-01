@@ -7,18 +7,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+import { mcpTools } from './mcp-tools.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-new-source-ps-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
-let id = 0;
-async function call(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const mcp = mcpTools(handle), ok = mcp.ok;
+const call = async (name, args) => { const { text, isError } = await mcp.call(name, args); return { text, isError }; };
 const BENCH = 'bench.circ.json';
 const at = (name, rel) => path.join(tmp, 'ws', name, rel);
 const benchText = (name) => fs.readFileSync(at(name, BENCH), 'utf8');
@@ -96,6 +93,44 @@ test('#11686 new_source ps: refused for a device with no PS, the bench and a pla
     { text: 'new_source: its PS\'s program zybo/src/main.c is not in zybo/ps/', isError: true });
   assert.equal(benchText('no'), before);
   for (const f of ['b2/ps/main.c', 'ps/main.c', 'src/main.c', 'zybo/src/main.c', 'uno/ps/main.c']) assert.equal(has('no', f), false, f);
+});
+
+test('#11686 import_source with ps: the first .c imported its device\'s program beside others too, never over one set; none for a header', async () => {
+  const ex = path.join(tmp, 'exchange');
+  fs.mkdirSync(ex, { recursive: true });
+  process.env.SILINX_MCP_FOLDER = ex;
+  for (const f of ['led.h', 'app.c', 'led.c', 'next.c']) fs.writeFileSync(path.join(ex, f), `/* ${f} */\n`);
+  const add = (project, files, node) => ok('import_source', { project, files, ps: true, ...(node ? { node } : {}) });
+  await bench('imp', [['fpga-basys2', 'b2'], ZYBO, ['fpga-pynq-z1', 'pynq']]);
+  const none = benchText('imp');
+  await add('imp', ['led.h'], 'zybo');
+  assert.equal(benchText('imp'), none, 'a header is no program');
+  // (several at once: the first .c, as for a Zynq alone)
+  assert.match((await add('imp', ['led.h', 'app.c', 'led.c'], 'pynq')).text, /Added 3 source file\(s\)\.$/m);
+  assert.deepEqual(programs('imp'), { b2: null, zybo: null, pynq: 'pynq/ps/app.c' });
+  await add('imp', ['led.c'], 'zybo');
+  assert.deepEqual(programs('imp'), { b2: null, zybo: 'zybo/ps/led.c', pynq: 'pynq/ps/app.c' });
+  const set = benchText('imp');
+  await add('imp', ['next.c'], 'zybo');
+  assert.ok(has('imp', 'zybo/ps/next.c'));
+  assert.equal(benchText('imp'), set, 'one set already is kept');
+  // (one set by hand)
+  await bench('imph', [ZYBO, ['arduino-uno', 'uno']]);
+  await ok('edit_circuit', { project: 'imph', path: BENCH, operations: [{ op: 'set', id: 'F1', ps: 'zybo/ps/mine.c' }] });
+  await add('imph', ['app.c'], 'zybo');
+  assert.equal(programs('imph').zybo, 'zybo/ps/mine.c');
+  // (alone: the same)
+  await ok('new_project', { name: 'impa', board: 'zybo-z7' });
+  await add('impa', ['led.h', 'app.c', 'led.c']);
+  assert.deepEqual(programs('impa'), { zybo_z7: 'zybo_z7/ps/app.c' });
+});
+
+test('#11686 a lone Zynq with no constraints file: its first program set, made or imported', async () => {
+  for (const [name, make] of [['bare1', () => ps('bare1', 'app')], ['bare2', () => call('import_source', { project: 'bare2', files: ['app.c'], ps: true })]]) {
+    await bench(name, [ZYBO]);
+    assert.equal((await make()).isError, false);
+    assert.deepEqual(programs(name), { zybo: 'zybo/ps/app.c' });
+  }
 });
 
 test('#11686 the program and its device\'s setting: both written or neither', async () => {

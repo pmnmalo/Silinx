@@ -534,6 +534,8 @@ export async function importSources(files, { role: first = 'design', title = 'Ad
   const pj = assignImported(await api.project(S.project.name), written, role.value, tree, at?.node, { ps });
   delete pj.fileTree;
   await api.saveProject(pj.name, pj);
+  // (a PS's first .c its device's program, alone or beside others, #11686)
+  if (ps) await (await import('/core/zynq-ps-new.js')).importedPs((await import('./page-store.js')).pageStore(), pj.name, written, S.project, { files: [...tree, ...written], texts: designState.viewTexts || {} });
   await app.reloadProject();
   appLog(`Added ${written.length} source file(s).`, 'ok');
   for (const d of reservedNameDiags().filter(d => written.includes(d.file))) appLog(`WARNING:${d.tool} - "${d.file}" Line ${d.line}: ${d.message}`, 'warn');
