@@ -664,8 +664,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
   const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc, file: DE.file, task: decl.kind === 'task' };
   if (DE.lang === 'vhdl') { FE.boundFn = fn; FE.turn = exact || !!entry.turn; }   // (a turn of one that calls itself: elab-stmt.js)
   if (DE.inPackage) fn.scope = `${DE.inst.path}::${decl.name}`;   // (its %m: p::f, UVM's uvm_instance_scope, #8665)
-  // a Verilog task or function that is not automatic: its variables are static, one set for every call
-  if (DE.lang === 'verilog' && !decl.automatic) makeStatic(fn, entry);
+  if (DE.lang === 'verilog' && !decl.automatic) makeStatic(fn, entry);   // (its variables one set for every call)
   if (!sigActuals) entry.cache.set(key, fn);
   if (DE.lang === 'verilog') namedTask(DE, FE, fn);
   const fail = () => { if (!sigActuals && entry.cache.get(key) === fn) entry.cache.delete(key); };

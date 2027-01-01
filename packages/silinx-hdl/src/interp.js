@@ -3,11 +3,11 @@
 //
 // Bound expression nodes (produced by elaborate.js) all carry `t` (ElType) and optionally `ew`
 // (evaluation width from Verilog context sizing). See elaborate.js for the node catalogue.
+import { calleeFrame } from './static-frame.js';
 import { stdPosition, weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
-import { calleeFrame } from './static-frame.js';
 import { evalSvs, formatDisplay, imageOf, setTimeFormat, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
