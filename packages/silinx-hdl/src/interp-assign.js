@@ -65,7 +65,20 @@ function resolve(L, ctx, out) {
       const base = [];
       resolve(L.base, ctx, base);
       const i = evalE(L.index, ctx);
-      out.push({ ...base[0], chr: i.x ? -1 : V.toNum(i) - 1, whole: false });
+      const at = i.x ? -1 : V.toNum(i) - 1, of = base[0].chrs;   // (of a slice's: an alias of one)
+      if (of != null && at >= of) throw new SimError(`index ${at + 1} out of range for a string of length ${of}`);
+      out.push({ ...base[0], chr: at < 0 ? at : (base[0].chr ?? 0) + at, chrs: null, whole: false });
+      return;
+    }
+    case 'strslice': {   // s(l to r) := "…" (#12087): the characters from chr, as many as chrs; null: nothing written
+      const base = [];
+      resolve(L.base, ctx, base);
+      const l = evalE(L.left, ctx), r = evalE(L.right, ctx);
+      if (l.x || r.x) throw new SimError('a string slice with an unknown bound');
+      const a = V.toNum(l), b = V.toNum(r);
+      if (L.dir === 'downto' || a > b) return;
+      if (base[0].chrs != null && (a < 1 || b > base[0].chrs)) throw new SimError(`slice ${a} to ${b} out of range for a string of length ${base[0].chrs}`);
+      out.push({ ...base[0], chr: (base[0].chr ?? 0) + a - 1, chrs: b - a + 1, whole: false });
       return;
     }
     case 'bit': case 'slice': case 'dslice': case 'pslice': {
@@ -103,6 +116,7 @@ function resolve(L, ctx, out) {
 
 // New value of one array element after applying write wr (wr.elem) with value val.
 export function applyElem(old, wr, val) {
+  if (wr.chr != null) return applyWrite(old, { ...wr, path: null, elem: null }, val);   // (a record's string: some of its characters, #12087)
   if (wr.two) val = V.twoState(val);   // (#8805)
   if (wr.sub || Array.isArray(old) || isStr(old) || V.isObj(old)) return Array.isArray(val) ? val.slice() : val;   // (a class handle, #8804)   // (a string element: SystemVerilog's, #8782)
   return wr.lo === 0 && wr.w === old.w ? { ...V.resize(val, old.w), s: old.s } : V.setBits(old, wr.lo, wr.w, V.resize(val, wr.w));
@@ -113,8 +127,14 @@ export function applyElem(old, wr, val) {
 // write may update it in place (inPlace) instead of copying the whole memory.
 export function applyWrite(cur, wr, val, inPlace = false) {
   if (wr.two) val = V.twoState(val);   // (a 2-state variable's bits: an x or a z 0, #8805)
-  if (wr.chr != null) {   // s(i) := c
+  if (wr.chr != null && !wr.path && wr.elem == null) {   // s(i) := c
     const str = toStr(cur);
+    if (wr.chrs != null) {
+      const s = toStr(val), end = wr.chr + wr.chrs;
+      if (wr.chr < 0 || end > str.length) throw new SimError(`slice ${wr.chr + 1} to ${end} out of range for a string of length ${str.length}`);
+      if (s.length !== wr.chrs) throw new SimError(`a string of length ${s.length} given to a slice of ${wr.chrs}`);
+      return { str: str.slice(0, wr.chr) + s + str.slice(end) };
+    }
     if (wr.chr < 0 || wr.chr >= str.length) throw new SimError(`index ${wr.chr + 1} out of range for a string of length ${str.length}`);
     return { str: str.slice(0, wr.chr) + String.fromCharCode(Number(val.v & 255n)) + str.slice(wr.chr + 1) };
   }
