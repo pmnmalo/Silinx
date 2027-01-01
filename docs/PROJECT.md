@@ -1041,6 +1041,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   before its other declarations, `function [3:0] low_4(input [31:0] value);`, and calls it, `low_4(x - 30)`; `low_4_signed` keeps the sign. Its input
   is of 32 bits, or of the expression's own when it is longer (`low_4_of_40`), so that no tool warns of bits lost at the call. The name is one that
   the unit has not (`low_4_2`). A process's variable or a loop's integer has a part-select, `n[3:0]`.
+* **An integer that may be negative beside one that never is, in a translated file** (#12233): Verilog reads an expression as unsigned when one of its
+  operands is, and extends the signed ones with zeros. Where the result is longer than they are, and in a quotient, a remainder or a comparison, the
+  one never negative is signed with a 0 on its left: `i + to_integer(c)` in more bits is `$signed({1'b0, i}) + c`, `h = m` is `h == $signed({1'b0, m})`.
+  A target with no more bits than they have takes `i + c`. A quotient by what may be -1 has one bit more than its dividend (-32 / -1 is 32).
+  This is in a module whose every width is a plain number: one with a range that reads a name (a generic's, a constant's), a parameter with no range,
+  or an instance with such ports or of an entity that is not there, is translated without it, and there a value may still be wrong (#12243). Where
+  an expression reads such a width, the whole source is translated without it, the other modules of the file too. A function of a package is copied
+  into the module that calls it, and counts as that module's own.
 * **What drives a signal in a translated file** (#11671, #11690, `core/translate-drivers.js`), in the forms that every tool builds, XST for the
   Spartan-3E being the one that loses a value in the others:
   * constants given to signals, or to parts of constant bounds, each bit once: an `assign` each (`assign y[3:1] = 3'b101;`);
