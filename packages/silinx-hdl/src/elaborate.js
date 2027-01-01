@@ -18,10 +18,10 @@ import {
   BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, ofPrefix, packedElem, partNode, positional, sliceNode, pickOverload } from './elab-expr.js';
 import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, selfCallWarnings, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
+import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
 import { arrayOf, constrain, elementsFit, noBounds, partly, recordOf, settled, withBounds } from './elab-bounds.js';
-import { outsideErrors, valueWithin } from './elab-turns.js';
+import { outsideErrors, selfCallWarnings, valueWithin } from './elab-turns.js';
 import { boundType, defLiterals, enumOf, indexOf, literalsUse, markType, usedBoth, wholeType } from './elab-literal.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';

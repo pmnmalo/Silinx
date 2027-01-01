@@ -22,7 +22,6 @@ import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { actualProblem } from './vhdl/actual.js';
 export { settleDefparams } from './elab-defparam.js';
 export { portStarts } from './sim-vhdl-drivers.js';
-export { selfCallWarnings } from './static-frame.js';
 import {
   BIT, BOOL, ElabError, FrameBuilder, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, collectRW, constOf, ctxSize,
   defaultValue, diag, elabType, evalRange, exprText, findModule, fitAny, fitVal, fold, isConstNode, isLvalueExpr, packageScope, rangeCheck,

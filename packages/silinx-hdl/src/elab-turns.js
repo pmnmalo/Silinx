@@ -5,6 +5,7 @@
 import { walk } from './bound-walk.js';
 import { bitpos } from './interp.js';
 import * as V from './values.js';
+export { selfCallWarnings } from './static-frame.js';   // (for elaborate.js)
 
 const NOT_CODE = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers', 'span']);
 const VISITS = 300000;   // (the most nodes looked at in a body: past it nothing more is said)
