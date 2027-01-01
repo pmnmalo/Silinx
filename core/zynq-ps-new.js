@@ -31,7 +31,7 @@ export function newPsRefusal(pj, path, at) {
   return psOfBoard(project.board) ? psProgramError(path, node) : `${node} has no PS: a Zynq board's (${zynqBoardsSaid()})`;
 }
 
-// the PS program `path` set as that of the bench's device `node` (null: a lone one's) in the store `W`, when it has none:
+// the PS program `path` set as that of the bench's device `node` (null: a lone one's) in the store `W`, when it has none, on its part or in the project:
 // whether it was. On its part of the bench, a lone one's too: a project saved without its `ps` keeps its part's, so an
 // Undo would not take it off (core/device-settings.js). One with no part, or its ps/ at the project's
 // root (a project of before its devices' folders): the project's.
@@ -39,7 +39,8 @@ async function setPs(W, name, node, path) {
   const m = normalizeCircuit(JSON.parse(await W.readFile(name, BENCH_PATH).catch((e) => { if (node == null) return '{}'; throw e; })));
   const part = node == null ? settingsPart(m) : m.parts.find((p) => String(p.label || p.id) === node);
   if (!part && node != null) throw new Error(`no device '${node}' on the bench`);
-  if (part?.ps) return false;
+  // (a lone one's may be in its silinx.json still: a project of before format 5, imported or edited by hand)
+  if (part?.ps || (node == null && (await W.readProject(name)).ps)) return false;
   if (node == null && (!part || psProgramError(path, String(part.label || part.id)))) { await W.updateProject(name, (p) => withBoardPs(p, path)); return true; }
   const r = setNodeProps(m, part.id, { ps: path });
   if (r.error) throw new Error(r.error);

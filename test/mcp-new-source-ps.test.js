@@ -122,7 +122,7 @@ test('#11686 import_source with ps: the first .c imported its device\'s program 
   // (a project of before its devices' folders, its ps/ at the root: the project's setting)
   const old = { board: 'zybo-z7', files: [] }, kept = [];
   const { importedPs } = await import('../core/zynq-ps-new.js');
-  await importedPs({ readFile: async () => JSON.stringify({ parts: [{ id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'zybo_z7' }], wires: [] }), writeFile: async () => assert.fail('the bench is not written'), updateProject: async (n, fn) => { kept.push(fn(old).ps); } }, 'old', ['ps/main.c'], old, {});
+  await importedPs({ readProject: async () => old, readFile: async () => JSON.stringify({ parts: [{ id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'zybo_z7' }], wires: [] }), writeFile: async () => assert.fail('the bench is not written'), updateProject: async (n, fn) => { kept.push(fn(old).ps); } }, 'old', ['ps/main.c'], old, {});
   assert.deepEqual(kept, ['ps/main.c']);
   // (alone: the same)
   await ok('new_project', { name: 'impa', board: 'zybo-z7' });
@@ -135,6 +135,32 @@ test('#11686 a lone Zynq with no constraints file: its first program set, made o
     await bench(name, [ZYBO]);
     assert.equal((await make()).isError, false);
     assert.deepEqual(programs(name), { zybo: 'zybo/ps/app.c' });
+  }
+});
+
+test('#11686 a lone Zynq\'s program set in its silinx.json only, not on its part: kept, made or imported, in both places', async () => {
+  const P = await import('../server/projects.js');
+  const MINE = 'zybo_z7/ps/mine.c', text = 'int main(void) { for (;;) ; }\n';
+  const { newPsProgram } = await import('../core/zynq-ps-new.js');
+  for (const format of ['its format', 'no format']) {
+    for (const [how, make] of [['new_source', (n) => ps(n, 'app')], ['import_source', (n) => call('import_source', { project: n, files: ['app.c'], ps: true })],
+      ['newPsProgram', async (n) => { assert.deepEqual(await newPsProgram(P, n, null, 'zybo_z7/ps/app.c', 'int x;\n'), { set: false }); return { isError: false }; }]]) {
+      const name = `json_${how}_${format.replace(' ', '_')}`, what = `${how}, ${format}`;
+      await ok('new_project', { name, board: 'zybo-z7' });
+      const json = JSON.parse(fs.readFileSync(at(name, 'silinx.json'), 'utf8'));
+      if (format === 'no format') delete json.format;
+      fs.writeFileSync(at(name, 'silinx.json'), JSON.stringify({ ...json, ps: MINE }));
+      fs.mkdirSync(at(name, 'zybo_z7/ps'), { recursive: true });
+      fs.writeFileSync(at(name, MINE), text);
+      assert.deepEqual([(await P.readProject(name)).ps, programs(name)], [MINE, { zybo_z7: null }], what);
+      const r = await make(name);
+      assert.equal(r.isError, false, r.text);
+      assert.ok(has(name, 'zybo_z7/ps/app.c'), what);
+      // (on its part only when a write of the project moved it there, as an import's does: the same one)
+      assert.equal((await P.readProject(name)).ps, MINE, what);
+      assert.ok([null, MINE].includes(programs(name).zybo_z7), `${what}: ${programs(name).zybo_z7}`);
+      assert.equal(fs.readFileSync(at(name, MINE), 'utf8'), text);
+    }
   }
 });
 
