@@ -31,6 +31,7 @@ const FRONT_END = new Set([
   'elab-turns.js',   // (the indices of each turn of a loop: #11614)
   'elab-aggregate.js',   // (the aggregates, out of elab-expr.js: #11599)
   'elab-packed.js',   // (a packed array's elements and parts, out of elab-expr.js: #11133)
+  'vhdl-strings.js',   // (a VHDL string's own bounds: #12140)
   'interp-format.js', 'interp-textio.js', 'interp.js', 'simulator.js',
   'interp-locals.js',   // (a local variable waited on: #8895)
   'interp-assign.js',   // (the interpreter's assignments, out of interp.js: #9110)
