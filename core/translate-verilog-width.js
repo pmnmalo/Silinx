@@ -16,6 +16,9 @@
 //   deep     its low bits come from higher ones (>>, /): never cut before it
 //   frag     its value changes with its context's sign (>>>, a signed quotient, an operand extended)
 //   wide     (w) => the same expression, its own width w
+//   inner    a signed number that may be negative is among the operands of its context's sign, though it is itself unsigned in Verilog, or never
+//            negative (an abs): what would extend it has to sign it first (#12233)
+//   sign     () => the same operation, every operand signed
 // A result with no w (a time, a string, a width not known) is left as it is.
 import { isIdent } from './ident.js';
 import { cannot } from './translate-util.js';
@@ -67,9 +70,20 @@ const atLeast = (a, b) => same(a, b) || (a?.n != null && b?.n != null ? a.n > b.
 const larger = ws => ws.reduce((a, b) => (atLeast(a, b) ? a : atLeast(b, a) ? b : { n: null, c: null, of: [a, b].flatMap(x => x?.of ?? [x]) }));
 const holds = (V, w) => atLeast(V, w) || !!V?.of?.some(x => atLeast(x, w));
 const own = rs => larger(rs.map(r => r.V));
+const hasSign = r => r.inner || r.S && !r.nn;
+// #12233's correction, on for a module whose every width is a number: one of a generic's would lose the carry of what is signed. `unsure`: such a
+// width was met, and the source is translated again with it off (core/translate-source.js), its text as it was.
+let mixed = false, unsure = false;
+export const mixSigns = on => { mixed = on; unsure = false; };
+export const wasUnsure = () => unsure;
+const sure = (...ws) => { if (ws.some(w => w?.n == null)) unsure = true; };
 
 /** What a value of its own (a name, a literal, one cut) is: its VHDL width and sign, and Verilog's when they differ. */
-export const leaf = (r, w, s, more = {}) => (w ? { ...r, w, s, V: w, S: !!s, low: false, tight: false, short: false, leaf: false, deep: false, frag: false, int: false, nn: false, wide: null, ...more } : r);
+export function leaf(r, w, s, more = {}) {
+  if (!w) return r;
+  sure(w, more.V ?? w);
+  return { ...r, w, s, V: w, S: !!s, low: false, tight: false, short: false, leaf: false, deep: false, frag: false, inner: false, int: false, nn: false, wide: null, sign: null, ...more };
+}
 export const intLeaf = (r, more = {}) => leaf(r, W32, true, { int: true, ...more });
 const boolLeaf = (c, p) => leaf({ c, p, t: 'bool' }, bits(1), false);
 
@@ -138,6 +152,7 @@ export function sizedOf(r) {
 /** Signed, in Verilog too; an integer that Verilog has unsigned given its 0 sign bit. */
 export function signed(r) {
   if (r.S) return r;
+  if (r.int && r.inner && r.sign && (r.short || r.frag)) return { ...r.sign(), nn: r.nn };
   if (r.int && r.nn && !(r.V.n >= 32) && !(r.w.n >= 32 && r.short)) {
     const x = alone(r);
     return { ...x, c: `$signed({1'b0, ${x.c}})`, p: ATOM, S: true, V: x.V.n != null ? bits(x.V.n + 1) : { n: null, c: x.V.c && `${parens(x.V.c)}+1` }, wide: null, frag: false };
@@ -160,7 +175,7 @@ function unsigned(r) {
 // operands whose sign counts: signed ones all signed in Verilog, unsigned ones not all signed
 function signs(rs) {
   const vec = rs.filter(r => !r.int);
-  const neg = vec.length ? vec.some(r => r.s === true) : !rs.every(r => r.nn);
+  const neg = vec.length ? vec.some(r => r.s === true) : rs.some(r => !r.nn || r.inner);
   if (neg) return rs.map(signed);
   if (!vec.length) return rs;
   const k = rs.every(r => r.S) ? rs.findIndex(r => !r.int) : -1;
@@ -186,9 +201,9 @@ function ring(rs, w) {
   }
   const V = own(rs);
   // the operands Verilog extends, or that hold one: of the context's sign
-  const ext = r => r.frag || !atLeast(r.V, r.int ? V : w) && !r.short;
+  const ext = r => r.frag || !atLeast(r.V, r.int ? V : w) && (!r.short || mixed && r.int && hasSign(r));
   const S = rs.every(r => r.S);
-  if (rs.some(r => ext(r) && (r.int ? r.S && !r.nn && !S : r.s === true && !S))) rs = rs.map(signed);
+  if (rs.some(r => ext(r) && (r.int ? hasSign(r) && !S : r.s === true && !S))) rs = rs.map(signed);
   else if (rs.some(r => ext(r) && !r.int && r.s === false && r.S)) rs = rs.map(r => (r.int ? r : unsigned(r)));
   return rs;
 }
@@ -197,7 +212,7 @@ const ringInfo = (rs, w, more) => {
   const known = V.n != null && w.n != null;
   const short = known ? V.n < w.n : !same(V, w) && rs.some(r => r.short);
   return { w, V, S, s: int ? !rs.every(r => r.nn) : vec.some(r => r.s === true) ? true : vec.some(r => r.s === false) ? false : null, int, nn: int && rs.every(r => r.nn),
-    tight: rs.some(r => r.tight), short, leaf: false, deep: rs.some(r => r.deep), frag: rs.some(r => r.frag) || S && rs.some(r => !atLeast(r.V, w)), ...more };
+    tight: rs.some(r => r.tight), short, leaf: false, deep: rs.some(r => r.deep), frag: rs.some(r => r.frag) || S && rs.some(r => !atLeast(r.V, w)), inner: mixed && rs.some(hasSign), ...more };
 };
 
 // an integer's low w bits, read as signed (s), or not: then one never negative
@@ -240,13 +255,15 @@ export function factorOf(v, i, { lo, hi }) {
 }
 /** a o b, of numbers, their logical operators and shifts included; t: the result's kind. */
 export function binaryOf(o, a, b, t) {
+  if (a.inner || b.inner) sure(a.w, b.w);
   if (!a.w || !b.w) return { ...text(o, a, b), t };
   if (['==', '!=', '<', '<=', '>', '>='].includes(o)) {
     let rs = level([a, b]);
     const eq = /^[!=]=$/.test(o);
     // (equal or not: integers' signs count only where Verilog extends one that may be negative)
-    if (eq && rs.every(r => r.int) && rs.every(r => r.nn || r.V.n >= 32 && !r.frag)) { const r = text(o, ...rs); return boolLeaf(r.c, r.p); }
-    if (!eq || !same(rs[0].V, rs[1].V) || rs.some(r => r.frag)) rs = level(signs(rs));
+    if (eq && rs.every(r => r.int) && rs.every(r => r.nn && !r.inner || r.V.n >= 32 && !r.frag)) { const r = text(o, ...rs); return boolLeaf(r.c, r.p); }
+    // (-1 and 3 of 2 bits are both 11, #12233)
+    if (!eq || !same(rs[0].V, rs[1].V) || rs.some(r => r.frag) || mixed && rs.some(hasSign) && !rs.every(r => r.S)) rs = level(signs(rs));
     const r = text(o, ...rs);
     return boolLeaf(r.c, r.p);
   }
@@ -259,7 +276,7 @@ export function binaryOf(o, a, b, t) {
   const rs = ring([a, b], w), info = ringInfo(rs, w);
   const logic = o === '&' || o === '|' || o === '^';
   return { ...text(o, ...rs), t, ...info, low: logic ? (o === '&' && info.s !== true && !info.S ? rs.every(r => r.low || r.S) : rs.some(r => r.low)) : !info.int, nn: info.nn && (o !== '-' || lessThan(b, a)), min: o === '-' && lessThan(b, a) ? a.min - Number(b.c) : null, s: info.int && o === '-' ? !(info.nn && lessThan(b, a)) : info.s,
-    wide: n => binaryOf(o, widen(rs[0], n), rs[1], t) };
+    wide: n => binaryOf(o, widen(rs[0], n), rs[1], t), sign: () => binaryOf(o, signed(rs[0]), signed(rs[1]), t) };
 }
 // an integer literal no more than what the other is at least (N - 1, N a positive)
 const lessThan = (k, x) => k.t === 'int' && /^\d+$/.test(k.c) && x.min >= Number(k.c);
@@ -270,20 +287,23 @@ function product(a, b, t) {
   const [wa, wb] = [len(a, b), len(b, a)];
   const w = int ? W32 : wa.n != null && wb.n != null ? bits(wa.n + wb.n) : { n: null, c: wa.c && wb.c ? `${parens(wa.c)}+${parens(wb.c)}` : null };
   let rs = [a, b].map(alone);
-  if (!int || rs.some(r => !r.S) && rs.some(r => r.S && !r.nn)) rs = signs(rs);
+  if (!int || rs.some(r => !r.S) && rs.some(hasSign)) rs = signs(rs);
   const V = own(rs), info = ringInfo(rs, w);
-  return { ...text('*', ...rs), t, ...info, low: false, tight: false, short: !atLeast(V, w), frag: int ? info.frag : info.S, wide: n => product(widen(rs[0], n), rs[1], t) };
+  return { ...text('*', ...rs), t, ...info, low: false, tight: false, short: !atLeast(V, w), frag: int ? info.frag : info.S, wide: n => product(widen(rs[0], n), rs[1], t), sign: () => product(signed(rs[0]), signed(rs[1]), t) };
 }
 function quotient(o, a, b, t) {
   const int = a.int && b.int, w = int ? W32 : o === '%' && !b.int ? b.w : a.int ? b.w : a.w;
   let rs = level(signs(level([a, b])));
+  // (the least number by -1, -32 / -1 of 6 bits: one bit more, #12233)
+  const n = own(rs).n;
+  if (mixed && int && o === '/' && n < 32 && hasSign(rs[0]) && !/^-?\d+$/.test(a.c) && !b.nn && (!/^-\d+$/.test(b.c) || b.c === '-1')) rs = level([widen(rs[0], bits(n + 1)), rs[1]]);
   let V = own(rs);
   // (a carry left in an operand: right in this width only, which then has to be the result's)
   if (rs.some(r => r.low || r.tight) && !same(V, w)) rs = level(rs, true);
   V = own(rs);
   const info = ringInfo(rs, w), neg = info.S && !info.nn;
-  return { ...text(o, ...rs), t, ...info, low: !int && neg && o === '/' && !b.nn, tight: rs.some(r => r.low || r.tight), short: rs.some(r => r.short && !atLeast(V, r.w)), deep: true, frag: neg,
-    ...(int ? { w: atLeast(V, W32) ? W32 : V } : {}), wide: n => quotient(o, widen(rs[0], n), rs[1], t) };
+  return { ...text(o, ...rs), t, ...info, low: !int && neg && o === '/' && !b.nn, tight: rs.some(r => r.low || r.tight), short: rs.some(r => r.short && !atLeast(V, r.w)), deep: true, frag: mixed && int ? info.S && info.inner : neg,
+    ...(int ? { w: atLeast(V, W32) ? W32 : V } : {}), wide: n => quotient(o, widen(rs[0], n), rs[1], t), sign: null };
 }
 /** VHDL's mod: of the divisor's sign (Verilog's % is rem, of the dividend's); by: the divisor when it is a constant. */
 export function modOf(a, b, t, by) {
@@ -352,35 +372,39 @@ function shift(o, x, k, t) {
       if (!same(x.V, x.w) && (tight || x.low)) x = castTo(x, x.w);   // (a generic's width: widened past it, #11217)
     }
     return { ...text(o, x, by), t, w: x.w, V: x.V, s: x.s, S: x.S, int: x.int, nn: x.nn, low: false, tight: tight || x.low || x.tight, short: x.short, leaf: false, deep: true,
-      frag: x.S || x.frag, wide: n => shift(o, alone(widen(x, n)), k, t) };
+      frag: x.S || x.frag, inner: mixed && hasSign(x), wide: n => shift(o, alone(widen(x, n)), k, t) };
   }
-  return { ...text(o, x, by), t, w: x.w, V: x.V, s: x.s, S: x.S, int: x.int, nn: x.nn, low: true, tight: x.tight, short: x.short, leaf: false, deep: x.deep, frag: x.frag, wide: n => shift(o, widen(x, n), k, t) };
+  return { ...text(o, x, by), t, w: x.w, V: x.V, s: x.s, S: x.S, int: x.int, nn: x.nn, low: true, tight: x.tight, short: x.short, leaf: false, deep: x.deep, frag: x.frag, inner: mixed && hasSign(x), wide: n => shift(o, widen(x, n), k, t), sign: () => shift(o, signed(x), k, t) };
 }
 /** ~a or -a. */
 export function unaryOf(o, a) {
   // (-(-a), ~(~a): the operand is a primary, IEEE 1364-2005 A.8.3, #11198)
   const r = { c: `${o}${wrap(a, ATOM)}`, p: UNARY, t: a.t };
-  return a.w ? { ...a, ...r, low: !a.int, nn: false, min: null, ...(a.int ? { w: W32, short: !atLeast(a.V, W32) } : {}), s: a.int ? true : a.s, leaf: false, wide: n => unaryOf(o, widen(a, n)) } : r;
+  return a.w ? { ...a, ...r, low: !a.int, nn: false, min: null, ...(a.int ? { w: W32, short: !atLeast(a.V, W32) } : {}), s: a.int ? true : a.s, leaf: false, wide: n => unaryOf(o, widen(a, n)), sign: () => unaryOf(o, signed(a)) } : r;
 }
 /** c ? a : b */
 export function condOf(c, a, b) {
   const join = (x, y) => ({ c: `${wrap(c, 1)} ? ${wrap(x, 1)} : ${wrap(y, 0)}`, p: 0, t: x.t });
+  if (a.inner || b.inner) sure(a.w, b.w);
   if (!a.w || !b.w) return join(a, b);
   const w = a.int !== b.int || !a.int ? vecWidth([a, b]) : W32;
   const rs = ring([a, b], w);
-  return { ...join(...rs), ...ringInfo(rs, w), low: rs.some(r => r.low), wide: n => condOf(c, widen(rs[0], n), rs[1]) };
+  return { ...join(...rs), ...ringInfo(rs, w), low: rs.some(r => r.low), wide: n => condOf(c, widen(rs[0], n), rs[1]), sign: () => condOf(c, signed(rs[0]), signed(rs[1])) };
 }
 export const absOf = a => {
   const zero = intLeaf({ c: '0', p: ATOM, t: 'int' }, { nn: true });
   const x = a.w ? signed(a) : a;
   const r = condOf(binaryOf('<', x, zero, 'bool'), unaryOf('-', x), x);
-  return { ...r, t: a.t, ...(r.w ? { nn: a.int, low: !a.int } : {}) };
+  return { ...r, t: a.t, ...(r.w ? { nn: a.int, low: !a.int } : {}) };   // (nn, and inner: a's sign is read in it)
 };
 /** Given to a target of the width T (null: not known): its value there. */
 export function givenTo(r, T, int = false) {
+  if (r.inner) sure(T);
   if (!r.w || !T) return r;
   if ((r.low || r.tight) && !atLeast(r.w, T)) r = alone(r);
   else if (r.short && !r.leaf && !atLeast(T, r.w) && (r.deep || !r.int)) r = widen(r, r.w);
+  // (a signed number in it, which the target would extend with zeros, #12233)
+  if (r.int && r.inner && !r.S && !atLeast(r.V, T)) r = signed(r);
   // extended to the target: by its own sign
   if ((r.int || int) && !atLeast(r.V, T) && !r.short && r.s != null && r.s !== r.S) r = r.s ? signed(r) : r.int && r.nn && !r.frag && !r.S ? r : unsigned(r);
   return r;
@@ -390,6 +414,7 @@ export function givenTo(r, T, int = false) {
  * on its left. name: x is a name, that can be sliced.
  */
 export function resizeOf(x, w, name) {
+  sure(w);
   if (same(x.w, w)) return x;
   const from = x.w, s = x.s === true, vec = (c, S) => leaf({ c, p: ATOM, t: 'vec' }, w, x.s, { S });
   if (from.n == null || w.n == null) {
@@ -412,7 +437,9 @@ export function resizeOf(x, w, name) {
 }
 /** An integer x given w bits (to_unsigned, to_signed: s), its low bits or its value extended. */
 export function convertOf(x, w, s) {
+  sure(w);
   const as = r => ({ ...r, t: 'vec', int: false, nn: false, min: null, s });
+  if (x.int && x.inner && !x.S && !atLeast(x.V, w)) x = signed(x);
   if (x.w.n != null && x.w.n < w.n) x = alone(x);
   else if (x.short) x = x.deep ? widen(x, x.w) : x.V.n < w.n ? widen(x, w) : x;
   if (!same(x.V, w)) {

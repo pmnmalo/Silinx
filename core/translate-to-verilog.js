@@ -14,7 +14,7 @@ import { cutFunctions } from './translate-ver-cut.js';
 import { driversOf } from './translate-drivers.js';
 import { assignedFirst, loopInteger, startOf, writes } from './translate-starts.js';
 import { renameShared } from './translate-blocks.js';
-import { selfOf, signed } from './translate-verilog-width.js';
+import { mixSigns, selfOf, signed, wasUnsure } from './translate-verilog-width.js';
 import { arrayAssigns, arrayNamed, bitsValue, ofBits } from './translate-ver-arrays.js';
 import { chosenOf, functionsOf } from './translate-vhdl-types.js';
 import { componentOf, unmappedDefaults } from '../packages/silinx-hdl/src/vhdl-components.js';
@@ -37,12 +37,23 @@ function typesOf(design) {
   return typesOfDesign.get(design);
 }
 
+// every width a module has is a plain number (#12233): the ends of each range in it, in the project's packages it uses and in its instances' ports are
+// literals, and nothing is unconstrained. A generic, a constant's name, a loop to one, a function's parameter with no range: not one; nor what is not known.
+function plainWidths(mod, packages, moduleNamed) {
+  const used = new Set((mod.uses || []).map(u => String(u).toLowerCase())), parts = [mod, ...packages.filter(p => used.has(p.name))];
+  let plain = true;
+  walk(mod.items, n => { if (n.kind === 'instance') { const m = moduleNamed(n.module); if (m) parts.push(m.params, m.ports); else plain = false; } });
+  walk(parts, n => { if (n.unconstrained || n.dir && n.left && n.right && (intOf(n.left) == null || intOf(n.right) == null)) plain = false; });
+  return plain;
+}
+
 /** One VHDL module (a unit of kind 'module') in Verilog: { text, renamed: [[from, to]], timescale }. spell(name): the
  *  name as the source writes it (the IR has VHDL's names in lower case). design: { sources: [{ path, text }], files:
  *  Map(unit -> its path) }, what the types of its expressions are worked out from; lastArch(entity): the last of its
  *  architectures, its module's in Verilog (#10264; null: not known); moduleNamed(name): an entity's module, or none. */
-export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map(), design = { sources: [], files: new Map() }, lastArch = () => null, moduleNamed = () => null, namesOf = () => null } = {}) {
+export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map(), design = { sources: [], files: new Map() }, lastArch = () => null, moduleNamed = () => null, namesOf = () => null, signs = false } = {}) {
   at.line = mod.loc?.line ?? null;
+  mixSigns(signs && plainWidths(mod, packages, moduleNamed));
   renameShared(mod);
   Object.assign(mod, liftBlocks(mod));   // (a unit of this translation's own; a block left with a name that is another's too is refused)
   const types = typesOf(design), used = new Set((mod.uses || []).map(u => String(u).toLowerCase()));
@@ -77,7 +88,7 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   const own = [...pkg, ...body, ...cx.extraDecls, ...initialV(cx.inits)], given = idle.flatMap(p => ['', `assign ${outName(cx, p.name)} = ${givenV(cx, p.default, cx.names.get(p.name).type)};`]);
   const { lines, functions } = cutFunctions(cx, [...head, ...indent([...own, '', ...items, ...given]), 'endmodule']);
   lines.splice(head.length, 0, ...indent(functions));
-  return { text: lines.join('\n').replace(/\n{3,}/g, '\n\n'), renamed: cx.renamed, timescale: cx.timescale };
+  return { text: lines.join('\n').replace(/\n{3,}/g, '\n\n'), renamed: cx.renamed, timescale: cx.timescale, unsure: wasUnsure() };
 }
 
 // ------------------------------------------------------------------ declarations

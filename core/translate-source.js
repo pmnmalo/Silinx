@@ -32,7 +32,16 @@ function lintPragmas(text) {
 
 /** translateSource (core/translate.js) with the writers given: { verilog: moduleToVerilog, vhdl: moduleToVhdl }, the one
  *  of the language it is translated to; namesOf: core/translate-names.js's, for a source with instances of what is not its own. */
-export function translateWith(writers, text, { path = 'input', to, sources = [] } = {}) {
+export function translateWith(writers, text, options = {}) {
+  // (to Verilog, an integer that may be negative beside one that never is, #12233: where every width is a number; else the source as without it)
+  if (options.to === 'verilog') {
+    const { unsure, ...r } = translated(writers, text, options, true);
+    if (r.ok && !unsure) return r;
+  }
+  const { unsure, ...r } = translated(writers, text, options, false);
+  return r;
+}
+function translated(writers, text, { path = 'input', to, sources = [] }, signs) {
   const from = langOfPath(path);
   const name = String(path).split('/').pop();
   const fail = errors => ({ ok: false, lang: to, errors, text: comment(to, [`${name} cannot be translated to ${NAME[to]}:`, ...errors.map(e => `  ${e.line ? `line ${e.line}: ` : ''}${e.message}`)]) });
@@ -48,7 +57,7 @@ export function translateWith(writers, text, { path = 'input', to, sources = [] 
   const units = r.units || [];
   for (const u of units) files.set(u, path);
   const errors = [], parts = [];
-  let timescale = false;
+  let timescale = false, unsure = false;
   const renamed = [];
   if (!units.some(u => u.kind === 'module')) errors.push({ line: units[0]?.loc?.line ?? null, message: `a file with no ${from === 'vhdl' ? 'entity' : 'module'}` });
   // (what the types of a VHDL file's expressions are worked out from, #9759: its design's VHDL sources)
@@ -71,10 +80,11 @@ export function translateWith(writers, text, { path = 'input', to, sources = [] 
     }
     try {
       const o = from === 'vhdl'
-        ? writers.verilog(u, { spell: spellings(text), packages: [...units, ...others].filter(x => x.kind === 'package'), design, lastArch, moduleNamed: n => all.find(u => u.kind === 'module' && u.name === n), pragmas: lintPragmas(text), namesOf: names })
+        ? writers.verilog(u, { spell: spellings(text), packages: [...units, ...others].filter(x => x.kind === 'package'), design, lastArch, moduleNamed: n => all.find(u => u.kind === 'module' && u.name === n), pragmas: lintPragmas(text), namesOf: names, signs })
         : writers.vhdl(u, { modules: [...units, ...others].filter(x => x.kind === 'module') });
       parts.push(o.text);
       timescale ||= o.timescale;
+      unsure ||= !!o.unsure;
       renamed.push(...o.renamed.filter(([a, b]) => !renamed.some(([c, d]) => a === c && b === d)));
     } catch (e) {
       if (!(e instanceof Untranslatable)) throw e;
@@ -85,7 +95,7 @@ export function translateWith(writers, text, { path = 'input', to, sources = [] 
   const head = [`${name}, translated from ${NAME[from]} by Silinx: read-only, the comments not carried over.`,
     ...(renamed.length ? [`Renamed (reserved words in ${NAME[to]}): ${renamed.map(([a, b]) => `${a} -> ${b}`).join(', ')}.`] : [])];
   const text2 = [comment(to, head), ...(timescale && to === 'verilog' ? ['`timescale 1ns / 1ps'] : []), '', parts.join('\n\n'), ''].join('\n');
-  return { ok: true, lang: to, errors: [], text: text2 };
+  return { ok: true, lang: to, errors: [], text: text2, unsure };
 }
 
 const comment = (lang, lines) => lines.map(l => `${lang === 'vhdl' ? '--' : '//'} ${l}`.trimEnd()).join('\n');
