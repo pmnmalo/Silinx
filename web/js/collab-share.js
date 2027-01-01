@@ -432,7 +432,11 @@ function hookApi(project, doc, s) {
       const early = liveDrawing(path) && drawingModel(doc, path) && docsState.docs.find(d => d.path === path && d._saving && !s.drawn.has(d) && typeof d.had === 'string');
       if (early && !sameDrawing(early.had, s.bases.get(path))) {
         putDrawing(doc, path, JSON.parse(text), { base: JSON.parse(early.had), client: doc.clientID, apart: true });
-        text = drawingText(path, drawingModel(doc, path).model);
+        // (with an editor's change in it: written as one of theirs; not written, the owner's save alone, and the change answered in its turn)
+        const both = drawingText(path, drawingModel(doc, path).model), files = filesState.fileTree ?? [];
+        if (!sameDrawing(both, text)) try {
+          if (!whyNotWritten(doc, path, both, { files, was: s.bases.get(path) })) { const gated = gateEdit(path, both); await untrustEdited(s); text = gated; }
+        } catch (e) { if (e.offline) throw e; }
         s.bases.set(path, text);
       }
       // (what this save was made over: the text its document read, which may have an editor's change written a moment ago and not noted yet, #11983, or another program's not shared yet, #11985)
