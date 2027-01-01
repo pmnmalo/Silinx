@@ -58,3 +58,16 @@ test('#12148 the synthesis is as before: a latch and its warning with no else, n
     assert.deepEqual(r.warnings.map(w => w.replace(/ from process .*/, '')), latch ? ['Warning: Latch inferred for signal `\\t.\\y\''] : [], statement);
   }
 });
+
+// Refused before ("statements after the clock edge branch"): a part or an aggregate given at a clock's edge, its own value written in the place of an else
+for (const [name, statements, registers, decls = ''] of [
+  ['each bit in a generate', 'g : for i in 0 to 3 generate y(i) <= a(i) when rising_edge(clk); end generate;', { FDRE: 4 }],
+  ['each bit in a generate, after a reset', "g : for i in 0 to 3 generate y(i) <= '0' when en = '1' else a(i) when rising_edge(clk); end generate;", { FDCE: 4 }],
+  ['separate bits and a part', 'y(0) <= a(0) when rising_edge(clk); y(1) <= a(1) when rising_edge(clk); y(3 downto 2) <= b(1 downto 0) when rising_edge(clk);', { FDRE: 4 }],
+  ['an aggregate', '(u, v) <= a(1 downto 0) when rising_edge(clk); y <= "00" & u & v;', { FDRE: 2 }, 'signal u, v : std_logic;'],
+]) test(`#12148 ${name}, given at a clock's edge: flip-flops, no warning`, async () => {
+  const text = `${LIBS}entity t is port (clk, en : in std_logic; a, b : in std_logic_vector(3 downto 0); y : out std_logic_vector(3 downto 0)); end;\narchitecture r of t is ${decls} begin ${statements} end;\n`;
+  const r = await diffSynth({ name: 't', sources: [{ path: 't.vhd', lang: 'vhdl', text, vhdl2008: true }], top: 't', clock: 'clk', sim: { cycles: 100, clock: 'clk' }, seed: 3 });
+  assert.deepEqual([r.status, r.reason ?? null, r.warnings], ['pass', null, []]);
+  assert.deepEqual(Object.fromEntries(Object.entries(r.cells).filter(([k]) => /^(FD|LD)/.test(k))), registers);
+});

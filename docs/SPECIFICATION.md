@@ -3561,7 +3561,7 @@ including file's messages name the including file.
   actual's direction, or of another length, is refused.
 - **A conditional or selected assignment whose chosen branch says nothing** (#12148), no last `else` or `unaffected`, makes no assignment: a change
   that waits still comes, and on a signal of several drivers this one keeps its own value. A branch of several elements makes each. In synthesis it
-  is a latch, as an `if` with no `else`.
+  is a latch, as an `if` with no `else`, or a flip-flop when its condition is a clock's edge, of a part or an aggregate too.
 - **An array taken whole by one of the opposite direction** (#10271): its elements correspond left to right, as an array port's do and as
   XST reads them: with `w : words(4 to 5)` and `s : words(1 downto 0)`, `s <= w` gives `s(1)` the value of `w(4)`. The same for a variable, an
   initial value, a slice, a subprogram's parameter (in, out or inout) and result, a generic, a conditional or a selected assignment, and for `=` and
