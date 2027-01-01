@@ -5,6 +5,7 @@ import { atLine, cannot, intOf, intRangeBits, reservedInVerilog, targetName } fr
 import { walkItems } from './util.js';
 import { absOf, alone, ATOM, binaryOf, bits, byInteger, condOf, convertOf, cutInteger, factorOf, givenTo, intLeaf, leaf, modOf, PREC, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, UNARY, unaryOf, wrap } from './translate-verilog-width.js';
 import { arrayCompare } from './translate-ver-arrays.js';
+import { matchingV } from './translate-ver-match.js';
 import { boundsOf } from './translate-bounds.js';
 
 // ------------------------------------------------------------------ names and types
@@ -449,6 +450,8 @@ function binary1V(cx, e, a) {
     if (a.int) [b, a] = cutInteger(b, a, spanOf(cx, e.a)); else [a, b] = cutInteger(a, b, spanOf(cx, e.b));
   }
   if (e.o === '*' && a.int !== b.int) { if (a.int) a = factorOf(b, a, spanOf(cx, e.a)); else b = factorOf(a, b, spanOf(cx, e.b)); }
+  const matched = e.match && /^[=!]=$/.test(e.o) ? matchingV(cx, e, a, b) : null;   // (#12190)
+  if (matched) return matched;
   // x = '1' is x, x = '0' is !x (a std_logic in a condition)
   if ((e.o === '==' || e.o === '!=') && a.t === 'bit' && e.b.op === 'lit' && e.b.scalar && /^[01]$/.test(e.b.bits)) {
     return (e.b.bits === '1') === (e.o === '==') ? { ...a, t: 'bool' } : leaf({ c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' }, bits(1), false);
