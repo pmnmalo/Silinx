@@ -635,7 +635,7 @@ export function runSync(gen) {
 
 function callFunction(n, ctx) {
   const f = n.fn; // { frameInit(), params:[{i, t}], body, retSlot, retT }
-  if (ctx.fold && f.keeps) throw new SimError(`function ${f.name} reads what an earlier call left`);   // (not folded, #11963)
+  if (ctx.fold && f.keeps) throw new Error('a kept variable');   // (not folded, #11963)
   const { frame, done } = calleeFrame(f, ctx);
   // (every argument worked out before the first is given: one may call f itself, whose variables they are)
   const given = n.args.map((a, k) => (f.params[k] ? evalE(a, ctx) : null));

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { hdlCheck } from '../core/hdl-check.js';
-import { synthesizeOpen } from '../core/synth-front.js';
+import { flowFrontEnd, synthesizeOpen } from '../core/synth-front.js';
 import { readYosysJson } from '../packages/silinx-fpga/src/fpga/netlist.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { runCells } from './diff-synth.js';
@@ -42,11 +42,36 @@ test('#11963 a function\'s variable stays from one call to the next, its argumen
   }
 });
 
-test('#11963 a function that calls itself: the inner call\'s variable is the outer one\'s', () => {
-  const g = life => `function ${life} integer g(input integer n); integer k; begin k = n; if (n > 0) g = g(n - 1) + k; else g = 0; end endfunction
-    integer q = 3; initial begin #1 $display("%0d %0d", g(3), g(q)); end`;
-  assert.deepEqual(said(g('')), ['0 0']);
-  assert.deepEqual(said(g('automatic')), ['6 6']);
+const shared = (what, line = 2) => `${line}: warning: ${what} calls itself and is not automatic: all its calls share its variables, so the circuit may not do as the simulation; declare it automatic`;
+const g = life => `function ${life} integer g(input integer n); integer k; begin k = n; if (n > 0) g = g(n - 1) + k; else g = 0; end endfunction`;
+// the values of `body`, and each flow's warnings: Check Syntax's, the simulation's and the synthesis's
+const warned = (body, ports = '') => {
+  const sources = [{ path: 't.v', lang: 'verilog', text: `module t${ports};\n${body}\nendmodule\n` }], of = ds => [...new Set(ds.map(d => `${d.line}: ${d.severity}: ${d.message}`))];
+  const check = of(hdlCheck({ path: 't.v', sources, lint: false }).diags), r = simulate(sources, 't', { until: 1e7 }), front = flowFrontEnd(sources, 't');
+  assert.deepEqual([r.errors ?? [], front.errors], [[], []]);
+  assert.deepEqual(of(r.design.diags), check);
+  assert.deepEqual(front.warnings.map(w => w.replace(/^"t\.v" line (\d+): /, '$1: warning: ')), check);
+  return { said: r.sim.log.map(l => l.text.trim()), check };
+};
+
+test('#11963 a function that calls itself: the inner call\'s variable is the outer one\'s, and a warning in every flow', () => {
+  const use = 'integer q = 3; initial begin #1 $display("%0d %0d", g(3), g(q)); end';
+  assert.deepEqual(warned(`${g('')} ${use}`), { said: ['0 0'], check: [shared("function 'g'")] });
+  assert.deepEqual(warned(`${g('automatic')} ${use}`), { said: ['6 6'], check: [] });
+});
+
+test('#11963 the warning: through another function, of a task, once for two instances; none on one that does not call itself', () => {
+  const a = life => `function ${life} integer a(input integer n); a = n > 0 ? b(n - 1) + 1 : 0; endfunction
+function ${life} integer b(input integer n); if (n > 0) b = a(n - 1) + 1; else b = 0; endfunction
+initial $display("%0d", a(3));`;
+  assert.deepEqual(warned(a('')).check, [shared("function 'a'")]);
+  assert.deepEqual(warned(a('automatic')).check, []);
+  const k = life => `task ${life} k(input integer n); if (n > 0) begin $display("%0d", n); k(n - 1); end endtask initial k(2);`;
+  assert.deepEqual(warned(k('')), { said: ['2', '1'], check: [shared("task 'k'")] });
+  assert.deepEqual(warned(k('automatic')), { said: ['2', '1'], check: [] });
+  assert.deepEqual(warned('function [7:0] h(input [7:0] n); h = n + 1; endfunction function [7:0] d(input [7:0] n); d = h(h(n)); endfunction initial $display("%0d", d(h(d(1))));'), { said: ['6'], check: [] });
+  const sources = [{ path: 't.v', lang: 'verilog', text: `module m(output [7:0] y);\n${g('')}\nassign y = g(3);\nendmodule\nmodule t(output [7:0] a, b); m u(a); m v(b); endmodule` }];
+  assert.deepEqual(simulate(sources, 't', { until: 10 }).design.diags.map(d => `${d.line}: ${d.severity}: ${d.message}`), [shared("function 'g'")]);
 });
 
 test('#11963 a call as another\'s argument, and two arguments that are calls', () => {
@@ -68,4 +93,10 @@ endmodule`;
   assert.deepEqual(lines.filter(l => /warning/i.test(l)), []);
   const out = runCells(readYosysJson(syn.files[`${syn.top}.json`], { top: syn.top }), { clocks: [], sim: {}, stim: [{ a: 3n }], outs: ['y', 'z'] });
   assert.deepEqual([Number(out[0].y.v), Number(out[0].z.v)], [0xc0, 0x48 + 7]);
+});
+
+test('#11963 the warning in Portuguese', async () => {
+  const { hdlText } = await import('../web/js/i18n-hdl.js'), text = what => shared(what).replace('2: warning: ', '');
+  assert.match(hdlText(text("function 'g'")), /^a função 'g' chama-se a si própria e não é automatic: .*; declare-a automatic$/);
+  assert.match(hdlText(text("task 'k'")), /^a tarefa 'k' chama-se a si própria e não é automatic: /);
 });

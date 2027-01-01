@@ -3662,7 +3662,8 @@ including file's messages name the including file.
   declaration, its initial value a constant's (UVM's registries' `static this_type m_inst;`, #9093); `<=` to it, or to a
   class's static property, writes it in the NBA region, as to a variable. A task or a function that is not `automatic` has
   one set of arguments and variables, which every call uses: two calls at once, and one inside another, and a value stays from
-  one call to the next (IEEE 1364-2005, 10.2.3 and 10.4, #11963); a constant expression's call, and the circuit's, starts anew. A process's
+  one call to the next (IEEE 1364-2005, 10.2.3 and 10.4, #11963); a constant expression's call, and the circuit's, starts anew. One that calls
+  itself, directly or through another, has a warning to declare it `automatic`. A process's
   `kill()` of another thread ends it at once, from a function too (#9094). For the factory's overrides and the field
   macros (part 4c): `c ? a : b` between two unpacked structs or arrays is the one
   chosen, as it is, whatever its members (#9100, #9730), and with an unknown condition the two combined element by element: one

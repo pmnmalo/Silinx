@@ -11,7 +11,7 @@ import * as V from './values.js';
 import { mapBits } from './vhdl/nodes.js';
 import { asText, bindExpr, bindTo, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { edgeOperand } from './bound-walk.js';
-import { makeStatic, readsKept } from './static-frame.js';
+import { makeStatic, readsKept, sharesItself } from './static-frame.js';
 import { namedTask } from './elab-disable.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
@@ -625,7 +625,7 @@ export function boundFunction(entry, args, loc, sigActuals = null, exact = false
   }
   if (!exact && !sigActuals && entry.cache.has(key)) {
     const fn = entry.cache.get(key);
-    if (!fn.needsConsts && !fn.body) fn.recursive = true;   // (called while it is bound; the synthesis tells it, synth-tables.js)
+    if (!fn.needsConsts && !fn.body) { fn.recursive = true; sharesItself(entry, fn); }   // (called while it is bound; the synthesis tells it, synth-tables.js)
     if (!fn.needsConsts && !(consts.size && fn.lengthFn)) return fn;
   } else if (consts.size && !exact) {
     // try the generic binding; on errors, fall back to the per-constant one
