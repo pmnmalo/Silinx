@@ -167,9 +167,9 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     case 'to_string': case 'to_bstring': return { k: 'image', a: A(0), t: STR, ts: true };
     case 'endfile': return { k: 'textio_eof', file: textioFile(E, args[0], loc), t: BOOL };
     case 'to_hstring': return { k: 'image', a: A(0), t: STR, hex: true };
-    // ieee.math_real: ceil, floor, round, trunc, sqrt, log2, log10, log (natural, or to a base), exp, sign,
-    // realmax, realmin (on reals; folded when constant, as in `constant W : natural := integer(ceil(log2(real(N))));`)
-    case 'ceil': case 'floor': case 'round': case 'trunc': case 'sqrt': case 'log2': case 'log10': case 'log': case 'exp': case 'sign': case 'realmax': case 'realmin': {
+    // ieee.math_real's functions (log: natural, or to a base; arctan: of one, or of y and x), (on reals; folded when constant, as in `constant W : natural := integer(ceil(log2(real(N))));`)
+    case 'ceil': case 'floor': case 'round': case 'trunc': case 'sqrt': case 'log2': case 'log10': case 'log': case 'exp': case 'sign': case 'realmax': case 'realmin':
+    case 'sin': case 'cos': case 'tan': case 'arcsin': case 'arccos': case 'arctan': case 'sinh': case 'cosh': case 'tanh': case 'arcsinh': case 'arccosh': case 'arctanh': case 'cbrt': {
       const ra = args.map((_, i) => { const a = A(i); return a.t.kind === 'real' ? a : fold({ k: 'conv', a, ext: !!a.t.s, t: REAL }); });
       if (!ra.length || ra.length > 2) throw new ElabError(`'${name}' takes one or two real arguments`, loc);
       return fold({ k: 'rfn', f: name, a: ra[0], b: ra[1], t: REAL });

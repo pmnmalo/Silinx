@@ -3377,6 +3377,9 @@ including file's messages name the including file.
 - **A real printed** (#10558, IEEE 1800 21.2.1): with no format of its own, in every radix's task, and with `%p` it is
   written as `%g`; `%g`, `%f` and `%e` write what C's do (six digits when none are said, a value just between two to the
   even one); `%d` writes the nearest integer, a half away from 0.
+- **VHDL's `ieee.math_real`** (#11975, IEEE 1076.2): `sin`, `cos`, `tan`, `arcsin`, `arccos`, `arctan` (of one real, or of y and x), `sinh`, `cosh`, `tanh`, `arcsinh`,
+  `arccosh`, `arctanh`, `sqrt`, `cbrt`, `exp`, `log` (natural, or to a base), `log2`, `log10`, `ceil`, `floor`, `round`, `trunc`, `sign`, `realmax`, `realmin`, `mod`, `uniform`
+  and the constants. A value outside a function's domain is an error. In a circuit, only what is constant: a table for a ROM.
 - **An associative array printed whole** (#10563), by `$display`, `%p` or `$sformatf`, is its pattern, `'{1:5, 3:7}`, in its
   keys' order, strings quoted.
 - **The array methods** (IEEE 1800 7.12), of queues, dynamic arrays, fixed arrays (low index first) and associative

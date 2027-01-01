@@ -141,6 +141,7 @@ export function textio(s, ctx) {
 }
 
 const VLOG_MATH = { $floor: Math.floor, $ceil: Math.ceil, $sqrt: Math.sqrt, $ln: Math.log, $log10: Math.log10, $exp: Math.exp, $pow: Math.pow, $sin: Math.sin, $cos: Math.cos, $tan: Math.tan, $asin: Math.asin, $acos: Math.acos, $atan: Math.atan, $atan2: Math.atan2, $hypot: Math.hypot, $sinh: Math.sinh, $cosh: Math.cosh, $tanh: Math.tanh };
+const ARC = { arcsin: Math.asin, arccos: Math.acos, arctanh: Math.atanh, arccosh: Math.acosh };
 export function mathReal(f, x, y) {
   if (VLOG_MATH[f]) return VLOG_MATH[f](x, y);   // Verilog's real math functions (IEEE 1800-2017 20.8)
   switch (f) {
@@ -156,6 +157,15 @@ export function mathReal(f, x, y) {
     case 'sign': return Math.sign(x);
     case 'realmax': return Math.max(x, y);
     case 'realmin': return Math.min(x, y);
+    case 'arctan':
+      if (y === undefined) return Math.atan(x);
+      if (x === 0 && y === 0) throw new SimError('arctan of 0.0 and 0.0');
+      return Math.atan2(x, y);
+    case 'arcsin': case 'arccos': case 'arctanh': case 'arccosh':
+      if (f === 'arccosh' ? x < 1 : f === 'arctanh' ? Math.abs(x) >= 1 : Math.abs(x) > 1) throw new SimError(`${f} of ${x}, out of its domain`);
+      return ARC[f](x);
+    case 'sin': case 'cos': case 'tan': case 'sinh': case 'cosh': case 'tanh': case 'cbrt': return Math[f](x);
+    case 'arcsinh': return Math.asinh(x);
     default: throw new SimError(`math_real function ${f} not supported`);
   }
 }

@@ -1,6 +1,6 @@
 // Silinx - the parts of IEEE's math_real package (VHDL) that are written in VHDL. A design that
 // uses ieee.math_real gets this package compiled with it (core/compile.js). The functions on reals
-// (ceil, floor, round, trunc, sqrt, log2, log10, log, exp, sign, realmax, realmin) are built into
+// (ceil to realmin, and the trigonometric and hyperbolic ones, #11975) are built into
 // the elaborator (core/elaborate.js bindBuiltin, core/interp.js mathReal); here are the constants and
 // the procedure UNIFORM, the pseudo-random generator testbenches use: L'Ecuyer's combined
 // multiplicative linear congruential generator (Communications of the ACM 31(6), 1988), the

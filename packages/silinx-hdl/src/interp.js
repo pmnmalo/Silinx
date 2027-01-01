@@ -599,6 +599,7 @@ function evalReal(n, a, b) {
     case '*': r = x * y; break;
     case '/': r = x / y; break;
     case '**': r = x ** y; break;
+    case 'mod': if (y === 0) throw new SimError('division by zero (operator mod)'); r = x - y * Math.floor(x / y); break;   // (math_real's, #11975)
     default: throw new SimError(`operator ${n.o} on real values`);
   }
   return n.t.kind === 'time' ? V.fromInt(Math.round(r), 64, true) : V.real(r);
