@@ -29,6 +29,7 @@ const FRONT_END = new Set([
   'elab-disable.js',   // (the blocks and tasks a disable reaches: #11134)
   'elab-literal.js',   // (the literals that more than one enumeration type has: #11944)
   'elab-turns.js',   // (the indices of each turn of a loop: #11614)
+  'elab-strrun.js',   // (a VHDL string of a length known as it runs: #12171)
   'elab-aggregate.js',   // (the aggregates, out of elab-expr.js: #11599)
   'elab-packed.js',   // (a packed array's elements and parts, out of elab-expr.js: #11133)
   'vhdl-strings.js',   // (a VHDL string's own bounds: #12140)
