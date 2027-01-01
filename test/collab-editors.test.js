@@ -311,3 +311,20 @@ test('#5115 the editor link renewed while an editor\'s request to be listed is o
   assert.deepEqual(sendErrs, []);
   } finally { closing = true; for (const p of open.reverse()) await p.close().catch(() => {}); }
 });
+
+test('#12212 the owner stops sharing as the relay checks its list: the list is left, nothing kept of the ended room, nothing fails', async () => {
+  const failed = [], on = e => failed.push(e.message);
+  process.on('unhandledRejection', on);
+  try {
+    const owner = await newSigner(), a = await editor(), lists = [], states = [];
+    const host = collabRooms({ limits: ROOM_LIMITS, keep: (ws, st) => states.push(st), keepList: (room, list) => lists.push(list && list.n) });
+    const os = socket(), o = host.welcome(os, 'owner');
+    o.message(JSON.stringify({ v: PROTOCOL, type: 'open', client: 1, owner: owner.pub }), false);
+    const list = JSON.stringify({ type: 'editors', list: await signList(owner.key, os.got[0].room, 1, [a.pub]) });
+    o.message(list, false);
+    o.message(JSON.stringify({ type: 'close' }), false);
+    const were = states.length;
+    await settle();
+    assert.deepEqual([failed, lists, states.length - were], [[], [null], 0]);
+  } finally { process.off('unhandledRejection', on); }
+});
