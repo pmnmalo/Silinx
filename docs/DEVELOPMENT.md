@@ -66,6 +66,11 @@ Usability run's times go into `test/timings.json` with `node scripts/update-test
 a failure's report (its seed, its steps shrunk, what broke) is quoted in the issue the scheduled run opens, its
 screenshots kept as the job's artifact.
 
+Silinx's simulator is checked against Icarus Verilog, Verilator and GHDL every week (`.github/workflows/simulators.yml`,
+`scripts/sim-check.mjs`, #11114), on GitHub's runners and only when its code, its designs or the tools' versions changed: what each
+design prints, reports and holds at the end of each instant. A difference that is meant, or is another simulator's, is in
+`test/sim-check/known.json` with its reason; one that is not there fails the run, as does one of the list that is no more.
+
 ## Command line
 
 ```bash

@@ -1,0 +1,101 @@
+name: Simulators
+# Silinx's simulator against Icarus Verilog, Verilator and GHDL (#11114): the same designs in each that reads their language, what they
+# print, report and hold compared (scripts/sim-check.mjs). Weekly, and by hand (Actions ▸ Simulators ▸ Run workflow), on GitHub's runners,
+# only when what it depends on changed since its last successful run. It fails on a difference that is not in the list of known ones
+# (test/sim-check/known.json), and on one of the list that is no more; its failure becomes an issue, as the nightly's.
+# The three simulators are this run's only, at pinned versions (scripts/install-simulators.sh): nothing of them is in the product.
+on:
+  schedule:
+    - cron: '0 5 * * 0'       # Sundays 05:00 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: simulators
+  cancel-in-progress: false
+jobs:
+  changes:
+    uses: ./.github/workflows/scheduled-changes.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      workflow: simulators.yml
+      only: packages/silinx-hdl/src/,core/,examples/,test/lang-,test/designs-corpus/,test/sim-check/,scripts/sim-check,scripts/install-simulators.sh,.github/workflows/simulators.yml
+  # the simulators, built once for each of their versions
+  tools:
+    needs: changes
+    if: needs.changes.outputs.run == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/simulators
+          key: simulators-ubuntu24.04-${{ hashFiles('scripts/install-simulators.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q autoconf bison flex gperf help2man libfl-dev
+          scripts/install-simulators.sh ~/simulators
+  compare:
+    needs: tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/simulators
+          key: simulators-ubuntu24.04-${{ hashFiles('scripts/install-simulators.sh') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/designs-corpus
+          key: designs-corpus-${{ hashFiles('test/designs-corpus/manifest.json') }}
+      - run: node scripts/fetch-design-corpus.mjs
+      - run: |
+          export SILINX_SIMULATORS="$HOME/simulators"
+          node scripts/sim-check.mjs --part "$PART/6" --out "results-$PART.json"
+        env:
+          PART: ${{ matrix.part }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ matrix.part }}
+          path: results-${{ matrix.part }}.json
+          retention-days: 30
+  # the parts' results together against the list
+  verdict:
+    needs: compare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: results-*
+          merge-multiple: true
+      - run: node scripts/sim-check.mjs --verdict results-*.json
+  # a failed job is an issue (#251): .github/workflows/failure-report.yml
+  report:
+    needs: [changes, tools, compare, verdict]
+    if: always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    uses: ./.github/workflows/failure-report.yml
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: write
