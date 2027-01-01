@@ -326,6 +326,8 @@ function bindOpen() {
   keepDrawingsBound(fol.drawn, docsState.docs, fol.session.doc, editsDrawingHere, { say: text => collabLog(text, 'warn'), accept: (m, path) => shownDrawing(path, m) });
 }
 
+// how long the owner's file, in front of them, may take to come before it is one that is not shared (#12174)
+const NOT_HERE_MS = 5000;
 // the owner's view followed; the follower's own, told; the others' cursors in the open text editors
 let busy = false, again = false;
 const tracking = soon(() => track());
@@ -347,6 +349,9 @@ async function track() {
       const key = JSON.stringify(v);
       // (a file the owner just renamed or made, its view come before it: followed to once it is here, #12174)
       const here = reportPath(v.path) || mine === v.path || has(v.path);
+      // (one that does not come, not shared: said, once)
+      if (here || !fol.session.connected()) fol.awaited = null; else if (fol.awaited?.path !== v.path) fol.awaited = { path: v.path, at: Date.now(), said: false };
+      else if (!fol.awaited.said && Date.now() - fol.awaited.at > NOT_HERE_MS) { fol.awaited.said = true; collabLog(`${collab.owner} is in ${v.path}, which is not shared: this page follows them again in the next shared file they open.`, 'info'); }
       if (here && fol.drivenKey !== key) {
         fol.drivenKey = key;
         // (a report of the owner's build: once its text has come, #4002)

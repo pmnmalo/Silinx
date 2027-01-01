@@ -4,6 +4,7 @@ import './races/env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Run } from './races/search.mjs';
+import { PROJECT } from './races/world.mjs';
 import { renamePath } from '../core/file-rename.js';
 
 // (web/js/rename.js renameSource, as a page does it)
@@ -39,3 +40,25 @@ for (const [from, to] of [['src/a.vhd', 'src/b.vhd'], ['src/m.fsm.json', 'src/n.
     assert.ok(n >= 12, `${n} followers`);
   });
 }
+
+test('the owner in a file that is not shared: said once in the console of who follows, whose page stays where it is; then followed again', async () => {
+  const run = new Run('hidden', [], {}), BIG = 'src/big.vhd';
+  try {
+    await run.start();
+    const ana = run.people.get('Ana');
+    await run.world.ops.writeFile(PROJECT, BIG, `-- ${'x'.repeat(5 << 20)}\n`);
+    await run.go(null, 15000);
+    await run.go(() => ana.page.open('src/a.vhd'), 20000); await run.go(null, 15000);
+    const following = [...run.people.values()].filter(p => p !== ana && !p.page.said.some(s => s.text.startsWith('Browsing alone')));
+    assert.ok(following.length);
+    assert.equal(ana.page.doc().getMap('files').has(BIG), false);
+    await run.go(() => ana.page.open(BIG), 20000); await run.go(null, 20000);
+    const said = p => p.page.said.filter(s => s.text.includes(BIG)).map(s => s.text);
+    for (const p of following) {
+      assert.deepEqual(said(p), [`Ana is in ${BIG}, which is not shared: this page follows them again in the next shared file they open.`], p.name);
+      assert.ok(!p.page.docs().some(d => d.path === BIG));
+    }
+    await run.go(() => ana.page.open('notes.txt'), 20000); await run.go(null, 15000);
+    for (const p of following) { assert.ok(p.page.docs().some(d => d.path === 'notes.txt'), p.name); assert.equal(said(p).length, 1); }
+  } finally { run.world.close(); }
+});
