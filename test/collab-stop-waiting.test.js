@@ -31,7 +31,7 @@ async function typing(seed, then, { had = true } = {}) {
     return { writes, said: ana.said.filter(s => /^(WARNING|ERROR)/.test(s.text)).map(s => s.text.slice(0, 60)), all: ana.said.map(s => s.text) };
   } finally { run.world.close(); }
 }
-// (the folder behind for a while, each key written on its own)
+// (the folder behind for a while)
 const LATE = 'WARNING: Sharing "lab": your editors\' last changes are not in the project\'s folder yet: keep this page open until this console says that they are.';
 // (one warning: the project is no longer trusted, an editor changed it)
 const UNTRUSTED = ['WARNING: Project "lab" was changed by an editor of its share'];
@@ -51,11 +51,13 @@ test('Stop Sharing: what an editor typed and the disk had not yet is written, th
     assert.ok((await run.world.disk())['src/a.vhd'].includes(WORD), 'on the disk as it ends');
     assert.equal(ana.said.filter(s => /^Stopped sharing/.test(s.text)).length, 1);
   });
-  assert.deepEqual(r.said, [...UNTRUSTED, LATE.slice(0, 60)]);
+  assert.deepEqual(r.said, [...UNTRUSTED, LATE.slice(0, 60)]);   // (this seed's server takes seconds to answer)
 });
 
-test('shared on: the same, written as it comes', async () => {
-  assert.deepEqual((await typing('on', async () => {})).said, [...UNTRUSTED, LATE.slice(0, 60)]);
+test('shared on: the same, the keys that wait together written as one, the folder never behind for long', async () => {
+  const r = await typing('on', async () => {});
+  assert.deepEqual(r.said, UNTRUSTED);
+  assert.ok(r.writes < WORD.length / 2, `${r.writes} writes for ${WORD.length} keys`);
 });
 
 test('the server not running for a while: said, the change written once it is back, and that said', async () => {

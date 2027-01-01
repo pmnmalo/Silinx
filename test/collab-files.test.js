@@ -328,6 +328,26 @@ test('#12152 applyEdits: the server not running is not a change refused: the who
   assert.deepEqual(warned, []);
 });
 
+test('#12152 editQueue: the changes of files\' text that wait together made as one, never across another kind of change; the waiting ones told as they are', async () => {
+  const log = [], gates = [];
+  const q = editQueue(ev => { log.push(ev.changes.map(c => `${c.kind} ${c.path}`).join(', ')); return new Promise(r => gates.push(r)); }, async () => { log.push('publish'); });
+  const turn = () => new Promise(r => setTimeout(r, 5)), text = (...p) => q.push({ changes: p.map(path => ({ path, kind: 'changed' })), project: false });
+  text('a'); await turn();   // (begun)
+  text('a'); text('b'); text('a', 'c');
+  assert.deepEqual(q.waiting().map(e => e.changes.map(c => c.path)), [['a'], ['a', 'b', 'c']]);
+  q.push({ changes: [{ path: 'd', kind: 'created' }], project: false });
+  text('d'); text('a');
+  q.push({ changes: [{ path: 'a', kind: 'changed' }], project: true });
+  text('b');
+  q.task(async () => { log.push('task'); return false; });
+  text('b');
+  let over = false;
+  q.ended().then(() => { over = true; });
+  for (let i = 0; i < 8; i++) { await turn(); assert.equal(over, i === 7, `after ${i}`); gates.shift()?.(false); }
+  assert.deepEqual(log, ['changed a', 'changed a, changed b, changed c', 'created d', 'changed d, changed a', 'changed a', 'changed b', 'task', 'changed b']);
+  assert.deepEqual([q.busy(), q.waiting()], [false, []]);
+});
+
 test('#9489 editQueue.own: a read of the disk that a save of the owner\'s overlaps, begun before it or during it, never published over the document\'s text; read again after it; a save alone reads nothing', async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let disk = 'both', doc = 'both', reads = 0;

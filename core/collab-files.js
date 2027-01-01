@@ -284,6 +284,8 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
   return out;
 }
 
+const textOnly = ev => Array.isArray(ev?.changes) && ev.changes.length > 0 && ev.changes.every(c => c.kind === 'changed') && !ev.project && !ev.renames && !ev.description && !ev.proposals;
+
 /** The owner's queue of the editors' changes (watchDoc's callback, `push`): each one applied after the one before (#4110:
  *  `apply(ev)`, its result whether the project is to be published again from the disk), and the project published
  *  again (`publish()`) only once none is waiting (#4418: a change still to be written, a file an editor deleted after
@@ -297,11 +299,14 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
  *  text: a read begun before that end may have an older text of the file, so it is not published, and the disk is read
  *  again after the save. A change that finds the server not running (the error's `offline`) waits in
  *  its place, tried again until it is back (#12152). `behind()`: for how long (ms) the oldest change has waited, 0 with none. `ended()`: once
- *  nothing waits, the owner's saves ended too (Stop Sharing's; the server not running is tried once more, no longer): the changes not made. */
+ *  nothing waits, the owner's saves ended too (Stop Sharing's; the server not running is tried once more, no longer): the changes not made.
+ *  The changes of files' text that wait together are made as one (#12152: each key is a change of its own, and the disk would fall behind
+ *  a class). */
 export function editQueue(apply, publish, { retry = 2000 } = {}) {
   const events = new Map();   // (the changes not dealt with yet, #12008: since when)
   let chain = Promise.resolve(), waiting = 0, due = false, saving = 0, saved = 0;   // (saving: the owner's saves on their way; saved: those ended)
   let ending = false, wake = [], left = [];   // (wake: what waits for the server, or for a save to end)
+  let last = null;   // (the change at the end of the line, not begun yet, of files' text only)
   const awake = () => { for (const f of wake.splice(0)) f(); };
   const idle = () => waiting === 0 && saving === 0;
   const flush = async () => {
@@ -324,18 +329,30 @@ export function editQueue(apply, publish, { retry = 2000 } = {}) {
   };
   return {
     push(ev) {
+      const text = textOnly(ev);
+      if (text && last) {   // (each file's text is read when it is written: the last one)
+        const since = events.get(last.ev);
+        events.delete(last.ev);
+        last.ev = { ...last.ev, changes: [...last.ev.changes, ...ev.changes.filter(c => !last.ev.changes.some(x => x.path === c.path))] };
+        events.set(last.ev, since);
+        return;
+      }
+      const item = { ev };
+      last = text ? item : null;
       waiting++;
       events.set(ev, Date.now());
       chain = chain.then(async () => {
-        try { await made(ev); } finally { waiting--; events.delete(ev); }
+        if (last === item) last = null;
+        try { await made(item.ev); } finally { waiting--; events.delete(item.ev); }
         await flush();
       }).catch(() => { /* the next change */ });
     },
-    again() { due = true; chain = chain.then(flush).catch(() => {}); return chain; },
+    again() { last = null; due = true; chain = chain.then(flush).catch(() => {}); return chain; },
     // another write of the editors' changes (#9189: a drawing's merged model): in the same line, so that a read of the
     // disk is never published over it (one read between two writes of a drawing put the older back); `fn()` true: the
     // project published again after it
     task(fn) {
+      last = null;
       waiting++;
       chain = chain.then(async () => {
         try { if (await fn()) due = true; } catch { due = true; }
@@ -349,7 +366,7 @@ export function editQueue(apply, publish, { retry = 2000 } = {}) {
       let on = true;
       return () => {
         if (!on) return;
-        on = false; saving--; saved++;
+        on = false; saving--; saved++; last = null;
         chain = chain.then(flush).catch(() => {});
         awake();
       };
