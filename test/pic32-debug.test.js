@@ -123,6 +123,18 @@ test('#12187 breakpoints and steps on the board: out, over, into, a recursion, a
   assert.deepEqual(b.messages(), []);
 });
 
+test('#12187 two files\' variables of one name, a static each, and an assembly label of it: each said with its file, its own value', RUN, async () => {
+  const unit = (f, k) => `static volatile int n; static volatile int only_${f};\nvoid ${f}(void) { n += ${k}; only_${f}++; }\n`;
+  const files = { 'main.c': 'static volatile int n;\nvoid a(void); void b(void); void c(void);\nint main(void) { a(); b(); c(); n = 7;\n  for (;;) { }\n}\n', 'lib/u.c': unit('a', 2), 'x/u.c': unit('b', 3),
+    'lib/w.s': '    .data\nn:  .word 1\n    .text\n    .global c\nc:  li $t0, 5\n    sw $t0, n\n    jr $ra\n' };
+  const r = await (await (await import('../server/mips-gcc.js')).serverMipsGcc()).build({ files }), d = pic32NodeDebug(NODE, Object.keys(files).map((f) => `pic32/${f}`), r.elf);
+  assert.equal(r.ok, true, r.log);
+  assert.deepEqual(d.data.map((v) => v.name).sort(), ['lib/u.c:n', 'lib/w.s:n', 'main.c:n', 'only_a', 'only_b', 'x/u.c:n']);
+  const { go, values } = stopped(r, d, [4], 'pic32/main.c');
+  go();
+  assert.deepEqual(values(), { 'lib/u.c:n': 2, 'main.c:n': 7, only_a: 1, only_b: 1, 'lib/w.s:n': 5, 'x/u.c:n': 3 });
+});
+
 test('#12187 every step into an instruction, never between a jump and its delay slot; the run stopped at every line the run with none', RUN, async () => {
   const r = await build(), d = pic32NodeDebug(NODE, [FILE], r.elf), free = engineOf(pic32Contract({ firmware: { name: 'a.hex', data: r.hex } }));
   const { b } = stopped(r, d, [...new Set(d.lines.map((l) => l.line))]);

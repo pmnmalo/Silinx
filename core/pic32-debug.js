@@ -11,6 +11,7 @@ import { elfDebug } from './stm32-debug.js';
 import { ProgramDebug, memoryRows } from './bench-debug.js';
 import { debugElfPath, elfFromText } from './c-debug.js';
 import { asmLabels } from './msp430-debug.js';
+import { elfSymbols } from './elf-dwarf.js';
 import { relInNode } from './bench-layout.js';
 
 const EM_MIPS = 8;
@@ -32,12 +33,25 @@ export function pic32Debug(elf, names) {
   const [d, k1] = RAM.map((ram) => elfDebug(elf, names, { ram }));
   if (!d) return null;
   // (an assembly file's labels too, its routines' and its data's, as an MSP430's)
-  const { routines, data } = asmLabels(elf, k1.data.length ? RAM[1] : RAM[0], { routines: d.routines, data: [...d.data, ...k1.data] }, 4);
+  const { routines, data } = asmLabels(elf, k1.data.length ? RAM[1] : RAM[0], { routines: d.routines, data: [...d.data, ...k1.data] }, 4, { alike: true });
   // (a line whose first instruction is in a jump's delay slot, where nothing stops: its jump's address, before the jump's own
   // line, which is the one a step says)
   const inSlot = slots(elf), moved = [], own = [];
   for (const l of d.lines) if (inSlot(l.addr)) moved.push({ ...l, addr: l.addr - 4 }); else own.push(l);
-  return { ...d, lines: [...moved, ...own], routines, data };
+  return { ...d, lines: [...moved, ...own], routines, data: named(elf, data, Object.keys(names)) };
+}
+
+// the data with each name once: two files' own variables of one name (each a `static int n`) said with their file, `lib/u.c:n`, by the
+// file's symbol before a local one's (an assembly file's is its object's, lib_w.s.o: `sources` the build's names); one of no file known, or two of one file, by its address too
+function named(elf, data, sources) {
+  const objects = new Map(sources.map((f) => [`${f.replace(/[^\w.-]/g, '_')}.o`, f]));
+  const fileOf = new Map(), count = (names) => names.reduce((m, n) => m.set(n, (m.get(n) ?? 0) + 1), new Map());
+  let file = '';
+  for (const s of elfSymbols(elf)) if (s.type === 4) file = objects.get(s.name) ?? s.name; else if (s.local) fileOf.set(`${s.name}@${s.value}`, file);
+  const alike = count(data.map((v) => v.name));
+  const said = data.map((v) => { const f = alike.get(v.name) > 1 && fileOf.get(`${v.name}@${v.addr}`); return f ? { ...v, name: `${f}:${v.name}` } : v; });
+  const again = count(said.map((v) => v.name));
+  return said.map((v) => (again.get(v.name) > 1 ? { ...v, name: `${v.name}@0x${v.addr.toString(16)}` } : v));
 }
 
 // whether a MIPS32 instruction is a jump or a branch with a delay slot (DS61113E's instruction set: JR, JALR; BLTZ to

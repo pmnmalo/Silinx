@@ -1915,7 +1915,8 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
   - Its program is graded, on its pins and its USB-UART's text.
   - Its examples are the dsPIC33's five, on this chip's registers: `blinky-pic32`, `traffic-pic32`, `stopwatch-pic32`,
     `clock-pic32` and `lock-pic32`.
-  - **Its debugger** (#12187, `core/pic32-debug.js`): its breakpoints, steps and call stack, its variables and its registers (`at`
+  - **Its debugger** (#12187, `core/pic32-debug.js`): its breakpoints, steps and call stack, its variables (two of one name in
+    two files, each a `static`, with their file: `lib/u.c:n`) and its registers (`at`
     to `ra`, HI, LO) in a Simulate run's waves, as an STM32's. Its Build's ELF is read when its loaded bytes are the `.hex`'s. A
     jump and its delay slot are one step: nothing stops between the two, and a line whose only instruction is in the slot stops at
     the jump. The call stack follows `$ra`, and an interrupt or an exception taken between two instructions is a call from there. A
