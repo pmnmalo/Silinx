@@ -246,11 +246,9 @@ export const NEW_SOURCE_TOOLS = [
       // (a drawing of the bench, its lone FPGA's folder still empty: that folder made first, so the drawing is the bench's
       // and has no HDL file, #8939; a circuit there is the bench's already, #8391)
       const folder = kind === 'bench' && DRAWN.includes(type) && type !== 'circuit' ? await (await import('../core/bench-hdl.js')).giveLoneFolder(P, name) : null;
-      // (a PS program of a device beside others: its part's too, in the same command, #11686)
-      const psNode = Z?.psDevice(pj, rel, bench) ?? null;
-      try { await (psNode ? wholeCommand(name, (W) => Z.newPsProgram(W, name, psNode, rel, text)) : P.writeFile(name, rel, text)); } catch (e) { throw toolError(e.message); }
+      // (a PS program: its device's part of the bench too, in the same command, #11686)
+      try { await (Z ? wholeCommand(name, (W) => Z.newPsProgram(W, name, Z.psDevice(pj, rel, bench), rel, text)) : P.writeFile(name, rel, text)); } catch (e) { throw toolError(e.message); }
       if (['module', 'test_bench', 'package', ...DRAWN].includes(type)) await (await import('./drawing-sync.js')).keepSourceLanguage(P, name, rel, choice);   // (its own, #6801)
-      if (type === 'ps' && !psNode) { const { withBoardPs } = await import('../core/zynq-ps.js'); await P.updateProject(name, p => withBoardPs(p, rel)); }
       // a drawing: its HDL file, as the interface gives it (#3184; an empty state diagram or ASM chart has none yet)
       const adopted = DRAWN.includes(type) ? await (await import('./drawing-sync.js')).adoptDrawing(P, name, rel) : null;
       const entry = (await P.readProject(name)).files.find(f => f.path === (adopted?.target || rel));

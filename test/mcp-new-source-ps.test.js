@@ -119,6 +119,11 @@ test('#11686 import_source with ps: the first .c imported its device\'s program 
   await ok('edit_circuit', { project: 'imph', path: BENCH, operations: [{ op: 'set', id: 'F1', ps: 'zybo/ps/mine.c' }] });
   await add('imph', ['app.c'], 'zybo');
   assert.equal(programs('imph').zybo, 'zybo/ps/mine.c');
+  // (a project of before its devices' folders, its ps/ at the root: the project's setting)
+  const old = { board: 'zybo-z7', files: [] }, kept = [];
+  const { importedPs } = await import('../core/zynq-ps-new.js');
+  await importedPs({ readFile: async () => JSON.stringify({ parts: [{ id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'zybo_z7' }], wires: [] }), writeFile: async () => assert.fail('the bench is not written'), updateProject: async (n, fn) => { kept.push(fn(old).ps); } }, 'old', ['ps/main.c'], old, {});
+  assert.deepEqual(kept, ['ps/main.c']);
   // (alone: the same)
   await ok('new_project', { name: 'impa', board: 'zybo-z7' });
   await add('impa', ['led.h', 'app.c', 'led.c']);
@@ -160,5 +165,6 @@ test('#11686 the same in the browser edition\'s store; the device beside others,
   assert.equal(JSON.parse(await P.readFile('Nw', BENCH)).parts.find((p) => p.label === 'zybo').ps, 'zybo/ps/main.c');
   assert.equal(Z.psOnBench(...[...await now()].toSpliced(1, 0, 'zybo/ps/blink.c')), false);
   assert.deepEqual(await Z.newPsProgram(P, 'Nw', 'zybo', 'zybo/ps/blink.c', 'int x;\n'), { set: false });
-  await assert.rejects(Z.newPsProgram(P, 'Nw', 'gone', 'gone/ps/main.c', ''), { message: "no device 'gone' on the bench" });
+  await assert.rejects(Z.newPsProgram(P, 'Nw', 'gone', 'gone/ps/main.c', ''), /^Error: no device 'gone' on the bench\nNothing was changed/);
+  assert.equal((await P.fileTree('Nw')).includes('gone/ps/main.c'), false);
 });

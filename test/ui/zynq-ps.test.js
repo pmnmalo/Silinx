@@ -328,9 +328,11 @@ uiTest('#11686 New Source\'s PS Program for a Zynq beside another device: offere
   await page.waitFor(() => window.Silinx.active?.circuitEditor?.getModel().parts.find((p) => p.label === 'zybo')?.ps === 'zybo/ps/main.c', [], { what: 'the open bench with its PS program' });
   // one Undo: the file and the setting; Redo: both back
   await page.menu('Edit', 'Undo Add Source');
+  await page.waitConsole(/^Undo: Add Source\.$/m);   // (its settings put back too)
   await page.waitFor(() => !window.SilinxApp.S.fileTree.includes('zybo/ps/main.c'), [], { what: 'the program undone' });
   assert.deepEqual(await psOnDisk('ZynqBeside'), { zybo: null, b2: null });
   await page.menu('Edit', 'Redo Add Source');
+  await page.waitConsole(/^Redo: Add Source\.$/m);
   await page.waitFor(() => window.SilinxApp.S.fileTree.includes('zybo/ps/main.c'), [], { what: 'the program again' });
   assert.deepEqual(await psOnDisk('ZynqBeside'), { zybo: 'zybo/ps/main.c', b2: null });
   // a later one: its file only
@@ -356,11 +358,13 @@ uiTest('#11686 a Zynq alone, from its row\'s [Add]: the same, one Undo for the p
   await makeProject(env, { name: 'ZynqLone', template: 'empty', board: 'zybo-z7' });
   await page.openProject('ZynqLone');
   await page.leftTab('design');
-  await addPs(page, 'zybo_z7', 'main');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'Zybo Z7'), [], { what: 'its row' });
+  await addPs(page, 'Zybo Z7', 'main');
   await page.waitNoDialog();
   await page.waitConsole(/^Created PS Program \(Zynq\) 'zybo_z7\/ps\/main\.c'\.$/m);
   assert.deepEqual(await psOnDisk('ZynqLone'), { zybo_z7: 'zybo_z7/ps/main.c' });
   await page.menu('Edit', 'Undo Add Source');
+  await page.waitConsole(/^Undo: Add Source\.$/m);   // (its settings put back too)
   await page.waitFor(() => !window.SilinxApp.S.fileTree.includes('zybo_z7/ps/main.c'), [], { what: 'the program undone' });
   assert.deepEqual(await psOnDisk('ZynqLone'), { zybo_z7: null });
   assert.deepEqual(await problems(page), []);
@@ -383,6 +387,7 @@ uiTest('#11686 the PS row\'s Import Files beside another device: the first .c it
     await page.waitConsole(/^Added 3 source file\(s\)\.$/m);
     assert.deepEqual(await psOnDisk('ZynqImp'), { zybo: names[1], b2: null });
     await page.menu('Edit', 'Undo Add Source');
+  await page.waitConsole(/^Undo: Add Source\.$/m);   // (its settings put back too)
     await page.waitFor((ns) => !ns.some((n) => window.SilinxApp.S.fileTree.includes(n)), [names], { what: 'the files undone' });
     assert.deepEqual(await psOnDisk('ZynqImp'), { zybo: null, b2: null });
     assert.deepEqual(await problems(page), []);

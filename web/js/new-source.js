@@ -20,7 +20,7 @@ import { filesState } from './state-files.js';
 import { systemDocOf } from './bench-doc-open.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { benchDrawingOf, newSourcePlace, shownDevices } from './design-bench.js';
-import { withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
+import { PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';
 import { deviceSub } from '/core/import-source.js';
@@ -100,7 +100,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   let st = listed.find(t => t.id === (LEGACY[type]?.[0] || type)) || listed.find(t => t.id === (design ? 'sch' : 'hdl')) || listed.find(t => !t.hidden);   // default: Module (HDL); a microcontroller's first
   const noXadc = !/^(artix7|kintex7|spartan7|zynq)/.test(part?.family || '');   // (its device's, #11286)
   const Ps = await import('/core/zynq-ps-new.js'), noPs = !Ps.hasPs(S.project, `${at?.node ?? ''}/x`, benchNow());   // (loaded when used)
-  // (why the PS program `p`, its device's first, cannot be set on the bench beside others, or null)
+  // (why the PS program `p`, its device's first, cannot be set on the bench, or null)
   const benchUnsaved = p => (Ps.psOnBench(S.project, p, benchNow()) && systemDocOf(BENCH_PATH)?.dirty ? `${BENCH_PATH} has unsaved changes: save it first` : null);
   const shown = () => listed.filter(t => !(t.hidden || (t.id === 'xadcwiz' && noXadc) || (t.id === 'ps' && noPs)) || t === st);
   // language of HDL modules and test benches (Define Module / Associate Source pages)
@@ -172,7 +172,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
       const p = `${where()}/${n}${extOf(st)}`;
       // the module named as the file (a drawing, a test bench, a package): not a reserved word of VHDL or
       // Verilog, in any letter case (#679; a module's own name is asked on the next page)
-      if (st.id === 'ps') {   // (in ps/, #4686; its device's part of the bench written too, beside others, #11686)
+      if (st.id === 'ps') {   // (in ps/, #4686; its device's part of the bench written too, #11686)
         const why = Ps.newPsRefusal(S.project, p, benchNow());
         if (why) return why;
         if (benchUnsaved(p)) return benchUnsaved(p);
@@ -310,7 +310,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const folder = kindNow() === 'bench' && isView(path) && !/\.circ\.json$/i.test(path)
     ? await (await import('/core/bench-hdl.js')).giveLoneFolder((await import('./page-store.js')).pageStore(), pj.name) : null;
   // (a PS program and its device's setting, one Undo for both, from a row's [Add] too, #11686; its open bench shown it then)
-  if (st.id === 'ps') await runAction('Add Source…', () => writePs(Ps, pj.name, path, text));
+  if (st.id === 'ps') await runAction('Add Source…', async () => Ps.newPsProgram((await import('./page-store.js')).pageStore(), pj.name, Ps.psDevice(pj, path, benchNow()), path, text));
   else await api.writeFile(pj.name, path, text);   // registers the new file in silinx.json
   // reload first: saving the project settings from the old copy would drop that registration
   await app.reloadProject();
@@ -323,16 +323,6 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   if (st.id === 'fsm') { app.openFsm(path); return; }
   if (st.id === 'petri') { app.openPetri(path); return; }
   if (st.id === 'asm') app.openAsm(path); else if (st.id === 'tt') app.openTt(path); else if (st.id === 'sch') app.openSch(path); else app.openFile(path);
-}
-
-// a PS program written, the device's first one set as its own: the project's `ps` for a lone one (#4686), else its part's of
-// the bench (#11686, `Ps`: core/zynq-ps-new.js)
-async function writePs(Ps, name, path, text) {
-  const node = Ps.psDevice(S.project, path, benchNow());
-  if (node) return Ps.newPsProgram((await import('./page-store.js')).pageStore(), name, node, path, text);
-  await api.writeFile(name, path, text);
-  await app.reloadProject();
-  if (!S.project.ps) { Object.assign(S.project, withBoardPs(S.project, path)); await app.saveProjectJson(); }
 }
 
 // a file name that is not an identifier (e.g. with -) as the module's name

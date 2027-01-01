@@ -12,5 +12,7 @@ In detail:
   Before, beside other devices, it was given in the Properties alone.
 - **Import Files into a Zynq's `ps/` follows the same rule (#11686)**: the first `.c` copied is the device's PS program beside
   other devices too, in the same Undo, unless it has one. Before, it was set for a Zynq alone only.
+- **Undo of a lone Zynq's first PS program takes its setting back too (#11686)**: before, the file went and the device still
+  named it.
 - **The MCP's `new_source` `ps` and `import_source` with `ps` do the same (#11686)**, with the device as `node`; a device with no processing system is refused
   by its name.

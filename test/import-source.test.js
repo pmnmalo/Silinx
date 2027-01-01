@@ -67,7 +67,7 @@ test('#6100 a Zynq PS program\'s files: into ps/ (a single device project\'s, a 
   const pj = assignImported({ constraints: 'constraints/top.xdc', files: [] }, ['ps/led.h', 'ps/main.c', 'ps/b.c'], 'design', [], null, { ps: true });
   assert.equal(pj.constraints, 'constraints/top.xdc');
   const { importedPs } = await import('../core/zynq-ps-new.js');
-  const after = async (before, written) => { let now = before; await importedPs({ updateProject: async (n, fn) => { now = fn(now); } }, 'z', written, before, {}); return now.ps; };
+  const after = async (before, written) => { let now = before; await importedPs({ readFile: async () => { throw new Error('no bench'); }, updateProject: async (n, fn) => { now = fn(now); } }, 'z', written, before, {}); return now.ps; };
   assert.equal(await after({ board: 'zybo-z7', files: [] }, ['ps/led.h', 'ps/main.c', 'ps/b.c']), 'ps/main.c');
   assert.equal(await after({ board: 'zybo-z7', ps: 'ps/old.c', files: [] }, ['ps/main.c']), 'ps/old.c');
   assert.equal(await after({ board: 'zybo-z7', files: [] }, ['ps/led.h']), undefined);
