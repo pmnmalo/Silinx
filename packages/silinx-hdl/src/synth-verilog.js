@@ -242,6 +242,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
 
   // ---------------- expressions of few input bits, as tables (synth-tables.js)
   const { call, romRef, tabulate, untabled } = mountTables({
+    decls,
     apart,
     name, tables, recursive, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt: (...a) => stmt(...a),
     uniq, wOf
