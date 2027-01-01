@@ -63,18 +63,26 @@ test('#11686 new_source ps: two Zynq devices, each its own program and its own b
   assert.deepEqual(programs('two'), { zybo: null, pynq: 'pynq/ps/main.c' });
   assert.match(fs.readFileSync(at('two', 'pynq/ps/main.c'), 'utf8'), /Hello from the Cortex-A9 of .*PYNQ-Z1/);
   assert.deepEqual(await ps('two', 'main', 'zybo'), { text: made('zybo/ps/main.c'), isError: false });
-  assert.deepEqual(programs('two'), { zybo: 'zybo/ps/main.c', pynq: 'pynq/ps/main.c' });
+  const both = { zybo: 'zybo/ps/main.c', pynq: 'pynq/ps/main.c' };
+  assert.deepEqual(programs('two'), both);
+  // (a later one of each: its file only, neither device's program changed)
+  for (const d of ['zybo', 'pynq']) assert.deepEqual(await ps('two', 'blink', d), { text: made(`${d}/ps/blink.c`), isError: false });
+  assert.deepEqual(programs('two'), both);
 });
 
-test('#11686 new_source ps: a program set by hand is kept, its file in the project or not', async () => {
+test('#11686 new_source ps: a program set by hand is kept, the next one its file only; its own file there or deleted', async () => {
   await bench('hand', [ZYBO, ['fpga-basys2', 'b2']]);
   await ok('edit_circuit', { project: 'hand', path: BENCH, operations: [{ op: 'set', id: 'F1', ps: 'zybo/ps/mine.c' }] });
-  await ok('delete_file', { project: 'hand', path: 'zybo/ps/mine.c' });
-  const before = benchText('hand');
+  assert.ok(has('hand', 'zybo/ps/mine.c'));
+  const before = benchText('hand'), mine = fs.readFileSync(at('hand', 'zybo/ps/mine.c'), 'utf8');
   assert.equal(programs('hand').zybo, 'zybo/ps/mine.c');
-  await ps('hand', 'main', 'zybo');
+  assert.deepEqual(await ps('hand', 'main', 'zybo'), { text: made('zybo/ps/main.c'), isError: false });
   assert.ok(has('hand', 'zybo/ps/main.c'));
   assert.equal(benchText('hand'), before);
+  assert.equal(fs.readFileSync(at('hand', 'zybo/ps/mine.c'), 'utf8'), mine);
+  await ok('delete_file', { project: 'hand', path: 'zybo/ps/mine.c' });
+  assert.deepEqual(await ps('hand', 'other', 'zybo'), { text: made('zybo/ps/other.c'), isError: false });
+  assert.equal(programs('hand').zybo, 'zybo/ps/mine.c');
 });
 
 test('#11686 new_source ps: refused for a device with no PS, the bench and a place out of ps/, nothing written', async () => {
