@@ -35,6 +35,8 @@ export function senderOf(frame, kind = KIND.from) {
 
 /** A room its owner no longer shares, as the room says it to a follower that joins (core/collab-room.js). */
 export const NOT_SHARED = 'this shared project is no longer shared (its owner stopped sharing it)';
+/** What the room says of an edit that no editor of now signed (one made a viewer as they typed): not taken. */
+export const NOT_EDITOR = 'read only: this link cannot change the shared project (not an editor\'s)';
 /** What a follower the owner dropped is told: it did not show the link's key in time (core/collab-join-proof.js). */
 export const NOT_PROVEN = 'this follower did not show the shared project\'s key in time: open its link again';
 

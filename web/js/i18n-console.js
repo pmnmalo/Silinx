@@ -295,6 +295,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S.*): changed before the page was loaded again, and not saved: (.+)\.$/, (m, p, why) => `${p}: alterado antes de a página ser carregada de novo, e não guardado: ${t(why)}.`],
   // (an editor's change that came after its file was renamed or deleted, #9376: core/collab-late.js)
   [/^(\S.*): your change, in the same lines as another program's, is kept in (.+)\.$/, '$1: a sua alteração, nas mesmas linhas que a de outro programa, fica guardada em $2.'],   // (#12008)
+  [/^a change of an editor who is a viewer now did not reach (\S.*): the page was loaded again, to take the project as \1 has it\.$/, 'uma alteração de um editor que agora só vê não chegou a $1: a página foi recarregada, para ter o projeto como $1 o tem.'],
+  [/^(\S.*) made you a viewer as you were changing the project: what you changed last was not taken\. The page was loaded again: you follow the project, read only\.$/, '$1 passou a deixá-lo só ver enquanto alterava o projeto: o que alterou por último não foi aceite. A página foi carregada de novo: segue o projeto, só de leitura.'],
   [/^(\S.*): an editor's change made before it was renamed is in (.+)\.$/, '$1: a alteração de um editor feita antes de mudar de nome está em $2.'],
   [/^(\S.*): an editor's change made before it was renamed, of what (.+) changed too, is kept in (.+)\.$/, '$1: a alteração de um editor feita antes de mudar de nome, do que $2 também mudou, fica guardada em $3.'],
   [/^(\S.*): an editor's change, of what another program changed too, is kept in (.+)\.$/, '$1: a alteração de um editor, do que outro programa também mudou, fica guardada em $2.'],

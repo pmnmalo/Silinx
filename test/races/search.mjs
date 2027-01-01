@@ -113,6 +113,7 @@ export class Run {
     const w = this.world, href = role === 'owner' ? 'http://ana.test/' : (role === 'editor' ? this.links.edit : this.links.view).replace('ana.test', `${name.toLowerCase()}.test`);
     const page = w.page(name, { href: resumed ? href.replace(/#.*/, '') : href, role, storage, session });
     const was = this.people.get(name), person = was ?? { name, said: [] };
+    page.window.addEventListener('reload-asked', () => { this._reload(null, () => 0.5, person, () => {}).catch(() => {}); }, { once: true });   // (by itself, #12003)
     page.said = person.said; Object.assign(person, { page, role }); this.people.set(name, person);
     if (role === 'owner') Object.assign(page.api, w.api(page));
     const run = resumed ? (fn => fn()) : (fn => this.go(fn, 60000, `${name} joins`));
