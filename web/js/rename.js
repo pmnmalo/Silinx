@@ -6,7 +6,7 @@ import { S, activateDoc, circuitsReady, closeDoc, compileProject, openFile, save
 import { keepCursor } from './doc-cursor.js';
 import { orderTabs } from './tab-order.js';
 import { splitState } from './split-view.js';
-import { appLog, commandError } from './console.js';
+import { appLog, commandError, logWarning } from './console.js';
 import { reloadProject } from './project.js';
 import { markStale, saveAll } from './processes.js';
 import { reservedError } from '/core/reserved.js';
@@ -18,7 +18,7 @@ import { pageStore, serialDrawings } from './page-store.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
-import { VIEW_RE } from '/core/drawing-kinds.js';
+import { VIEW_RE, drawingText } from '/core/drawing-kinds.js';
 
 // (whether a file as it was read declares the module `name`)
 const declares = (p, name) => p.units.some(u => u.kind === 'module' && u.name.toLowerCase() === String(name).toLowerCase());
@@ -109,24 +109,64 @@ export async function renameDialog(file, mod = null) {
   await renameSource(file, to, modName, mIn ? mIn.value.trim() : null);
 }
 
+// what was typed or drawn in a document since the command saved them all (the project's files read meanwhile, a while on a slow
+// server), written to its file before it closes, the file's new text or place made from it (#12144): 'text' or 'drawing', what was written (null: nothing)
+async function saveTyped(d) {
+  const inEditor = await import('./collab-editor.js');   // (a drawing's editor, its model)
+  let written = null;
+  for (;;) {
+    await d._saving?.catch(() => {});
+    if (!d.dirty || !docsState.docs.includes(d)) return written;
+    const ed = inEditor.editorOf(d), now = () => (d.editor ? d.editor.getValue() : ed ? drawingText(d.path, inEditor.modelOf(ed)) : null), text = now();
+    // (another kind of document, a symbol's: its own save)
+    if (text === null) {
+      clearTimeout(d._autosave);
+      if (!d.save || (await d.save())?.refused || d.dirty) throw new Error(`${d.path}: changed meanwhile and not saved`);
+      written = 'other';
+      continue;
+    }
+    clearTimeout(d._autosave);
+    if (!await (await import('./docs-written.js')).saveText(d, d.path, text)) throw new Error(`${d.path}: changed meanwhile and not saved`);
+    written = ed ? 'drawing' : 'text';
+    if (now() === text) { d.editor?.markClean?.(); d.dirty = false; return written; }
+  }
+}
+
 // close the editors of the files that move or change: their places, to open them again there (#5250): the tabs' order
 // (each closed one by the path it is opened again at), the one in front, a closed one's side and task, its cursor
-export async function closeTouched(paths, moved) {
-  const pj = S.project.name, keep = { order: [], active: null, reopen: [] };
+// `late(d)`: whether `d` was changed since the command made the new texts of `paths`, which have nothing of it: the command stops then, the
+// documents closed by then opened again where they were (#12144)
+export async function closeTouched(paths, moved, late = null) {
+  const pj = S.project.name, keep = { order: [], active: null, reopen: [], drawn: [] };
+  const mine = d => d.path && (paths.has(d.path) || moved.has(d.path));
+  // (all of them before any is closed: one that cannot be saved stops the command, every document as it was)
+  const stop = d => { if (late && paths.has(d.path) && late(d)) throw new Error(`${d.path} was changed while the rename was being prepared: nothing was renamed, rename it again`); };
+  const typed = async d => { do { stop(d); if (await saveTyped(d) === 'drawing') keep.drawn.push(moved.get(d.path) || d.path); } while (d.dirty && docsState.docs.includes(d)); stop(d); };
+  for (const d of docsState.docs.filter(mine)) await typed(d);
   // (the one in front before any is closed: closing it brings the last tab forward, not the one to keep there, #7885)
   const front = docsState.active;
-  for (const d of [...docsState.docs]) {
-    if (d.path && (paths.has(d.path) || moved.has(d.path))) {
-      const p = moved.get(d.path) || d.path;
-      keep.order.push({ path: p, side: d.side, task: d.task });
-      keep.reopen.push(p);
-      if (front === d) keep.active = p;
-      if (d.editor?.getCursor) keepCursor(pj, p, d.editor.getCursor());   // (the renamed file's too: under its new path)
-      d.dirty = false; clearTimeout(d._autosave); await closeDoc(d);
-    } else {
-      keep.order.push({ doc: d });
-      if (front === d) keep.active = d;
+  const closed = [];
+  try {
+    for (const d of [...docsState.docs]) {
+      if (mine(d)) {
+        do await typed(d); while (d.dirty);
+        const p = moved.get(d.path) || d.path;
+        keep.order.push({ path: p, side: d.side, task: d.task });
+        keep.reopen.push(p);
+        if (front === d) keep.active = p;
+        if (d.editor?.getCursor) keepCursor(pj, p, d.editor.getCursor());   // (the renamed file's too: under its new path)
+        closed.push([p, d.path]);
+        d.dirty = false; clearTimeout(d._autosave); await closeDoc(d, { saved: true });   // (at once: no key between what was written and its end)
+      } else {
+        keep.order.push({ doc: d });
+        if (front === d) keep.active = d;
+      }
     }
+  } catch (e) {
+    const was = new Map(closed), at = p => was.get(p) ?? p;
+    keep.order = keep.order.map(o => (o.path ? { ...o, path: at(o.path) } : o));
+    await reopenTouched({ ...keep, reopen: keep.reopen.map(at), drawn: [], active: keep.active === null ? front : typeof keep.active === 'string' ? at(keep.active) : keep.active });
+    throw e;
   }
   // a document brought to the front meanwhile, by the user or another command (#6006: the reload after the rename has
   // the project's new files a while before it ends, and the document opened then was put behind the one in front before)
@@ -140,6 +180,8 @@ const unwatch = (keep) => keep && removeEventListener('silinx:doc-activated', ke
 export async function reopenTouched(keep) {
   keep.reopening = true;
   try { for (const p of keep.reopen) await openFile(p); } finally { unwatch(keep); }
+  // (its HDL made of what was drawn: #12144)
+  for (const p of new Set(keep.drawn)) (await import('./drawings.js')).syncDrawingHdl(p).catch(e => logWarning(`HDL not synchronized: ${e.message}`));
   const docs = keep.order.map(o => {
     const d = o.doc || docsState.docs.find(x => x.path === o.path);
     if (d && !o.doc) Object.assign(d, { task: o.task }, splitState().on && { side: o.side });   // (its side: while split still)
@@ -157,11 +199,16 @@ export async function reopenTouched(keep) {
 async function renameModuleNow(from, to, oldMod, newMod) {
   const { renameModule } = await import('/core/rename-module.js');
   let reopen = null;
+  // (each document's edits, as they are before the files are read; one not saved yet: changed since)
+  const edits = new Map(docsState.docs.filter(d => !d.dirty).map(d => [d, d._edits]));
   try {
     // (in the drawings' queue: no drawing's HDL made again in the middle of it, #4750)
     const r = await serialDrawings(() => renameModule(pageStore(), S.project.name, oldMod, newMod, {
       to: to !== from ? to : null, file: from,
-      before: async ({ changed, moved }) => { reopen = await closeTouched(new Set(changed), new Map(moved)); },
+      before: async ({ changed, moved }) => {
+        // (their new texts made already, without what was typed since, saved or not: #12144)
+        reopen = await closeTouched(new Set(changed), new Map(moved), d => d.dirty || d._edits !== edits.get(d));
+      },
     }));
     await reloadProject(false);
     markStale();
