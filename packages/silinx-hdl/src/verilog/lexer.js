@@ -261,12 +261,13 @@ export function tokenize(src, file, errors, opts = {}) {
       let size = '';
       if (c !== "'") {
         while (has(i) && /[0-9_]/.test(ch(i))) { size += ch(i); adv(); }
-        // real?
-        if (ch(i) === '.' && /[0-9]/.test(ch(i + 1) || '')) {
-          let s = size + '.'; adv();
-          while (/[0-9_]/.test(ch(i) || '')) { s += ch(i); adv(); }
-          if (/[eE]/.test(ch(i) || '')) { s += 'e'; adv(); if (/[+-]/.test(ch(i))) { s += ch(i); adv(); } while (/[0-9]/.test(ch(i) || '')) { s += ch(i); adv(); } }
-          if (timeUnit(parseFloat(s.replace(/_/g, '')), l0, c0)) continue;
+        // real? (a point, an exponent or both: 1.5, 1e3, 1.5e-3, IEEE 1364-2005 3.5.2, #12170)
+        const point = ch(i) === '.' && /[0-9]/.test(ch(i + 1) || '');
+        if (point || /[eE]/.test(ch(i) || '') && /[0-9]/.test(ch(/[+-]/.test(ch(i + 1) || '') ? i + 2 : i + 1) || '')) {
+          let s = size;
+          if (point) { s += '.'; adv(); while (/[0-9_]/.test(ch(i) || '')) { s += ch(i); adv(); } }
+          if (/[eE]/.test(ch(i) || '')) { s += 'e'; adv(); if (/[+-]/.test(ch(i))) { s += ch(i); adv(); } while (/[0-9_]/.test(ch(i) || '')) { s += ch(i); adv(); } }
+          if (point && timeUnit(parseFloat(s.replace(/_/g, '')), l0, c0)) continue;
           toks.push({ t: 'real', v: parseFloat(s.replace(/_/g, '')), line: l0, col: c0 });
           continue;
         }
