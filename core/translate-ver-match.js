@@ -2,7 +2,6 @@
 // left out of the comparison, (v & 4'b1100) == 4'b0100; `==` with an x is never true. What may be a '-' only as it runs (a table's row, a
 // signal given one), and a literal with an X, a Z, a W or a U, have no such form: an error. Isomorphic ES module.
 import { cannot } from './translate-util.js';
-import { typeOfExpr } from './translate-ver-exprs.js';
 import { ATOM, binaryOf, bits, leaf, readAs } from './translate-verilog-width.js';
 
 const OPERATOR = { '==': '?=', '!=': '?/=' };
@@ -54,7 +53,7 @@ function charsOf(cx, x, depth = 0) {
 }
 
 /** The comparison e, ?= or ?/= of a and b (its operands' Verilog), when a '-' is in it; null: as = and /= are written. */
-export function matchingV(cx, e, a, b) {
+export function matchingV(cx, e, a, b, typeOfExpr) {
   const op = OPERATOR[e.o], sides = [e.a, e.b].map((x) => charsOf(cx, x)), truth = (v) => leaf({ c: `1'b${v === (e.o === '==') ? 1 : 0}`, p: ATOM, t: 'bool' }, bits(1), false);
   for (const [i, x] of [e.a, e.b].entries()) {
     if (sides[i] == null) values(x, (n) => { if (dashesOf(cx).names.has(n.name) || (n.op === 'lit' && /-/.test(written(n)))) cannot(`a ${op} with a '-' known only as it runs`, e); });

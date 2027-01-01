@@ -450,7 +450,7 @@ function binary1V(cx, e, a) {
     if (a.int) [b, a] = cutInteger(b, a, spanOf(cx, e.a)); else [a, b] = cutInteger(a, b, spanOf(cx, e.b));
   }
   if (e.o === '*' && a.int !== b.int) { if (a.int) a = factorOf(b, a, spanOf(cx, e.a)); else b = factorOf(a, b, spanOf(cx, e.b)); }
-  const matched = e.match && /^[=!]=$/.test(e.o) ? matchingV(cx, e, a, b) : null;   // (#12190)
+  const matched = e.match && /^[=!]=$/.test(e.o) ? matchingV(cx, e, a, b, typeOfExpr) : null;   // (#12190)
   if (matched) return matched;
   // x = '1' is x, x = '0' is !x (a std_logic in a condition)
   if ((e.o === '==' || e.o === '!=') && a.t === 'bit' && e.b.op === 'lit' && e.b.scalar && /^[01]$/.test(e.b.bits)) {
