@@ -271,9 +271,9 @@ const ANALOG = ['empty', 'rc-circuit', 'oscillator-circuit', 'debounce-circuit',
 const benchParts = page => page.eval(async () => JSON.parse(await (await import('/js/api.js')).api.readFile(window.Silinx.project.name, 'bench.circ.json')).parts.map(p => p.type));
 
 for (const lang of ['en', 'pt']) {
-  const l = L[lang], W = lang === 'en' ? { label: 'Circuit Type:', options: [['digital', 'Digital'], ['analog', 'Analog']], summary: /\n {2}Start with: {3}Circuit\n {2}Circuit Type: Analog$/, loose: ['FG1 (Function generator) joins nothing', 'OSC1 (Oscilloscope) joins nothing'] }
-    : { label: 'Tipo de Circuito:', options: [['digital', 'Digital'], ['analog', 'Analógico']], summary: /\n {2}Começar com: {5}Circuito\n {2}Tipo: {12}Analógico$/, loose: ['FG1 (Gerador de funções) não liga a nada', 'OSC1 (Osciloscópio) não liga a nada'] };
-  uiTest(`#12125 New Project ▸ Circuit ▸ Analog (${lang}): the card's Circuit Type, shown while it is chosen, its size kept; each type its examples; an empty one opened on its bench with its instruments, the two warnings that they join nothing yet`, E, async (page) => {
+  const l = L[lang], W = lang === 'en' ? { label: 'Circuit Type:', options: [['digital', 'Digital'], ['analog', 'Analog']], summary: /\n {2}Start with: {3}Circuit\n {2}Circuit Type: Analog$/ }
+    : { label: 'Tipo de Circuito:', options: [['digital', 'Digital'], ['analog', 'Analógico']], summary: /\n {2}Começar com: {5}Circuito\n {2}Tipo: {12}Analógico$/ };
+  uiTest(`#12125 New Project ▸ Circuit ▸ Analog (${lang}): the card's Circuit Type, shown while it is chosen, its size kept; each type its examples; an empty one opened on its bench with its instruments, not wired, no warnings`, E, async (page) => {
     await page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), lang);
     try {
       await openWizard(page, l);
@@ -308,9 +308,10 @@ for (const lang of ['en', 'pt']) {
       await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.active?.id?.endsWith('bench.circ.json'), [name], { what: `${name} open on its bench` });
       assert.deepEqual(await benchParts(page), ['supply', 'breadboard-full', 'function-generator', 'oscilloscope']);
       assert.equal(await page.eval(() => 'circuitType' in window.Silinx.project), false);
-      // (the bench editor's check, in the Warnings tab as any: each instrument not wired yet, nothing else; none in the console)
-      await page.waitFor(() => document.querySelectorAll('#console-warnings .diag').length >= 2, [], { what: 'its bench checked' });
-      assert.deepEqual(await page.eval(() => ['errors', 'warnings'].map((k) => [...document.querySelectorAll(`#console-${k} .diag`)].map((r) => [...r.querySelectorAll(':scope > span:not(.hint-toggle)')].map((x) => x.textContent).join('').trim().replace(/^.*?": /, '')))), [[], W.loose]);
+      // (its instruments not wired yet: the bench editor's own check and Check say nothing of them)
+      await page.click('.doc:not([hidden]) .circ-check');
+      await page.waitConsole(lang === 'en' ? /Process "Check Circuit" completed successfully(?! with)/ : /concluído com sucesso(?! com)/);
+      assert.deepEqual(await page.eval(() => ['errors', 'warnings'].map((k) => [...document.querySelectorAll(`#console-${k} .diag`)].map((r) => [...r.querySelectorAll(':scope > span:not(.hint-toggle)')].map((x) => x.textContent).join('').trim().replace(/^.*?": /, '')))), [[], []]);
       assert.deepEqual(await warnings(page), []);
     } finally {
       await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

@@ -19,8 +19,8 @@ the project holds. There is no menu to change it.
 ![New Project's first page: Circuit (chosen, its Circuit Type shown), Single device and Multi-device](../../images/project-starts.webp)
 
 - **Circuit**: its card asks the **Circuit Type**, **Digital** (the one chosen at first) or **Analog**: the examples offered are
-  that type's, and an empty Analog project has a function generator and an oscilloscope beside its breadboard, not wired (Check
-  Circuit says that each joins nothing until you wire it). It only chooses where the project begins: it is not kept, and every
+  that type's, and an empty Analog project has a function generator and an oscilloscope beside its breadboard, not wired,
+  ready for you to wire. It only chooses where the project begins: it is not kept, and every
   part is there in both. The card starts an empty project, opened on its bench, a full breadboard and its 5 V supply wired to its rails, ready for
   its parts (its top a drawing: a schematic, a state machine, a truth table, a circuit…), or one of
   the Circuit examples, made with no board, each opening on a breadboard ready to try. Digital: four circuits of 74xx chips alone,

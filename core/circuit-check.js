@@ -349,7 +349,8 @@ function checkOther(p, d, nets, { warn }, cabled = new Set()) {
   if (cabled.has(String(p.label || p.id).toLowerCase())) return;
   // (a board's pins joined inside it, its GNDs, #5215: its own pins only)
   const alone = (net) => (d.kind === 'board' ? net.pins.every((q) => q.part === p.id) : net.pins.length < 2) && !net.wires.length;
-  if (partPins(p).every((q) => alone(netOf(q.n)))) { warn(`${nameOf(p)} (${d.title}) joins nothing`, part(p.id)); return; }
+  // (an instrument, which only measures or feeds the circuit by hand, lies on the bench until a lead joins something, #12125)
+  if (partPins(p).every((q) => alone(netOf(q.n)))) { if (!d.instrument) warn(`${nameOf(p)} (${d.title}) joins nothing`, part(p.id)); return; }
   const base = d.kicad ? d.behaves : p.type;   // (a KiCad part behaving as the library's, #4349)
   if (base === 'led') {
     const a = netOf(1), k = netOf(2), sa = netSupply(a), sk = netSupply(k);

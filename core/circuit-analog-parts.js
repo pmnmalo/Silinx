@@ -46,7 +46,7 @@ const THERMISTOR = { type: 'thermistor', title: 'Thermistor (NTC, 10 kΩ)', kind
 const DIODE = { type: 'diode', title: 'Diode (1N4148)', kind: 'analog', prefix: 'D', pins: [pin(1, 'A', 0, 0), pin(2, 'K', 4, 0)] };
 // (a voltmeter, its + lead against its COM: it measures, it draws no current; on a circuit with no analog part, a net's
 // level as its driver's volts)
-const VOLTMETER = { type: 'voltmeter', title: 'Voltmeter', kind: 'meter', prefix: 'VM', pins: [pin(1, '+', 0, 0), pin(2, 'COM', 1, 0)] };
+const VOLTMETER = { type: 'voltmeter', title: 'Voltmeter', kind: 'meter', instrument: true, prefix: 'VM', pins: [pin(1, '+', 0, 0), pin(2, 'COM', 1, 0)] };
 
 export const ANALOG_PARTS = [RESISTOR, CAPACITOR, POTENTIOMETER, LDR, THERMISTOR, DIODE, VOLTMETER];
 
