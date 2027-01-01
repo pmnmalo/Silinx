@@ -61,12 +61,27 @@ export function readsKept(fn) {
   return kept;
 }
 
-/** The warning of a static task or function that calls itself, directly or through another (fn, of `entry`, called while it is bound): once
- *  for each declaration, whatever its module's instances; none of a library's. */
-export function sharesItself(entry, fn, diag) {
-  const { E, decl } = entry, { design } = E.ctx;
+/** A static task or function that calls itself, directly or through another (fn, of `entry`, called while it is bound): kept for its
+ *  warning (selfCallWarnings), once for each declaration, whatever its module's instances; none of a library's. */
+export function sharesItself(entry, fn) {
+  const { E, decl } = entry;
   if (!fn.static || fn.pending || E.library) return;
-  const message = `${decl.kind} '${decl.name}' calls itself and is not automatic: all its calls share its variables, so the circuit may not do as the simulation; declare it automatic`;
-  const line = decl.loc?.line;
-  if (!design.diags.some(d => d.message === message && d.line === line && d.file === E.file)) diag(E, message, decl.loc, 'warning', 'Silinx');
+  (E.ctx.design.selfCalls ??= new Map()).set(fn, { file: E.file, decl });
+}
+
+/** The warnings of those (sharesItself) that the design calls as it runs: one that only constant expressions call is worked out by the
+ *  elaboration alone, in the circuit as in the simulation. */
+export function selfCallWarnings(design) {
+  const { selfCalls, diags } = design;
+  if (!selfCalls) return design;
+  delete design.selfCalls;
+  const run = new Set(), todo = design.procs.map(p => p.body);
+  while (todo.length) walk(todo.pop(), x => { if (x.fn && !run.has(x.fn)) { run.add(x.fn); todo.push(x.fn.body); } });
+  for (const [fn, { file, decl }] of selfCalls) {
+    const line = decl.loc?.line || 1, message = `${decl.kind} '${decl.name}' calls itself and is not automatic: all its calls share its variables, so the circuit may not do as the simulation; declare it automatic`;
+    if (run.has(fn) && !diags.some(d => d.message === message && d.line === line && d.file === file)) {
+      diags.push({ file, line, col: decl.loc?.col || 1, severity: 'warning', message, tool: 'Silinx' });
+    }
+  }
+  return design;
 }

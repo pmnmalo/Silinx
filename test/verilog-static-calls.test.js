@@ -1,6 +1,7 @@
 // A Verilog task or function that is not automatic has one set of arguments and variables, which every call uses and which stays as a call
-// leaves it (#11963; IEEE 1364-2005, 10.2.3 and 10.4). The values are Icarus Verilog's
-// (but the sixth test's, which it does not take: the standard's).
+// leaves it (#11963; IEEE 1364-2005, 10.2.3 and 10.4). The values are Icarus Verilog's,
+// but: the SystemVerilog test's, which it does not take; and a return value that a call does not give, where the simulators do not agree
+// (the last test says whose each value is). Those are the standard's.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, elaborate, simulate } from '../core/compile.js';
@@ -99,4 +100,27 @@ test('#11963 the warning in Portuguese', async () => {
   const { hdlText } = await import('../web/js/i18n-hdl.js'), text = what => shared(what).replace('2: warning: ', '');
   assert.match(hdlText(text("function 'g'")), /^a função 'g' chama-se a si própria e não é automatic: .*; declare-a automatic$/);
   assert.match(hdlText(text("task 'k'")), /^a tarefa 'k' chama-se a si própria e não é automatic: /);
+});
+
+const lg = 'function integer lg; input integer v; lg = v <= 1 ? 0 : 1 + lg(v / 2); endfunction';
+test('#11963 no warning of one that calls itself in constant expressions only: each is worked out alone, in the circuit too', () => {
+  const only = `${lg} parameter W = lg(200); wire [lg(16)-1:0] q; reg [7:0] m = lg(64); m #(.N(lg(32))) u();
+genvar i; generate for (i = 0; i < lg(4); i = i + 1) begin : b wire [lg(8):0] z; end endgenerate`;
+  const more = 'endmodule module m; parameter N = 1; initial #1 $display("%0d", N);';
+  assert.deepEqual(warned(`${only} initial $display("%0d %0d %0d", W, $bits(q), m); ${more}`), { said: ['7 4 6', '5'], check: [] });
+  assert.deepEqual(warned(`${only} reg [7:0] x = 9; wire [7:0] y = lg(x); initial #1 $display("%0d", y); ${more}`).check, [shared("function 'lg'")]);
+  assert.deepEqual(warned(`${lg} initial $display("%0d", lg(200));`), { said: ['7'], check: [shared("function 'lg'")] });
+});
+
+// f(5) then f(1), where the second gives no value. The return value is a variable that the function declares (IEEE 1364-2005, 10.4.1), static
+// as the others (10.4), so it stays: 5, 5, which is Silinx's reading. Icarus 13 gives 5, x, and Verilator 5.054 5, 0: they start it anew at
+// each call. A variable of the function's own, k, stays in Icarus too: 5, 5.
+test('#11963 a return value that a call does not give is the earlier call\'s, as the standard declares it; not what Icarus and Verilator do', () => {
+  const r = life => `function ${life} [3:0] f(input [3:0] a); if (a > 3) f = a; endfunction`;
+  const v = life => `function ${life} [3:0] f(input [3:0] a); reg [3:0] k; begin if (a > 3) k = a; f = k; end endfunction`;
+  for (const f of [r, v]) for (const [a, b] of [['5', '1'], ['q', 'q - 4']]) {
+    const calls = `reg [3:0] q = 5; initial begin #1 $display("%0d", f(${a})); $display("%0d", f(${b})); end`;
+    assert.deepEqual(said(`${f('')} ${calls}`), ['5', '5']);
+    assert.deepEqual(said(`${f('automatic')} ${calls}`), ['5', 'x']);
+  }
 });
