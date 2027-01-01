@@ -13,7 +13,7 @@ import { SimError, againstMessage, evalE, strToVal, bitpos, locFrame } from './i
 import { dashBits, mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_ELEMENTS } from './util.js';
 import { openPart, partType, strBounds } from './vhdl-strings.js';
-import { boundNode } from './elab-strrun.js';
+import { boundNode } from './elab-bounds.js';
 import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, exprText, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,

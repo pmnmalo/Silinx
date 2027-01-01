@@ -29,7 +29,6 @@ const FRONT_END = new Set([
   'elab-disable.js',   // (the blocks and tasks a disable reaches: #11134)
   'elab-literal.js',   // (the literals that more than one enumeration type has: #11944)
   'elab-turns.js',   // (the indices of each turn of a loop: #11614)
-  'elab-strrun.js',   // (a VHDL string of a length known as it runs: #12171)
   'elab-aggregate.js',   // (the aggregates, out of elab-expr.js: #11599)
   'elab-packed.js',   // (a packed array's elements and parts, out of elab-expr.js: #11133)
   'vhdl-strings.js',   // (a VHDL string's own bounds: #12140)
@@ -151,7 +150,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 131);
+  assert.equal(FRONT_END.size, 130);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710): an old path in core/, where one is left (#11032), re-exports its module
   for (const f of FRONT_END) { const old = `core/${f.slice(HDL.length)}`; assert.equal(moved(old), fs.existsSync(path.join(ROOT, old)) ? f : old); }

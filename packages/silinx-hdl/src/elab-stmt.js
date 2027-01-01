@@ -18,8 +18,8 @@ import {
   BIT, BOOL, ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, constOf, containsKind, ctxSize, defaultValue, diag, evalRange, fitVal, fold, isConstNode,
   lroot, packageScope, probeCtx, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, vecT, vsize, walk
 } from './elaborate.js';
-import { openRange, wholeRun } from './elab-strrun.js';
-export { runString } from './elab-strrun.js';
+import { openRange, wholeRun } from './elab-bounds.js';
+export { runString } from './elab-bounds.js';
 
 // ---------------------------------------------------------------- statements
 // A VHDL case's selector of a vector type: its subtype is not locally static (VHDL-93 10.8, XST's HDLCompiler:803,
