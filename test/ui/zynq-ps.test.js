@@ -238,8 +238,8 @@ uiTest('#9246 a Zynq device\'s PL function in its board part\'s Properties, save
 const rowTags = (page) => page.eval(() => Object.fromEntries([...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.row-tags'))
   .map((r) => [r.querySelector('.lbl').textContent.trim(), [...r.querySelectorAll('.row-tag')].map((b) => b.textContent)])));
 const clickTag = (page, label, tag) => page.eval((l, t) => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelector(`.row-tag[data-tag=${t}]`).click(), label, tag);
-// the PS row's [Add Source] ▸ Import Files (#6417): its title, the files it takes, whether it has tabs (a System node's PS
-// imports only); cancelled
+// the PS row's [Add Source] ▸ Import Files (#6417): its title, the files it takes, whether it has tabs (New Source
+// too); cancelled
 async function psImport(page) {
   await clickTag(page, 'PS', 'add');
   const title = await page.waitFor(() => document.querySelector('.dlg-overlay .dlg-title span')?.textContent, [], { what: 'the dialog' });
@@ -252,7 +252,7 @@ async function psImport(page) {
   return { title, accept, tabs };
 }
 
-uiTest('#6100 #6417 the PS row\'s [Add Source]: a single device project\'s New Source (its PS Program chosen) and Import Files (its program\'s files into ps/); a System\'s Zynq node\'s Import Files only; Portuguese', E, async (page) => {
+uiTest('#6100 #6417 the PS row\'s [Add Source]: a single device project\'s New Source (its PS Program chosen) and Import Files (its program\'s files into ps/); a Zynq node\'s beside others the same (#11686); Portuguese', E, async (page) => {
   await makeProject(env, { name: 'ZyboImport', template: 'empty', board: 'zybo-z7', files: { 'ps/main.c': 'int main(void) { return 0; }\n' } });
   const pj = await env.server.api('GET', '/api/projects/ZyboImport');
   delete pj.fileTree;
@@ -268,14 +268,19 @@ uiTest('#6100 #6417 the PS row\'s [Add Source]: a single device project\'s New S
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .src-types .st.sel, .dlg-overlay .src-types .st[aria-selected=true]')?.lastChild.textContent.trim()), 'PS Program (Zynq)');
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  // a System's Zynq node: its PS row's Import Files only (its PS program its Properties')
+  // a Zynq node beside others: the same (#11686)
   await makeProject(env, { name: 'ZynqImport', template: 'uart-fpga', files: { 'zynq.sys.json': SYS, 'zybo/ps/main.c': 'int main(void) { return 0; }\n' } });
   oldSystemProject(env, 'ZynqImport');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('ZynqImport');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the node\'s PS row' });
   assert.deepEqual((await rowTags(page)).PS, ['Add']);
-  assert.deepEqual(await psImport(page), { title: 'Add Source', accept: '.c,.h,.s,.S,.ld', tabs: false });
+  assert.deepEqual(await psImport(page), { title: 'Add Source', accept: '.c,.h,.s,.S,.ld', tabs: true });
+  await clickTag(page, 'PS', 'add');
+  await page.waitDialog('Add Source');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .src-types .st.sel, .dlg-overlay .src-types .st[aria-selected=true]')?.lastChild.textContent.trim()), 'PS Program (Zynq)');
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
@@ -284,5 +289,76 @@ uiTest('#6100 #6417 the PS row\'s [Add Source]: a single device project\'s New S
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
+  assert.deepEqual(await problems(page), []);
+});
+
+// (#11686) the bench as its file has it: each device's PS program
+const psOnDisk = async (name) => Object.fromEntries(JSON.parse(await readWs(env, name, BENCH)).parts.map((p) => [p.label, p.ps ?? null]));
+// Add Source from the row of the device `node`, a PS Program named `name`
+async function addPs(page, node, name) {
+  await clickTag(page, node, 'add');
+  await page.waitDialog('Add Source');
+  await pickSourceType(page, 'PS Program (Zynq)');
+  await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
+  await page.dialogButton('Finish');
+}
+uiTest('#11686 New Source\'s PS Program for a Zynq beside another device: offered there alone, its program set on the open bench, one Undo for both; a later one a file only; an unsaved bench refused; Portuguese', E, async (page) => {
+  await openBench(page, 'ZynqBeside');
+  await clickTag(page, 'b2', 'add');
+  await page.waitDialog('Add Source');
+  assert.ok(!(await types(page)).includes('PS Program (Zynq)'), 'none for the Basys 2');
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  // (its bench written too: one with unsaved changes is not written over, the dialog kept)
+  await page.eval(() => { window.Silinx.active.dirty = true; });
+  await addPs(page, 'zybo', 'main');
+  await page.waitFor(() => document.querySelector('.dlg-overlay')?.textContent.includes('bench.circ.json has unsaved changes: save it first'), [], { what: 'the refusal' });
+  assert.equal(await page.eval(() => window.SilinxApp.S.fileTree.includes('zybo/ps/main.c')), false);
+  await page.eval(() => { window.Silinx.active.dirty = false; });
+  await page.dialogButton('Finish');
+  await page.waitNoDialog();
+  await page.waitConsole(/^Created PS Program \(Zynq\) 'zybo\/ps\/main\.c'\.$/m);
+  assert.match(await readWs(env, 'ZynqBeside', 'zybo/ps/main.c'), /Hello from the Cortex-A9 of Digilent Zybo Z7/);
+  assert.deepEqual(await psOnDisk('ZynqBeside'), { zybo: 'zybo/ps/main.c', b2: null });
+  // (the open bench shows it)
+  await page.eval((f) => window.SilinxApp.openFile(f), BENCH);
+  await page.waitFor(() => window.Silinx.active?.circuitEditor?.getModel().parts.find((p) => p.label === 'zybo')?.ps === 'zybo/ps/main.c', [], { what: 'the open bench with its PS program' });
+  // one Undo: the file and the setting; Redo: both back
+  await page.menu('Edit', 'Undo Add Source');
+  await page.waitFor(() => !window.SilinxApp.S.fileTree.includes('zybo/ps/main.c'), [], { what: 'the program undone' });
+  assert.deepEqual(await psOnDisk('ZynqBeside'), { zybo: null, b2: null });
+  await page.menu('Edit', 'Redo Add Source');
+  await page.waitFor(() => window.SilinxApp.S.fileTree.includes('zybo/ps/main.c'), [], { what: 'the program again' });
+  assert.deepEqual(await psOnDisk('ZynqBeside'), { zybo: 'zybo/ps/main.c', b2: null });
+  // a later one: its file only
+  await addPs(page, 'zybo', 'blink');
+  await page.waitNoDialog();
+  await page.waitConsole(/^Created PS Program \(Zynq\) 'zybo\/ps\/blink\.c'\.$/m);
+  assert.deepEqual(await psOnDisk('ZynqBeside'), { zybo: 'zybo/ps/main.c', b2: null });
+  // in Portuguese: the type
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await clickTag(page, 'zybo', 'add');
+    await page.waitDialog();
+    assert.ok((await types(page)).includes('Programa do PS (Zynq)'));
+    await page.eval(() => document.querySelector('.dlg-overlay .dlg-x').click());
+    await page.waitNoDialog();
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(await problems(page), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
+uiTest('#11686 a Zynq alone, from its row\'s [Add]: the same, one Undo for the program and its setting', E, async (page) => {
+  await makeProject(env, { name: 'ZynqLone', template: 'empty', board: 'zybo-z7' });
+  await page.openProject('ZynqLone');
+  await page.leftTab('design');
+  await addPs(page, 'zybo_z7', 'main');
+  await page.waitNoDialog();
+  await page.waitConsole(/^Created PS Program \(Zynq\) 'zybo_z7\/ps\/main\.c'\.$/m);
+  assert.deepEqual(await psOnDisk('ZynqLone'), { zybo_z7: 'zybo_z7/ps/main.c' });
+  await page.menu('Edit', 'Undo Add Source');
+  await page.waitFor(() => !window.SilinxApp.S.fileTree.includes('zybo_z7/ps/main.c'), [], { what: 'the program undone' });
+  assert.deepEqual(await psOnDisk('ZynqLone'), { zybo_z7: null });
   assert.deepEqual(await problems(page), []);
 });

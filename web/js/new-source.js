@@ -5,7 +5,7 @@
 // copied in through the import gate (wizards.js importSources).
 import { api } from './api.js';
 import { icons, icon } from './icons.js';
-import { h } from './ui.js';
+import { h, runAction } from './ui.js';
 import { uutInfo } from '/core/uut-info.js';
 import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';
@@ -16,8 +16,11 @@ import { NAME_RE, sourceBase, newSourceRefusal } from '/core/ident.js';
 import { noDevice } from '/core/project-devices.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
+import { filesState } from './state-files.js';
+import { systemDocOf } from './bench-doc-open.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 import { benchDrawingOf, newSourcePlace, shownDevices } from './design-bench.js';
-import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
+import { withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';
 import { deviceSub } from '/core/import-source.js';
@@ -51,8 +54,8 @@ const SOURCE_TYPES = [
   { id: 'lab', label: 'Guided Lab', ico: 'help', ext: '.lab.json', dir: 'labs' },   // (a teacher's, its steps checked: #3179)
   { id: 'c', label: 'C Function (HLS)', ico: 'file', ext: '.c', dir: 'src' },   // (Silinx HLS, compatible with Vitis HLS: #1531)
   { id: 'cpp', label: 'C++ Function (HLS)', ico: 'file', ext: '.cpp', dir: 'src' },   // (#1590)
-  // (a Zynq board's PS's program, #4686: a single device project's on a Zybo Z7 or an Arty Z7)
-  { id: 'ps', label: 'PS Program (Zynq)', ico: 'file', ext: '.c', dir: 'ps', get hidden() { return !psOfBoard(S.project?.board); } },
+  // (a Zynq board's PS's program, #4686: shown for a device that has a PS, alone or beside others, #11686)
+  { id: 'ps', label: 'PS Program (Zynq)', ico: 'file', ext: '.c', dir: 'ps' },   // (shown below)
   // a microcontroller's program (#5873, core/source-types.js): an Arduino's sketch, C, C++ and assembly; a Pico's or an
   // ESP32's Python
   { id: 'sketch', label: 'Arduino Sketch', ico: 'file', ext: '.ino', dir: 'src' },
@@ -64,6 +67,8 @@ const SOURCE_TYPES = [
   // not in the list any more; newSourceWizard({ type: 'vhdl-pkg' }) still creates one
   { id: 'vhdl-pkg', label: 'VHDL Package', ico: 'vhdl', ext: '.vhd', dir: 'src', hidden: true },
 ];
+// the project's files and its bench's text, as its devices are found by (core/bench-devices.js)
+const benchNow = () => ({ files: filesState.fileTree || [], texts: designState.viewTexts || {} });
 // a microcontroller's program's files: no HDL, no language asked
 const FIRMWARE = ['sketch', 'c_source', 'cpp_source', 'assembly', 'c_header', 'python'];
 
@@ -75,8 +80,7 @@ const KIND_OF = { hdl: 'module', 'vhdl-pkg': 'package', tb: 'test_bench', mem: '
   sketch: 'sketch', c_source: 'c_source', cpp_source: 'cpp_source', assembly: 'assembly', c_header: 'c_header', python: 'python' };
 
 /** Add Source (`node`: a System's node, an [Add Source] tag's, #5873: else the selected one, else the project's first;
- *  `tab` 'import': its Import Files tab first; `ps`: a Zynq's PS row's, #6100: its files imported into its ps/, a System
- *  node's PS imported only). */
+ *  `tab` 'import': its Import Files tab first; `ps`: a Zynq's PS row's, #6100: its files imported into its ps/). */
 export async function newSourceWizard({ type, name = '', location = null, lang = null, choice = null, node = null, tab = 'new', ps = false } = {}) {
   if (!S.project) return;
   // old type ids (vhdl, verilog, vhdl-tb, verilog-tb) still accepted: they preset the language; the old wizard types
@@ -86,7 +90,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // the types of the device (#5873, core/source-types.js): a project with no device the bench's, a Schematic by
   // default (#3780, #7892); a microcontroller's its program's; a PIC24's none
   const design = noDevice(S.project), at = newSourcePlace('src', node);
-  const device = at?.kind ?? (design ? 'design' : 'fpga'), offered = ps && node ? [] : sourceTypesOf(device);
+  const device = at?.kind ?? (design ? 'design' : 'fpga'), offered = sourceTypesOf(device);
   // (its imports, Import Source's before #6417: the device's kinds, an FPGA's family's constraints only, #6096; a PS's)
   const part = at ? at.device : S.project?.device, imports = ps || importsOf(device, part).length > 0;
   if (!offered.length && !imports) return commandError('Add Source', noSourcesText(device));
@@ -95,7 +99,8 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const listed = SOURCE_TYPES.filter(t => offered.includes(KIND_OF[t.id])).sort((a, b) => offered.indexOf(KIND_OF[a.id]) - offered.indexOf(KIND_OF[b.id]));
   let st = listed.find(t => t.id === (LEGACY[type]?.[0] || type)) || listed.find(t => t.id === (design ? 'sch' : 'hdl')) || listed.find(t => !t.hidden);   // default: Module (HDL); a microcontroller's first
   const noXadc = !/^(artix7|kintex7|spartan7|zynq)/.test(part?.family || '');   // (its device's, #11286)
-  const shown = () => listed.filter(t => !(t.hidden || (t.id === 'xadcwiz' && noXadc)) || t === st);
+  const Ps = await import('/core/zynq-ps-new.js'), noPs = !Ps.hasPs(S.project, `${at?.node ?? ''}/x`, benchNow());   // (loaded when used)
+  const shown = () => listed.filter(t => !(t.hidden || (t.id === 'xadcwiz' && noXadc) || (t.id === 'ps' && noPs)) || t === st);
   // language of HDL modules and test benches (Define Module / Associate Source pages)
   // (a multi-device project's: in the node's folder, in its base language, #5488)
   const placeOf = t => (t ? newSourcePlace(t.dir, at?.node ?? null) : null);   // (none: an import only, #6417)
@@ -165,7 +170,11 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
       const p = `${where()}/${n}${extOf(st)}`;
       // the module named as the file (a drawing, a test bench, a package): not a reserved word of VHDL or
       // Verilog, in any letter case (#679; a module's own name is asked on the next page)
-      if (st.id === 'ps') { const why = boardPsRefusal(S.project, p); if (why) return why; }   // (in ps/, #4686)
+      if (st.id === 'ps') {   // (in ps/, #4686; its device's part of the bench written too, beside others, #11686)
+        const why = Ps.newPsRefusal(S.project, p, benchNow());
+        if (why) return why;
+        if (Ps.psOnBench(S.project, p, benchNow()) && systemDocOf(BENCH_PATH)?.dirty) return `${BENCH_PATH} has unsaved changes: save it first`;
+      }
       if (!['hdl', 'mem', 'lab', 'ps', ...FIRMWARE].includes(st.id)) {
         const r = reservedError(n.split('/').pop().replace(/[^A-Za-z0-9_]/g, '_'));
         if (r) return `${r}: choose another name.`;
@@ -298,20 +307,30 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // has no HDL file, as the MCP's new_source, #8939; a circuit there is the bench's already, #8391)
   const folder = kindNow() === 'bench' && isView(path) && !/\.circ\.json$/i.test(path)
     ? await (await import('/core/bench-hdl.js')).giveLoneFolder((await import('./page-store.js')).pageStore(), pj.name) : null;
-  await api.writeFile(pj.name, path, text);   // registers the new file in silinx.json
+  // (a PS program and its device's setting, one Undo for both, from a row's [Add] too, #11686; its open bench shown it then)
+  if (st.id === 'ps') await runAction('Add Source…', () => writePs(Ps, pj.name, path, text));
+  else await api.writeFile(pj.name, path, text);   // registers the new file in silinx.json
   // reload first: saving the project settings from the old copy would drop that registration
   await app.reloadProject();
   // (its Language's choice kept, #6801: a device's alone; the bench's and the Library's have none, their modules taking their
   // device's when part of one, #7483)
   if (kindNow() === 'fpga') await (await import('./drawings-lang.js')).keepLanguage(path, langSel.value);
-  // (a Zynq board's PS program: the project's first its PS's, #4686)
-  if (st.id === 'ps' && !S.project.ps) { Object.assign(S.project, withBoardPs(S.project, path)); await app.saveProjectJson(); await app.reloadProject(); }
   if (st.id === 'tb') app.showInSim(n);   // selected in the Simulation view, ready to simulate
   appLog(`Created ${st.label}${st.ext ? '' : ` (${languageName(resolved())})`} '${path}'.`, 'ok');
   if (folder) appLog(folder, 'info');
   if (st.id === 'fsm') { app.openFsm(path); return; }
   if (st.id === 'petri') { app.openPetri(path); return; }
   if (st.id === 'asm') app.openAsm(path); else if (st.id === 'tt') app.openTt(path); else if (st.id === 'sch') app.openSch(path); else app.openFile(path);
+}
+
+// a PS program written, the device's first one set as its own: the project's `ps` for a lone one (#4686), else its part's of
+// the bench (#11686, `Ps`: core/zynq-ps-new.js)
+async function writePs(Ps, name, path, text) {
+  const node = Ps.psDevice(S.project, path, benchNow());
+  if (node) return Ps.newPsProgram((await import('./page-store.js')).pageStore(), name, node, path, text);
+  await api.writeFile(name, path, text);
+  await app.reloadProject();
+  if (!S.project.ps) { Object.assign(S.project, withBoardPs(S.project, path)); await app.saveProjectJson(); }
 }
 
 // a file name that is not an identifier (e.g. with -) as the module's name

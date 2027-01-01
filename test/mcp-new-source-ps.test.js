@@ -1,0 +1,121 @@
+// MCP: New Source's PS Program (Zynq) for a Zynq board alone and beside other devices of the bench (#11686): an FPGA, a
+// microcontroller, a terminal, a second Zynq. The same each time: its starter in its folder's ps/, the first one made its
+// device's PS program (the setting of its part), a later one its file only, one set by hand kept; refused for another
+// device and for the bench, nothing written; the program and the bench written both or neither.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { scratchEnv } from './server-helpers.js';
+
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-mcp-new-source-ps-'); });
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const { handle } = await import('../server/mcp.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { text: r.content[0].text, isError: r.isError };
+}
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const BENCH = 'bench.circ.json';
+const at = (name, rel) => path.join(tmp, 'ws', name, rel);
+const benchText = (name) => fs.readFileSync(at(name, BENCH), 'utf8');
+// each part's PS program: { label: path or null }
+const programs = (name) => Object.fromEntries(JSON.parse(benchText(name)).parts.map((p) => [p.label, p.ps ?? null]));
+const has = (name, rel) => fs.existsSync(at(name, rel));
+// a multi-device project, its bench holding `parts` ([type, label])
+async function bench(name, parts) {
+  await ok('new_project', { name, start: 'multi' });
+  await ok('edit_circuit', { project: name, path: BENCH, operations: parts.map(([type, label], i) => ({ op: 'add', type, at: [0, 80 * i], label })) });
+}
+const ps = (project, name, node) => call('new_source', { project, type: 'ps', name, ...(node ? { node } : {}) });
+const made = (rel) => `Created PS Program (Zynq) '${rel}'.`;
+const BOARDS = 'the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7';
+
+const ZYBO = ['fpga-zybo-z7', 'zybo'];
+for (const [what, project, other] of [['an FPGA', 'fpga', ['fpga-basys2', 'b2']], ['a microcontroller', 'mcu', ['arduino-uno', 'uno']], ['a terminal', 'term', ['terminal', 'pc']]]) {
+  test(`#11686 new_source ps: a Zynq beside ${what}: its starter in its ps/, the first its program, a later one its file only`, async () => {
+    await bench(project, [other, ZYBO]);
+    assert.deepEqual(await ps(project, 'main', 'zybo'), { text: made('zybo/ps/main.c'), isError: false });
+    assert.match(fs.readFileSync(at(project, 'zybo/ps/main.c'), 'utf8'), /Hello from the Cortex-A9 of Digilent Zybo Z7/);
+    assert.deepEqual(programs(project), { [other[1]]: null, zybo: 'zybo/ps/main.c' });
+    const once = benchText(project);
+    assert.deepEqual(await ps(project, 'blink', 'zybo'), { text: made('zybo/ps/blink.c'), isError: false });
+    assert.equal(benchText(project), once, 'the bench as it was: a later program is a file only');
+    // (nothing of its PS to say by Check Bench)
+    const c = await ok('check_drawing', { project, file: BENCH });
+    assert.deepEqual(c.text.split('\n').filter((l) => /PS/.test(l) && /WARNING|ERROR|no PS's program/.test(l)), []);
+  });
+}
+
+test('#11686 new_source ps: a Zynq alone, as before: the same file and the same setting of its part', async () => {
+  await ok('new_project', { name: 'alone', board: 'zybo-z7' });
+  assert.deepEqual(await ps('alone', 'main'), { text: made('zybo_z7/ps/main.c'), isError: false });
+  assert.deepEqual(await ps('alone', 'blink'), { text: made('zybo_z7/ps/blink.c'), isError: false });
+  assert.deepEqual(Object.values(programs('alone')), ['zybo_z7/ps/main.c']);
+});
+
+test('#11686 new_source ps: two Zynq devices, each its own program and its own board\'s starter', async () => {
+  await bench('two', [ZYBO, ['fpga-pynq-z1', 'pynq']]);
+  assert.deepEqual(await ps('two', 'main', 'pynq'), { text: made('pynq/ps/main.c'), isError: false });
+  assert.deepEqual(programs('two'), { zybo: null, pynq: 'pynq/ps/main.c' });
+  assert.match(fs.readFileSync(at('two', 'pynq/ps/main.c'), 'utf8'), /Hello from the Cortex-A9 of .*PYNQ-Z1/);
+  assert.deepEqual(await ps('two', 'main', 'zybo'), { text: made('zybo/ps/main.c'), isError: false });
+  assert.deepEqual(programs('two'), { zybo: 'zybo/ps/main.c', pynq: 'pynq/ps/main.c' });
+});
+
+test('#11686 new_source ps: a program set by hand is kept, its file in the project or not', async () => {
+  await bench('hand', [ZYBO, ['fpga-basys2', 'b2']]);
+  await ok('edit_circuit', { project: 'hand', path: BENCH, operations: [{ op: 'set', id: 'F1', ps: 'zybo/ps/mine.c' }] });
+  await ok('delete_file', { project: 'hand', path: 'zybo/ps/mine.c' });
+  const before = benchText('hand');
+  assert.equal(programs('hand').zybo, 'zybo/ps/mine.c');
+  await ps('hand', 'main', 'zybo');
+  assert.ok(has('hand', 'zybo/ps/main.c'));
+  assert.equal(benchText('hand'), before);
+});
+
+test('#11686 new_source ps: refused for a device with no PS, the bench and a place out of ps/, nothing written', async () => {
+  await bench('no', [['fpga-basys2', 'b2'], ZYBO, ['arduino-uno', 'uno']]);
+  const before = benchText('no');
+  assert.deepEqual(await ps('no', 'main', 'b2'), { text: `new_source: b2 has no PS: a Zynq board's (${BOARDS})`, isError: true });
+  const b = await ps('no', 'main', 'bench');
+  assert.ok(b.isError && b.text.startsWith('new_source: PS Program (Zynq): not a source of the bench: '), b.text);
+  assert.equal((await ps('no', 'main', 'uno')).isError, true);
+  assert.deepEqual(await call('new_source', { project: 'no', type: 'ps', name: 'main', node: 'zybo', location: 'zybo/src' }),
+    { text: 'new_source: its PS\'s program zybo/src/main.c is not in zybo/ps/', isError: true });
+  assert.equal(benchText('no'), before);
+  for (const f of ['b2/ps/main.c', 'ps/main.c', 'src/main.c', 'zybo/src/main.c', 'uno/ps/main.c']) assert.equal(has('no', f), false, f);
+});
+
+test('#11686 the program and its device\'s setting: both written or neither', async () => {
+  await bench('half', [ZYBO, ['fpga-basys2', 'b2']]);
+  const before = benchText('half'), P = await import('../server/projects.js');
+  const { newPsProgram } = await import('../core/zynq-ps-new.js');
+  const full = { ...P, writeFile: async (n, p, ...r) => { if (p === BENCH) throw new Error('no space left on the disk'); return P.writeFile(n, p, ...r); } };
+  await assert.rejects(newPsProgram(full, 'half', 'zybo', 'zybo/ps/main.c', 'int main(void) { }\n'),
+    { message: 'no space left on the disk\nNothing was changed: what was done before the error was taken back.' });
+  assert.equal(has('half', 'zybo/ps/main.c'), false);
+  assert.equal(benchText('half'), before);
+});
+
+test('#11686 the same in the browser edition\'s store; the device beside others, whether its bench is written', async () => {
+  const [{ browserStore, projectOps }, { memStorage }, Z] = await Promise.all([import('../web/js/project-store.js'), import('./fixtures/mem-storage.js'), import('../core/zynq-ps-new.js')]);
+  const store = browserStore(memStorage()), ops = projectOps(() => store, {});
+  await ops.create({ name: 'Nw', template: 'empty', start: 'multi' });
+  await bench('copy', [['fpga-basys2', 'b2'], ZYBO]);
+  await ops.writeFile('Nw', BENCH, benchText('copy'));
+  const P = { readProject: (n) => ops.project(n), fileTree: async (n) => (await ops.project(n)).fileTree, readFile: (n, p) => ops.readFile(n, p), writeFile: (n, p, t) => ops.writeFile(n, p, t), deleteFile: (n, p, o) => ops.deleteFile(n, p, o) };
+  const now = async () => { const pj = await P.readProject('Nw'); return [pj, { files: pj.fileTree, texts: { [BENCH]: await P.readFile('Nw', BENCH) } }]; };
+  const [pj, at] = await now();
+  assert.deepEqual(['zybo/x', 'b2/x', 'src/x'].map((p) => [Z.hasPs(pj, p, at), Z.psDevice(pj, p, at)]), [[true, 'zybo'], [false, 'b2'], [false, null]]);
+  assert.equal(Z.psOnBench(pj, 'zybo/ps/main.c', at), true);
+  assert.deepEqual(await Z.newPsProgram(P, 'Nw', 'zybo', 'zybo/ps/main.c', 'int main(void) { }\n'), { set: true });
+  assert.equal(await P.readFile('Nw', 'zybo/ps/main.c'), 'int main(void) { }\n');
+  assert.equal(JSON.parse(await P.readFile('Nw', BENCH)).parts.find((p) => p.label === 'zybo').ps, 'zybo/ps/main.c');
+  assert.equal(Z.psOnBench(...[...await now()].toSpliced(1, 0, 'zybo/ps/blink.c')), false);
+  assert.deepEqual(await Z.newPsProgram(P, 'Nw', 'zybo', 'zybo/ps/blink.c', 'int x;\n'), { set: false });
+  await assert.rejects(Z.newPsProgram(P, 'Nw', 'gone', 'gone/ps/main.c', ''), { message: "no device 'gone' on the bench" });
+});
