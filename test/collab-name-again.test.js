@@ -23,6 +23,10 @@ test('watchDoc: a file made again after this page deleted, renamed or created on
   assert.deepEqual(last(() => putFile(ana, 'c.vhd', 'c\n')), []);
   assert.deepEqual(last(() => putFile(rui, 'c.vhd', 'c2\n')), [['changed c.vhd']], 'one this page made: a change of it');
   assert.deepEqual(last(() => dropFile(rui, 'c.vhd')), [['deleted c.vhd']]);
+  // (both make one file at the same moment: the other's is a new one, its text never taken for a change of this page's)
+  const both = last(() => { putFile(ana, 'd.vhd', 'mine\n'); putFile(rui, 'd.vhd', 'theirs\n'); });
+  assert.ok(both.length === 0 || both[0][0] === 'created d.vhd', JSON.stringify(both));
+  dropFile(ana, 'd.vhd');
   assert.deepEqual([...ana.getMap('files').keys()], ['a.vhd']);
   assert.equal(docFile(ana, 'a.vhd'), 'new\n');
 });
