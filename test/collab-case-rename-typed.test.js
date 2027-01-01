@@ -51,3 +51,17 @@ test('#12231 what the owner types as an editor renames the text by its case alon
     } finally { run.world.close(); }
   }
 });
+
+test('#12231 a text renamed by its case alone that the owner has not open: everyone has the name that stays', async () => {
+  const run = new Run('closed', [], {});
+  try {
+    await run.start();
+    const ana = run.people.get('Ana').page, rui = run.people.get('Rui').page;
+    for (const d of [...ana.docs()]) await run.go(() => ana.m.documents.closeDoc(d));
+    await run.go(() => rui.api.renameFile(PROJECT, 'notes.txt', 'NOTES.txt'));
+    await run.go(null, 15000);
+    const notes = l => [...l].filter(f => /notes/i.test(f));
+    assert.deepEqual(notes(Object.keys(await run.world.disk())), ['notes.txt']);
+    for (const p of [ana, rui]) assert.deepEqual(notes(p.doc().getMap('files').keys()), ['notes.txt']);
+  } finally { run.world.close(); }
+});

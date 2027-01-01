@@ -306,7 +306,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
       noteShared(doc, path);
       noteDisk(doc, path, gated);
       wrote(path, gated);
-      if (same) kept.add(same);
+      if (same) { kept.add(same); (out.gone ||= []).push(c.path); }   // (the disk has it under its own spelling: published again)
     } catch (e) { warn(`${c.path}: an editor's change not written: ${e.message}`); out.refused = true; }
   }
   // (a write refused: the deletions of the same change undone, a rename's old file kept)
