@@ -20,6 +20,15 @@ export function waveAssigns(wave, target, mech, loc) {
   return out;
 }
 
+/** The branches [{ wave, cond }] of a conditional assignment as an if, as the standard writes it (IEEE 1076-2008 11.6), where a value chosen
+ *  by the conditions does not say them: one that says nothing (no last else, or unaffected) makes no transaction, and leaves the one that
+ *  waits (#12148); one of several elements makes one for each. null for the others, a value each. */
+export function waveBranches(branches, target, mech, loc) {
+  if (!branches.at(-1).cond && branches.every(b => b.wave.length === 1 && !b.wave[0].unaffected)) return null;
+  const then = b => block(waveAssigns(b.wave, target, mech, loc), loc);
+  return branches.reduceRight((rest, b) => (b.cond ? { kind: 'if', cond: b.cond, then: then(b), else: rest, loc } : then(b)), null);
+}
+
 export const SCALAR_LOGIC = new Set(['std_logic', 'std_ulogic', 'bit']);
 export const VECTOR_LOGIC = new Set(['std_logic_vector', 'std_ulogic_vector', 'bit_vector', 'unsigned', 'signed',
   'unresolved_unsigned', 'unresolved_signed', 'u_unsigned', 'u_signed']);

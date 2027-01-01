@@ -1,7 +1,7 @@
 // The VHDL parser's sequential statements (#405: out of parser.js): statement lists, assignments and calls, if,
 // case, loops, wait, assert and report, as methods of the parser (Object.assign(Parser.prototype, sequentialMethods)
 // in parser.js).
-import { SEVERITIES, block, waveAssigns } from './parse-defs.js';
+import { SEVERITIES, block, waveAssigns, waveBranches } from './parse-defs.js';
 
 /** Parser's methods of this part, assigned to its prototype by parser.js. */
 export const sequentialMethods = {
@@ -81,7 +81,9 @@ export const sequentialMethods = {
         if (stmts.length === 1) return stmts[0];
         return block(stmts, loc);
       }
-      const { value, delay } = this.foldConditional(branches, target, tok);
+      const own = waveBranches(branches, target, mech, loc);
+      if (own) return own;
+      const { value, delay } = this.foldConditional(branches, target);
       const a = { kind: 'assign', target, value, nonblocking: true, delay, loc };
       if (mech) a.mech = mech;
       return a;
@@ -96,7 +98,7 @@ export const sequentialMethods = {
           if (!this.acceptKw('else')) break;
           branches.push({ wave: [{ value: this.parseExpression() }], cond: null });
         }
-        value = this.foldConditional(branches, target, tok).value;
+        value = this.foldConditional(branches, target).value;
       }
       this.expectOp(';');
       return { kind: 'assign', target, value, nonblocking: false, delay: null, loc };
