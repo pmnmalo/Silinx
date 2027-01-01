@@ -625,7 +625,7 @@ export function boundFunction(entry, args, loc, sigActuals = null, exact = false
   }
   if (!exact && !sigActuals && entry.cache.has(key)) {
     const fn = entry.cache.get(key);
-    if (!fn.needsConsts && !fn.body) { fn.recursive = true; sharesItself(entry, fn); }   // (called while it is bound; the synthesis tells it, synth-tables.js)
+    if (!fn.needsConsts && !fn.body) { fn.recursive = true; sharesItself(entry, fn, diag); }   // (called while it is bound; the synthesis tells it, synth-tables.js)
     if (!fn.needsConsts && !(consts.size && fn.lengthFn)) return fn;
   } else if (consts.size && !exact) {
     // try the generic binding; on errors, fall back to the per-constant one

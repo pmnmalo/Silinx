@@ -1,7 +1,6 @@
 // A Verilog task or function that is not automatic (#11963): its arguments and variables are one set, which every call uses, two at
 // once and one inside another too, and which stays as a call leaves it (IEEE 1364-2005, 10.2.3 and 10.4).
 import { walk } from './bound-walk.js';
-import { diag } from './elaborate.js';
 
 const hasAutomatic = x => !!x && typeof x === 'object' && (Array.isArray(x) ? x.some(hasAutomatic)
   : x.lifetime === 'automatic' || ['decls', 'body', 'stmts', 'then', 'else', 'items', 'def', 'branches'].some(k => hasAutomatic(x[k])));
@@ -64,7 +63,7 @@ export function readsKept(fn) {
 
 /** The warning of a static task or function that calls itself, directly or through another (fn, of `entry`, called while it is bound): once
  *  for each declaration, whatever its module's instances; none of a library's. */
-export function sharesItself(entry, fn) {
+export function sharesItself(entry, fn, diag) {
   const { E, decl } = entry, { design } = E.ctx;
   if (!fn.static || fn.pending || E.library) return;
   const message = `${decl.kind} '${decl.name}' calls itself and is not automatic: all its calls share its variables, so the circuit may not do as the simulation; declare it automatic`;
