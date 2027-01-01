@@ -237,7 +237,7 @@ const BUILTIN_VHDL = new Scope();
 BUILTIN_VHDL.def('true', { kind: 'const', val: V.ONE, t: BOOL });
 BUILTIN_VHDL.def('false', { kind: 'const', val: V.ZERO, t: BOOL });
 for (const [n, sev] of [['note', 0], ['warning', 1], ['error', 2], ['failure', 3]]) BUILTIN_VHDL.def(n, { kind: 'const', val: V.fromInt(sev, 2, false), t: INT });
-for (const [n, code] of CONTROLS) BUILTIN_VHDL.def(n, { kind: 'const', val: V.fromInt(code, 8, false), t: CHAR });
+for (const [n, code] of CONTROLS) BUILTIN_VHDL.def(n, { kind: 'const', val: V.fromInt(code, 8, false), t: CHAR, control: true });
 const BUILTIN_VLOG = new Scope();
 
 export function packageScope(ctx, name, file, loc, diagE) {
@@ -892,7 +892,7 @@ export function bindLvalue(E, e, loc) {
       if (entry.kind === 'loc' && !entry.fixed) return locNode(E, entry, e.name);
       if (entry.kind === 'alias' && entry.lv) return entry.lv;
       if (entry.kind === 'prop' || entry.kind === 'sprop') return svClasses(ElabError, loc).propRef(E, entry, e.name, loc);   // (a class's property in a method, #8804)
-      throw new ElabError(`cannot assign to '${e.name}'`, loc);
+      throw entry.control ? notDeclared(e.name, loc) : new ElabError(`cannot assign to '${e.name}'`, loc);
     }
     case 'index': {
       const base = bindLvalue(E, e.base, loc);

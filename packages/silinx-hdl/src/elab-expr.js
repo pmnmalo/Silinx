@@ -64,7 +64,7 @@ export function defSubAlias(E, name, target, result) {
 function refNode(E, entry, name) {
   switch (entry.kind) {
     case 'sig': return { k: 'sig', sig: entry.sig, t: entry.t || entry.sig.t, name };
-    case 'const': return { k: 'c', val: entry.val, t: entry.t, name, ...(entry.turn && { turn: true }) };
+    case 'const': return { k: 'c', val: entry.val, t: entry.t, name, ...(entry.turn && { turn: true }), ...(entry.control && { control: true }) };
     case 'loc': return entry.own ? withOwn(E, locNode(E, entry, name), entry.own, name) : locNode(E, entry, name);
     case 'alias': return entry.rv;   // VHDL signal parameter: the actual signal itself
     case 'prop': case 'sprop': return svClasses(ElabError).propRef(E, entry, name, E.at);   // (a class's property in its method, C::x, #8804)
@@ -817,6 +817,7 @@ function bindApply(E, e, expect, loc) {
   const entry = e.pkg ? packageScope(E.ctx, e.pkg, E.file, loc, E)?.lookup(name) : E.sc.lookup(name);
   if (entry?.kind === 'subalias') return bindApply(E, { ...e, name: entry.target }, expect, loc);
   if (entry && (entry.kind === 'sig' || entry.kind === 'const' || entry.kind === 'loc' || entry.kind === 'alias')) {
+    if (entry.control) throw notDeclared(name, loc);   // (si(0), no si declared: VHDL's character, #12091)
     let base = refNode(E, entry, name);
     // m(i, j) of a multi-dimensional array (an array of arrays): one index per dimension
     while (args.length > 1 && base.t.kind === 'array') {

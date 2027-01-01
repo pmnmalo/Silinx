@@ -61,3 +61,14 @@ begin y <= std_logic_vector(to_unsigned(character'pos(k(0)), 8)) when a = '1' el
   const out = runCells(readYosysJson(syn.files[`${syn.top}.json`], { top: syn.top }), { clocks: [], sim: {}, stim: [0n, 1n].map(a => ({ a })), outs: ['y'] });
   assert.deepEqual(out.map(o => Number(o.y.v)), [10, 13]);
 });
+
+test('#12091 a signal si, so, can… that is not declared is said so, where VHDL takes no character', async () => {
+  const { vhdlTypeText } = await import('../web/js/i18n-vhdl-types.js');
+  const of = s => [...new Set(check(`library ieee; use ieee.std_logic_1164.all;\nentity t is end;\narchitecture a of t is signal x, y : std_logic; begin\n${s}\nend;`))];
+  const no = n => `'${n}' is not declared, and VHDL has a character of that name.`;
+  assert.deepEqual(of('x <= si;'), [`x is a std_logic, and si is a character: ${no('si')}`]);
+  assert.deepEqual(of('x <= can and y;'), [`No 'and' takes a character and a std_logic: ${no('can')}`]);
+  assert.deepEqual(of('x <= not so;'), [`No 'not' takes a character: ${no('so')}`]);
+  for (const s of ["si <= '1';", 'process (si) begin end process;', 'x <= si(0);']) assert.deepEqual(of(s), ["'si' is not declared"]);
+  assert.equal(vhdlTypeText(of('x <= si;')[0]), "x é um std_logic, e si é um character: 'si' não está declarado, e o VHDL tem um carácter com esse nome.");
+});
