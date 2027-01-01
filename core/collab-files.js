@@ -206,7 +206,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
       wrote(to, gated);
       out.written.push(to);
       out.removed.push(from);
-    } catch (e) { warn(`${to}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; }
+    } catch (e) { if (e.offline) throw e; warn(`${to}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; }
     changes = changes.filter(c => c.path !== from && c.path !== to);
   }
   // (a new file and a changed one first, the deleted ones after: a rename the gate refuses keeps its old file)
@@ -235,7 +235,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
         else if (r.held) (out.held ||= []).push(path);
         else if (r.apart) { (out.apart ||= []).push(r.apart); toWrite.push({ path: r.apart, kind: 'created' }); wrote(path, r.text); }
         else { out.written.push(path); noteShared(doc, path); wrote(path, r.text); }
-      } catch (e) { warn(`${path}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; }
+      } catch (e) { if (e.offline) throw e; warn(`${path}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; }
       continue;
     }
     let gated;
@@ -248,7 +248,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
       noteDisk(doc, path, gated);
       wrote(path, gated);
       if (same) kept.add(same);
-    } catch (e) { warn(`${c.path}: an editor's change not written: ${e.message}`); out.refused = true; }
+    } catch (e) { if (e.offline) throw e; warn(`${c.path}: an editor's change not written: ${e.message}`); out.refused = true; }
   }
   // (a write refused: the deletions of the same change undone, a rename's old file kept)
   const gone = [];
@@ -257,7 +257,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     // (only a file the owner shares is deleted by an editor: another of the folder stays, and the owner is told)
     if (!isShared(doc, c.path)) { warn(`${c.path}: an editor's deletion undone: the file is not shared`); continue; }
     if (out.refused) { out.undone.push(c.path); continue; }
-    try { await store.remove(c.path); dropFile(doc, c.path); out.removed.push(c.path); gone.push(c.path); } catch (e) { warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
+    try { await store.remove(c.path); dropFile(doc, c.path); out.removed.push(c.path); gone.push(c.path); } catch (e) { if (e.offline) throw e; warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
   }
   // (a device whose program set as its top is among them: none set, as the owner's own deletion, #11753)
   if (gone.length && store.text && onDisk.has(BENCH_PATH) && !gone.includes(BENCH_PATH)) {
@@ -278,7 +278,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
         for (const k of OWNER_FIELDS) { delete json[k]; if (Object.hasOwn(disk.json, k)) json[k] = disk.json[k]; }
         await store.saveJson(json);
         out.project = true;
-      } catch (e) { warn(`silinx.json: an editor's change not written: ${e.message}`); out.refused = true; }
+      } catch (e) { if (e.offline) throw e; warn(`silinx.json: an editor's change not written: ${e.message}`); out.refused = true; }
     }
   }
   return out;
@@ -295,10 +295,14 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
  *  that change. `task(fn)`: a write of the editors' changes of another kind (a drawing's, #9189), in the same line.
  *  `own()`: a save of the owner's page begins, outside the line (#9489: its own, or a merged drawing's); what it returns ends it, once the document has its
  *  text: a read begun before that end may have an older text of the file, so it is not published, and the disk is read
- *  again after the save. */
-export function editQueue(apply, publish) {
-  const events = new Set();   // (the changes not dealt with yet, #12008)
+ *  again after the save. A change that finds the server not running (the error's `offline`) waits in
+ *  its place, tried again until it is back (#12152). `behind()`: for how long (ms) the oldest change has waited, 0 with none. `ended()`: once
+ *  nothing waits, the owner's saves ended too (Stop Sharing's; the server not running is tried once more, no longer): the changes not made. */
+export function editQueue(apply, publish, { retry = 2000 } = {}) {
+  const events = new Map();   // (the changes not dealt with yet, #12008: since when)
   let chain = Promise.resolve(), waiting = 0, due = false, saving = 0, saved = 0;   // (saving: the owner's saves on their way; saved: those ended)
+  let ending = false, wake = [], left = [];   // (wake: what waits for the server, or for a save to end)
+  const awake = () => { for (const f of wake.splice(0)) f(); };
   const idle = () => waiting === 0 && saving === 0;
   const flush = async () => {
     while (idle() && due) {
@@ -308,13 +312,22 @@ export function editQueue(apply, publish) {
       if (!fresh()) due = true;
     }
   };
+  const made = async ev => {
+    for (;;) {
+      try { if (await apply(ev)) due = true; return; } catch (e) {
+        due = true;
+        if (!e?.offline) return;
+        if (ending) { left.push(ev); return; }
+        await new Promise(r => { const t = setTimeout(r, retry); wake.push(() => { clearTimeout(t); r(); }); });
+      }
+    }
+  };
   return {
     push(ev) {
       waiting++;
-      events.add(ev);
+      events.set(ev, Date.now());
       chain = chain.then(async () => {
-        try { if (await apply(ev)) due = true; } catch { due = true; }
-        finally { waiting--; events.delete(ev); }
+        try { await made(ev); } finally { waiting--; events.delete(ev); }
         await flush();
       }).catch(() => { /* the next change */ });
     },
@@ -338,11 +351,23 @@ export function editQueue(apply, publish) {
         if (!on) return;
         on = false; saving--; saved++;
         chain = chain.then(flush).catch(() => {});
+        awake();
       };
     },
     busy: () => waiting > 0,
+    behind: () => (events.size ? Math.max(1, Date.now() - Math.min(...events.values())) : 0),
+    async ended() {
+      ending = true;
+      awake();
+      for (let c; c !== chain || !idle();) {
+        if (c === chain) await new Promise(r => wake.push(r));
+        c = chain;
+        await c;
+      }
+      return left.splice(0);
+    },
     /** The changes of `push` not dealt with yet, in their order: what a page loaded again takes up (core/collab-waiting.js, #12008). */
-    waiting: () => [...events],
+    waiting: () => [...events.keys()],
   };
 }
 

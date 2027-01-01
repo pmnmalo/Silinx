@@ -130,6 +130,11 @@ export const COLLAB_PT_PATTERNS = [
   [/^(\d+) (connected|connecting|away|not shared|failed)$/, (_, n, what) => `${n} ${{ connected: 'ligado(s)', connecting: 'a ligar', away: 'ausente(s)', 'not shared': 'sem partilha', failed: 'com erro' }[what]}`],
   [/^You follow (\d+) student\(s\), read only\. Each sees your name among who is in their project, and nothing of the others\.$/,
     'Segue $1 aluno(s), só de leitura. Cada um vê o seu nome entre quem está no seu projeto, e nada dos outros.'],
+  // (the folder behind the editors, #12152)
+  [/^Sharing "(.+)": writing your editors' last changes in the project's folder…$/, 'Partilha de "$1": a escrever as últimas alterações dos seus editores na pasta do projeto…'],
+  [/^Sharing "(.+)": your editors' last changes are not in the project's folder yet: keep this page open until this console says that they are\.$/, 'Partilha de "$1": as últimas alterações dos seus editores ainda não estão na pasta do projeto: mantenha esta página aberta até esta consola dizer que estão.'],
+  [/^Sharing "(.+)": all your editors' changes are in the project's folder\.$/, 'Partilha de "$1": todas as alterações dos seus editores estão na pasta do projeto.'],
+  [/^Sharing "(.+)": your editors' last changes of (.+) are not in the project's folder: the Silinx server is not running\. Your editors have them while their pages are open \(Keep a Copy\)\.$/, 'Partilha de "$1": as últimas alterações dos seus editores em $2 não estão na pasta do projeto: o servidor Silinx não está a correr. Os seus editores têm-nas enquanto as páginas deles estiverem abertas (Guardar uma Cópia).'],
   [/^(\d+) more…$/, 'Mais $1…'],   // (the Collaboration tab's participants folded, #4643)
   [/^Read-only, following (.+)'s project$/, 'Só de leitura, a seguir o projeto de $1'],
   [/^Sharing \((\d+)\)$/, 'A partilhar ($1)'],

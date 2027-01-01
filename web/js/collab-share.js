@@ -180,6 +180,7 @@ async function readAll(name) {
  *  the browser edition's default; with `relay`, its followers met at that relay, #4543, else at the public meeting point).
  *  resumed: the record its page kept before it was reloaded (#4850, core/collab-resume.js): the same room and links. */
 export async function startSharing(name, { via = api.collab ? 'relay' : 'host', relay = null, resumed = null } = {}) {
+  await share?.stopping;
   const other = relay ? relayAddress(relay.address) : null;
   if (relay && !other) throw new Error(`the relay's address is not an http(s) address: '${relay.address}'`);
   if (other && !await relayOk(other)) throw new Error(notHere(other));
@@ -223,6 +224,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   share.unevents = trackOnEvents(document, share.soon.poke);
   share.soon.poke();
   addEventListener('silinx:disk-changes', onDisk);
+  addEventListener('beforeunload', leaving);
   share.unversions = shareVersions(share, { untrust: () => untrustEdited(s0) });   // (its versions, an editor's requests of one: #5742; a restore untrusts, #6238)
   setPresenceCommands(commands);
   setPresenceRoles({ set: (peer, role) => setRole(peer, role), editors: () => !!share?.session.editKey });   // (#4646)
@@ -257,13 +259,10 @@ const kept = () => {
     waiting: waitingOf(share.doc, { events: share.queue.waiting(), edited: share.late.edited(), dirty: share.late.waiting(), refused: share.refused ?? [], sent: share.sent, bases: share.bases }) });
 };
 
-/** Stops sharing: the followers are told, and see the project no longer. */
-export async function stopSharing(why = null) {
-  if (!share) return;
-  const s = share;
-  if (S.project?.name === s.project) await lastChecks(s);
-  if (share !== s) return;
-  share = null;
+/** Stops sharing: the followers are told, and see the project no longer; then what they had changed is written on the disk
+ *  (#12152), and the page is the owner's alone again. */
+export function stopSharing(why = null) { return share ? share.stopping ??= endSharing(share, why) : Promise.resolve(); }
+async function endSharing(s, why) {
   forgetRecord();   // (#4850: a reload resumes nothing)
   s.hosted = null;
   clearInterval(s.timer);
@@ -271,6 +270,15 @@ export async function stopSharing(why = null) {
   s.unevents();
   s.activity.stop();
   s.unversions?.();
+  setPresenceRoles(null);
+  await s.session.close().catch(() => {});
+  s.meet?.then(m => m?.leave()).catch(() => {});   // (once the followers were told)
+  if (s.queue.behind()) collabLog(`Sharing "${s.project}": writing your editors' last changes in the project's folder…`, 'info');
+  const left = [...new Set((await s.queue.ended()).flatMap(ev => ev.changes.map(c => c.path)))];
+  if (left.length) collabLog(`WARNING: Sharing "${s.project}": your editors' last changes of ${left.join(', ')} are not in the project's folder: the Silinx server is not running. Your editors have them while their pages are open (Keep a Copy).`, 'warn');
+  if (S.project?.name === s.project) await lastChecks(s, left);
+  share = null;
+  removeEventListener('beforeunload', leaving);
   removeEventListener('silinx:disk-changes', onDisk);
   s.unwatch();
   unbindAll(s.bound);
@@ -278,11 +286,17 @@ export async function stopSharing(why = null) {
   s.restore();
   for (const o of docsState.docs) o.editor?.setPeers?.([]);
   Object.assign(collab, { role: null, owner: '', project: null, session: null, settled: null, checked: null, refusals: null, pulled: null, took: null });
-  setPresenceRoles(null);
-  await s.session.close().catch(() => {});
-  s.meet?.then(m => m?.leave()).catch(() => {});   // (once the followers were told)
   draw();
   collabLog(why || `Stopped sharing "${s.project}": its followers no longer see it.`, why ? 'warn' : 'info');
+}
+// (the tab closed with an editor's change not on the disk yet: asked by the browser; a page loaded again takes it up, #12008)
+const leaving = e => { if (share?.queue.behind()) { e.preventDefault(); e.returnValue = ''; } };
+// the folder behind the editors for a while (a slow disk, a large class, the server not running): said, and when it is no longer
+const BEHIND_MS = 5000;
+function sayBehind(s) {
+  const late = s.queue.behind();
+  if (!s.behind && late > BEHIND_MS) { s.behind = true; collabLog(`WARNING: Sharing "${s.project}": your editors' last changes are not in the project's folder yet: keep this page open until this console says that they are.`, 'warn'); }
+  else if (s.behind && !late) { s.behind = false; collabLog(`Sharing "${s.project}": all your editors' changes are in the project's folder.`, 'ok'); }
 }
 export const sharedLink = () => share?.link || null;
 export const editorsLink = () => share?.editLink || null;
@@ -376,6 +390,7 @@ function track() {
   if (!share) return;
   if (S.project?.name !== share.project) { stopSharing(`Stopped sharing "${share.project}": another project was opened.`); return; }
   bindOpen();
+  sayBehind(share);
   const d = docsState.active, path = d?.path || (/^(sch|asm|tt|fsm|pn):/.test(String(d?.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
   const c = path && d.editor?.getCursor ? d.editor.getCursor() : null;
   share.session.setView(path ? { path, line: c?.line ?? null, ch: c?.ch ?? null, sel: selectionOfDoc(d) } : null);   // (its selection, #4192)
@@ -610,16 +625,15 @@ function drawingEdits(s, paths) {
   for (const p of paths) { s.unchecked.add(p); s.touched.add(p); }
   drawingWrite(s, () => onDrawingEdits(s, paths).then(() => { for (const p of paths) if (s.waiting.get(p) === 1) checkedNow(s, p); }).finally(() => count(-1)));
 }
-// (before the sharing ends, no save being checked after it: the editors' last changes of the drawings checked and written, a few seconds at most;
-// one still not checked then, which its open editor shows, put back)
-async function lastChecks(s) {
-  const busy = () => s.unchecked.size || [...s.drawn.keys()].some(d => d._saving);
-  for (const end = Date.now() + 5000; share === s && busy() && Date.now() < end;) await new Promise(r => setTimeout(r, 50));
-  if (share !== s) return;
+// (before the sharing ends, no save being checked after it: the editors' last changes of the drawings are written by then, `queue.ended`; one that
+// could not be, the server not running, which its open editor shows, put back. `said`: the files told already)
+async function lastChecks(s, said) {
+  const busy = () => [...s.unchecked].some(p => s.waiting.get(p)) || [...s.drawn.keys()].some(d => d._saving);
+  for (const end = Date.now() + 5000; busy() && Date.now() < end;) await new Promise(r => setTimeout(r, 50));
   for (const path of [...s.unchecked]) {
     putBack(s, path, { alone: true });
     checkedNow(s, path);
-    collabLog(`WARNING: ${path}: an editor's change not written: the sharing ended before it was checked.`, 'warn');
+    if (!said.includes(path)) collabLog(`WARNING: ${path}: an editor's change not written: the sharing ended before it was checked.`, 'warn');
   }
 }
 const checkedNow = (s, path) => { s.unchecked.delete(path); s.mine.delete(path); };

@@ -2257,6 +2257,10 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   where the same lines were changed the disk's text stays and the shared one's is kept in `<name>.late.<ext>`, said. What is typed in a document just opened is kept too when a page, the owner's or an editor's, is
   loaded again at once (#12009).
   A page loaded again before it is back, the owner's, an editor's or a follower's, comes back all the same.
+- **What the editors changed and the owner's disk has not yet** (#12152): *Stop Sharing* lets the followers go at once, then writes it, then
+  ends; a room that ends on its own and the MCP's `share_project` do the same. While there is any, closing the owner's page is asked
+  first. The disk behind for 5 s is said in the owner's console, and so is the moment when it has everything. The server not running, a
+  change waits for it and is written once it is back; *Stop Sharing* does not wait for it, and says which files the disk does not have.
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
   restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*
   opened then has it (#11426).
