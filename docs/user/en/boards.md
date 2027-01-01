@@ -49,7 +49,8 @@ The **Pano Logic G2**, its successor, is a thin client with a large Spartan-6. C
 address: **150** for revisions A and B (XC6SLX150), **100** for revision C (XC6SLX100).
 
 **You can design and simulate for it, not build a bitstream yet.** The Silinx toolchain has neither part
-([#12100](https://github.com/pmnmalo/Silinx/issues/12100)). In Xilinx's own tools, ISE WebPACK takes neither; the ISE 14.7 for Windows 10 takes both.
+([#12100](https://github.com/pmnmalo/Silinx/issues/12100)). In Xilinx's own tools, ISE WebPACK takes neither; the ISE 14.7 for Windows 10 takes both,
+and builds a blink on the board's clock, button and LEDs from the sources and constraints Silinx writes.
 
 Silinx has the pins of its clock, its button, its three LEDs (one light, in the button), DVI, micro-HDMI, Ethernet, USB, audio, SPI flash and the two
 DDR2 memories. Before you use them:
@@ -61,7 +62,7 @@ DDR2 memories. Before you use them:
 
 **None of the FPGA examples runs on it as it is**: each needs switches, a 7-segment display, more LEDs and buttons or a serial line. Their simulation runs.
 
-Not confirmed on a real board:
+No design of Silinx's has run on a real G2 yet. Not confirmed:
 
 - **Revision C's speed grade:** its sources say -2 or -3. Silinx takes -2; a design that meets its timing at -2 meets it at -3.
 - **Revision A's pins:** its circuit board is another one. The pins here were found on the later revisions.

@@ -5,10 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findBoard, findPart, resolveBoard, validateDevice } from '../core/devices.js';
 import { PACKAGE_IO_S6 } from '../core/package-io-s6.js';
-import { boardConstraintsFile, misplacedPorts, resourceKind } from '../core/board-constraints.js';
+import { boardConstraintsFile, misplacedPorts, resourceKind, ucfPort } from '../core/board-constraints.js';
 import { boardGenericValues } from '../core/board-generics.js';
 import { openStatus } from '../server/open-flow.js';
 import { EXAMPLES, exampleUcf } from './examples-lib.mjs';
+import { compile, elaborate } from '../core/compile.js';
+import { explicitSensitivity, hasProcessAll } from '../core/xst-sensitivity.js';
+import { G2_DESIGNS, G2_PARTS, g2Design } from './panologic-g2-designs.mjs';
 
 const b = findBoard('panologic-g2');
 const boardOf = (variant) => { const r = resolveBoard('panologic-g2', { variant }); return { ...r.board, device: r.device, resources: r.resources }; };
@@ -80,4 +83,20 @@ const DISPLAY = ['seg', 'dp', 'an'], MISSING = {
 test('#12105 the Pano Logic G2: every example has ports with no pin on it, said, never put on other pins', () => {
   assert.deepEqual(Object.keys(MISSING), EXAMPLES);
   for (const name of EXAMPLES) assert.deepEqual(exampleUcf(name, { board: 'panologic-g2' }).unmatched.sort(), [...MISSING[name]].sort(), name);
+});
+
+test('#12105 the designs ISE builds for both parts: no message, every port bit on a pin of its own, its standard said, no process(all) left for XST', () => {
+  assert.equal(G2_DESIGNS.length, 14);
+  for (const part of G2_PARTS) for (const name of G2_DESIGNS) {
+    const d = g2Design(name, part), what = `${name} on the ${part}`, io = PACKAGE_IO_S6[`${part}-fgg484`].io.split(' ');
+    const lists = explicitSensitivity(d.sources), sources = d.sources.map((s) => ({ ...s, text: lists.get(s.path) ?? s.text }));
+    assert.deepEqual(sources.filter((s) => s.lang === 'vhdl' && hasProcessAll(s.text)).map((s) => s.path), [], what);
+    const lib = compile(sources), e = elaborate(lib, d.top);
+    assert.deepEqual([...lib.errors, ...e.diags], [], what);
+    const bits = e.top.ports.map(ucfPort).flatMap((p) => (p.msb === null ? [p.name] : Array.from({ length: p.width }, (_, i) => `${p.name}<${Math.min(p.msb, p.lsb) + i}>`)));
+    const nets = [...d.ucf.matchAll(/^NET "([^"]+)"\s+LOC = "(\w+)" \| IOSTANDARD = LVCMOS33\b/gm)];
+    assert.deepEqual(nets.map((m) => m[1]).sort(), bits.sort(), what);
+    assert.equal(new Set(nets.map((m) => m[2])).size, bits.length, what);
+    assert.ok(nets.every((m) => io.includes(m[2])), what);
+  }
 });

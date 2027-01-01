@@ -255,7 +255,9 @@ simulated only: each process that implements it ends with an error that names th
 
 The XC6SLX100 and the XC6SLX150, the Pano Logic G2's (#12105), are Spartan-6 parts no WebPACK edition of ISE takes: a full edition
 does, and the ISE 14.7 for Windows 10. A project on one is designed and simulated; the Silinx toolchain has no device description of
-them yet (#12100) and refuses them with the message that names its Spartan-6 parts. The G2 is one board with two variants: `150`,
+them yet (#12100) and refuses them with the message that names its Spartan-6 parts. ISE builds for both, to the bitstream and with
+their timing met, a blink on the G2's clock, button and LEDs, and the 12 FPGA examples on the chip alone: with no warning, but
+micro80-fpga's, the other Spartan-6's (`test/panologic-g2-designs.mjs`). None has run on a real board. The G2 is one board with two variants: `150`,
 revisions A and B (the default), and `100`, revision C. Both are at speed grade -2, as its sources differ on revision C's (-2 or -3)
 and a design that meets its timing at -2 meets it at -3. Its clock is given as 25 MHz, what it is while the Ethernet PHY is in
 reset (`eth_rst_n` low, or not used: bitgen pulls an unused pin down); a design that takes the PHY out of reset has 125 MHz and
