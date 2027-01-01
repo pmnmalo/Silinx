@@ -1360,9 +1360,21 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   it; the server's, the browser edition's and the MCP's stores make a project by its `start` alone (`createProject({ start
   })`, `createRefusal(start, template)`: `a circuit starts empty or from a Circuit or simulation-only example (…)`, `multi-device starts
   empty or from a System example (…)`, `a single device starts from an FPGA or a processor board's example: uart-avr is a
-  System example (start multi)`). The simulation-only examples (#9116, `core/examples.js` SIM_ORDER, named with the suffix
+  System example (start multi)`). **A circuit's Circuit Type** (#12125, the maintainer's decision; `core/project-start.js`
+  CIRCUIT_TYPES): the Circuit card has a choice of its own, Digital (the one chosen at first) or Analog, shown while the card
+  is chosen, its place kept while another is, as the Single device card's Device Type; the page keeps its three cards. New
+  Project's Example list offers the examples of the type chosen (`core/examples.js` exampleCircuitType: each Circuit example
+  of exactly one, the simulation-only ones digital), and an empty project's bench is, for Digital, the breadboard and its 5 V
+  supply, for Analog the same with a function generator (FG1) and an oscilloscope (OSC1) above the breadboard, not wired
+  (`core/analog-bench.js`): Check Circuit says of it `FG1 (Function generator) joins nothing` and `OSC1 (Oscilloscope) joins
+  nothing`, two warnings, true until each is wired, and its run says nothing. The type is only where the project begins: it is
+  not kept, and every part is there in both. The stores take it as `circuitType` and the MCP's `list_examples` and
+  `new_project` as `circuit_type`, with `start` circuit alone, one rule and one message (`circuit type analog: a circuit's
+  alone (start circuit)`, `no circuit type 'x' (the circuit types: digital, analog)`, `rc-circuit is an example of circuit type
+  analog, not digital`); with none given, every circuit's examples are listed and an empty project is a digital one's;
+  `list_examples` gives each of a circuit's examples its `circuitType`. The simulation-only examples (#9116, `core/examples.js` SIM_ORDER, named with the suffix
   `-sim`: isqrt-sim; or `-chip`, one made to be a chip: reaction-chip, #11130) begin as a circuit, with no device on their bench, their modules and test benches the bench's own
-  (the root's `src/` and `sim/`), simulated and never built: New Project offers them under Circuit, after the Circuit
+  (the root's `src/` and `sim/`), simulated and never built: New Project offers them under Circuit, its Circuit Type Digital, after the Circuit
   examples, and opens one on its test bench (its `simTop`'s file, `core/first-document.js`); `list_examples` gives them
   `starts: ["circuit"]` and `simulation: true` (an example's, not a type of project); another start is refused,
   `isqrt-sim is a simulation-only example, with no device: a circuit starts from it (start circuit)` (the MCP's
@@ -1488,7 +1500,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   that stands for the bench where the circuit is assembled, tested and experimented with. The project is its bench: the Design
   pane's top row is the project's, named after it, its bench's `[Circuit]` badge opening it. A Circuit project's (a full
   breadboard and its 5 V supply wired to its rails when it is made, the Breadboards template's board, opened by New Project,
-  #7745; one made from an example, New Project's Start with Circuit, or the MCP's
+  #7745; of Circuit Type Analog, a function generator and an oscilloscope too, not wired, #12125; one made from an example, New Project's Start with Circuit, or the MCP's
   `new_project_from_example` start circuit: its top module as a chip of its own on a full breadboard, a clock on clk (50 Hz), a
   slower one (1 Hz) on a tick or a step, through a 7474 that makes each of its periods a pulse of one cycle of clk, so the
   design counts each second once (a design with no clock input: the slower clock itself, #9276), a button on a reset or a command, a switch on each other input bit, a 7447 and a display
@@ -2434,7 +2446,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | Method | Path | Description |
 |---|---|---|
 | GET | /projects | list `[{ name, device, top, board, constraints?, onBench?, modified, stored: 'folder', github: 'owner/repo' or null }]`; a project whose silinx.json cannot be read: `{ name, damaged, modified, stored, github }` (#4755, #4314, #7925) |
-| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … selftest-fpga, the Circuit, processor board and multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board?, start? }` create (`start`: what it begins with, `circuit`, `single` or `multi`, as New Project's Start with and the MCP's `start`; `kind`, its older name, no longer taken (#7892): a 400, `kind: no longer taken: give start (circuit, single, multi)`, `core/project-start.js` requestStart; a start that is none, `no start 'x' (the starts: circuit, single, multi)`) |
+| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … selftest-fpga, the Circuit, processor board and multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board?, start?, circuitType? }` create (`circuitType`: with `start` circuit, `digital` or `analog`, #12125; `start`: what it begins with, `circuit`, `single` or `multi`, as New Project's Start with and the MCP's `start`; `kind`, its older name, no longer taken (#7892): a 400, `kind: no longer taken: give start (circuit, single, multi)`, `core/project-start.js` requestStart; a start that is none, `no start 'x' (the starts: circuit, single, multi)`) |
 | GET | /projects/:p | project json + `fileTree` (+ `moved`, the files a single device's folder took as it opened, #7013); its `ETag` |
 | PUT | /projects/:p | replace project json (the page's saves one at a time; its reload reads after the saves asked before it, and again when one was asked while it read, #2281, #7982); with `If-Match: <etag>` written over that revision only, else a 412 `{ error, project, etag }` (#4726) |
 | DELETE | /projects/:p | move project to `.trash` inside workspace (Open Project's Delete, one or several selected, asked first; the open one closed first; one whose process runs or shared live refused, #5785; the MCP's `delete_project` `projects`, each checked before any is deleted) -> `{ ok }` |

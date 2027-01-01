@@ -5,14 +5,14 @@
 // the project's bench says what it is. Its rules too (core/project-kind.js's before, #7892): the examples offered, why a
 // start or an example is refused, a new project's silinx.json made with no device or for several. Isomorphic module
 // (browser + Node).
-import { SYSTEM_ORDER, NO_DEVICE_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER, simulationExample } from './examples.js';
+import { SYSTEM_ORDER, NO_DEVICE_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER, simulationExample, exampleCircuitType } from './examples.js';
 import { ON_BENCH, systemOnBench } from './project-devices.js';
 
 /** The starts, each with its card's name (`label`), what it is for (the card's words) and `short`, the MCP server's words
  *  for it. */
 export const STARTS = Object.freeze([
   { id: 'circuit', label: 'Circuit',
-    about: 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.',
+    about: 'No device at start: a breadboard and its supply on its bench. A digital circuit (gates, flip-flops, chips, schematics, truth tables, state machines) or an analog one (resistors, capacitors, comparators, instruments), drawn and simulated.',
     short: 'no device' },
   { id: 'single', label: 'Single device',
     about: 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its Try it and its programming.',
@@ -21,6 +21,18 @@ export const STARTS = Object.freeze([
     about: 'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.',
     short: 'devices linked' },
 ]);
+/** The Circuit card's own choice, its Circuit Type (#12125): the examples it offers and what an empty one's bench holds
+ *  (core/analog-bench.js); nothing of it is kept, every part there in both. The first is the one chosen at first. */
+export const CIRCUIT_TYPES = Object.freeze([{ id: 'digital', label: 'Digital' }, { id: 'analog', label: 'Analog' }]);
+/** Their ids: digital, analog. */
+export const CIRCUIT_TYPE_IDS = CIRCUIT_TYPES.map((t) => t.id);
+/** Why the Circuit Type `type` cannot be asked for with the start `start` (no such type; another start than a circuit's),
+ *  or null (none asked: a circuit's is digital). */
+export function circuitTypeRefusal(start, type = null) {
+  if (type == null) return null;
+  if (!CIRCUIT_TYPE_IDS.includes(type)) return `no circuit type '${type}' (the circuit types: ${CIRCUIT_TYPE_IDS.join(', ')})`;
+  return start === 'circuit' ? null : `circuit type ${type}: a circuit's alone (start circuit)`;
+}
 /** The starts' ids: circuit, single, multi. */
 export const START_IDS = STARTS.map((s) => s.id);
 /** A start by its id, or null. */
@@ -47,12 +59,15 @@ export const multiStart = (s) => s === 'multi';
 export const SYSTEM_EXAMPLES = SYSTEM_ORDER;
 /** Why a project of the start `start` (null: a single device, none asked) cannot start from `template`, or why `start` is
  *  none (New Project, the server's and the browser edition's stores, the MCP's new_project: one rule, one message), or
- *  null. */
-export function createRefusal(start, template = 'empty') {
+ *  null; `circuitType`: a circuit's Circuit Type asked for (#12125), an example of the other refused. */
+export function createRefusal(start, template = 'empty', circuitType = null) {
   const empty = !template || template === 'empty';
   if (start != null && !startById(start)) return `no start '${start}' (the starts: ${START_IDS.join(', ')})`;
+  const type = circuitTypeRefusal(start, circuitType);
+  if (type) return type;
   // (a Circuit example, #5757: drawings only, made with no board; a simulation-only one, #9116: its modules and test benches)
   if (start === 'circuit' && !empty && !NO_DEVICE_EXAMPLES.includes(template)) return `a circuit starts empty or from a Circuit or simulation-only example (${NO_DEVICE_EXAMPLES.join(', ')})`;
+  if (circuitType != null && !empty && exampleCircuitType(template) !== circuitType) return `${template} is an example of circuit type ${exampleCircuitType(template)}, not ${circuitType}`;
   if (start === 'single' && SYSTEM_EXAMPLES.includes(template)) return `a single device starts from an FPGA or a processor board's example: ${template} is a System example (start multi)`;
   // (a Circuit version: a circuit's alone, #5757; a simulation-only one too, no device on its bench, #9116)
   if ((start === 'single' || start === 'multi') && CIRCUIT_ORDER.includes(template)) return `${template} is a Circuit example: a circuit starts from it (start circuit)`;

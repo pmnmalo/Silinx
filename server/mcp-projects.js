@@ -7,10 +7,10 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { readWithin } from './paths.js';
 import { readBy } from './mcp-known.js';
-import { orderExamples, exampleStarts, exampleName, exampleBoardType, simulationExample } from '../core/examples.js';
+import { orderExamples, exampleStarts, exampleName, exampleBoardType, exampleCircuitType, simulationExample } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
 import { systemOnBench, noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
-import { STARTS, START_IDS, startRefusal } from '../core/project-start.js';
+import { STARTS, START_IDS, CIRCUIT_TYPE_IDS, startRefusal, circuitTypeRefusal } from '../core/project-start.js';
 import { withBenchDevices, benchDevices } from '../core/bench-shape.js';
 import { devicesOf, benchNames } from './mcp-devices.js';
 import { LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
@@ -287,14 +287,16 @@ export const PROJECT_TOOLS = [
   {
     name: 'list_examples', title: 'List the example projects',
     description: 'The examples New Project starts from (new_project_from_example), in its order: starts (circuit, single, multi: what a new project begins with), Board Type (fpga or a processor\'s), top, device, board.',
-    inputSchema: { type: 'object', properties: { start: { type: 'string', enum: START_IDS }, board_type: { type: 'string', enum: BOARD_TYPES.map(t => t.id) }, board: STR('An FPGA board (list_devices): the FPGA examples that show nothing on it alone, with no parts wired to it, are marked (showsNothing).') }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { start: { type: 'string', enum: START_IDS }, circuit_type: { type: 'string', enum: CIRCUIT_TYPE_IDS, description: 'With start circuit.' }, board_type: { type: 'string', enum: BOARD_TYPES.map(t => t.id) }, board: STR('An FPGA board (list_devices): the FPGA examples that show nothing on it alone, with no parts wired to it, are marked (showsNothing).') }, additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ start, board_type: type, board = null } = {}) {
+    async run({ start, circuit_type: circuitType, board_type: type, board = null } = {}) {
+      // (New Project's Circuit Type, by the same rule, #12125)
+      if (circuitTypeRefusal(start, circuitType)) throw toolError(circuitTypeRefusal(start, circuitType));
       // (New Project's mark, by the same rule, #9792)
       const { aloneMark } = await import('../core/bare-board.js'), marked = n => { const mark = aloneMark(n, board); return { showsNothing: !!mark, ...(mark ? { mark } : {}) }; };
       if (board !== null) { if (isProcessorBoard(board)) throw toolError(`board: an FPGA board, not ${board} (board_type lists a processor board's examples)`); await boardDevice(board); }
       // (what each starts, #7734: start's words; no mode nor kind, no type of project, #7925)
-      const starts = n => ({ starts: exampleStarts(n) });
+      const starts = n => ({ starts: exampleStarts(n), ...(exampleCircuitType(n) ? { circuitType: exampleCircuitType(n) } : {}) });
       const about = (dir, n) => {
         // (read with its bench's devices, #7925: what it is, its bench's; an example's in bench/, format 3)
         const bench = ['bench/bench.circ.json', 'bench.circ.json'].map(f => path.join(dir, n, f)).find(f => fs.existsSync(f));
@@ -311,10 +313,10 @@ export const PROJECT_TOOLS = [
       };
       // (the examples only, as New Project's Start from: not the test designs, #5108; New Project's by its start and Board
       // Type, #5874)
-      const examples = orderExamples(P.templateNames(P.EXAMPLES_DIR)).filter(n => (!start || exampleStarts(n).includes(start)) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n)).map(e => (board !== null && e.boardType === 'fpga' ? { ...e, ...marked(e.name) } : e));   // (#5202)
+      const examples = orderExamples(P.templateNames(P.EXAMPLES_DIR)).filter(n => (!start || exampleStarts(n).includes(start)) && (!circuitType || exampleCircuitType(n) === circuitType) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n)).map(e => (board !== null && e.boardType === 'fpga' ? { ...e, ...marked(e.name) } : e));   // (#5202)
       const typeLabel = t => BOARD_TYPES.find(x => x.id === t).label;
       // (its modes, #5757: a Circuit example's circuit too)
-      const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a multi-device example (${e.devices.length ? `${listed(e.devices.map(d => `the ${d.name} ${d.label}`))} on its bench` : 'its devices on its bench'}), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.simulation ? `${e.name}: a simulation-only example (modules and their test benches, no device), test bench ${e.simTop}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}${e.mark ? `; ${e.mark}` : ''}`);
+      const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a multi-device example (${e.devices.length ? `${listed(e.devices.map(d => `the ${d.name} ${d.label}`))} on its bench` : 'its devices on its bench'}), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.simulation ? `${e.name}: a simulation-only example (modules and their test benches, no device), test bench ${e.simTop}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: ${e.circuitType === 'analog' ? 'an analog' : 'a'} Circuit example (drawings, no board), top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}${e.mark ? `; ${e.mark}` : ''}`);
       return { text: text.join('\n') || 'No example of that start and Board Type.', data: { examples } };
     },
   },
@@ -403,11 +405,12 @@ export const PROJECT_TOOLS = [
   {
     name: 'new_project', title: 'New empty project',
     description: 'Make a new empty project in the workspace folder (the Start page\'s Where Projects Are Kept: workspace_folder changes it) for a board (default: the Basys2-250\'s device, no board); then write_file its sources (a test bench in sim/) and set_top. A circuit: drawings (new_source) simulated (test_bench_wizard, simulate), not implemented (set_design_properties with a board places it on its bench).',
-    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), board: STR('The board (list_devices).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'), start: { type: 'string', enum: START_IDS, description: `Its start: ${STARTS.map(m => `${m.id} (${m.short})`).join(', ')}.` },
+    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), board: STR('The board (list_devices).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'), start: { type: 'string', enum: START_IDS, description: `Its start: ${STARTS.map(m => `${m.id} (${m.short})`).join(', ')}.` }, circuit_type: { type: 'string', enum: CIRCUIT_TYPE_IDS, description: 'With start circuit (default digital); analog: a function generator and an oscilloscope on its bench too.' },
       language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'Its Preferred Language (vhdl: vhdl-93; systemverilog: new sources .sv); default: the FPGA\'s of Settings ▸ Device Languages (set_device_languages; vhdl-93 unless set).' },
       runtime: { type: 'string', enum: ['micropython', 'circuitpython'], description: 'A Pico\'s or a Pico 2\'s Python.' } }, required: ['name'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ name, board, variant, start, language, runtime }) {
+    async run({ name, board, variant, start, circuit_type: circuitType, language, runtime }) {
+      if (circuitTypeRefusal(start, circuitType)) throw toolError(circuitTypeRefusal(start, circuitType));
       // (a processor board, #5756: a single device project of it alone, core/processor-board.js)
       // (the language its device takes by default, #7192: Settings ▸ Device Languages, config.json's)
       const defaults = deviceLanguagesOf((await loadConfig()).languages);
@@ -428,7 +431,7 @@ export const PROJECT_TOOLS = [
       if (designOnly && (board || variant)) throw toolError('start circuit: a new project begins with no device; give start circuit or a board, not both');
       let device;
       if (board || variant) ({ board, device } = await boardDevice(board, variant));
-      try { await P.createProject({ name, device, board, start: designOnly ? 'circuit' : null, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
+      try { await P.createProject({ name, device, board, start: designOnly ? 'circuit' : null, circuitType: circuitType ?? null, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
       // (its Preferred Language, New Project's, the default when none is given, #6416; its top added as any module,
       // new_source or write_file, #5786)
       await P.updateProject(name, pj => withLanguage(pj, language !== undefined ? parseLanguage(language) : defaults.fpga));
@@ -436,7 +439,7 @@ export const PROJECT_TOOLS = [
       const more = language !== undefined ? { preferredLanguage: pj.preferredLanguage, language: languageOf(pj) } : {};
       // (its bench, #6834: core/project-bench.js; its data's, project_info's tree)
       const bench = (await P.fileTree(name)).includes(BENCH_PATH) ? BENCH_PATH : null;
-      if (designOnly) return { text: `Empty project '${name}' made: no device on its bench. Add its drawings with new_source, then set_top.`, data: { project: name, board: null, device: null, bench, devices: [], trusted: false } };
+      if (designOnly) return { text: `Empty project '${name}' made: no device on its bench${circuitType === 'analog' ? `, a function generator (FG1) and an oscilloscope (OSC1) on it, not wired: wire its parts (edit_circuit ${BENCH_PATH}), then try_it` : '. Add its drawings with new_source, then set_top'}.`, data: { project: name, board: null, device: null, bench, devices: [], trusted: false } };
       return { text: `Empty project '${name}' made: ${pj.board || 'no board'} (${deviceName(pj.device)}). Write its sources with write_file in ${deviceDir(pj) ? `${deviceDir(pj)}/src/` : 'src/'}, then set_top.${UNTRUSTED}`, data: { project: name, board: pj.board || null, device: pj.device, bench, ...more, trusted: false } };
     },
   },

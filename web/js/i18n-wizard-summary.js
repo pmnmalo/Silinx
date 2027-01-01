@@ -39,6 +39,7 @@ export const WIZARD_SUMMARY_PT = {
 export const WIZARD_SUMMARY_PT_PATTERNS = [
   [/^Project Name: (.+)$/, 'Nome do Projeto: $1'],
   [/^Template: {5}(.+)$/, 'Modelo:          $1'],
+  [/^Circuit Type: (.+)$/, (m, x) => `Tipo:            ${t(x)}`],
   [/^Board: {8}(.+)$/, 'Placa:          $1'],
   [/^Family: {7}(.+)$/, 'Família:        $1'],
   [/^Device: {7}(.+)$/, 'Dispositivo:    $1'],

@@ -25,10 +25,10 @@ export const WIZARDS_PT = {
   // New Project's first page, Start with (#5041, #5754; #6906: web/js/project-start-step.js, core/project-start.js)
   'Start with': 'Começar com', 'Choose what the project starts with.': 'Escolha com que começa o projeto.',
   'no device': 'nenhum dispositivo',   // (Open Project's list: what a bench holds, #7925)
-  'Single device': 'Dispositivo único', 'Multi-device': 'Multidispositivo', 'Device Type:': 'Tipo de Dispositivo:', 'Example:': 'Exemplo:',
+  'Single device': 'Dispositivo único', 'Multi-device': 'Multidispositivo', 'Device Type:': 'Tipo de Dispositivo:', 'Circuit Type:': 'Tipo de Circuito:', 'Digital': 'Digital', 'Analog': 'Analógico', 'Example:': 'Exemplo:',
   'FPGA': 'FPGA', 'System': 'Sistema',   // (Digital Logic: above, #5133; Circuit and Board: i18n-circuit.js, i18n.js)
-  'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.':
-    'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada, onde se ligam portas, flip-flops e circuitos integrados; esquemáticos, tabelas de verdade e máquinas de estados, desenhados e simulados.',
+  'No device at start: a breadboard and its supply on its bench. A digital circuit (gates, flip-flops, chips, schematics, truth tables, state machines) or an analog one (resistors, capacitors, comparators, instruments), drawn and simulated.':
+    'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada. Um circuito digital (portas, flip-flops, integrados, esquemáticos, tabelas de verdade, máquinas de estados) ou analógico (resistências, condensadores, comparadores, instrumentos), desenhado e simulado.',
   'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its Try it and its programming.':
     'Um dispositivo ao início: uma FPGA, uma placa de avaliação, um processador ou uma placa de processador, com o seu fluxo, o seu emulador e a sua programação.',
   'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.':

@@ -20,6 +20,7 @@ import { boardTop } from './board-top.js';
 import { DEVICES_NOTE, startFields, openNewSystem, syncTemplates, markExamples } from './project-start-ui.js';
 import { simulationExample } from '/core/examples.js';
 import { startStep } from './project-start-step.js';
+import { CIRCUIT_TYPES } from '/core/project-start.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { projectToolchain } from '/core/family-profile.js';
@@ -222,8 +223,8 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const fpgaList = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
   const fpgaFields = startFields(() => isDesign() || starts.multi(), fpgaList);
   const syncStart = () => {
-    // (each start its examples, #4702, #5757: a Circuit project's the drawings-only ones; a single device project's its Board Type's, #5874)
-    syncTemplates(tplSel, starts.start(), starts.boardType(), boardSel.value);
+    // (each start its examples, #4702, #5757: a Circuit project's its Circuit Type's, #12125; a single device project's its Board Type's, #5874)
+    syncTemplates(tplSel, starts.start(), starts.boardType(), boardSel.value, starts.circuitType() ?? undefined);
     markExamples(tplSel, starts.start() === 'single' && starts.boardType() === 'fpga' ? boardSel.value || null : null);
     nameFromTemplate();   // (another start's examples: Empty project chosen again, the example's name gone)
     fpgaFields();
@@ -299,7 +300,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       }
       if (isDesign()) {
         summary.append(h('pre', { class: 'code-box', 'data-i18n-lines': '' }, `Project Navigator will create a new project with the following specifications.\n\n` +
-          `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Start with:   Circuit`));   // (no Simulator: SSim not asked, #6176)
+          `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Start with:   Circuit\n  Circuit Type: ${CIRCUIT_TYPES.find(x => x.id === starts.circuitType()).label}`));   // (no Simulator: SSim not asked, #6176)
         return;
       }
       summary.append(h('pre', { class: 'code-box', 'data-i18n-lines': '' },
@@ -318,7 +319,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (proc.chosen()) { await createProcessorProject(name.value.trim(), proc.chosen(), proc.runtime(), tplSel.value); countEvent('new-project'); app.showOpenedPage(); toast(`Project ${name.value.trim()} created`, 'ok'); return; }
     // (an empty project of its mode, #5786: its top added with New Source, as any module)
     const design = isDesign(), asSystem = starts.multi();
-    const pj = await api.createProject(asSystem ? { name: name.value.trim(), template: tplSel.value, start: 'multi' } : design ? { name: name.value.trim(), template: tplSel.value, start: 'circuit' } : {
+    const pj = await api.createProject(asSystem ? { name: name.value.trim(), template: tplSel.value, start: 'multi' } : design ? { name: name.value.trim(), template: tplSel.value, start: 'circuit', circuitType: starts.circuitType() } : {
       name: name.value.trim(), template: tplSel.value,
       device: dp.value(),
       board: boardSel.value || null,   // (None Specified: no board, an example's too, #6898)

@@ -30,7 +30,7 @@ test('noDevice: no device on its bench; read without its bench, one FPGA\'s, wha
 test('#5133 #5754 the design project\'s start: a circuit, whose words say nothing of FPGA or HDL', () => {
   const c = startById('circuit');
   assert.deepEqual(['kind' in c, noDevice(design)], [false, true]);
-  assert.equal(c.about, 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.');
+  assert.equal(c.about, 'No device at start: a breadboard and its supply on its bench. A digital circuit (gates, flip-flops, chips, schematics, truth tables, state machines) or an analog one (resistors, capacitors, comparators, instruments), drawn and simulated.');
   assert.doesNotMatch(`${c.label} ${c.about}`, /FPGA|HDL/);
 });
 

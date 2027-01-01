@@ -97,7 +97,7 @@ uiTest('#6143 New Project: a Circuit project\'s page and a System\'s, their name
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'OneCircuit');
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
-  assert.match(await summary(page), /\n {2}Start with: {3}Circuit$/);   // (no Simulator line, #6176)
+  assert.match(await summary(page), /\n {2}Start with: {3}Circuit\n {2}Circuit Type: Digital$/);   // (no Simulator line, #6176)
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'OneCircuit', [], { what: 'the Circuit project' });

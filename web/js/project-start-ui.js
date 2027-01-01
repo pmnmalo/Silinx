@@ -2,7 +2,7 @@
 // none (a circuit: no board, no device, no flow) or several (multi-device), asked on its first page
 // (web/js/project-start-step.js, #5041, #5754). No Change Mode since #6906: what a project is comes from its bench
 // (web/js/bench-shape-ui.js).
-import { exampleStarts, exampleBoardType, exampleBoardOf } from '/core/examples.js';
+import { exampleStarts, exampleBoardType, exampleBoardOf, exampleCircuitType } from '/core/examples.js';
 import { boardsOfType, examplesFit } from '/core/processor-board.js';
 import { benchFileOf } from '/core/bench-doc.js';
 import { api } from './api.js';
@@ -27,13 +27,13 @@ export function startFields(off, fpga) {
 export const DEVICES_NOTE = 'Several devices on its bench, each its own board: each FPGA with its pins, each microcontroller with its firmware; the project has no board of its own.';
 
 /** New Project's Start from for the start chosen (#4702, #5757: core/examples.js exampleStarts): a multi-device project's the
- *  System examples, a Circuit project's the Circuit examples, a single device project's the others (the test designs: a Board
+ *  System examples, a Circuit project's the Circuit examples of its Circuit Type `circuitType` (#12125), a single device project's the others (the test designs: a Board
  *  project's), those of its Board Type `type` (#5874: an FPGA's, an Arduino's…); an option hidden and disabled, the one
  *  chosen, hidden, back to Empty; a processor's on the board `board` only where they fit it (#6645: each ESP32 board its
  *  own, the C3's and the S3's DevKit's and the DevKitC's; an example's board its suffix's, else its type's first). */
-export function syncTemplates(tplSel, start, type = 'fpga', board = null) {
+export function syncTemplates(tplSel, start, type = 'fpga', board = null, circuitType = 'digital') {
   const fits = (n) => type === 'fpga' || !board || examplesFit(exampleBoardOf(n) ?? boardsOfType(type)[0]?.id, board);
-  for (const o of tplSel.options) o.hidden = o.disabled = o.value !== 'empty' && !(exampleStarts(o.value).includes(start) && (start !== 'single' || (exampleBoardType(o.value) === type && fits(o.value))));
+  for (const o of tplSel.options) o.hidden = o.disabled = o.value !== 'empty' && !(exampleStarts(o.value).includes(start) && (start !== 'circuit' || exampleCircuitType(o.value) === circuitType) && (start !== 'single' || (exampleBoardType(o.value) === type && fits(o.value))));
   if (tplSel.selectedOptions[0]?.disabled) tplSel.value = 'empty';
 }
 

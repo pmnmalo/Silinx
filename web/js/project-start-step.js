@@ -3,7 +3,7 @@
 // an FPGA's flow, its emulator and its programming; a processor board's) or Multi-device (several devices linked, roadmap
 // #4695, #4702), each a card with a small drawing and a few words: what it is for, its data-start the start's id; nothing
 // of it is kept, the project's bench saying what it is.
-import { STARTS } from '/core/project-start.js';
+import { STARTS, CIRCUIT_TYPES } from '/core/project-start.js';
 import { BOARD_TYPES } from '/core/processor-board.js';
 import { h } from './ui.js';
 import { sv } from './dom.js';
@@ -25,8 +25,9 @@ const art = id => h('span', { class: 'kind-art', 'aria-hidden': 'true' },
 
 /**
  * The page (`value`: the start first chosen, 'single' or 'circuit'). Returns { page, start(), circuit(), multi(),
- * boardType() }: the wizard's page, the start chosen now and the Single device card's Device Type (#5756: FPGA, Arduino,
- * PIC24, Raspberry Pi Pico, ESP32: the settings page's boards; FPGA for another card); `onChange(start)` is called when
+ * circuitType(), boardType() }: the wizard's page, the start chosen now and the Single device card's Device Type (#5756: FPGA, Arduino,
+ * PIC24, Raspberry Pi Pico, ESP32: the settings page's boards; FPGA for another card) and the Circuit card's
+ * Circuit Type (#12125: digital, analog; null for another card); `onChange(start)` is called when
  * either changes.
  */
 export function startStep(value = 'single', onChange = () => {}) {
@@ -34,11 +35,15 @@ export function startStep(value = 'single', onChange = () => {}) {
   // (the Board card's Board Type, shown while it is chosen)
   const typeSel = h('select', { class: 'board-type' }, ...BOARD_TYPES.map(x => h('option', { value: x.id, ...(x.id === 'fpga' ? {} : { 'data-no-i18n': true }) }, x.label)));
   const typeRow = h('div', { class: 'board-type-row' }, h('span', {}, 'Device Type:'), typeSel);
+  // (the Circuit card's Circuit Type, the same way, #12125)
+  const circuitSel = h('select', { class: 'circuit-type' }, ...CIRCUIT_TYPES.map(x => h('option', { value: x.id }, x.label)));
+  const circuitRow = h('div', { class: 'circuit-type-row' }, h('span', {}, 'Circuit Type:'), circuitSel);
+  const rows = { circuit: circuitRow, single: typeRow };
   // (its place kept while another card is chosen: the window keeps its size, #6143)
   const showType = () => {
-    typeRow.style.visibility = start === 'single' ? '' : 'hidden';
+    for (const [id, row] of Object.entries(rows)) row.style.visibility = start === id ? '' : 'hidden';
   };
-  typeSel.addEventListener('change', () => onChange(start));
+  for (const sel of [typeSel, circuitSel]) sel.addEventListener('change', () => onChange(start));
   showType();
   const card = m => {
     const input = h('input', { type: 'radio', name: 'project-start', value: m.id });
@@ -49,7 +54,7 @@ export function startStep(value = 'single', onChange = () => {}) {
       h('div', { class: 'kind-text' },
         h('div', { class: 'kind-name' }, m.label),
         h('div', { class: 'kind-about' }, m.about),
-        m.id === 'single' ? typeRow : null));
+        rows[m.id] ?? null));
   };
   const page = {
     title: 'Start with',
@@ -57,5 +62,5 @@ export function startStep(value = 'single', onChange = () => {}) {
       h('div', { class: 'hint' }, 'Choose what the project starts with.'),
       h('div', { class: 'kind-cards', role: 'radiogroup' }, ...STARTS.map(card))),
   };
-  return { page, start: () => start, circuit: () => start === 'circuit', multi: () => start === 'multi', boardType: () => (start === 'single' ? typeSel.value : 'fpga') };
+  return { page, start: () => start, circuit: () => start === 'circuit', multi: () => start === 'multi', circuitType: () => (start === 'circuit' ? circuitSel.value : null), boardType: () => (start === 'single' ? typeSel.value : 'fpga') };
 }

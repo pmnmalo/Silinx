@@ -49,23 +49,24 @@ async function exampleNamed(template) {
 // madeBy 'mcp': a project the MCP server makes, untrusted too, its messages saying so (#2981)
 // start: what it starts with (core/project-start.js, #7892): circuit, no device (#3780: an empty one or a Circuit example's,
 // no board, no constraints); multi, several devices (its bench empty, or a System example's); single or none, one
+// circuitType: a circuit's (#12125), digital (none: this one) or analog: what an empty one's bench holds, nothing of it kept
 // (under the name's lock: two at once were both made, one over the other, #9797)
 export async function createProject(o) {
   await settleRenames().catch(() => {});   // (a project's old name, its rename left halfway, is not taken over by a new one, #11407: before the lock, it takes two)
   return projectNameError(o.name) ? create(o) : lockProject(o.name, () => create(o));   // (no project's name: refused, no lock)
 }
 
-async function create({ name, template: given = 'empty', device, board, start = null, fromOutside = false, madeBy = null }) {
+async function create({ name, template: given = 'empty', device, board, start = null, circuitType = null, fromOutside = false, madeBy = null }) {
   const template = exampleName(given);   // (an example's old name, #5894)
   // (a circuit starts empty or from a Circuit or simulation-only example, multi-device empty or from a System example: core/project-start.js, #4702)
-  const refused = createRefusal(start, template);
+  const refused = createRefusal(start, template, circuitType);
   if (refused) throw new HttpError(400, refused);
   const dir = projectPlace(name);
   const taken = takenName(name, await fs.readdir(workspaceDir()).catch(() => []), await exists(dir));
   if (taken) throw new HttpError(409, taken);
   const marks = { ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
   // (what it is made of, in memory: core/project-create.js, as the browser edition's; an import's files are its own)
-  const made = await newProject({ name, example: template && template !== 'empty' ? await exampleNamed(template) : null, device, board, start, marks, asGiven: fromOutside });
+  const made = await newProject({ name, example: template && template !== 'empty' ? await exampleNamed(template) : null, device, board, start, circuitType, marks, asGiven: fromOutside });
   if (made.error) throw new HttpError(400, made.error);
   // (made in a hidden folder, then moved into place: whole or not at all, a server stopped on the way too, #11405; one that
   // fails taken back, its trust record with it, as the browser edition's, #9761)

@@ -26,7 +26,8 @@ the gates-fpga example in Try it, `#open=example:traffic&top=traffic&view=try` t
 
 ## The Circuit examples
 
-A Circuit example starts with no device on its bench. It opens on its bench, a breadboard ready to try: flip its switches, press its
+New Project lists them under **Circuit**, by its **Circuit Type**: the six first under Digital, the six
+[analog ones](#the-analog-ones) under Analog. A Circuit example starts with no device on its bench. It opens on its bench, a breadboard ready to try: flip its switches, press its
 buttons, run its clocks and watch its LEDs and displays (Try it), or simulate it. Four are circuits alone, 74xx chips and
 nothing else; two show the project's own modules as chips on the breadboard; six are analog, a few parts and their instruments
 ([below](#the-analog-ones)).
