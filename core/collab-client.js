@@ -56,6 +56,7 @@ import { PROTOCOL, SUBPROTOCOL, KIND, NOT_SHARED, fromFrame, toFrame, senderOf, 
 import { VIEW_MS, OWNER_VIEW_MS } from './collab-pace.js';
 import { joinPacer, JOIN_LIMITS } from './collab-joins.js';
 import { editAuthors } from './collab-authors.js';
+import { ownerRoles } from './collab-roles.js';
 import { earlyEdits } from './collab-early.js';
 import { joinProofs, challengeOf, PROOF_WAIT } from './collab-join-proof.js';
 
@@ -236,13 +237,6 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   if (signer && !ownerKey) doc.getMap('meta').set('editors', signer.pub); else doc.getMap('meta').delete('editors');
   if (!ownerKey) doc.getMap('meta').delete('editorsList');
   let verifier = signer ? await verifierOf(signer.pub) : null;
-  // (#5115: the editor link's keys before its renewals, each with the participants in the room then: their requests to be
-  // listed signed with it, one handled after the renewal, or sent again at a rejoin, still taken; the last few)
-  const before = [];
-  const invitedBefore = async (req, client) => {
-    for (const b of before) if (b.clients.has(client) && await checkEnrol(b.verifier, room, req)) return true;
-    return false;
-  };
   // (#4745: the editors' keys listed, signed, given to the room and to every participant)
   const publishList = async () => {
     const list = await signList(ownerKey.key, room, ++listN, [...listed.keys()]);
@@ -306,6 +300,9 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     wait: proofWait,
   });
   const keyOfPeer = client => { const k = awareness.getStates().get(client)?.key; return PUB_RE.test(String(k)) ? k : null; };
+  // (a participant's role changed, and the editor link renewed: core/collab-roles.js)
+  const { invitedBefore, ...roles } = ownerRoles({ doc, ownerKey, listed, publishList, keyOfPeer, room: () => room, peers: () => p.peers(), sendRole: (client, msg) => sendRole(cur, client, msg), control: msg => cur.control(msg),
+    signer: () => signer, setSigner: k => { signer = k; }, verifier: () => verifier, setVerifier: v => { verifier = v; } });
   const control = async (c, msg) => {
     if (c.first?.(msg)) {
       c.first = null;
@@ -422,63 +419,8 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   else if (ownerKey) keys = await editorKeys(doc.getMap('meta').get('editorsList'));
   if (reconnect) globalThis.addEventListener?.('online', now);
   doc.on('update', onUpdate);
-  // a participant's role changed (#3997): the editors' key given to one viewer (promote); or the room's signing key
-  // renewed (demote): the document's and the room's public key the new one, every other editor given it, the one
-  // demoted told it is a viewer (its key, the old one, no longer the room's: the old editors' link then only views);
-  // #4745, a room whose owner lists its editors: the viewer's own key listed (promote), or the editor's out of the list
-  // and the editor link's key renewed, the other editors told nothing (demote)
-  const known = client => p.peers().find(x => x.client === client && x.role !== 'owner');
-  const roles = {
-    promote: async client => {
-      if (!signer) throw new Error('this project is shared with no editors');
-      if (!known(client)) throw new Error('no such participant');
-      if (!ownerKey) return sendRole(cur, client, { role: 'editor', sign: signer.text });
-      // (#4745: its own key listed, the one its awareness gives; no key sent to it)
-      const k = keyOfPeer(client);
-      if (!k) throw new Error('this participant\'s Silinx cannot edit: it should load the page again');
-      if (!listed.has(k) && listed.size >= MAX_EDITORS) throw new Error(`this shared project has ${MAX_EDITORS} editors already`);
-      listed.set(k, client);
-      await publishList();
-      await sendRole(cur, client, { role: 'editor' });
-    },
-    demote: async client => {
-      if (!signer) throw new Error('this project is shared with no editors');
-      if (!known(client)) throw new Error('no such participant');
-      const others = p.peers().filter(x => x.role === 'editor' && x.client !== client).map(x => x.client);
-      signer = await newSigner();
-      verifier = await verifierOf(signer.pub);
-      if (ownerKey) {
-        // (#4745: its key out of the list, and the editor link's renewed, so that the old one lists no one again; the
-        // other editors keep their own keys, told nothing)
-        const k = keyOfPeer(client);
-        for (const [pub, c] of listed) if (pub === k || c === client) listed.delete(pub);
-        await publishList();
-        await sendRole(cur, client, { role: 'viewer' });
-        return signer.text;
-      }
-      doc.getMap('meta').set('editors', signer.pub); cur.control({ type: 'rekey', editors: signer.pub });
-      await sendRole(cur, client, { role: 'viewer' });
-      for (const c of others) await sendRole(cur, c, { role: 'editor', sign: signer.text });
-      return signer.text;
-    },
-  };
-  // (#4745: the editor link renewed, the editors not in the room now out of the list: copies of the old link, and the
-  // editors away, edit no more; those in it keep their keys. Returns the editor link's new key and how many were out.)
-  const renew = async () => {
-    if (!signer) throw new Error('this project is shared with no editors');
-    if (!ownerKey) throw new Error('this share was started by an older Silinx: stop sharing and share it again to renew its editor link');
-    const here = new Set(p.peers().map(x => keyOfPeer(x.client)).filter(Boolean));
-    let out = 0;
-    for (const pub of [...listed.keys()]) if (!here.has(pub)) { listed.delete(pub); out++; }
-    before.push({ verifier, clients: new Set(p.peers().filter(x => x.role !== 'owner').map(x => x.client)) });
-    if (before.length > 4) before.shift();
-    signer = await newSigner();
-    verifier = await verifierOf(signer.pub);
-    await publishList();
-    return { editKey: signer.text, removed: out };
-  };
   return {
-    ...p, key: text, ...roles, renew,
+    ...p, key: text, ...roles,
     /** The owner's activity on a channel (#4002): sent to every follower when it changed, kept for those who join.
      *  Throws when the channel's name or the value's size is not one; false: unchanged (or past the channels' number). */
     publish: (ch, value) => {
