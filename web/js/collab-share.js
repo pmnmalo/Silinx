@@ -205,7 +205,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   const base = location.origin + location.pathname, pub = hostKey?.pub ?? null;
   // (#4643: the way chosen; a relay of the browser edition's is the Cloudflare one: hosted, Live's choice, or a Worker's)
   const mode = shareMode({ hosted: !!host, relay: other, cloudflare: !!other && (!!host || workersRelay(other)) });
-  share = { name, project, session, doc, made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late, sent: new Map() };
+  share = { name, project, session, doc, theirs: new Set(), made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late, sent: new Map() };
   Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), pulled, took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
   share.saves = ownSaves();   // (#11389)
   ({ restore: share.restore, orig: share.orig } = hookApi(project, doc, share));
@@ -419,6 +419,8 @@ function hookApi(project, doc, s) {
     // document's)
     const done = s.queue.own();
     try {
+      // (an editor's change of a file gone from the disk, in the owner's open document: on the disk with this save)
+      if (s.theirs.has(path) && docsState.docs.some(d => d.path === path && d._saving)) { await untrustEdited(s); s.theirs.delete(path); }
       // (what this save was made over: the text its document read, which may have an editor's change written a moment ago and not noted yet, #11983, or another program's not shared yet, #11985)
       const read = opts?.ifMatch ? docsState.docs.filter(d => d.path === path).flatMap(d => [d.editor?.cleanText(), d.had]).find(t => typeof t === 'string' && textTag(t) === opts.ifMatch) : null;
       const r = await orig.writeFile(name, path, text, opts);
@@ -498,6 +500,7 @@ async function onEdits(s, ev) {
     alone: fn => { const p = s.drawing.then(fn); s.drawing = p.catch(() => {}); return p; },
   };
   const r = await applyEdits(s.doc, ev, store, { generated: new Set(Object.keys(designState.hdlToSch || {})), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), wrote: s.late.written });
+  for (const p of r.gone ?? []) s.theirs.add(p);
   if (share !== s) return false;
   if (r.refused || r.undone.length) s.refused = new Set([...(s.refused || []), ...ev.changes.map(c => c.path).filter(p => !r.written.includes(p) && !r.held?.includes(p))]);   // (#9491: put back as the disk has them)
   if (r.undone.length) collabLog(`WARNING: An editor's change undone (a file of the project folder that is not shared, or the text of a file an editor does not change as text): ${r.undone.join(', ')}.`, 'warn');
@@ -616,6 +619,7 @@ async function writeMerged(s, path, opts) {
     const r = await overRead(() => { n = disk.saves(path); return fromDisk(drawingFromDisk, s, path, disk); },
       ifMatch => writeDrawing(s, path, { ...opts, ifMatch, last: text => wroteLast(path, text, n, disk) }));
     if (r.apart) { s.late.written(path); s.queue.push({ changes: [{ path: r.apart, kind: 'created' }], project: false }); }
+    if (r.gone && opts?.edited) s.theirs.add(path);
     if (r.gone) s.queue.again();   // (core/collab-late.js puts the change where the file is, #9376)
     return r !== false;
   } finally { done(); }
