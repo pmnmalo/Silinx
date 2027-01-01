@@ -58,9 +58,12 @@ test('#12003 words of theirs that found their place: nothing beside, nothing sai
 });
 
 test('#12003 what Bo changed before, which Ana has, stays where it is; the words without a place with it beside', async () => {
-  const { r, told } = await anew(doc => editFile(doc, F, docFile(doc, F).replace('rui', 'rui and bo')), { before: '-- bo first\n' });
+  // (and a word of the owner's taken off by Bo: that goes to Ana)
+  const { r, told } = await anew(doc => { editFile(doc, F, docFile(doc, F).replace(' is end', ' end')); editFile(doc, F, docFile(doc, F).replace('rui', 'rui and bo')); }, { before: '-- bo first\n' });
+  const own = TEXT.replace(' is end', ' end');
   await until(() => docFile(r.doc, LATE) !== null, 'at Ana\'s');
-  assert.deepEqual([told.length, texts(r.doc)], [1, { [F]: `-- bo first\n${TEXT}`, [LATE]: `-- bo first\n${TEXT} and bo` }]);
+  assert.deepEqual([told.length, texts(r.doc)], [1, { [F]: `-- bo first\n${own}`, [LATE]: `-- bo first\n${own} and bo` }]);
+  assert.deepEqual(r.events.Ana, []);
 });
 
 test('#12003 a drawing\'s change of a part that is not there: said, and a name taken already is not written over', () => {

@@ -61,5 +61,20 @@ export function ownKept(doc, { mine, before }) {
   }
   // (its own changes as they are now, to be sent: the others' are the owner's already)
   const others = new Map([...Y.decodeStateVector(Y.encodeStateVector(doc))].filter(([c]) => c !== me));
-  return { kept, left: [...left], mine: Y.encodeStateAsUpdate(doc, Y.encodeStateVector(others)) };
+  return { kept, left: [...left], mine: onlyOwn(doc, others, mine, here) };
+}
+
+// `doc`'s changes that `others` have not, with the deletions of `mine` alone, of what the owner has: the document's own list holds
+// everyone's, which an editor may not send
+function onlyOwn(doc, others, mine, here) {
+  const all = Y.encodeStateAsUpdate(doc, Y.encodeStateVector(others)), none = Y.encodeStateAsUpdate(doc, Y.encodeStateVector(doc));   // (none: no change, one byte, then that list)
+  const e = encoding.createEncoder(), gone = [];
+  encoding.writeUint8Array(e, all.subarray(0, all.length - none.length + 1));
+  for (const [client, ranges] of Y.decodeUpdate(mine).ds.clients) {
+    const end = here.get(client) ?? 0, r = ranges.filter(d => d.clock < end).map(d => [d.clock, Math.min(d.len, end - d.clock)]);
+    if (r.length) gone.push([client, r]);
+  }
+  encoding.writeVarUint(e, gone.length);
+  for (const [client, r] of gone) for (const n of [client, r.length, ...r.flat()]) encoding.writeVarUint(e, n);
+  return encoding.toUint8Array(e);
 }
