@@ -7,7 +7,7 @@ import { stdPosition, weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
-import { strAt, strBound, strFill, strPart } from './vhdl-strings.js';
+import { strAt, strBound, strFill, strPart, withLeft } from './vhdl-strings.js';
 import { evalSvs, formatDisplay, imageOf, setTimeFormat, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
@@ -654,7 +654,7 @@ function callFunction(n, ctx) {
     const p = f.params[k];
     if (!p) return;
     const v = evalE(a, ctx);
-    frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
+    frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (p.t.kind === 'str' || V.isObj(v) ? (p.t.open ? withLeft(v, a.t) : v) : fit(v, p.t.w, p.t.s));
   });
   // (the depth counts in the callee's context too: it was copied before the increment, so a function
   // calling itself without end overflowed the JavaScript stack instead of this error)
@@ -856,7 +856,7 @@ export function* exec(s, ctx) {
           const p = f.params[k];
           if (p && !p.alias && (p.dir !== 'out' || p.t.open) && a) {
             const v = evalE(a, ctx);
-            frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (isStr(v) || p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
+            frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (isStr(v) || p.t.kind === 'str' || V.isObj(v) ? (p.t.open ? withLeft(v, a.t) : v) : fit(v, p.t.w, p.t.s));
           }
         });
         const sub = calleeCtx(f, frame, ctx);

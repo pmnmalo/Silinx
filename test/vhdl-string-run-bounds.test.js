@@ -63,3 +63,12 @@ test('#12182 an index outside the bounds of the slice stops the simulation', () 
   assert.deepEqual(run(`entity t is end;
 architecture a of t is function f(x : string) return string is begin return x(1) & ""; end; begin process variable s : string(1 to 6) := "ABCDEF"; variable n : integer := 3; begin report f(s(n to 5)); wait; end process; end;`), ['error index 1 out of range for a string of length 3 (in t/process_2)', 'simulation finished ($error) at 0 ns']);
 });
+
+test('#12182 a subprogram that calls itself on a part of its string, or on a string of its own, has the bounds of each call', () => {
+  assert.deepEqual(run(`entity t is end;
+architecture a of t is function f(x : string) return string is begin if x'length <= 1 then return integer'image(x'left) & x; end if; return integer'image(x'left) & x(x'right) & f(x(x'left + 1 to x'right)); end;
+function e(x : string; i : integer) return string is variable z : string(9 downto 7) := "xyz"; begin if i = 0 then return integer'image(x'left) & x(x'left) & x(8); end if; return e(z, i - 1); end;
+function dw(x : string) return string is begin if x = "" then return "."; end if; return integer'image(x'left) & x(x'left) & dw(x(x'left - 1 downto x'right)); end;
+begin process constant k : string(1 to 6) := "ABCDEF"; constant z : string(6 downto 1) := "ABCDEF"; begin report f(k(3 to 5)); report e(k(3 to 6), 1); report dw(z(5 downto 3)); wait; end process; end;`),
+    ["3E4E5E", "9xy", "5B4C3D."]);
+});

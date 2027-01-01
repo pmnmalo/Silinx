@@ -9,7 +9,7 @@ import { SimError, opposed } from './interp.js';
 import * as V from './values.js';
 import { mapBits } from './vhdl/nodes.js';
 import { asText, bindExpr, bindTo, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
-import { strBounds, stringFor } from './vhdl-strings.js';
+import { looseString, strBounds, stringFor } from './vhdl-strings.js';
 import { edgeOperand } from './bound-walk.js';
 import { namedTask } from './elab-disable.js';
 import { aliasBounds } from './elab-instance.js';
@@ -614,7 +614,8 @@ const argTypeKey = t => `${t.kind}${t.w}${t.s ? 's' : ''}${t.moving ? 'm' : ''}`
 /** (exact: bound for the values of its constant integer arguments, whatever its generic binding.) */
 export function boundFunction(entry, args, loc, sigActuals = null, exact = false) {
   const decl = entry.decl;
-  const key = args.map(a => argTypeKey(a.t) + (entry.E.lang === 'vhdl' ? ownKey(a) : '')).join(',');
+  const keyOf = as => as.map(a => argTypeKey(a.t) + (entry.E.lang === 'vhdl' ? ownKey(a) : '')).join(',');
+  let key = keyOf(args); if (entry.turn && entry.E.lang === 'vhdl' && !entry.cache.has(key)) key = keyOf(args = args.map(looseString));
   const consts = new Map();
   if (entry.E.lang === 'vhdl') {
     decl.params.forEach((p, k) => {
@@ -652,8 +653,7 @@ export function boundFunction(entry, args, loc, sigActuals = null, exact = false
 }
 
 function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
-  const decl = entry.decl;
-  const DE = entry.E;
+  const { decl, E: DE } = entry;
   const fb = new FrameBuilder(DE.outerFb);
   const sc = new Scope(DE.sc);
   // inTask: a Verilog task or a VHDL procedure, which may assign the signals it sees (a function should not)

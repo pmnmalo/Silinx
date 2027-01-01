@@ -281,7 +281,7 @@ function bindExpr0(E, e, expect, loc) {
       if (sn && sn.kind === 'logic' && inner.t.kind === 'str') inner = strAsLogic(inner, { t: vecT(1) });
       // (std_logic_vector'(…) / bit_vector'(…) carry their type mark: overloads on the type, #72)
       if (sn && inner.t.kind === 'logic') { const { mark: _m, ...it } = inner.t, to = { ...it, s: !!sn.signed, ...(sn.mark ? { mark: sn.mark } : {}) }; return hasLength(inner) ? castSlice(inner, to) : fold({ k: 'conv', a: inner, ext: inner.t.s, t: to }); }
-      return inner;
+      return t?.kind === 'str' && t.slen !== undefined && inner.t.kind === 'str' ? { ...inner, t } : inner;   // (w'(k(3 to 5)): w's bounds, #12140)
     }
   }
   throw new ElabError(`unsupported expression '${e.op}'`, loc);

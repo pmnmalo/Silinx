@@ -6,7 +6,7 @@ import * as V from './values.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { locAssign, locWrite } from './interp-locals.js';
 import { toStr } from './interp-format.js';
-import { strAt, strPart } from './vhdl-strings.js';
+import { strAgainst, strAt, strPart } from './vhdl-strings.js';
 import { SimError, bitpos, checkSlice, checkWithin, dasliceRange, evalE, indexError, isStr, locFrame, nullSlice, psliceLo } from './interp.js';
 
 // ---------------- assignment targets ----------------
@@ -77,7 +77,10 @@ function resolve(L, ctx, out) {
       const l = evalE(L.left, ctx), r = evalE(L.right, ctx);
       if (l.x || r.x) throw new SimError('a string slice with an unknown bound');
       const a = V.toNum(l), b = V.toNum(r);
-      const part = strPart(L.base.t, L.dir ?? (L.base.t.sdesc ? 'downto' : 'to'), a, b, L.base.t.open && evalE(L.base, ctx));
+      if (L.dir && nullSlice(L.dir, a, b)) return;
+      const own = L.base.t.open && evalE(L.base, ctx), against = strAgainst(L.base, L.dir, a, b, base[0].chrs, own);
+      if (against) throw new SimError(against);
+      const part = strPart(L.base.t, L.base.t.sdesc ? 'downto' : 'to', a, b, own);
       if (!part) return;
       if (base[0].chrs != null && (part.from < 0 || part.to >= base[0].chrs)) throw new SimError(`slice ${a} to ${b} out of range for a string of length ${base[0].chrs}`);
       out.push({ ...base[0], chr: (base[0].chr ?? 0) + part.from, chrs: part.to - part.from + 1, said: [a, b], whole: false });

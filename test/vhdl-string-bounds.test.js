@@ -73,3 +73,36 @@ test('#12140 a slice of constant bounds keeps them in a parameter, a constant an
   assert.deepEqual(said(`report ${int("m'left")} & m(4) & m; report ${int("p'left")} & p(3) & ${int("p'right")}; report ${int("al'left")} & al(4); report boolean'image(s(3 to 5) = m and s(3 to 5) = "CDE" and s(3 to 5) /= s(1 to 3));`, v, D),
     ['3DCDE', '4D2', '3D', 'true']);
 });
+
+test('#12140 a subprogram that calls itself on a part of its string ends: by its length, by "", two that call each other, a procedure', () => {
+  const D = `constant k : string(1 to 6) := "ABCDEF";
+    function n(x : string) return integer is begin if x'length = 0 then return 0; else return 1 + n(x(x'left + 1 to x'right)); end if; end;
+    function m(x : string) return integer is begin if x = "" then return 0; else return 1 + m(x(x'left + 1 to x'right)); end if; end;
+    procedure p(x : string) is begin if x'length > 0 then report "p" & x(x'left); p(x(x'left + 1 to x'right)); end if; end;
+    function od(x : string) return boolean;
+    function ev(x : string) return boolean is begin if x = "" then return true; end if; return od(x(x'left + 1 to x'right)); end;
+    function od(x : string) return boolean is begin if x = "" then return false; end if; return ev(x(x'left + 1 to x'right)); end;
+    function w(x : string; i : integer) return string is begin if i = 0 then return x(4) & ""; end if; return w(x, i - 1) & x(x'left); end;`;
+  assert.deepEqual(said(`report ${int('n(k(2 to 3))')} & ${int('n(k(3 to 6))')} & ${int('n(k)')}; report ${int('m(k(2 to 3))')} & ${int('m(k(3 to 6))')} & ${int('m(k)')};
+    p(k(3 to 5)); report boolean'image(ev(k(2 to 3))) & boolean'image(ev(k(2 to 4))) & boolean'image(od(k(4 to 6))); report w(k(3 to 5), 2);`, '', D),
+  ['246', '246', 'pC', 'pD', 'pE', 'truefalsetrue', 'DCC']);
+});
+
+test("#12140 a generic and a qualified expression of bounds of their own keep them, whatever the value's", () => {
+  const L = "function l(x : string) return string is begin return integer'image(x'left) & integer'image(x'right) & x(x'left); end;";
+  const text = `entity g is generic (n : string(1 to 3) := "..."; w : string(1 to 4) := "1234"; o : string := "q"; r : string(6 downto 4) := "zzz"); end;
+architecture a of g is ${L} begin process begin report n(1) & n(3) & w(1) & integer'image(n'left) & l(n) & l(w) & l(o) & r(6) & l(r); wait; end process; end;
+entity t is end;
+architecture a of t is constant k : string(1 to 6) := "ABCDEF"; constant d : string(4 downto 1) := "wxyz"; begin
+  u : entity work.g generic map (n => k(3 to 5), w => d, o => k(4 to 5), r => k(1 to 3)); end;`, sources = [{ path: 't.vhd', lang: 'vhdl', text }];
+  assert.deepEqual(hdlCheck({ path: 't.vhd', sources, lint: false }).diags.map(x => x.message), []);
+  assert.deepEqual(simulate(sources, 't', { until: 1e7 }).sim.log.map(l => l.text.trim()), ['CEw113C14w45DA64A']);
+  assert.deepEqual(said(`report l(w'(k(3 to 5)));`, '', `constant k : string(1 to 6) := "ABCDEF"; subtype w is string(1 to 3); ${L}`), ['13C']);
+});
+
+test('#12140 a slice against the direction of the string, a target, stops the simulation', () => {
+  const v = `${S} variable i : integer := 1;`;
+  assert.equal(fails('s(i to 3) := "xyz";', v), "slice 1 to 3 of 's' against its direction (4 downto 1)");
+  assert.equal(fails('t(5 downto 3) := "xyz";', v), "slice 5 downto 3 of 't' against its direction (3 to 5)");
+  assert.deepEqual(said('s(3 to i) := ""; s(2 to 2) := "Z"; report s;', v), ['abZd']);
+});

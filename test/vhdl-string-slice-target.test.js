@@ -47,3 +47,11 @@ test('#12087 another length and a slice out of the string stop the simulation, a
   assert.equal(fails('b(i - 6 to 1) := "xy";', v), 'slice 0 to 1 out of range for a string of length 3');
   assert.equal(fails("b(i - 2) := 'x';", v), 'index 4 out of range for a string of length 3');
 });
+
+test('#12087 a slice against the direction of the string stops the simulation, as a vector does; null, nothing is written', () => {
+  const v = `${G} variable i : integer := 4; alias b : string(1 to 3) is g(2 to 4); variable w : bit_vector(1 to 5);`;
+  for (const s of ['g(4 downto 2) := "abc";', 'g(i downto 2) := "abc";']) assert.equal(fails(s, v), "slice 4 downto 2 of 'g' against its direction (1 to 5)");
+  assert.equal(fails('w(i downto 2) := "111";', v), "slice 4 downto 2 of 'w' against its direction (1 to 5)");
+  assert.equal(fails('b(i - 1 downto 1) := "abc";', v), "slice 3 downto 1 of 'the value' against its direction (1 to 3)");
+  assert.deepEqual(said('g(2 downto i) := ""; report g; g(3 downto 3) := "L"; report g;', v), ['hello', 'heLlo']);
+});
