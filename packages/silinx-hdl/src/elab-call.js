@@ -3,11 +3,11 @@
 // subprogram it calls (constant ones evaluated).
 import {
   BIT, BOOL, ElabError, FrameBuilder, INT, REAL, STR, Scope, TIME, bindBlock, bindDecl, bindLvalue, cI, collectRW, constOf,
-  containsKind, ctxSize, defaultValue, diag, dimsOf, elabType, enumChar, evalRange, fitVal, fold, isConstNode, isLvalueExpr, stdTypeName, strVec,
-  vecT, walk,
+  containsKind, ctxSize, defaultValue, diag, dimsOf, elabType, enumChar, evalRange, fitVal, fold, isConstNode, isLvalueExpr, stdTypeName, strVec, vecT, walk,
 } from './elaborate.js';
 import { SimError, opposed } from './interp.js';
 import * as V from './values.js';
+import { realBits, sizedFor } from './elab-real.js';
 import { mapBits } from './vhdl/nodes.js';
 import { asText, bindExpr, bindTo, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { edgeOperand } from './bound-walk.js';
@@ -335,7 +335,7 @@ export function bindVlogCall(E, e, expect, loc) {
       case '$urandom_range': return { k: 'sys', name, args: e.args.map((_, i) => A(i)), t: vecT(32) };
       case '$rtoi': { const a = A(0); return fold({ k: 'conv', a, ext: true, rtoi: true, t: INT }); }   // truncates
       case '$itor': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: REAL }); }
-      case '$realtobits': case '$bitstoreal': return A(0);
+      case '$realtobits': case '$bitstoreal': return realBits(name, A(0));
       case '$get_coverage': return svClasses(ElabError, loc).getCoverageNode();   // (the covergroups', #8829)
       case '$__interface': return svClasses(ElabError, loc).vifValue(E, e, loc);
       case '$__dpi': return svClasses(ElabError, loc).dpiCall(E, e, loc);   // (an imported function's body, #8852)   // (an instance as a virtual interface's value, #8836)
@@ -570,7 +570,7 @@ export function bindCall(E, entry, rawArgs, name, loc, expect = null) {
   args.forEach((a, k) => { args[k] = turnTo(a, fn.params[k]?.t); });
   if (decl.kind === 'task' || !fn.retT) throw new ElabError(`'${name}' is a procedure/task, not a function`, loc);
   // (a value for a string parameter: its text, as an assignment's, #8812)
-  args.forEach((a, k) => { if (E.lang === 'verilog' && fn.params[k].t.kind === 'str') args[k] = stringOf(a); else if (E.lang === 'verilog') ctxSize(a, fn.params[k].t.w); });
+  args.forEach((a, k) => { if (E.lang === 'verilog' && fn.params[k].t.kind === 'str') args[k] = stringOf(a); else if (E.lang === 'verilog') args[k] = sizedFor(a, fn.params[k].t); });
   // a function's output / inout arguments (SystemVerilog f(k, o) in an expression): the actuals
   // are assigned when it returns
   const outs = decl.params.map((p, k) => (p.dir === 'out' || p.dir === 'inout') && argExprs[k] && isLvalueExpr(argExprs[k]) ? bindLvalue(E, argExprs[k], loc) : null);

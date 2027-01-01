@@ -1,5 +1,6 @@
 // Silinx elaboration - statements (#405: out of core/elaborate.js): sequential statements bound (assignments, if,
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
+import { sizedFor } from './elab-real.js';
 import { SimError, againstSlice, bitpos, caseHit, evalE } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTo, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
 import { THIS_CALLS, joins, openBounds, openParam, paramDefault, recvMethod, stringOf, svMethod, textActual, thisCall, turnTo } from './elab-call.js';
@@ -230,8 +231,8 @@ function bindAssign(E, s, loc) {
   if (target.t.event && s.value.op === 'ref' && s.value.name === 'null') throw new ElabError(evMsg(), loc);
   const fill = target.k === 'daslice' && s.value.op === 'aggregate' && s.value.items.length === 1
     && s.value.items[0].choices?.length === 1 && s.value.items[0].choices[0] === 'others';
-  const value = fill ? { k: 'afill', a: bindTo(E, s.value.items[0].value, target.t.elem, loc), t: target.t } : bindExpr(E, s.value, target.t, loc);
-  if (E.lang === 'verilog') ctxSize(value, target.t.w);
+  let value = fill ? { k: 'afill', a: bindTo(E, s.value.items[0].value, target.t.elem, loc), t: target.t } : bindExpr(E, s.value, target.t, loc);
+  if (E.lang === 'verilog') value = sizedFor(value, target.t);
   // (an event made another, or null, IEEE 1800 15.5.5: not supported; the trigger -> e is an assignment too, #8814)
   if (target.t.event && value.k === 'sig' && value.t.event) throw new ElabError(evMsg(), loc);
   // (a class's event, #8665: its object's event when it runs, made another by e = f, shared)
@@ -536,7 +537,7 @@ function taskNode(E, s, decl, fn, args, sigActuals, loc) {
   // an expression's call, #9101)
   if (E.lang === 'verilog') args.forEach((a, k) => {
     if (!a || !fn.params[k] || fn.params[k].t.kind === 'str') return;
-    ctxSize(args[k] = strVec(E, a), fn.params[k].t.w || a.t.w);   // (sized by its parameter, as a function's, #9285)
+    args[k] = sizedFor(strVec(E, a), fn.params[k].t, fn.params[k].t.w || a.t.w);   // (sized by its parameter, as a function's, #9285)
   });
   const node = { k: 'task', fn, args, outTargets, loc, file: E.file };
   // signals passed to `signal` parameters of mode in / inout are read by the call

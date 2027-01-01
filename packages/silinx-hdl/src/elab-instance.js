@@ -1,5 +1,6 @@
 // Silinx elaboration - instances (#405: out of core/elaborate.js): a module's instance elaborated (its parameters,
 // ports and their connections, items, processes, tasks, children, generate loops and conditions).
+import { sizedFor } from './elab-real.js';
 import { elementsFit, settled, withBounds } from './elab-bounds.js';
 import { loopValue } from './elab-position.js';
 import { stdPosition } from './interp-weak.js';
@@ -397,8 +398,7 @@ function elabPort(E, p, conn) {
       if (p.dir === 'in' || (p.dir === 'inout' && !part.lnode)) {
         if (!part.node) continue;
         const target = bindLvalue(E, part.formal, loc);
-        const value = part.node;
-        if (pE.lang === 'verilog') ctxSize(value, target.t.w);
+        const value = pE.lang === 'verilog' ? sizedFor(part.node, target.t) : part.node;
         const body = { k: 'asg', target, value, nb: false, delay: null, loc };
         addProc(E, { name: `${exprText(part.formal)}<=`, kind: 'glue', mode: 'comb', body, triggers: triggersOfReads(body), lang: 'verilog', loc, file: pE.file, inst: E.inst, glueOf: p.name });
       } else if (part.lnode) {
@@ -413,7 +413,7 @@ function elabPort(E, p, conn) {
     if (!conn.node) return;
     if (p.dir === 'inout') diag(E, `inout port '${p.name}' connected to an expression is treated as input`, p.loc, 'warning');
     let value = conn.node;
-    if (pE.lang === 'verilog') ctxSize(value, t.w);
+    if (pE.lang === 'verilog') value = sizedFor(value, t);
     const body = portGlue({ k: 'sig', sig, t }, value, conn.loc);
     addProc(E, { name: `${p.name}<=`, kind: 'glue', mode: 'comb', body, triggers: triggersOfReads(body), lang: 'verilog', loc: conn.loc, file: pE.file, inst: E.inst, glueOf: p.name });
   } else if (conn.lnode && p.dir === 'inout' && bidirGlue(E, p, sig, t, conn)) {
@@ -586,8 +586,8 @@ function elabAssignItem(E, it) {
   // Verilog: an undeclared target of a continuous assignment is an implicit scalar net
   const target = bindLvalue(E.lang === 'verilog' ? { ...E, implicitNets: true } : E, it.target, it.loc);
   // (and so is an undeclared input of a gate primitive: and g(o, a, undeclared))
-  const value = bindExpr(it.gate && E.lang === 'verilog' ? { ...E, implicitNets: true } : E, it.value, target.t, it.loc);
-  if (E.lang === 'verilog') ctxSize(value, target.t.w);
+  let value = bindExpr(it.gate && E.lang === 'verilog' ? { ...E, implicitNets: true } : E, it.value, target.t, it.loc);
+  if (E.lang === 'verilog') value = sizedFor(value, target.t);
   checkAssignable(E, target, value, it.loc);
   if (it.pull) return elabPull(E, it, target);
   const body = { k: 'asg', target, value, nb: E.lang === 'vhdl', delay: it.delay ? vsize(E, bindExpr(E, it.delay)) : null, delayUnit: E.lang === 'vhdl' ? 1 : E.timeUnit, prec: E.timePrec, loc: it.loc };

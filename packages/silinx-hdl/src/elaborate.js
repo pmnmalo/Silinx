@@ -702,6 +702,7 @@ export function signedOnly(n) {
 
 export function fitVal(v, t) {
   if (v.str !== undefined || Array.isArray(v) || v instanceof Map) return v;   // (an associative array's, '{…}: #8665)
+  if (v.real !== undefined && (t.kind === 'logic' || t.kind === 'int')) return V.roundReal(v.real, t.w, t.s);   // (#11973)
   return V.withSign(V.resize(v, t.w), t.s);
 }
 export function fitAny(v, t) {
