@@ -258,7 +258,7 @@ function bindExpr0(E, e, expect, loc) {
       if (e.o === '~' && a.t.kind === 'logic' && a.t.scalar) t = bitOf(a.t.s);
       // (keep: std_logic_arith's and std_logic_signed's abs gives a value that starts with a 0 as it is, #11150)
       const keep = e.o === 'abs' && a.t.kind === 'logic' && (v.t.mark ? E.slvArith : E.arith);
-      const n = withLength(e.o, fold({ k: 'un', o: e.o, a, t, ...(keep && { keep: true }) }), loc);
+      const n = withLength(e.o, fold({ k: 'un', o: e.o, a, t, ...(keep && { keep: true }), ...(signedOnly(E, e.o) && t.s && { ofSigned: true }) }), loc);
       return e.o === '~' && E.slvArith === 'signed' && openSigned(a) ? { ...n, bare: true } : looseOf(E, n, a);   // (not "10": as open as "10", #11670)
     }
     case 'binary': return fold(bindBinary(E, e, expect, loc));
@@ -592,9 +592,10 @@ function openConcat(E, e, parts, expect, loc) {
 function unaryOperand(E, e, expect, loc) {
   const one = E.lang === 'vhdl' && e.o === '~' && e.a.op === 'lit' && e.a.scalar && expect?.kind === 'logic';
   const n = asOperand(E, bindExpr(E, e.a, one ? null : operandType(E, expect, e.a), loc));
-  const signedOnly = (e.o === 'abs' || e.o === '-') && !E.arith && !E.slvArith;
-  return asSigned(E, n, e.a, signedOnly ? vecT(1, true) : expect, loc);
+  return asSigned(E, n, e.a, signedOnly(E, e.o) ? vecT(1, true) : expect, loc);
 }
+/** Whether o is numeric_std's abs or - of one operand, which are a signed's alone: what they give is one, whatever its operand says. */
+const signedOnly = (E, o) => E.lang === 'vhdl' && (o === 'abs' || o === '-') && !E.arith && !E.slvArith;
 
 // A chain of conditional operators (c0 ? a0 : c1 ? a1 : …, x when c0 else y when c1 else …: each else another, as deep
 // as the chain is long) bound in a loop (#3375): each condition and then value from the top down, the last else, then

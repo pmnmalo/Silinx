@@ -363,7 +363,7 @@ export function argType(n) {
   while (todo.length) {
     const x = todo.pop(), t = x.t;
     if (t.kind !== 'logic' || t.scalar || namesNone(x)) continue;
-    if (t.mark) return { s: false, mark: t.mark };
+    if (t.mark || x.ofSigned) return t.mark ? { s: false, mark: t.mark } : { s: true };   // (ofSigned: numeric_std's - and abs)
     if (x.k === 'c' && x.src) todo.push(x.src);   // (a constant expression)
     else if (x.k === 'un' || (x.k === 'conv' && x.strong && t === x.a.t)) todo.push(x.a);   // (to_x01(x) is of x's type)
     else if (x.k === 'bin') todo.push(x.b, x.a);
