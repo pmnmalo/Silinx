@@ -17,7 +17,7 @@ import { purityErrors } from './vhdl/purity.js';
 import { declaredNames, interfaceNames, labelErrors, declarationErrors } from './vhdl/labels.js';
 import {
   BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, ofPrefix, packedElem, partNode, positional, sliceNode, pickOverload } from './elab-expr.js';
-import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js';
+import { atEntry, bindBlock, cI, runString, stringChar, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
@@ -302,7 +302,7 @@ export function usesScope(ctx, mod, lang) {
 
 // ---------------------------------------------------------------- declarations
 export function bindDecl(E, d) {
-  switch (d.kind) {
+  switch (runString(E, d) ? null : d.kind) {   // (null: a string of a length known as it runs, made there, #12171)
     case 'class': case 'classfwd': return svClasses(ElabError, d.loc).declareClass(E, d);   // (SystemVerilog's, #8804)
     case 'type': {
       if (d.type.kind === 'enum') {
