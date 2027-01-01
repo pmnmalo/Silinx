@@ -2254,6 +2254,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   again to take the project as the owner has it, an editor's own changes kept, and says so. What an editor typed inside such a change, which has no
   place without it, is put in a file beside, `<name>.late.<ext>`, without the change not taken, and their console says so; in a drawing, what they
   changed of a part that the owner does not have is not taken, and it is said. A page of an earlier Silinx stays as it is until it is loaded again.
+  The same for one made a viewer while their network was away (#12208): back, what the owner's project lacks of theirs is not taken, they are told,
+  and their page takes the project as it is; an editor again, what they change reaches everyone.
 - **A name used again** (#12153): a file an editor makes, or renames, to a name the owner deleted or renamed before is a file created, or
   renamed, as any other.
 - **A page loaded again after its network went with no word** (#11997) waits for the relay to let its old connection go (a minute at most), says

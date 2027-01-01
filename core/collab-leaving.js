@@ -66,12 +66,24 @@ export function leavingEditors({ again = () => {}, wait = LEAVE_MS, timer = setT
 /** The others asked to take the project anew: a number in the document, which every page that had the project before sees grow. */
 export const askAnew = doc => doc.getMap('meta').set('anew', (Number(doc.getMap('meta').get('anew')) || 0) + 1);
 
+// whether the document `bytes` lacks anything of the update `own`, a deletion too
+function lacksAny(bytes, own) {
+  const d = new Y.Doc();
+  let lacks = false;
+  try {
+    Y.applyUpdate(d, bytes);
+    d.on('update', () => { lacks = true; });
+    Y.applyUpdate(d, own);
+    return lacks || d.store.pendingStructs !== null || d.store.pendingDs !== null;
+  } finally { d.destroy(); }
+}
+
 /** A follower's or an editor's side: whether its document may have a change that the owner does not. onEvent is told { type: 'role', role:
  *  'viewer', refused: true } when one of its own was not taken, they being a viewer now, and { type: 'anew' } when the owner asks; { type: 'own', kept,
  *  left } when some of its own had no place once the project was taken anew (core/collab-own.js). `mine`: its own changes, to be sent. */
 export function takenAnew({ doc, resumed = null, mine = [], onEvent = () => {} }) {
   const meta = doc.getMap('meta'), asked = () => Number(meta.get('anew')) || 0;
-  let refused = false, demoted = false, at = meta.size ? asked() : null;   // (at: null in a page that had none of the project yet)
+  let refused = false, demoted = false, own = null, at = meta.size ? asked() : null;   // (at: null in a page that had none of the project yet)
   // (its own changes of before, in a page loaded again with no document: Yjs would take them for another page's and change its client id)
   const apply = (bytes, first) => { const id = doc.clientID; if (first) doc.clientID = 0; try { Y.applyUpdate(doc, bytes, 'remote'); } finally { doc.clientID = id; } };
   const notTaken = () => { const first = !refused; refused = true; if (demoted && first) onEvent({ type: 'role', role: 'viewer', refused }); };
@@ -80,14 +92,20 @@ export function takenAnew({ doc, resumed = null, mine = [], onEvent = () => {} }
     notTaken,
     editor() { refused = demoted = false; },
     /** A viewer now, `waiting` changes of theirs not sent: whether one was not taken. */
-    viewer(waiting) { demoted = true; refused ||= waiting; return refused; },
+    viewer(waiting, mine = []) { demoted = true; refused ||= waiting; if (mine.length) own = Y.mergeUpdates(own ? [own, ...mine] : mine); return refused; },
     take: (bytes, arrived) => apply(bytes, !!resumed && !arrived),
-    /** The owner's whole document came, or a change after it. */
-    whole(again) {
+    /** The owner's whole document `bytes` came, or a change after it: a change of theirs made with no network, before they were told they are
+     *  a viewer, may not be in it (#12208). */
+    whole(again, bytes = null) {
+      if (own && bytes) {
+        const lacks = lacksAny(bytes, own);
+        own = null;
+        if (lacks && demoted) notTaken(); else if (lacks) onEvent({ type: 'anew' });
+      }
       if (!again && resumed?.mine) {
         apply(resumed.mine, true);
-        const own = resumed.before ? ownKept(doc, resumed) : null;   // (typed inside the change not taken: kept beside, and said)
-        if (own) { mine.splice(0, mine.length, own.mine); onEvent({ type: 'own', kept: own.kept, left: own.left }); }
+        const lost = resumed.before ? ownKept(doc, resumed) : null;   // (typed inside the change not taken: kept beside, and said)
+        if (lost) { mine.splice(0, mine.length, lost.mine); onEvent({ type: 'own', kept: lost.kept, left: lost.left }); }
       }
       const was = at;
       at = asked();
