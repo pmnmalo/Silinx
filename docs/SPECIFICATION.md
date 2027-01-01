@@ -3559,6 +3559,10 @@ including file's messages name the including file.
 - **A procedure's signal parameter** (#10272) has the bounds and the direction its subtype gives, its elements its actual's left to right: with
   `signal s : out std_logic_vector(0 to 3)` and an actual `3 downto 0`, `s(0)` is the actual's bit 3. Simulated and synthesized. An array of vectors against its
   actual's direction, or of another length, is refused.
+- **A clock's edge and its enable in one condition** (#12184), `if rising_edge(clk) and en = '1' then`, in either order, with `clk'event and clk = '1'`, after an
+  asynchronous reset, or in `q <= d when rising_edge(clk) and en = '1';`, is in synthesis what the two nested `if`s are: a flip-flop with its
+  enable. Branches that wait for the same edge (`elsif rising_edge(clk) and …`) are one `if` inside it. An edge with `or`, or with an
+  `else` for when there is none, is refused, with a message that says how to write it.
 - **A conditional or selected assignment whose chosen branch says nothing** (#12148), no last `else` or `unaffected`, makes no assignment: a change
   that waits still comes, and on a signal of several drivers this one keeps its own value. A branch of several elements makes each. In synthesis it
   is a latch, as an `if` with no `else`, or a flip-flop when its condition is a clock's edge, of a part or an aggregate too.

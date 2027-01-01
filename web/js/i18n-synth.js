@@ -16,6 +16,10 @@ export const SYNTH_PT = {
     'um processo com relógio tem de ser uma única instrução if sobre o relógio (com os resets assíncronos antes dele)',
   "a condition before the clock edge that is not an asynchronous reset (signal = '0' / '1')":
     "uma condição antes do flanco de relógio que não é um reset assíncrono (sinal = '0' / '1')",
+  "the clock's edge is in a condition with 'or', 'not' or another edge, which is no flip-flop: write it alone, or with the other conditions by 'and'":
+    "o flanco de relógio está numa condição com 'or', 'not' ou outro flanco, que não é um flip-flop: escreva-o sozinho, ou com as outras condições por 'and'",
+  "a condition with the clock's edge and others, and an else after it, which is no flip-flop: write 'if rising_edge(clk) then', and inside it an if with the other conditions and its else":
+    "uma condição com o flanco de relógio e outras, e um else a seguir, que não é um flip-flop: escreva 'if rising_edge(clk) then' e, dentro dele, um if com as outras condições e o seu else",
   'no clock edge found in this process': 'nenhum flanco de relógio encontrado neste processo',
   'statements after the clock edge branch (elsif / else after rising_edge)': 'instruções depois do ramo do flanco de relógio (elsif / else depois de rising_edge)',
   'a clock edge not at the top of the process': 'um flanco de relógio que não está no início do processo',
