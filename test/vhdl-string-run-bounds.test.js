@@ -1,5 +1,5 @@
 // A slice of a VHDL string whose bounds are known only as it runs (#12182): s(n to 5) given to a parameter with no bounds keeps them, where
-// it was numbered from 1. IEEE 1076-1993 2.1.1, 3.2.1.1, 6.5. The expected values are GHDL's.
+// it was numbered from 1. IEEE 1076-1993 2.1.1, 3.2.1, 6.5. The expected values are GHDL's.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate } from '../core/compile.js';
