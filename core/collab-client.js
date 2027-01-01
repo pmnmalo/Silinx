@@ -607,7 +607,7 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
   // an editor's own changes, signed (what arrives is 'remote': never sent again), and kept (#3835: what of them the
   // owner lacks sent again at a rejoin, those sent into a connection that was already lost included)
   const mine = resumed?.mine ? [resumed.mine] : [];
-  const anew = takenAnew({ doc, resumed, onEvent });   // (a change the owner does not have, in this document, #12003)
+  const anew = takenAnew({ doc, resumed, mine, onEvent });   // (a change the owner does not have, in this document, #12003)
   // (#4736: sealed with this session's IVs, a counter in each, in the order they are sent)
   const nextIv = editIvs();
   // (#4745: each edit in its order, sent once this editor is listed, one frame each (a merge of many could pass a

@@ -56,11 +56,13 @@ export function ownerRecord({ project, name, via, relay = null, host = null, ses
  *  followed, not browsing alone), anew (#12003: no document kept, the owner's taken whole; 'viewer': a viewer now, a change of its own not
  *  taken; 'all': another's change that the owner does not have, this page's own changes kept) }. */
 export function followerRecord({ hash, name, session, following = true, anew = null, at = Date.now() }) {
-  return text({
+  const rec = before => text({
     v: RECORD_VERSION, role: 'follower', at, hash, name, following: !!following, ...(anew ? { anew } : {}),
     session: anew === 'viewer' ? { ...session, doc: NO_DOC, mine: null, sign: null, ...('editor' in session ? { editor: false } : {}) }
-      : { ...session, doc: anew ? NO_DOC : toB64(session.doc), mine: session.mine ? toB64(session.mine) : null },
+      : { ...session, doc: anew ? NO_DOC : toB64(session.doc), mine: session.mine ? toB64(session.mine) : null, ...(before ? { before: toB64(session.doc) } : {}) },
   });
+  // (taken anew: the document it had too, to find what it typed that has no place in the owner's, core/collab-own.js; left out when too large)
+  return (anew === 'all' && session.mine ? rec(true) : null) ?? rec(false);
 }
 
 // (a removal kept: core/collab-late.js snapshot()'s)
@@ -94,11 +96,11 @@ export function readRecord(raw, now = Date.now()) {
       return { ...r, late, waiting: waitingRead(r.waiting), session: { ...s, doc: fromB64(s.doc) }, bases: new Map(r.bases), known: new Map(r.known), made: { view: !!r.made?.view, edit: !!r.made?.edit } };
     }
     if (r.role === 'follower') {
-      if (!str(r.hash, 4000) || !b64(s.mine, true)) return null;
+      if (!str(r.hash, 4000) || !b64(s.mine, true) || (s.before !== undefined && !b64(s.before))) return null;
       // (#4745: its own key, and whether it edits; none in a record of before)
       if (s.own !== undefined && !SIGN_RE.test(String(s.own))) return null;
       if (s.editor !== undefined && typeof s.editor !== 'boolean') return null;
-      return { ...r, following: r.following !== false, anew: ['viewer', 'all'].includes(r.anew) ? r.anew : null, session: { ...s, doc: fromB64(s.doc), mine: s.mine ? fromB64(s.mine) : null } };
+      return { ...r, following: r.following !== false, anew: ['viewer', 'all'].includes(r.anew) ? r.anew : null, session: { ...s, doc: fromB64(s.doc), mine: s.mine ? fromB64(s.mine) : null, ...(s.before ? { before: fromB64(s.before) } : {}) } };
     }
   } catch { return null; }
   return null;

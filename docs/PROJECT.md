@@ -2251,7 +2251,9 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   what comes for five seconds more. A change of theirs that the relay no longer took: their page is loaded again as a viewer's, the
   console saying that what they changed last was not taken. Where the others may have a change the owner never got (it came past the five
   seconds, or the owner's connection was lost, or their page loaded again, before the relay's word), every page following or editing is loaded
-  again to take the project as the owner has it, an editor's own changes kept, and says so. A page of an earlier Silinx stays as it is until it is loaded again.
+  again to take the project as the owner has it, an editor's own changes kept, and says so. What an editor typed inside such a change, which has no
+  place without it, is put in a file beside, `<name>.late.<ext>`, without the change not taken, and their console says so; in a drawing, what they
+  changed of a part that the owner does not have is not taken, and it is said. A page of an earlier Silinx stays as it is until it is loaded again.
 - **A name used again** (#12153): a file an editor makes, or renames, to a name the owner deleted or renamed before is a file created, or
   renamed, as any other.
 - **A page loaded again after its network went with no word** (#11997) waits for the relay to let its old connection go (a minute at most), says

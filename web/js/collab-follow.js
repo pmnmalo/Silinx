@@ -246,7 +246,7 @@ function draw() {
 }
 
 function onEvent(ev) {
-  if (!fol) { if (ev.type === 'error') early.push(ev); return; }
+  if (!fol) { if (['error', 'own'].includes(ev.type)) early.push(ev); return; }
   if (ev.type === 'peers' || ev.type === 'activity') { draw(); track(); }
   else if (ev.type === 'offline') {
     collabLog(`WARNING: The connection to ${collab.owner}'s project "${collab.project}" was lost: reconnecting${collab.editor ? ' (your changes meanwhile are sent once it is back)' : ' (what you see is as it was then until it is back)'}.`, 'warn');
@@ -268,6 +268,10 @@ function onEvent(ev) {
   }
   else if (ev.type === 'role') roleChanged(ev);
   else if (ev.type === 'anew') anew('all');
+  else if (ev.type === 'own') {
+    for (const [path, apart] of ev.kept) collabLog(`WARNING: ${path}: what you typed inside the change that ${collab.owner} does not have is kept in ${apart}.`, 'warn');
+    if (ev.left.length) collabLog(`WARNING: what you changed in ${ev.left.join(', ')}, of a part that ${collab.owner} does not have, was not taken: change it again.`, 'warn');
+  }
   else if (ev.type === 'error') collabLog(`${ev.fatal ? 'ERROR' : 'WARNING'}: Follow a shared project: ${ev.message}.`, ev.fatal ? 'err' : 'warn');
 }
 

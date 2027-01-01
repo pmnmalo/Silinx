@@ -15,6 +15,7 @@
 // limit, and where the connection was lost before the relay's word (what it passed on meanwhile never came).
 import * as Y from 'yjs';
 import { editorKeys, verifyEdit } from './collab-editors.js';
+import { ownKept } from './collab-own.js';
 
 export const LEAVE_MS = 5000;
 const PAST_MAX = 64;
@@ -66,8 +67,9 @@ export function leavingEditors({ again = () => {}, wait = LEAVE_MS, timer = setT
 export const askAnew = doc => doc.getMap('meta').set('anew', (Number(doc.getMap('meta').get('anew')) || 0) + 1);
 
 /** A follower's or an editor's side: whether its document may have a change that the owner does not. onEvent is told { type: 'role', role:
- *  'viewer', refused: true } when one of its own was not taken, they being a viewer now, and { type: 'anew' } when the owner asks. */
-export function takenAnew({ doc, resumed = null, onEvent = () => {} }) {
+ *  'viewer', refused: true } when one of its own was not taken, they being a viewer now, and { type: 'anew' } when the owner asks; { type: 'own', kept,
+ *  left } when some of its own had no place once the project was taken anew (core/collab-own.js). `mine`: its own changes, to be sent. */
+export function takenAnew({ doc, resumed = null, mine = [], onEvent = () => {} }) {
   const meta = doc.getMap('meta'), asked = () => Number(meta.get('anew')) || 0;
   let refused = false, demoted = false, at = meta.size ? asked() : null;   // (at: null in a page that had none of the project yet)
   // (its own changes of before, in a page loaded again with no document: Yjs would take them for another page's and change its client id)
@@ -82,7 +84,11 @@ export function takenAnew({ doc, resumed = null, onEvent = () => {} }) {
     take: (bytes, arrived) => apply(bytes, !!resumed && !arrived),
     /** The owner's whole document came, or a change after it. */
     whole(again) {
-      if (!again && resumed?.mine) apply(resumed.mine, true);
+      if (!again && resumed?.mine) {
+        apply(resumed.mine, true);
+        const own = resumed.before ? ownKept(doc, resumed) : null;   // (typed inside the change not taken: kept beside, and said)
+        if (own) { mine.splice(0, mine.length, own.mine); onEvent({ type: 'own', kept: own.kept, left: own.left }); }
+      }
       const was = at;
       at = asked();
       if (was !== null && at !== was) onEvent({ type: 'anew' });
