@@ -9,3 +9,5 @@ In detail:
   warnings by the project's file and line. New Source, Import Source and the MCP's tools take it on this board; its editor
   has its colours, its words and its symbols. Try it, in its editor and by the MCP's `try_it`, calls a routine on the emulated chip with
   its input registers (`a0=5`) and says its registers, its memory, its pins and its cycles.
+- **A `#pragma config` that only assembly has is warned of (#12186)**, in a `.s`, a `.S` or a header that only assembly includes: only a C file
+  makes the setting, and without it the watchdog stays on.

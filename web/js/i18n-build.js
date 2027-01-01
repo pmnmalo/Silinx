@@ -153,6 +153,7 @@ export const BUILD_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its files take (\d+) bytes, more than the (\d+) of (.+) on the (.+)$/, '$1: os seus ficheiros ocupam $2 bytes, mais do que os $3 de $4 na $5'],
   [/^([A-Za-z]\w*): (\S+) has no instruction$/, '$1: $2 não tem nenhuma instrução'],
   // (a PIC32's .S, #12186)
+  [/^(\S+:\d+): #pragma config is read in a C file \(\.c\), not in assembly, the only one that includes this header: this setting is not made$/, '$1: #pragma config é lido num ficheiro C (.c), não em assembly, a única que inclui este cabeçalho: esta configuração não é feita'],
   [/^(\S+:\d+): #pragma config is read in a C file \(\.c\), not in assembly: this setting is not made$/, '$1: #pragma config é lido num ficheiro C (.c), não em assembly: esta configuração não é feita'],
   [/^([A-Za-z]\w*): the build failed: ([\s\S]+)$/, (m, id, e) => `${id}: a construção falhou: ${tool(e)}`],
   [/^([A-Za-z]\w*): (arduino-cli|XC16) failed(?: \(exit code (-?\w+)\))?: ([\s\S]+)$/, (m, id, w, code, e) => `${id}: o ${w} falhou${code ? ` (código de saída ${code})` : ''}: ${tool(e)}`],

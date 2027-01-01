@@ -68,8 +68,10 @@ export async function callPic32(r, b, label, regs, maxCycles) {
   const { Pic32Mcu } = await import('../packages/silinx-pic24/src/pic32/index.js');
   const { cpu, ports, bus, device } = new Pic32Mcu(r.hex), main = r.main >>> 0;
   const stopped = c0 => cpu.cycles - c0 > maxCycles || cpu.stuck || cpu.log.some(m => m.kind === 'error');
+  // (a WAIT that nothing ends: no further than the limit)
+  const left = c0 => c0 + maxCycles + 1 - cpu.cycles;
   // (the start-up code run to main: the RAM's variables as the program has them)
-  for (const c0 = cpu.cycles; cpu.pc >>> 0 !== main; cpu.step()) if (stopped(c0)) return { error: `its program did not reach its main within ${maxCycles} cycles` };
+  for (const c0 = cpu.cycles; cpu.pc >>> 0 !== main; cpu.step(left(c0))) if (stopped(c0)) return { error: `its program did not reach its main within ${maxCycles} cycles` };
   r.data = dataLabels(r.elf, device.ramBytes);
   // (a JAL's: $ra the return address, main's; then the routine's registers)
   cpu.r[31] = main;
@@ -81,7 +83,7 @@ export async function callPic32(r, b, label, regs, maxCycles) {
   const held = () => [...Object.entries(PIC32_REGS).map(([n, i]) => [n, cpu.r[i] >>> 0]), ['hi', cpu.hi >>> 0], ['lo', cpu.lo >>> 0]];
   const before = held(), ram0 = ram(), pins0 = level(), c0 = cpu.cycles;
   let low = sp;
-  do { cpu.step(); low = Math.min(low, physical(cpu.r[29])); } while (cpu.pc >>> 0 !== main && !stopped(c0));
+  do { cpu.step(left(c0)); low = Math.min(low, physical(cpu.r[29])); } while (cpu.pc >>> 0 !== main && !stopped(c0));
   const returned = cpu.pc >>> 0 === main, cycles = cpu.cycles - c0, ram1 = ram(), pins1 = level(), after = held(), memory = [];
   // (its stack: from its lowest $sp to the 16 bytes the o32 convention keeps for its arguments above main's)
   for (let a = 0; a < ram1.length; a++) if (!(a >= low && a < sp + 16) && ram0[a] !== ram1[a]) memory.push({ addr: (base + a) >>> 0, before: ram0[a], after: ram1[a] });

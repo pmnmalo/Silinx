@@ -1919,7 +1919,8 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
     does not include it). Both know the registers by the data sheet's names, which the linker script defines (`sw $t0, LATASET`).
     A program of assembly alone is a program, as an MSP430's is (and a PIC24's): it defines `main`, which the start-up code
     calls. The configuration words are set by `#pragma config` in a `.c` alone, which may hold nothing else; a word not set
-    is an erased one, whose watchdog is on. A `#pragma config` in a `.S` is not read, and a warning at its line says so. The
+    is an erased one, whose watchdog is on. A `#pragma config` in an assembly file, or in a header
+    that only assembly includes, is not read, and a warning at its line says so. The
     assembler's errors and warnings are lines by file and line too. Its editor is PIC32 Assembly's: its colours, its words, its symbols.
   - **Not yet**: its drawings make no code, the debugger shows no line nor variable of its C, and Try
     it calls none of its functions alone.

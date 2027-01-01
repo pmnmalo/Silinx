@@ -70,6 +70,14 @@ test('#12186 a program of assembly alone: built with no warning, its settings in
   assert.deepEqual([word(r.hex), word(await builtHex({ 'main.s': ASM, 'config.c': SET }))], ['ffffffff', 'ff7fffff']);
   const lost = await buildFiles({ 'main.S': `\n${SET}${ASM.replace(/#.*/g, '')}` });
   assert.deepEqual([lost.ok, lost.warnings, told(lost.lines), word(lost.hex)], [true, 1, ['WARNING: pic32/main.S:2: #pragma config is read in a C file (.c), not in assembly: this setting is not made'], 'ffffffff']);
+  // (in a .s, and in a header that only a .S includes; one that a .c includes too is made)
+  const plain = ASM.replace(/#.*/g, ''), NOT = ': #pragma config is read in a C file (.c), not in assembly';
+  const inS = await buildFiles({ 'main.s': `${SET}${plain}` });
+  assert.deepEqual([inS.ok, told(inS.lines), word(inS.hex)], [true, [`WARNING: pic32/main.s:1${NOT}: this setting is not made`], 'ffffffff']);
+  const head = { 'main.S': `#include "sub/a.h"\n${plain}`, 'sub/a.h': '#include "set.h"\n', 'sub/set.h': `/* ${SET}*/\n${SET}` };
+  const inH = await buildFiles(head);
+  assert.deepEqual([inH.ok, told(inH.lines), word(inH.hex)], [true, [`WARNING: pic32/sub/set.h:3${NOT}, the only one that includes this header: this setting is not made`], 'ffffffff']);
+  assert.equal(word(await builtHex({ ...head, 'config.c': '#include "sub/set.h"\n' })), 'ff7fffff');
   const bad = await buildFiles({ 'main.s': ASM.replace('li $t0, LED', 'lii $t0, LED') });
   assert.equal(bad.ok, false);
   assert.deepEqual(told(bad.lines), ['ERROR: pic32/main.s:10: unrecognized opcode `lii $t0,LED\'']);
@@ -130,6 +138,9 @@ test('#12186 a routine called on the emulated PIC32MX: its registers, the RAM by
   const f = await go('far', { a0: 3, a1: 4 });
   assert.deepEqual(f.lines.slice(1), ['Registers changed: v0 0x00000000 → 0x00000007, t0 0x00000000 → 0x00000002, lo 0x00000000 → 0x0000000C.', 'Memory changed: total+0 0x00 → 0x07.', 'Pins changed: RG1 z → 1.']);
   for (const l of ['forever', 'main']) { const n = await go(l, {}, { maxCycles: 5000 }); assert.deepEqual([n.returned, /did not return within 50\d\d cycles: stopped\.$/.test(n.lines[0])], [false, true], n.lines[0]); }
+  // (WAIT with no interrupt to end it: no further than the limit)
+  const w = await go('nap', {}, { source: `${ASM}nap: wait\n    jr $ra\n`, maxCycles: 5000 });
+  assert.deepEqual([w.error, w.returned, w.cycles], [undefined, false, 5001]);
   assert.deepEqual(await go('total'), { error: 'no routine \'total\' in pic32/main.s (its labels: main, add, forever, far)' });
   assert.deepEqual([await go('add', { r1: 1 }), await go('add', { a0: -1 })], [{ error: 'r1: not an input register (v0..s7)' }, { error: 'a0: from 0 to 4294967295' }]);
   assert.match((await go('add', {}, { source: ASM.replace('li $t0, LED', 'lii $t0, LED') })).error, /^pic32\/main\.s does not build: ERROR: pic32\/main\.s:10: unrecognized opcode/);
