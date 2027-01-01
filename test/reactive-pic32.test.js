@@ -18,6 +18,7 @@ import { compileProgram, nodeProgramOf } from '../core/device-program-build.js';
 import { mcuBoard } from '../core/bench-doc.js';
 import { Pic32Node } from '../packages/silinx-pic24/src/pic32/index.js';
 import { pic32Main } from './node-main-helpers.mjs';
+import { preprocessSteps } from '../packages/silinx-mips-gcc/src/flags.js';
 import { EDGES, EXAMPLE_DRAWINGS, ROOT, randomVectors, readJson, runModel, timerModel, wide } from './reactive-lib.mjs';
 
 const BOARD = NODE.board, NAME = 'Explorer 16/32 (PIC32MX360F512L)', RUN = { timeout: 600000 };
@@ -37,6 +38,27 @@ test('#12185 the ports\' pins on the PIC32\'s board: the buttons, the LEDs, then
     { pins: { a: ['RD12', 'RB0'], y: ['RG2'] }, errors: [], warnings: [`RD12 is the EEPROM's CS on the ${NAME}: 'a' on it disturbs it`] });
   assert.deepEqual(assignPic32Pins([{ name: 'a', width: 2 }], [{ name: 'y', width: 1 }, { name: 'z', width: 1 }, { name: 't', width: 1 }], { a: ['RA0'], y: 'RA8', z: 'RA1', t: 'RA1' }).errors,
     ['\'a\' is 2 bits wide: it needs 2 pins, not 1', `'RA8' is not a pin of the ${NAME}'s PIC32MX360F512L (RA0 to RG15)`, 'RA1 is given to \'z\' and to \'t\'']);
+});
+
+test('#12185 a port named as what the compiler or its headers define (mips, MIPSEL, INT8_MAX) or as a word of its C (typeof) is renamed, said, and compiles', async () => {
+  const { serverMipsGcc } = await import('../server/mips-gcc.js'), gcc = await serverMipsGcc();
+  // (each name they define, read from the compiler itself: its macros but those called with arguments, the headers' types)
+  const made = async (extra) => {
+    const [s] = preprocessSteps('a.c', 'o.i', { extra }), r = await gcc.run(s.tool, s.args, { 'a.c': new TextEncoder().encode('#include <xc.h>\n#include <stdint.h>\n') });
+    assert.equal(r.code, 0, r.log);
+    return new TextDecoder().decode(r.work['o.i']);
+  };
+  const names = [...[...(await made(['-dM'])).matchAll(/^#define (\w+)(?!\w|\()/gm)], ...[...(await made([])).matchAll(/typedef[^;{]*?(\w+);/g)]].map((m) => m[1]);
+  assert.ok(names.includes('mips') && names.includes('INT8_MAX') && names.includes('int_fast8_t') && names.length > 300, `${names.length}`);
+  assert.deepEqual(names.filter((n) => !pic32Taken(n)), []);
+  for (const [i, o] of [['mips', 'MIPSEL'], ['typeof', 'R3000'], ['nullptr', 'LANGUAGE_C'], ['constexpr', 'INT8_MAX']]) {
+    const g = generatePic32Unit(drawingToReactive('asm', { version: 1, name: 'unit', lang: 'verilog', clock: 'clk', reset: { name: 'rst', active: 'high', sync: true }, encoding: 'binary',
+      inputs: [{ name: i, width: 1 }], outputs: [{ name: o, width: 1, default: '0' }], registers: [],
+      nodes: [{ id: 's', type: 'state', name: 'S', actions: [] }, { id: 'c', type: 'decision', cond: i }, { id: 'o', type: 'output', actions: [o] }],
+      edges: [{ from: 's', to: 'c' }, { from: 'c', to: 'o', port: 'true' }, { from: 'c', to: 's', port: 'false' }, { from: 'o', to: 's' }], initial: 's' }).model);
+    assert.deepEqual(g.warnings, [i, o].map((n) => `'${n}' is a word of C or of the PIC32's device header, or a name of the sketch's: it is ${n}_v in the sketch`));
+    await builtHex({ [g.filename]: g.code, 'main.c': pic32Main('pic32', [{ module: 'unit', file: 'unit.c' }], { mark: 'x' }) });
+  }
 });
 
 test('#12185 a unit\'s C: the JTAG port off for its LEDs\' pins alone, port B\'s pins digital, a bit set or cleared at once; a name of the chip\'s registers renamed, said', () => {

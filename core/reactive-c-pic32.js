@@ -54,9 +54,13 @@ const REGISTER = new RegExp(`^(?:${['[A-Z][A-Z0-9]*CON[123]?', '(?:TRIS|PORT|LAT
   'I2C[12](?:STAT|ADD|MSK|BRG|TRN|RCV)', 'SPI[12](?:STAT|BUF|BRG)', 'U[12](?:MODE|STA|TXREG|RXREG|BRG)', 'PM(?:MODE|ADDR|DOUT|DIN|AEN|STAT)', 'AD1(?:CHS|CSSL|PCFG)', 'ADC1BUF[0-9A-F]', 'CMSTAT',
   'OSCTUN', 'SYSKEY', 'NVM(?:KEY|ADDR|DATA|SRCADDR)', 'RSWRST', 'INTSTAT', 'IPTMR', 'I[FE][SC][01]', 'IPC\\d+', 'BMX[A-Z]+', 'DMA(?:STAT|ADDR)', 'DCRC(?:DATA|XOR)', 'DCH[0-3][A-Z]+',
   'CHE(?:ACC|TAG|MSK|W[0-3]|LRU|HIT|MIS|PFABT)', 'CNEN', 'CNPUE'].join('|')})(?:SET|CLR|INV|bits)?$`);
-const WORDS = new Set([...C_TAKEN, 'main', 'uint8_t', 'uint16_t', 'uint32_t', 'int8_t', 'int16_t', 'int32_t', 'bool', 'true', 'false']);
-/** Whether the C name `c` is one of C's, of the unit's own or of the chip's registers. */
-export const pic32Taken = (c) => WORDS.has(c) || REGISTER.test(c) || /^_/.test(c);
+// (C23's words, GCC 16's default, and GNU C's; what its MIPS target defines of itself, a number in the place of the name)
+const WORDS = new Set([...C_TAKEN, 'main', 'bool', 'true', 'false', 'typeof', 'typeof_unqual', 'nullptr', 'constexpr', 'static_assert', 'thread_local',
+  'mips', 'MIPSEL', 'R3000', 'LANGUAGE_C']);
+// <stdint.h>'s types and limits, and the marks of Silinx's own headers
+const STDINT = /^(?:u?int(?:(?:_least|_fast)?(?:8|16|32|64)|max|ptr)_t|(?:U?INT(?:(?:_LEAST|_FAST)?(?:8|16|32|64)|MAX|PTR)|PTRDIFF|SIG_ATOMIC|SIZE|WCHAR|WINT)_(?:MIN|MAX|WIDTH)|SILINX_\w+_H)$/;
+/** Whether the C name `c` is one of C's, of the unit's own, of the compiler's and its headers' or of the chip's registers. */
+export const pic32Taken = (c) => WORDS.has(c) || REGISTER.test(c) || STDINT.test(c) || /^_/.test(c);
 
 const bitOf = (pin) => { const { port, bit } = pinOf(pin); return { reg: `PORT${port}`, port, bit, mask: `1u << ${bit}` }; };
 
