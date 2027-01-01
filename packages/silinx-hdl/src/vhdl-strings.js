@@ -1,5 +1,8 @@
 // A VHDL string's own bounds (#12140): one declared string(1 to n), or with none, is numbered from 1 upwards, and its type says no more;
 // another's, string(4 downto 1) or string(3 to 5), has its left bound (sleft) and its direction (sdesc: downto).
+import { MAX_BITS, widthMessage } from './util.js';
+import { SimError } from './interp.js';
+import { toNum } from './values.js';
 
 /** Where a string of type t has its character i, from 0. */
 export const strAt = (t, i) => (t?.sleft === undefined ? i - 1 : t.sdesc ? t.sleft - i : i - t.sleft);
@@ -22,3 +25,11 @@ export const stringFor = (t, at) => (t.kind === 'str' && t.slen === undefined &&
 
 /** The type of its slice l dir r, of constants: its length and its own bounds, which a parameter with none takes. */
 export const partType = (t, dir, l, r) => ({ slen: partLength(t, dir, l, r), ...ownBounds({ left: l, desc: dir ? dir === 'downto' : t?.sdesc }) });
+
+/** A string of the length `len`: the aggregate n's characters, and the others' (#12171). */
+export function strFill(n, len) {
+  const w = len.x ? NaN : Math.max(0, toNum(len));
+  if (!(8 * w <= MAX_BITS)) throw new SimError(len.x ? 'a string of an unknown length' : widthMessage('the string', 8 * w));
+  if (n.chars.length > w) throw new SimError(`a string of length ${n.chars.length} given to a slice of ${w}`);
+  return { str: Array.from({ length: w }, (_, i) => n.chars[i] ?? n.other).join('') };
+}

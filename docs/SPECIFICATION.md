@@ -3380,6 +3380,9 @@ including file's messages name the including file.
 - **A VHDL string's bounds** (#12140, IEEE 1076-1993 3.2.1.1, 6.5) are those it is declared with, `string(4 downto 1)` or `string(3 to 5)`, in its
   characters, slices and attributes. A parameter, a constant or an alias with none takes its value's, a slice's too when they are constant:
   in `f(s(3 to 5))`, `x'left` is 3. A slice's known only as it runs is numbered from 1 there (#12182).
+- **A VHDL string of a length known only as it runs** (#12171), a subprogram's variable or constant `string(1 to x'length)`, `string(x'range)` or
+  `string(1 to n)`, is made at each call, of that length; a value of another length given to it stops the simulation. `for i in x'range` runs
+  over such a string, and `(others => ' ')` fills it. Its left bound is 1: another is refused.
 - **An associative array printed whole** (#10563), by `$display`, `%p` or `$sformatf`, is its pattern, `'{1:5, 3:7}`, in its
   keys' order, strings quoted.
 - **The array methods** (IEEE 1800 7.12), of queues, dynamic arrays, fixed arrays (low index first) and associative

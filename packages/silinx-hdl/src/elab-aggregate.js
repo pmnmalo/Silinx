@@ -5,6 +5,7 @@ import * as V from './values.js';
 import { bitpos } from './interp.js';
 import { MAX_BITS, MAX_ELEMENTS, widthMessage } from './util.js';
 import { BIT, CHAR, ElabError, INT, STR, constOf, defaultValue, evalRange, fold, vecT } from './elaborate.js';
+import { fillOf } from './elab-strrun.js';
 import { nest, ownVector, turnTo } from './elab-call.js';
 import { bindExpr, bindTo } from './elab-expr.js';
 import { concatNode, hasLength, noLength } from './elab-sign.js';
@@ -138,6 +139,7 @@ export function bindAggregate(E, e, expect, loc) {
       }
     }
     onceEach(E, chosen, loc);
+    if (expect.run) return fillOf(expect.run, chars, other, loc);   // (#12171)
     const n = expect.slen ?? chars.length;
     let str = '';
     for (let i = 0; i < n; i++) {

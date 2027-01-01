@@ -7,7 +7,7 @@ import { stdPosition, weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
-import { strAt, strPart } from './vhdl-strings.js';
+import { strAt, strFill, strPart } from './vhdl-strings.js';
 import { evalSvs, formatDisplay, imageOf, setTimeFormat, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
@@ -253,6 +253,7 @@ export function evalE(n, ctx) {
       return V.fromInt(str.charCodeAt(k) & 255, 8, false);
     }
     case 'strlen': return V.fromInt(toStr(evalE(n.a, ctx)).length);
+    case 'strfill': return strFill(n, evalE(n.n, ctx));   // (#12171)
     case 'strslice': {   // s(l to r) of a string; null: ''
       const str = toStr(evalE(n.base, ctx)), l = evalE(n.left, ctx), r = evalE(n.right, ctx);
       if (l.x || r.x) throw new SimError('a string slice with an unknown bound');

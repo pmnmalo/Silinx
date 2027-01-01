@@ -6,6 +6,7 @@ import { stdPosition } from './interp-weak.js';
 import { boundType, formalType, loopType } from './elab-literal.js';
 import { SimError, isStr, strToVal, turnVal } from './interp.js';
 import * as V from './values.js';
+import { wholeAlias } from './elab-strrun.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { resolveDisables } from './elab-disable.js';
 import { bindExpr, hierResolve } from './elab-expr.js';
@@ -981,7 +982,7 @@ function ofString(d, n, t, proc) {
 // std_logic_vector(3 downto 0) is x;, #10265): its leftmost element is the object's. (An array of vectors: in
 // its object's direction only, a value being kept from its lowest index, #10271.)
 export function aliasBounds(E, d, n, proc = null) {
-  const t = d.type ? elabType(E, d.type, true) : null, o = n.t;
+  const t = d.type && !wholeAlias(E, d, n) ? elabType(E, d.type, true) : null, o = n.t;
   if (t?.kind === 'str' && o.kind === 'str' && t.slen !== undefined) return ofString(d, n, t, proc);
   if (!t || t.unconstrained || t.partial || t.kind !== o.kind || (t.kind !== 'logic' && t.kind !== 'array') || t.scalar || o.scalar) return n;
   const len = x => (x.kind === 'array' ? x.len : x.w), range = x => `${x.left} ${x.desc ? 'downto' : 'to'} ${x.right}`;
