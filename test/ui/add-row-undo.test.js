@@ -22,7 +22,7 @@ const disk = (name) => {
     .sort().map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')]));
 };
 const key = (k) => `#hier .row[data-key="${k}"] .row-tag[data-tag=add]`;
-const clickAdd = async (page, sel) => { await page.waitFor((s) => document.querySelector(s), [sel], { what: `the row's [Add]: ${sel}` }); await page.click(sel); await page.waitDialog('Add Source'); };
+const clickAdd = async (page, sel) => { await page.leftTab('design'); await page.waitFor((s) => document.querySelector(s), [sel], { what: `the row's [Add]: ${sel}` }); await page.click(sel); await page.waitDialog('Add Source'); };
 const types = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.lastChild.textContent.trim()));
 // the dialog's pages to their end: Next > until Finish is there
 async function finish(page) {
@@ -39,6 +39,7 @@ const count = (page, re) => page.eval((r) => [...document.querySelectorAll('#con
 async function oneStep(page, name, what, make) {
   const was = disk(name);
   await make();
+  await page.waitFor(() => !window.Silinx.actions, [], { what: `${what}: the command ended` });
   await page.waitFor(() => { const m = window.SilinxApp.S.menus.find((x) => x.label === 'Edit'); return (typeof m.items === 'function' ? m.items() : m.items).some((x) => x?.label === 'Undo Add Source'); }, [], { what: `${what}: Undo Add Source` });
   const made = disk(name);
   assert.notDeepEqual(Object.keys(made), Object.keys(was), `${what}: a file made`);
@@ -79,7 +80,7 @@ uiTest('#12210 a device\'s row\'s [Add]: one Undo step for every source type, a 
   const file = path.join(os.tmpdir(), `silinx-${process.pid}-imported.vhd`);
   fs.writeFileSync(file, TOP.replaceAll('top', 'imported'));
   try {
-    await oneStep(page, 'AddUndo', 'Import Files', async () => { await importFiles(page, [file], { open: () => page.click(key('device')) }); await page.waitNoDialog(); });
+    await oneStep(page, 'AddUndo', 'Import Files', async () => { await importFiles(page, [file], { open: () => clickAdd(page, key('device')) }); await page.waitNoDialog(); });
   } finally { fs.rmSync(file, { force: true }); }
   assert.deepEqual(await problems(page), []);
 });
@@ -91,17 +92,17 @@ uiTest('#12210 the bench\'s, the Library\'s, a processor board\'s and a Zynq\'s 
     await page.fill('.dlg-overlay .add-source-name input[type=text]', file);
     await finish(page);
   };
-  await makeProject(env, { name: 'AddRows', board: 'zybo-z7', top: 'top', files: { 'zybo_z7/src/top.vhd': TOP, 'lib/shared.vhd': TOP.replaceAll('top', 'shared'), 'zybo_z7/ps/main.c': 'int main(void) { for (;;) ; }\n' } });
+  await makeProject(env, { name: 'AddRows', board: 'zybo-z7', top: 'top', files: { 'zybo_z7/src/top.vhd': TOP, 'lib/common.vhd': TOP.replaceAll('top', 'common'), 'zybo_z7/ps/main.c': 'int main(void) { for (;;) ; }\n' } });
   await page.openProject('AddRows');
   await page.leftTab('design');
   await oneStep(page, 'AddRows', 'the bench', from(key('project'), 'Finite State Machine (FSM)', 'onbench'));
   await oneStep(page, 'AddRows', 'the Library', from(key('library'), 'Module (HDL)', 'inlib'));
   await oneStep(page, 'AddRows', 'the PS', from(key('ps:'), 'PS Program (Zynq)', 'second'));
-  await makeProject(env, { name: 'AddUno', template: 'empty', board: 'arduino-uno' });
+  await makeProject(env, { name: 'AddUno', template: 'blinky-arduino' });
   await page.openProject('AddUno');
   await page.leftTab('design');
-  const uno = await page.waitFor(() => [...document.querySelectorAll('#hier .row')].find((r) => /^node:/.test(r.dataset.key || '') && r.querySelector('.row-tag[data-tag=add]'))?.dataset.key, [], { what: 'the processor board\'s row' });
-  await oneStep(page, 'AddUno', 'a processor board', from(key(uno), 'C Header', 'pins'));
+  const uno = await page.waitFor(() => [...document.querySelectorAll('#hier .row')].find((r) => r.dataset.key !== 'project' && r.querySelector('.row-tag[data-tag=add]'))?.dataset.key, [], { what: 'the processor board\'s row' });
+  await oneStep(page, 'AddUno', 'a processor board', from(key(uno), 'C Source', 'pins'));
   assert.deepEqual(await problems(page), []);
 });
 
