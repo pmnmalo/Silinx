@@ -34,8 +34,8 @@
       "fsBytes": 2069320
     },
     "vga-fpga": {
-      "routed": "a460abea137c2fbc42a18c25398000a9aa8436e75e0a8e8b053c92e878915882",
-      "fs": "b179efb354f086f56f817ed71709141ee2583cfe47ac7631d17f3f8634b736b7",
+      "routed": "a5e7b77610aab783997a6c8372b9417897bf3a9b180221052367cace5aa424f3",
+      "fs": "70a2ff92cef03ca8a594ccb4deabb97b76584961872be4a2af5485ab8ad75c57",
       "fsBytes": 2069320
     },
     "isqrt-fpga": {

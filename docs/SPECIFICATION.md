@@ -263,6 +263,27 @@ and a design that meets its timing at -2 meets it at -3. Its clock is given as 2
 reset (`eth_rst_n` low, or not used: bitgen pulls an unused pin down); a design that takes the PHY out of reset has 125 MHz and
 says so in its constraints.
 
+**The Pano Logic G2 + parts** (#12161, `panologic-g2-parts`) is a board of its own, for `gates-fpga` and `vga-fpga`, with the same two
+variants. **Its parts are added: none of them is on the real board**, and none has been tried on one. The DVI daughter board is taken
+off, with its DVI, its LEDs and its button, and the parts are wired to its place, the main board's board-to-board connector, whose
+ground is on pin 1 and whose 3.3 V is on pin 2, in both rows:
+
+| Added part | Port | FPGA pins, the first bit's first | Connector pins (o: outside row, i: inside row) |
+|---|---|---|---|
+| 2 LEDs, on at 1, each with its resistor | `led<0..1>` | F13, H13 | 12o, 13o |
+| 4 push buttons to GND, 0 when pressed, pulled up in the FPGA | `btn<0..3>` | H12, B16, B18, E16 | 11o, 8o, 8i, 9o |
+| 4 slide switches between GND and 3.3 V | `sw<0..3>` | D15, E14, F15, F14 | 9i, 11i, 12i, 23i |
+| VGA connector, red | `vga_red<0..2>` | D17, A14, A15 | 3o, 3i, 4o |
+| VGA connector, green | `vga_green<0..2>` | A16, A17, A18 | 4i, 5o, 5i |
+| VGA connector, blue | `vga_blue<0..1>` | D14, B14 | 7o, 7i |
+| VGA connector, HSYNC and VSYNC | `vga_hsync`, `vga_vsync` | F12, C16 | 20i, 21i |
+
+The VGA's colours are through resistors, as on any board with a VGA connector of three, three and two bits. The pins are those the
+connector's published table is sure of: the DVI's reset (C15, marked as a question there) is not used, nor its DDC lines (C14,
+C17), nor D9, which the micro-HDMI's transmitter shares; D13 (25i) is left over. The rest of the board is the G2's. vga-fpga's pixels
+take one clock each, the board's 25 MHz. The other ten examples lack the display or a serial line there, as their console says, and
+are simulated only. What is open on the G2 is open here: revision A's pins and revision C's speed grade.
+
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A device is a **folder** of the one project, its label the folder's name, never a sub-project, and the Design pane groups the
 project's files by device (#5488). A module two devices share lives in the project's **Library**, `lib/` (#7428): each device
@@ -2408,7 +2429,7 @@ are:
     button, a digit: a box over it, ringed when a bit is on it, its tip the pin and the bit) is placed there, and a
     part's right-click menu takes the bit off its pin (`web/js/pinplanner-board.js`). What the drawing has no part for
     is dropped on Board Resources' rows. With no board, or on a board the bench has no drawing of (the Pano Logic G1,
-    #10667, and G2, #12105), the view's button is disabled, its tip saying why; the Table and Text views are as on any board.
+    #10667, and G2, #12105, with or without added parts), the view's button is disabled, its tip saying why; the Table and Text views are as on any board.
   - Board Resources lists the board's pins by group. The LEDs a board has of its own are under "LEDs"; those the examples
     expect on a header or a Pmod, which the board does not have, are under their own heading, "LEDs on J5 (a breadboard)"
     (#8770, the same words on every board: `groupTitle` of `core/pin-board.js`, the resource's `place`).

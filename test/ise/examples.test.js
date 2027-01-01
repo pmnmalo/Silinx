@@ -23,7 +23,7 @@ import { iseExamplesConfig } from '../ise-examples-config.mjs';
 import { assertOpenFlowCheck } from '../ise-open-flow-check.mjs';
 import { micro80S3eWarnings, micro80S3aWarnings, MICRO80_S6_WARNINGS, MICRO80_LX9_WARNINGS } from '../ise-micro80-warnings.mjs';
 import { s3aHeaderWarnings } from '../s3a-header-warnings.mjs';
-import { G2_DESIGNS, G2_PARTS, g2Design, g2IseWarnings } from '../panologic-g2-designs.mjs';
+import { G2_DESIGNS, G2_PARTS, G2_PARTS_DESIGNS, g2Design, g2IseWarnings, g2PartsDesign } from '../panologic-g2-designs.mjs';
 
 const IMAGE = process.env.SILINX_ISE_IMAGE || 'xilinx/ise:14.7';
 const enabled = process.env.SILINX_ISE_TESTS === '1';
@@ -118,24 +118,27 @@ for (const name of EXAMPLES) {
 
 // (#12105) the Pano Logic G2's two parts: a blink on the board, the examples on the chip alone; with the ISE that takes them alone
 const skipLarge = skip || (process.env.SILINX_S6_LARGE === '1' ? false : 'set SILINX_S6_LARGE=1 with an ISE that takes the XC6SLX100 and the XC6SLX150');
-for (const part of G2_PARTS) for (const name of G2_DESIGNS) {
-  test(`ISE builds ${name} for the ${part}, with the expected warnings, its timing met`, { skip: skipLarge, timeout: 60 * 60000 }, async () => {
-    const { createJob } = await import('../../server/jobs.js');
-    const { runImplementation } = await import('../../server/ise.js');
-    const d = g2Design(name, part), dir = path.join(tmp, 'g2', part, name), constraints = `constraints/${d.top}.ucf`;
-    for (const [f, text] of [...d.sources.map(s => [s.path, s.text]), [constraints, d.ucf]]) {
-      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
-      fs.writeFileSync(path.join(dir, f), text);
-    }
-    const project = { name, device: d.device, board: null, top: d.top, constraints, files: d.sources.map(({ path: p, lang, role }) => ({ path: p, lang, role })) };
-    const job = createJob('example', j => runImplementation(j, { project, projectDir: dir, steps: ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'] }));
-    while (job.status === 'running') await new Promise(r => setTimeout(r, 1000));
-    assert.equal(job.status, 'ok', job.lines.filter(l => /ERROR/.test(l)).join('\n'));
-    assert.ok(fs.existsSync(path.join(dir, 'build', `${d.top}.bit`)));
-    assert.deepEqual(iseWarnings(job.lines), g2IseWarnings(name));
-    // (gates-fpga has no clock, so no constraint to meet)
-    if (name !== 'gates-fpga') assert.match(fs.readFileSync(path.join(dir, 'build', `${d.top}.par`), 'utf8'), /All constraints were met/);
-  });
+const buildLarge = async (name, d, dir) => {
+  const { createJob } = await import('../../server/jobs.js');
+  const { runImplementation } = await import('../../server/ise.js');
+  const constraints = `constraints/${d.top}.ucf`;
+  for (const [f, text] of [...d.sources.map(s => [s.path, s.text]), [constraints, d.ucf]]) {
+    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+    fs.writeFileSync(path.join(dir, f), text);
+  }
+  const project = { name, device: d.device, board: null, top: d.top, constraints, files: d.sources.map(({ path: p, lang, role }) => ({ path: p, lang, role })) };
+  const job = createJob('example', j => runImplementation(j, { project, projectDir: dir, steps: ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'] }));
+  while (job.status === 'running') await new Promise(r => setTimeout(r, 1000));
+  assert.equal(job.status, 'ok', job.lines.filter(l => /ERROR/.test(l)).join('\n'));
+  assert.ok(fs.existsSync(path.join(dir, 'build', `${d.top}.bit`)));
+  assert.deepEqual(iseWarnings(job.lines), g2IseWarnings(name));
+  // (gates-fpga has no clock, so no constraint to meet)
+  if (name !== 'gates-fpga') assert.match(fs.readFileSync(path.join(dir, 'build', `${d.top}.par`), 'utf8'), /All constraints were met/);
+};
+for (const part of G2_PARTS) {
+  for (const name of G2_DESIGNS) test(`ISE builds ${name} for the ${part}, with the expected warnings, its timing met`, { skip: skipLarge, timeout: 60 * 60000 }, () => buildLarge(name, g2Design(name, part), path.join(tmp, 'g2', part, name)));
+  // (#12161: on the Pano Logic G2 + parts, its constraints the board's)
+  for (const name of G2_PARTS_DESIGNS) test(`ISE builds ${name} for the Pano Logic G2 + parts' ${part}, with the expected warnings, its timing met`, { skip: skipLarge, timeout: 60 * 60000 }, () => buildLarge(name, g2PartsDesign(name, part), path.join(tmp, 'g2-parts', part, name)));
 }
 
 // (#3709) the clock example on the Numato Mimas V2's XC6SLX9 (every example on it in the loop above since #7337): ISE

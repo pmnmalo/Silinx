@@ -33,7 +33,6 @@ architecture Behavioral of vga_sync is
     constant V_SYNC    : integer := 2;
     constant V_TOTAL   : integer := 525;
     signal half : STD_LOGIC := '0';
-    signal pace : integer range 0 to DIV - 1 := 0;
     signal hc   : integer range 0 to H_TOTAL - 1 := 0;
     signal vc   : integer range 0 to V_TOTAL - 1 := 0;
     -- in the picture's columns (hc < 640) and lines (vc < 480): set when a counter starts again, cleared
@@ -46,9 +45,6 @@ begin
         variable h, v : STD_LOGIC;
     begin
         if rising_edge(clk) then
-            -- the pixel enable: one cycle in DIV (the cycle after pace's DIV - 2)
-            if pace = DIV - 1 then pace <= 0; else pace <= pace + 1; end if;
-            if DIV = 1 or pace = DIV - 2 then half <= '1'; else half <= '0'; end if;
             if half = '1' then
                 if hc = H_TOTAL - 1 then
                     hc <= 0;
@@ -71,6 +67,21 @@ begin
             end if;
         end if;
     end process;
+
+    -- the pixel enable: every cycle, or one in DIV (the cycle after pace's DIV - 2)
+    each: if DIV = 1 generate
+        half <= '1';
+    end generate;
+    some: if DIV > 1 generate
+        process (clk)
+            variable pace : integer range 0 to DIV - 1 := 0;
+        begin
+            if rising_edge(clk) then
+                if pace = DIV - 2 then half <= '1'; else half <= '0'; end if;
+                if pace = DIV - 1 then pace := 0; else pace := pace + 1; end if;
+            end if;
+        end process;
+    end generate;
 
     pixel  <= half;
     x      <= hc;

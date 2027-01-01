@@ -475,7 +475,7 @@ test('the examples: every end, endcase, endmodule… and every ";" at the end of
   }
   assert.ok(n > 300, `${n} cases`);
   // (where the parser stops far from the cause, no fix: an `end process;` missing before a process; before selftest's LEDs'
-  // generate, #8481, its `ledHigh: if` read as a sequential if; an `end` missing in pong's, its generate's `else` in the
+  // generate, #8481, its `ledHigh: if` read as a sequential if, and before vga_sync's, #12183; an `end` missing in pong's, its generate's `else` in the
   // module's body)
   assert.deepEqual(none, ["blinky-fpga/sim/tb_top.vhd:34: unexpected 'process' in sequential statement",
     "isqrt-fpga/src/isqrt_top.vhd:77: unexpected 'entity' in sequential statement",
@@ -492,6 +492,7 @@ test('the examples: every end, endcase, endmodule… and every ";" at the end of
     "traffic-fpga/sim/tb_traffic.vhd:69: unexpected 'process' in sequential statement",
     "uart-fpga/src/uart.vhd:111: unexpected 'entity' in sequential statement",
     "uart-fpga/sim/tb_uart.vhd:71: unexpected 'process' in sequential statement",
+    "vga-fpga/src/vga_sync.vhd:69: expected 'then' but found 'generate'",
     "vga-fpga/sim/tb_vga.vhd:76: unexpected 'process' in sequential statement"]);
 });
 
