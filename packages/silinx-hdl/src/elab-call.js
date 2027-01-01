@@ -7,7 +7,7 @@ import {
 } from './elaborate.js';
 import { SimError, opposed } from './interp.js';
 import * as V from './values.js';
-import { realBits, sizedFor } from './elab-real.js';
+import { realBits, sizedFor } from './elab-sign.js';
 import { mapBits } from './vhdl/nodes.js';
 import { asText, bindExpr, bindTo, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { edgeOperand } from './bound-walk.js';

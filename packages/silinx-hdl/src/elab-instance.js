@@ -1,6 +1,6 @@
 // Silinx elaboration - instances (#405: out of core/elaborate.js): a module's instance elaborated (its parameters,
 // ports and their connections, items, processes, tasks, children, generate loops and conditions).
-import { sizedFor } from './elab-real.js';
+import { sizedFor } from './elab-sign.js';
 import { elementsFit, settled, withBounds } from './elab-bounds.js';
 import { loopValue } from './elab-position.js';
 import { stdPosition } from './interp-weak.js';
