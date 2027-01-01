@@ -53,7 +53,7 @@ export function sequence(seed, { mix = 'everything', n = null } = {}) {
 // ------------------------------------------------------------------ playing it
 const code = t => String(t).replace(/--.*/g, '').replace(/\s+/g, ' ');
 
-class Run {
+export class Run {
   constructor(seed, actions, opts) {
     this.seed = seed; this.actions = actions; this.opts = opts;
     this.marks = new Map();   // mark -> { by, path, t, gone: why it may be missing, action }
