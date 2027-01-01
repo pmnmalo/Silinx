@@ -104,7 +104,7 @@ export function predefined({ bool, bit, bitv }, std) {
     if (o === 'mod' || o === 'rem') return isInt(u) || (v2008 && u.kind === 'phys') ? [u] : [];
     if (o[0] === '?' && v2008) {   // (?=, ?/=, ?< …: a bit's and a std_ulogic's, and their arrays')
       const k = known(u), e = isVector(k) || k.kind === 'cat' ? k.elem : k;
-      return e === bit || e.logic ? [e, bool] : [];
+      return e === bit || e.logic ? [e] : [];
     }
     return [];
   };

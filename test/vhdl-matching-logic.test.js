@@ -72,3 +72,10 @@ architecture a of d is type m is array (0 to 1) of std_logic_vector(3 downto 0);
   assert.deepEqual(checked(text), []);
   assert.throws(() => toVerilog(elaborate(compile(src(text)), 'd')), /a comparison with a '-' chosen as it runs \(\?=, \?\/=, std_match\) cannot be synthesized/);
 });
+
+test('#11992 one given to a boolean, or joined with one, is an error that says how to write it; a condition by itself takes it', () => {
+  const of = s => checked(`entity t is end;\narchitecture a of t is signal v : std_logic_vector(3 downto 0); signal b, c : boolean; begin\n${s}\nend;`);
+  assert.deepEqual(of('b <= v ?= "01--";'), ['b is a boolean, and v ?= "01--" is a std_logic: write (v ?= "01--") = \'1\'.']);
+  assert.deepEqual(of('process (v, c) begin if v ?= "01--" and c then b <= true; end if; end process;'), ["No 'and' takes a std_logic and a boolean: compare the std_logic, as in a = '1'."]);
+  assert.deepEqual(of('process (v, c) begin if v ?= "01--" then b <= c; end if; if (v ?= "01--") = \'1\' and c then b <= true; end if; end process;'), []);
+});
