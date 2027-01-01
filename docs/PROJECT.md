@@ -953,7 +953,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     uses it is an error at its line, with where it is declared (#10469), never VHDL's own operator in its place with no
     message. Declared and not used it is no error; IEEE's packages are as they are. A function with a name does the same,
     and `-- silinx: ignore declared-operator` keeps a line whose operator does what VHDL's own does. Between an aggregate and a literal,
-    `("01", "10") + "11"`, and of literals alone, `"000" + "010"`, it is the type wanted that says it is the design's (#12080). This error, and the next rule's, is said in place of what the elaboration makes of the line (#12077).
+    `("01", "10") + "11"`, and of literals alone, `"000" + "010"`, it is the type wanted that says it is the design's (#12080),
+    which hides a package's of the same types and the language's own, in an argument, an operand or a range too: `h("011" xor "001")`, `1 + 2` (#12114). This error, and the next rule's, is said in place of what the elaboration makes of the line (#12077).
   - **A function or a procedure with several declarations of its name** (#11989, #11990, #11991) is the one VHDL calls, by the types
     of its arguments and of its result (`core/vhdl-types-called.js`). Where Silinx would call another, since they differ only in
     the result, in `bit` and `std_logic` or in two integer types, since an argument is a vector's literal of no type of its own

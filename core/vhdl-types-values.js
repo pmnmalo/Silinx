@@ -268,7 +268,6 @@ export const valueMethods = {
   },
   /** The last operator of e, whose value is wanted as a t: the design's own, when no other gives one (#12080). */
   operatorWanted(e, t, scope) {
-    if ((e.k !== 'chain' && e.k !== 'un') || t.kind === 'any') return;
     const at = e.k === 'un' ? e : e.ops.at(-1), fns = this.operatorsOf(at.o, e.k === 'un' ? 1 : 2, scope);
     if (!fns.some(f => f.file)) return;
     const sets = (e.k === 'un' ? [e.e] : [before(e), at.e]).map(x => this.value(x, scope));
@@ -290,7 +289,7 @@ export const valueMethods = {
     const x = bare(e);
     if (x.k === 'agg' && (t.kind === 'array' || t.kind === 'record')) { this.aggregate(x, t, scope, more.bounds, more.into); return; }
     const set = this.value(e, scope);
-    if (!goes(set, t)) this.report(rule, e, { set, wanted: [t], ...more }); else { this.operatorWanted(x, t, scope); this.called.settle(e, t, scope); }
+    if (!goes(set, t)) this.report(rule, e, { set, wanted: [t], ...more }); else this.called.settle(e, t, scope);
   },
   /** An aggregate where a value of type t is wanted; bounds(): the range of what takes it, `into` its name, when it has one. */
   aggregate(e, t, scope, bounds = null, into = null) {
@@ -347,7 +346,8 @@ export const valueMethods = {
     if (r.k === 'range') {
       const l = this.value(r.l, scope), h = this.value(r.r, scope), out = [];
       for (const a of l) for (const b of h) { const u = unify(a, b); if (u) out.push(u); }
-      for (const x of [r.l, r.r]) this.called.settle(x, uniq(out).length === 1 ? out[0] : null, scope);
+      const of = uniq(out.map(t => (t.kind === 'uint' ? this.standard.integer : t)));   // (1 + 2 downto 0: integers)
+      for (const x of [r.l, r.r]) this.called.settle(x, of.length === 1 ? of[0] : null, scope);
       if (out.length) return uniq(out);
       this.once('range', r, { set: l, right: h });
       return [ANY];

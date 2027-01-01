@@ -22,11 +22,12 @@ const alike = (a, b, loose) => a === b || (isLogic(a) && isLogic(b)) || ((a.kind
   || (loose && ownArray(a) && ownArray(b) && alike(a.elem, b.elem));
 const homographs = (f, g) => f.ret === g.ret && f.params.length === g.params.length && f.params.every((p, k) => p.t === g.params[k].t);
 
-/** Whether an expression names one of `names`, a call's or a function's with no arguments. */
+/** Whether an expression names one of `names`, a call's, a function's with no arguments or an operator's. */
 function holds(e, names) {
   if (!e || typeof e !== 'object') return false;
   if (Array.isArray(e)) return e.some(x => holds(x, names));
   if ((e.k === 'id' || e.k === 'sel') && names.has(e.n)) return true;
+  if (e.o && names.has(`"${e.o}"`)) return true;   // (an operator of the design's own, #12114)
   for (const key of ['p', 'e', 'first', 'ops', 'args', 'items']) if (e[key] && holds(e[key], names)) return true;
   return false;
 }
@@ -36,12 +37,12 @@ export class Called {
     this.pass = pass;
     this.declared = new Map();   // name -> its declarations read, a package's too
     this.message = false;   // a report's message is being read
-    this.several = new Set();   // the names with two or more that are not one, a design's among them: alone looked at
+    this.several = new Set();   // the names with two or more that are not one, a design's among them, and the design's operators: alone looked at
   }
   /** A subprogram's declaration read (core/vhdl-types-scope.js). */
   add(f) {
     const all = this.declared.get(f.name) ?? [];
-    if (!this.several.has(f.name) && all.some(g => (f.file || g.file) && !homographs(f, g))) this.several.add(f.name);
+    if (!this.several.has(f.name) && ((f.file && f.name.startsWith('"')) || all.some(g => (f.file || g.file) && !homographs(f, g)))) this.several.add(f.name);
     all.push(f);
     this.declared.set(f.name, all);
   }
@@ -115,6 +116,7 @@ export class Called {
     switch (e.k) {
       case 'paren': this.settle(e.e, t, scope); return;
       case 'un': case 'chain': {
+        if (t) pass.operatorWanted(e, t, scope);
         const parts = e.k === 'un' ? [e.e] : [before(e), e.ops.at(-1).e], o = e.k === 'un' ? e.o : e.ops.at(-1).o;
         parts.forEach((x, k) => { if (holds(x, this.several)) this.settle(x, this.operand(o, parts, k, t, scope), scope); });
         return;

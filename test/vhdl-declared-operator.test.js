@@ -37,7 +37,7 @@ test('#10469 each kind of type: the error at the line of the use, with the line 
 
 test('#10469 declared and not used, or another operator of its name: nothing', () => {
   for (const [f, body] of [['enum', 'z <= p = q;'], ['words', 'y <= u and v;'], ['slv', 's <= s + t;'], ['slv', 's <= s + 1;'], ['slv', 'y <= std_logic_vector(unsigned(u) + unsigned(v));'],
-    ['mine', 'o <= i + j;'], ['int', 'o <= 1 + 2;'], ['rec', 'z <= i = j;']]) assert.deepEqual(check(F[f], body), [], `${f}: ${body}`);
+    ['mine', 'o <= i + j;'], ['rec', 'z <= i = j;']]) assert.deepEqual(check(F[f], body), [], `${f}: ${body}`);
   assert.deepEqual(check('', 'y <= u + v;', 'use ieee.std_logic_unsigned.all;'), [], 'a package of IEEE\'s');
 });
 
@@ -84,4 +84,24 @@ test("#12080 the design's own operator of literals alone: the error too, and the
   for (const o of ['-', 'abs']) assert.deepEqual(check(one(o), `u <= ${o} "0011";`), error(o), o);
   const text = unit(own('+'), 'u <= "0001" + "0010";   -- silinx: ignore declared-operator');
   assert.deepEqual(hdlCheck({ path: 'e.vhd', sources: [{ path: 'e.vhd', lang: 'vhdl', text }], lint: false }).diags.map(d => d.message), []);
+});
+
+// (that VHDL calls the design's in each of ONE and not in OTHER is GHDL 6.1.0's answer, --std=93 and --std=08)
+const own = (o, t, n = 2) => `function "${o}" (${n === 2 ? 'l, r' : 'l'} : ${t}) return ${t} is begin return l; end;`, SLV = 'std_logic_vector';
+const H = `function h (x : ${SLV}) return ${SLV} is begin return x; end;`;
+const ONE = [...['and', 'or', 'xor', 'nand', 'nor', 'xnor', '&'].map(o => [o, own(o, SLV), `u <= "0011" ${o} "0001";`]), ['not', own('not', SLV, 1), 'u <= not "0011";'], ['+', own('+', 'unsigned'), 's <= "0011" + "0001";'],
+  ['+', 'function "+" (l : unsigned; r : natural) return unsigned is begin return l; end;', 's <= "0011" + 1;'], ['-', own('-', 'signed', 1), 'sg <= - "0011";'], ['xor', own('xor', 'bit_vector'), 'bv <= "0011" xor "0001";'],
+  ['+', own('+', 'integer'), 'o <= 1 + 2;'], ['-', own('-', 'integer', 1), 'o <= - 2;'], ['xor', own('xor', SLV) + H, 'u <= h("0011" xor "0001");'], ['+', own('+', SLV) + H, 'u <= h(x => "0011" + "0001");'],
+  ['+', own('+', SLV), 'u <= v and ("0011" + "0001");'], ['xor', own('xor', SLV) + H, 'u <= v when h("0011" xor "0001") = "0011" else y;'], ['xor', own('xor', SLV), 'u <= "0011" xor "0001" xor "0100";'],
+  ['+', own('+', 'integer') + ' signal w : std_logic_vector(3 downto 0);', 'w(1 + 2 downto 0) <= u;']];
+const OTHER = [[own('&', SLV), `u <= "001" & '1';`], [own('&', SLV), "u <= '0' & z1 & z1 & z1;"], [own('+', 'unsigned'), 'sg <= "0011" + "0001";'], [own('xor', 'unsigned'), 'u <= "0011" xor "0001";'], [own('xor', SLV), 's <= "0011" xor "0001";'],
+  [own('+', 'words'), 's <= "0011" + "0001";'], [own('and', 'g'), 'u <= "0011" and "0001";']];
+const MORE = " signal sg : signed(3 downto 0); signal bv : bit_vector(3 downto 0); signal z1 : std_logic;";
+
+test("#12114 the design's own operator of literals alone, which hides the package's and the language's: the error, in an argument, an operand or a range too", () => {
+  for (const [o, decl, x] of ONE) assert.deepEqual(check(decl + MORE, x).filter((m, k, all) => all.indexOf(m) === k), error(o), x);
+});
+
+test("#12114 where VHDL calls another, by the type wanted or the operands: nothing", () => {
+  for (const [decl, x] of OTHER) assert.deepEqual(check(decl + MORE, x), [], x);
 });
