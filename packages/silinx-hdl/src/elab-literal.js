@@ -156,8 +156,9 @@ export function elementType(E, e, expect, loc) {
   return enumOf(t?.kind === 'array' ? t.elem : t);
 }
 
-/** The type of a formal (a port's, a generic's) of the module mod, whose actual is the literal e: read where mod's names are. */
+/** The type of a formal (a port's, a generic's) of the module mod, whose actual is the literal e, a character one ('A', '0', #12088) too: read where mod's names are. */
 export function formalType(E, mod, formal, e) {
-  if (!formal?.type || !sharedLiteral(E, e)) return null;
+  const char = E.lang === 'vhdl' && ((e?.op === 'str' && e.char) || (e?.op === 'lit' && e.scalar && e.ch));
+  if (!formal?.type || (!char && !sharedLiteral(E, e))) return null;
   try { return enumOf(elabType({ ...E, sc: new Scope(usesScope(E.ctx, mod, 'vhdl')), file: mod.file }, formal.type, true)); } catch (x) { if (!(x instanceof ElabError)) throw x; return null; }
 }

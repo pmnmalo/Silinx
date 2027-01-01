@@ -505,12 +505,12 @@ export function pickOverload(E, entry, rawArgs, loc, expect = null) {
 // if constrained (a function's or a procedure's, #4411) or, VHDL's, an unconstrained array of other than bits
 // (#10459), or a vector with no range for named choices (#11617), or VHDL's & for a parameter of an array type (#10396); null otherwise
 export function aggregateParamType(entry, k, a, E) {
-  const text = entry.E?.lang === 'vhdl' && (a?.op === 'str' || (a?.op === 'lit' && !a.scalar));   // (a string literal, #11311)
+  const text = entry.E?.lang === 'vhdl' && (a?.op === 'str' || a?.op === 'lit');   // (a string literal, #11311; a character, #12088)
   const several = a?.op === 'apply' && !a.pkg && entry.E?.lang === 'vhdl' && !!E.sc.lookup(a.name)?.alts;   // (a call that its result may settle, #12047)
   if (a?.op !== 'aggregate' && a?.op !== 'pattern' && a?.op !== 'concat' && !text && !several && !sharedLiteral(E, a)) return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
   let at = null;
   try { at = elabType(entry.E, entry.decl.params[k].type, true); } catch { at = null; }
-  if (text) return isText(a, at) ? at : null;
+  if (text) return isText(a, at) || (isChar(a) && at?.kind === 'enum') ? at : null;
   if (several) return at?.kind === 'array' || sharedCall(E, a) ? at : null;
   if (a.op === 'ref') return enumOf(at);   // (a literal of more than one type, #11944)
   return at && (a.op === 'concat' ? joins(a, at) : !at.unconstrained || (a.op === 'aggregate' && (at.kind === 'array' || (at.kind === 'logic' && a.items.some(i => i.choices))))) ? at : null;
