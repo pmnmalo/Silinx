@@ -483,7 +483,18 @@ const sayLine = text => collabLog(text, /^WARNING/.test(text) ? 'warn' : 'info')
 const quietly = fn => history.unrecorded(fn);
 
 // (a file's text on the disk, read while no save of the owner's writes it, #11389; how many of them have begun, #11391)
-const diskOf = s => ({ text: p => s.saves.read(p, () => api.readFile(s.project, p)), saves: s.saves.begun });
+const diskOf = s => ({ text: p => s.queue.patient(() => s.saves.read(p, () => api.readFile(s.project, p))), saves: s.saves.begun });
+// (the folder's requests for the editors' changes: each one waits for the server when it is not running, #12152)
+const folderOf = s => {
+  const { patient } = s.queue, { orig, project } = s, tree = async () => (await asIs(project)).fileTree ?? [];
+  return {
+    project: () => patient(() => asIs(project)),
+    write: (path, text, opts) => patient(() => quietly(() => orig.writeFile(project, path, text, opts)), async () => await api.readFile(project, path) === text),
+    rename: (from, to) => patient(() => quietly(() => orig.renameFile(project, from, to)), async () => { const t = await tree(); return t.includes(to) && !t.includes(from); }),
+    remove: (path, opts) => patient(() => quietly(() => orig.deleteFile(project, path, opts)), async () => !(await tree()).includes(path)),
+    saveProject: json => patient(() => quietly(() => orig.saveProject(project, json))),
+  };
+};
 
 // what the editors change (the document's remote transactions, core/collab-files.js applyEdits): a text file's, written
 // to the disk (its open editor, bound, shows it already); a file created, deleted or renamed and the project's
@@ -498,19 +509,19 @@ async function onEdits(s, ev) {
   const trash = !api.standalone || api.keepsTrash;
   let kept = trash;
   const store = {
-    read: async () => { const { fileTree, ...json } = await asIs(s.project); return { json, fileTree }; },
+    read: async () => { const { fileTree, ...json } = await folderOf(s).project(); return { json, fileTree }; },
     write: async (path, text, opts) => {
-      await quietly(() => s.orig.writeFile(s.project, path, text, opts));
+      await folderOf(s).write(path, text, opts);
       for (const d of docsState.docs) if (d.path === path && d.editor?.getValue() === text) { d.editor.markClean?.(); app.setDirty(d, false); }
     },
     remove: async path => {
       if (!kept) { kept = true; await api.saveVersion(s.project, { reason: 'before-delete' }).catch(e => collabLog(`WARNING: No version of the project kept before an editor's deletion: ${e.message}.`, 'warn')); }
-      return quietly(() => s.orig.deleteFile(s.project, path, { trash }));
+      return folderOf(s).remove(path, { trash });
     },
-    saveJson: json => quietly(() => s.orig.saveProject(s.project, json)),
+    saveJson: json => folderOf(s).saveProject(json),
     untrust: () => untrustEdited(s),
     // (an editor's rename, as the owner's own Rename, #9377)
-    rename: (from, to) => quietly(() => s.orig.renameFile(s.project, from, to)),
+    rename: (from, to) => folderOf(s).rename(from, to),
     ...diskOf(s),
     // (#9516: the owner asked which version to keep, or with text not saved in the same lines, to be asked: that answer's)
     held: (path, clash) => docsState.docs.some(d => d.path === path && (d._asking || (clash && d.dirty))),
@@ -527,10 +538,19 @@ async function onEdits(s, ev) {
   const changed = [...ev.changes.filter(c => c.kind !== 'changed' && (r.written.includes(c.path) || r.removed.includes(c.path))),
     ...(r.apart || []).filter(p => r.written.includes(p)).map(path => ({ path, kind: 'created' })),   // (#9516)
     ...(r.project ? [{ path: 'silinx.json', kind: 'changed' }] : [])];
-  if (changed.length && S.project?.name === s.project) await (await import('./project-watch.js')).applyChanges({ project: s.project, changes: changed, by: 'an editor' });
+  if (changed.length && S.project?.name === s.project) await pageAfter(s, changed);
   // (a drawing renamed, a change made before that put in it: its HDL made of it as it is, #12001)
-  for (const c of ev.changes) if (liveDrawing(c.path) && r.written.includes(c.path)) drawingWrite(s, () => hdlOf(c.path));
+  for (const c of ev.changes) if (liveDrawing(c.path) && r.written.includes(c.path)) drawingWrite(s, [c.path], () => hdlOf(s, c.path));
   return !!(r.undone.length || r.gone || r.refused || changed.length);   // (published again once no change waits: editQueue)
+}
+
+// (the change is on the disk: the server found not running only then, the page's project is read once it is back, and nothing is made again, #12152)
+async function pageAfter(s, changes) {
+  try { await (await import('./project-watch.js')).applyChanges({ project: s.project, changes, by: 'an editor' }); } catch (e) {
+    if (!e?.offline) throw e;
+    const { reloadProject } = await import('./project.js');
+    await s.queue.patient(async () => { if (S.project?.name === s.project) await reloadProject(true, { asIs: !history.settled() }); }).catch(x => { if (!x?.offline) throw x; });
+  }
 }
 
 // a page loaded again takes up what it had not written on the disk (#12008, core/collab-waiting.js): the editors' changes in their
@@ -545,7 +565,7 @@ function resumeWaiting(s, { events, texts, own, drawings, ownDrawings, refused, 
   for (const path of own) s.queue.task(async () => {
     try {
       const { overDisk } = await import('/core/collab-disk.js');
-      const r = await overDisk(s.doc, path, { ...diskOf(s), write: (p, text, opts) => quietly(() => s.orig.writeFile(s.project, p, text, opts)), untrust: async () => { if (edited) await untrustEdited(s); } },
+      const r = await overDisk(s.doc, path, { ...diskOf(s), write: folderOf(s).write, untrust: async () => { if (edited) await untrustEdited(s); } },
         { warn: () => {}, has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) });
       if (r.apart) {
         collabLog(`WARNING: ${path}: your change, in the same lines as another program's, is kept in ${r.apart}.`, 'warn');
@@ -555,7 +575,7 @@ function resumeWaiting(s, { events, texts, own, drawings, ownDrawings, refused, 
     return true;
   });
   if (drawings.length) drawingEdits(s, drawings);
-  for (const path of ownDrawings) drawingWrite(s, async () => { if (await writeMerged(s, path, { edited })) saved(path); else { revertDrawing(s.doc, path, s.bases); resync(); } });
+  for (const path of ownDrawings) drawingWrite(s, [path], async () => { if (await writeMerged(s, path, { edited })) saved(path); else { revertDrawing(s.doc, path, s.bases); resync(); } });
   for (const ev of came) if (!ev.drawings) s.queue.push(ev); else drawingEdits(s, ev.drawings);
   s.queue.again();
 }
@@ -566,10 +586,10 @@ function resumeWaiting(s, { events, texts, own, drawings, ownDrawings, refused, 
 const untrustEdited = s => (s.untrusting ??= markEdited(s).finally(() => { s.untrusting = null; }));
 async function markEdited(s) {
   if (S.project?.name === s.project && !isTrusted(S.project)) return;
-  const { fileTree, ...pj } = await asIs(s.project);   // eslint-disable-line no-unused-vars
+  const { fileTree, ...pj } = await folderOf(s).project();   // eslint-disable-line no-unused-vars
   if (!isTrusted(pj)) return;
   const next = markEditedByEditor(pj);
-  await quietly(() => s.orig.saveProject(s.project, next));
+  await folderOf(s).saveProject(next);
   if (S.project?.name === s.project) Object.assign(S.project, { trusted: false, madeBy: next.madeBy });
   collabLog(`WARNING: ${untrustedNotice(s.project, next)}`, 'warn', { action: trustAction(s.project) });
 }
@@ -623,7 +643,7 @@ function drawingEdits(s, paths) {
   const count = n => { for (const p of paths) s.waiting.set(p, (s.waiting.get(p) ?? 0) + n); };
   count(1);
   for (const p of paths) { s.unchecked.add(p); s.touched.add(p); }
-  drawingWrite(s, () => onDrawingEdits(s, paths).then(() => { for (const p of paths) if (s.waiting.get(p) === 1) checkedNow(s, p); }).finally(() => count(-1)));
+  drawingWrite(s, paths, () => onDrawingEdits(s, paths).then(() => { for (const p of paths) if (s.waiting.get(p) === 1) checkedNow(s, p); }).finally(() => count(-1)));
 }
 // (before the sharing ends, no save being checked after it: the editors' last changes of the drawings are written by then, `queue.ended`; one that
 // could not be, the server not running, which its open editor shows, put back. `said`: the files told already)
@@ -640,8 +660,9 @@ const checkedNow = (s, path) => { s.unchecked.delete(path); s.mine.delete(path);
 // (a save of the owner's waits for this: that change checked, written or put back; not for its HDL made after, which a rename holds)
 const decided = async (s, path) => { for (let k = 0; k < 100 && share === s && s.waiting.get(path) && s.unchecked.has(path); k++) await new Promise(r => setTimeout(r, 50)); };
 // why a drawing's text with an editor's change may not be written (null: it may)
-async function notAllowed(s, path, text) {
-  const why = whyNotWritten(s.doc, path, text, { files: (await asIs(s.project)).fileTree ?? [], was: s.bases.get(path) });
+// (`read`: the project as the disk has it; an editor's change waits for the server, a save of the owner's does not)
+async function notAllowed(s, path, text, read = () => asIs(s.project)) {
+  const why = whyNotWritten(s.doc, path, text, { files: (await read()).fileTree ?? [], was: s.bases.get(path) });
   if (why) return why;
   try { gateEdit(path, text); return null; } catch (e) { return e.reason || e.message; }
 }
@@ -672,9 +693,10 @@ function drawingsWatched(doc, onPaths) {
 }
 // (a read of the disk not published from now on, not only once the write begins: it would put what another program changed
 // over this change, unsaid, #9532)
-const drawingWrite = (s, fn) => {
-  const done = s.queue.own();
-  s.drawing = s.drawing.then(fn).catch(e => collabLog(`WARNING: an editor's change of a drawing not written: ${e.message}.`, 'warn')).finally(done);
+// (`paths`: the drawings it writes, which wait for the folder while the server is not running, as the texts do, #12152)
+const drawingWrite = (s, paths, fn) => {
+  const done = s.queue.own(paths);
+  s.drawing = s.drawing.then(fn).then(() => done(), e => { done(e); if (!e.offline) collabLog(`WARNING: an editor's change of a drawing not written: ${e.message}.`, 'warn'); });
 };
 async function onDrawingEdits(s, paths) {
   let undo = false, gone = false;
@@ -750,15 +772,15 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null, last = as
   if (sameDrawing(text, s.bases.get(path))) { if (edited) { await untrustEdited(s); s.late.written(path); } return true; }   // (the disk has it, by a save of the owner's: #11391)
   let gated;
   try {
-    const why = edited ? await notAllowed(s, path, text) : null;
+    const why = edited ? await notAllowed(s, path, text, folderOf(s).project) : null;
     if (why) throw new Error(why);
     gated = gateEdit(path, text);
-  } catch (e) { collabLog(`WARNING: ${path}: an editor's change not written: ${e.reason || e.message}.`, 'warn'); return false; }
+  } catch (e) { if (e.offline) throw e; collabLog(`WARNING: ${path}: an editor's change not written: ${e.reason || e.message}.`, 'warn'); return false; }
   if (edited) await untrustEdited(s);
   // (#9489: a read of the disk that this write overlaps has the older drawing: not published, or it would take the change back)
   const done = s.queue.own();
   try {
-    await quietly(() => s.orig.writeFile(s.project, path, gated, { ifMatch }));
+    await folderOf(s).write(path, gated, { ifMatch });
     // (#11391: a save of the owner's written over it, answered first: its text the disk's, the structure's written again)
     if (!await last(gated)) { drawingEdits(s, [path]); return true; }
     s.bases.set(path, gated);
@@ -769,12 +791,12 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null, last = as
     putFile(s.doc, path, gated);
     // (the shared one another meanwhile, the disk's version chosen while this was on its way: written over it, #11986)
     const now = share === s ? drawingModel(s.doc, path) : null;
-    if (now && !sameDrawing(drawingText(path, withView(path, now.model, gated)), gated)) drawingWrite(s, () => writeMerged(s, path, { edited }));
+    if (now && !sameDrawing(drawingText(path, withView(path, now.model, gated)), gated)) drawingWrite(s, [path], () => writeMerged(s, path, { edited }));
   } finally { done(); }
   const d = docsState.docs.find(x => x.path === path && editorOf(x));
   if (d && sameDrawing(drawingText(path, modelOf(editorOf(d))), gated)) app.setDirty(d, false);
   // (its HDL made again, as its save does: core/drawing-sync.js, #4750)
-  await hdlOf(path);
+  await hdlOf(s, path);
   return true;
 }
-const hdlOf = async path => (await import('./drawings.js')).syncDrawingHdl(path).catch(e => collabLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
+const hdlOf = async (s, path) => { const { syncDrawingHdl } = await import('./drawings.js'); return s.queue.patient(() => syncDrawingHdl(path)).catch(e => collabLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn')); };

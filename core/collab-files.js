@@ -300,11 +300,15 @@ const textOnly = ev => Array.isArray(ev?.changes) && ev.changes.length > 0 && ev
  *  again after the save. A change that finds the server not running (the error's `offline`) waits in
  *  its place, tried again until it is back (#12152). `behind()`: for how long (ms) the oldest change has waited, 0 with none. `ended()`: once
  *  nothing waits, the owner's saves ended too (Stop Sharing's; the server not running is tried once more, no longer): the changes not made.
+ *  `patient(fn, made)`: one request of such a change, `fn()`, made again until the server is back, so that the change goes on where it
+ *  stopped; `made()`: whether the folder has it already, the answer alone lost. `own(paths)`: a write of the editors' changes outside the line
+ *  (a drawing's), counted as one that waits; ended with an error that says offline, among those not made.
  *  The changes of files' text that wait together are made as one (#12152: each key is a change of its own, and the disk would fall behind
  *  a class). */
 export function editQueue(apply, publish, { retry = 2000 } = {}) {
   const events = new Map();   // (the changes not dealt with yet, #12008: since when)
   let chain = Promise.resolve(), waiting = 0, due = false, saving = 0, saved = 0;   // (saving: the owner's saves on their way; saved: those ended)
+  const writes = new Map();   // (the drawings' writes, outside the line: since when)
   let ending = false, wake = [], left = [];   // (wake: what waits for the server, or for a save to end)
   let last = null;   // (the change at the end of the line, not begun yet, of files' text only)
   const awake = () => { for (const f of wake.splice(0)) f(); };
@@ -317,13 +321,25 @@ export function editQueue(apply, publish, { retry = 2000 } = {}) {
       if (!fresh()) due = true;
     }
   };
+  const pause = () => new Promise(r => { const t = setTimeout(r, retry); wake.push(() => { clearTimeout(t); r(); }); });
+  const patient = async (fn, made = async () => false) => {
+    for (let lost = false; ;) {
+      const last = ending;
+      try { return await fn(); } catch (e) {
+        if (!e?.offline) { if (lost && await made().catch(() => false)) return undefined; throw e; }
+        if (last) throw e;
+        lost = true;
+        await pause();
+      }
+    }
+  };
   const made = async ev => {
     for (;;) {
       try { if (await apply(ev)) due = true; return; } catch (e) {
         due = true;
         if (!e?.offline) return;
         if (ending) { left.push(ev); return; }
-        await new Promise(r => { const t = setTimeout(r, retry); wake.push(() => { clearTimeout(t); r(); }); });
+        await pause();
       }
     }
   };
@@ -361,18 +377,22 @@ export function editQueue(apply, publish, { retry = 2000 } = {}) {
       }).catch(() => { /* the next change */ });
       return chain;
     },
-    own() {
+    own(paths = null) {
       saving++;
       let on = true;
-      return () => {
+      const ev = paths && { changes: paths.map(path => ({ path, kind: 'changed' })) };
+      if (ev) writes.set(ev, Date.now());
+      return (e = null) => {
         if (!on) return;
+        if (ev) { writes.delete(ev); if (e?.offline) left.push(ev); }
         on = false; saving--; saved++; last = null;
         chain = chain.then(flush).catch(() => {});
         awake();
       };
     },
     busy: () => waiting > 0,
-    behind: () => (events.size ? Math.max(1, Date.now() - Math.min(...events.values())) : 0),
+    patient,
+    behind: () => (events.size || writes.size ? Math.max(1, Date.now() - Math.min(...events.values(), ...writes.values())) : 0),
     async ended() {
       ending = true;
       awake();

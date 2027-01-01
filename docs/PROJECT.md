@@ -2260,7 +2260,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
 - **What the editors changed and the owner's disk has not yet** (#12152): *Stop Sharing* lets the followers go at once, then writes it, then
   ends; a room that ends on its own and the MCP's `share_project` do the same. While there is any, closing the owner's page is asked
   first. The disk behind for 5 s is said in the owner's console, and so is the moment when it has everything. The server not running, a
-  change waits for it and is written once it is back; *Stop Sharing* does not wait for it, and says which files the disk does not have.
+  change, a text's or a drawing's, waits for it and is written once it is back, going on where it stopped (a rename made, the drawing linked to
+  the file follows); *Stop Sharing* does not wait for it, and says which files the disk does not have.
   The changes of files' text that wait for the disk together are written as one, so that it follows a class that types.
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
   restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*
