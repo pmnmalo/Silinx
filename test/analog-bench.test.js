@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // An empty project of Circuit Type Analog (#12125, core/analog-bench.js): the bench of any new circuit with a function
-// generator and an oscilloscope, not wired; its exact warnings in Check Circuit, none in its run; once wired, none at all;
+// generator and an oscilloscope, not wired; no warnings in Check Circuit nor in its run, wired or not;
 // Digital's bench as it was, and nothing of the type kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,9 +32,9 @@ test('#12125 no type asked: Digital\'s; the type not kept: the two projects\' de
   assert.deepEqual((await made('analog', { asGiven: true })).files, {});
 });
 
-test('#12125 the empty Analog bench: Check Circuit says its two instruments join nothing yet, its run nothing; Digital\'s, no warnings', async () => {
+test('#12125 the empty Analog bench: Check Circuit says nothing of its two instruments, not wired yet, nor does its run; Digital\'s, no warnings', async () => {
   const analog = normalizeCircuit(JSON.parse((await made('analog')).files[BENCH])), digital = normalizeCircuit(JSON.parse((await made('digital')).files[BENCH]));
-  assert.deepEqual(said(analog), ['warning: FG1 (Function generator) joins nothing', 'warning: OSC1 (Oscilloscope) joins nothing']);
+  assert.deepEqual(said(analog), []);
   assert.deepEqual(ran(analog), { analog: true, messages: [] });
   assert.deepEqual([said(digital), ran(digital)], [[], { analog: false, messages: [] }]);
 });

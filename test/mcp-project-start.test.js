@@ -99,7 +99,7 @@ test('#12125 list_examples circuit_type: each type\'s examples, as New Project\'
   }
 });
 
-test('#12125 new_project circuit_type: analog, its instruments on its bench, said, Check Circuit\'s two warnings; digital as with none; a circuit\'s alone', async () => {
+test('#12125 new_project circuit_type: analog, its instruments on its bench, said, Check Circuit with no warnings; digital as with none; a circuit\'s alone', async () => {
   const types = async (project) => JSON.parse((await ok('read_file', { project, path: 'bench.circ.json' })).text).parts.map(p => p.type);
   const a = await ok('new_project', { name: 'ta', start: 'circuit', circuit_type: 'analog' });
   assert.equal(a.text, 'Empty project \'ta\' made: no device on its bench, a function generator (FG1) and an oscilloscope (OSC1) on it, not wired: wire its parts (edit_circuit bench.circ.json), then try_it.');
@@ -112,7 +112,7 @@ test('#12125 new_project circuit_type: analog, its instruments on its bench, sai
   const json = (name) => ({ ...JSON.parse(fs.readFileSync(path.join(projectDir(name), 'silinx.json'), 'utf8')), name: '' });
   assert.deepEqual(json('ta'), json('td'));
   const c = await call('check_drawing', { project: 'ta', file: 'bench.circ.json' });
-  assert.deepEqual(c.text.split('\n').filter(l => /warning|error/i.test(l) && /joins nothing/.test(l)).length, 2, c.text);
+  assert.deepEqual([c.isError, c.text.split('\n').filter(l => /warning|error/i.test(l)), c.text.split('\n').at(-1)], [false, [], 'Process "Check Circuit" of bench.circ.json completed successfully.'], c.text);
   for (const more of [{}, { start: 'single' }, { start: 'multi' }, { board: 'arduino-uno' }]) {
     const r = await call('new_project', { name: 'tx', circuit_type: 'analog', ...more });
     assert.deepEqual([r.isError, r.text], [true, 'new_project: circuit type analog: a circuit\'s alone (start circuit)'], JSON.stringify(more));

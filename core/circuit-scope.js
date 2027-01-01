@@ -12,7 +12,7 @@ import { createTrace, triggerTime, measure, turnKnob, TIMEBASES, VSCALES, TRIGGE
 
 const pin = (n, name, dx, dy) => ({ n, name, dir: 'analog', dx, dy });
 // (its case above its leads, as web/js/circuit-draw-scope.js draws it: `size`, the editor's Fit)
-export const OSCILLOSCOPE = { type: 'oscilloscope', title: 'Oscilloscope', kind: 'meter', prefix: 'OSC', pins: [pin(1, 'CH1', 0, 0), pin(2, 'CH2', 1, 0)], size: { x0: -6, y0: -20.3, x1: 7.2, y1: 0 } };
+export const OSCILLOSCOPE = { type: 'oscilloscope', title: 'Oscilloscope', kind: 'meter', instrument: true, prefix: 'OSC', pins: [pin(1, 'CH1', 0, 0), pin(2, 'CH2', 1, 0)], size: { x0: -6, y0: -20.3, x1: 7.2, y1: 0 } };
 const SCOPE_DEFAULTS = { tdiv: 1e-3, vdiv: 1, source: 1, level: 1.5, edge: 'rise', mode: 'auto' };
 
 /** A scope's settings normalized: each in its range (a time base and a scale the nearest of theirs), else its default. */

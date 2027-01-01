@@ -1366,8 +1366,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Project's Example list offers the examples of the type chosen (`core/examples.js` exampleCircuitType: each Circuit example
   of exactly one, the simulation-only ones digital), and an empty project's bench is, for Digital, the breadboard and its 5 V
   supply, for Analog the same with a function generator (FG1) and an oscilloscope (OSC1) above the breadboard, not wired
-  (`core/analog-bench.js`): Check Circuit says of it `FG1 (Function generator) joins nothing` and `OSC1 (Oscilloscope) joins
-  nothing`, two warnings, true until each is wired, and its run says nothing. The type is only where the project begins: it is
+  (`core/analog-bench.js`): Check Circuit gives no warning of it, an instrument with no lead on anything being one the bench has
+  at hand (the circuits' reference, [The checks](user/en/circuits-reference.md#the-checks)), nor does its run. The type is only where the project begins: it is
   not kept, and every part is there in both. The stores take it as `circuitType` and the MCP's `list_examples` and
   `new_project` as `circuit_type`, with `start` circuit alone, one rule and one message (`circuit type analog: a circuit's
   alone (start circuit)`, `no circuit type 'x' (the circuit types: digital, analog)`, `rc-circuit is an example of circuit type

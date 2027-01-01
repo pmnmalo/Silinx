@@ -786,7 +786,8 @@ part or wire:
   whenever they differ; its joining the supply's + and − is an error, #9237); an I²C part's SCL or SDA with no pull-up, the same two ways;
   an LED that can never light (its anode and cathode on the same net, or reversed between the rails), a display's
   common on the wrong rail; a shield on no board it fits; a part or a wire end
-  that joins nothing; a 3-state output on a net something else drives; a part with a supply of its own (an LCD, a servo, a sensor, an
+  that joins nothing (not an instrument, the oscilloscope, the function generator, the voltmeter or the logic probe, while none
+  of its leads touches anything: it waits on the bench, #12125); a 3-state output on a net something else drives; a part with a supply of its own (an LCD, a servo, a sensor, an
   SD card…) not powered, or with a signal it needs driven by nothing; the LCD's RW not on GND; a KiCad part drawn only; a pin a
   microcontroller reads as it starts held at the level that keeps its program from running (#10123); a Nucleo's pin that reaches
   only the ST-LINK until its solder bridges are changed; a design's port on another kind's part of its board (#8356); an IC whose gates are partly unused is not warned (their inputs unwired are the bench's habit),

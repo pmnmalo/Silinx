@@ -106,7 +106,8 @@ const OTHERS = [
   sevenSeg('seg7-cc', '7-segment display, common cathode', false), sevenSeg('seg7-ca', '7-segment display, common anode', true),
   ledBar(10),
   // a logic probe (#3900): it shows its tip's level (H, L, open, X) and records it in the waveforms; no port of the HDL
-  { type: 'probe', title: 'Logic probe', kind: 'probe', pins: [pin(1, 'tip', 'probe', 0, 0)] },
+  // (`instrument`, #12125: a part that only measures, or feeds a signal by hand; Check says nothing of one with no wire)
+  { type: 'probe', title: 'Logic probe', kind: 'probe', instrument: true, pins: [pin(1, 'tip', 'probe', 0, 0)] },
   // a character LCD 16×2 (#5330, core/circuit-lcd.js)
   LCD_1602,
   // a graphic OLED 128×64 on I²C (#5336, core/circuit-oled.js)

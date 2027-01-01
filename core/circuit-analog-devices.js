@@ -8,7 +8,7 @@ const p = (n, name, dir, dx, dy) => ({ n, name, dir, dx, dy });
 /** A function generator: OUT against COM, 50 Ω; its values: frequency, its low and high levels, its duty cycle; its wave. */
 export const FUNCTION_GENERATOR = {
   // (its COM earthed, as a bench generator's: the circuit's GND)
-  type: 'function-generator', title: 'Function generator', kind: 'analog', prefix: 'FG', pins: [p(1, 'OUT', 'analog', 0, 0), { ...p(2, 'COM', 'gnd', 1, 0), supply: true }],
+  type: 'function-generator', title: 'Function generator', kind: 'analog', instrument: true, prefix: 'FG', pins: [p(1, 'OUT', 'analog', 0, 0), { ...p(2, 'COM', 'gnd', 1, 0), supply: true }],
   values: [{ prop: 'hz', label: 'Frequency (Hz)', unit: 'Hz', min: 0.1, max: 1e6, default: 1000 }, { prop: 'vhigh', label: 'High level (V)', unit: 'V', min: -10, max: 10, default: 5 },
     { prop: 'vlow', label: 'Low level (V)', unit: 'V', min: -10, max: 10, default: 0 }],
   // (its duty cycle turned while running: a PWM's, an LED dimmed)

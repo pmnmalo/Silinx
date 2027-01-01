@@ -37,8 +37,8 @@ microcontroller and the board's own wiring, from each pin to its header's pin, i
 supply; a double click on it opens the program.
 
 **Check** says in the console what a teacher would point at on the bench: a short circuit, a chip not powered, a
-floating input, an open collector output with no pull-up, an LED that can never light, a part that joins nothing. A
-click on a message selects the part.
+floating input, an open collector output with no pull-up, an LED that can never light, a part that joins nothing (but
+an instrument, such as the oscilloscope, may wait on the bench unwired). A click on a message selects the part.
 
 ## Analog parts
 
