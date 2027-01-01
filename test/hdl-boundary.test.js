@@ -22,6 +22,7 @@ const FRONT_END = new Set([
   'instance-count.js',   // (#10643)
   'pad-attrs.js',   // (a pad's settings given in the source: #10901)
   'elab-bounds.js',   // (the bounds of a VHDL expression's value: #11339)
+  'elab-real.js',   // (a Verilog real given to bits: #11973)
   'elab-call.js', 'elab-defparam.js', 'elab-expr.js', 'elab-instance.js', 'elab-stmt.js', 'elaborate.js',
   'vhdl-overloaded.js',   // (the packages' functions a design overloads: #11989)
   'elab-sign.js', 'elab-length.js', 'elab-position.js',   // (the sign of VHDL's vectors, out of elab-expr.js: #9952)
