@@ -516,7 +516,7 @@ function evalBin1(n, ctx, a) {
         // (numeric_std's std_match: false for operands of different lengths, or of none)
         if (n.match === 'std' && (a.w !== b.w || !a.w)) return V.ZERO;
         if (n.match) {
-          const m = V.matchEq(A, B);
+          const m = V.matchEq(A, B, n.match === 'num');
           return m.x ? (n.match === 'std' ? V.ZERO : m) : o === '==' ? m : V.fromBool(!m.v);   // (std_match: a boolean)
         }
         const eq = A.v === B.v && A.x === B.x && (A.d || 0n) === (B.d || 0n) && !(n.exact && (A.h || B.h) && weakApart(n, A, B, ctx));

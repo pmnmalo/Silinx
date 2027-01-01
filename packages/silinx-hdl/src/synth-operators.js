@@ -4,6 +4,7 @@
 // them. Isomorphic (no DOM, no Node APIs).
 import * as V from './values.js';
 import { esign, lit, signedInt } from './synth-verilog.js';
+import { walk } from './bound-walk.js';
 
 /** { asSign, bin, lowBits, narrowIndex, posExpr, truth, un } of toVerilog. */
 export function mountOperators(ctx) {
@@ -126,6 +127,24 @@ export function mountOperators(ctx) {
     return { x: `((${c.x} < 0) ? ${shift(other, `(-(${c.x}))`)} : ${shift(o, c.x)})`, w, s };
   }
 
+  // ?=, ?/= and std_match (#11992): the '-' bits of a constant operand left out of the comparison. A constant with an X, a Z, a W or a U
+  // is equal to no value of the hardware's, as in a case?. (A '-' chosen as it runs, of a table's row, is not known here.)
+  function matching(n, A, B, cw, os) {
+    const dashes = v => (Array.isArray(v) ? v.some(dashes) : !!v?.d), ne = n.o === '!=';
+    if (n.match === 'std' && (n.a.t.w !== n.b.t.w || !n.a.t.w)) return { x: "1'b0", w: 1, s: false };
+    const at = [n.a, n.b].map(x => {
+      if (x.k === 'c') return V.resize(V.withSign(x.val, os), cw, os);
+      walk(x, y => { if (y.k === 'c' && dashes(y.val)) fail("a comparison with a '-' chosen as it runs (?=, ?/=, std_match) cannot be synthesized", n); });
+      return null;
+    });
+    const all = (1n << BigInt(cw)) - 1n, dash = at.reduce((m, v) => m | BigInt(v?.d || 0), 0n), bad = at.reduce((m, v) => m | BigInt(v?.x || 0), 0n) & ~dash;
+    if (bad && (!ne || n.match === 'num')) return { x: "1'b0", w: 1, s: false };
+    const care = all & ~(dash | bad), op = ne ? '!=' : '==';
+    if (care === all) return { x: `(${A} ${op} ${B})`, w: 1, s: false };
+    const hex = v => `${cw}'h${v.toString(16)}`, side = (v, x) => (v ? hex(v.v & care) : `(${x} & ${hex(care)})`);
+    return { x: `(${side(at[0], A)} ${op} ${side(at[1], B)})`, w: 1, s: false };
+  }
+
   // (a: its left operand written, if it is already: e writes a chain of operators in a loop, #3375)
   function bin(n, ctx, a = null) {
     const o = n.o, t = n.t;
@@ -139,7 +158,7 @@ export function mountOperators(ctx) {
       const cw = Math.max(n.cw || 0, a.w, b.w);
       const A = sized(fit(a.x, a.w, os, cw, a.s), cw), B = sized(fit(b.x, b.w, os, cw, b.s), cw);
       const op = o === '===' ? '==' : o === '!==' ? '!=' : o;
-      if (n.match) fail('std_match / matching comparison not supported by synthesis', n);
+      if (n.match) return matching(n, A, B, cw, os);
       return { x: os ? `(${S(A, cw)} ${op} ${S(B, cw)})` : `(${A} ${op} ${B})`, w: 1, s: false };
     }
     const A = fit(a.x, a.w, s, w, a.s);

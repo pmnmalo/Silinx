@@ -233,7 +233,7 @@ export function mountExprs(G) {
           const all = (1n << BigInt(cw)) - 1n, dash = n.match ? a.d | b.d : 0n, bad = n.match ? (a.x | b.x) & ~dash : 0n;
           const care = all & ~(dash | bad), ne = o === '!=' || o === '!==';
           // (?= with an x or a z that is no '-': 0 or unknown, given as 0; ?/=: 1 where a known bit differs, else unknown)
-          if (bad && !ne) return '0';
+          if (bad && (!ne || n.match === 'num')) return '0';
           if (!n.match && ((a.x ^ b.x) | (a.z ^ b.z) | (a.d ^ b.d)) & care) return ne ? '1' : '0';
           if (!care) return ne ? '0' : '1';
           return `(uint64_t)((${ext(n.a, ctx, cw, os)} & ${hex(care, cw)}) ${ne ? '!=' : '=='} (${ext(n.b, ctx, cw, os)} & ${hex(care, cw)}))`;
