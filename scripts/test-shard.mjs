@@ -8,7 +8,7 @@
 //   → runs node --test with those options on the files of part i of n (the unit tests, UNIT_DIRS; with --ui the UI
 //     tests, test/ui/*.test.js, #912; with --usability the usability tests, test/usability/*.test.js, #5148); --dry-run
 //     prints the parts and their estimated times instead (--list: each part's files too, #5295)
-//     (--light: the unit tests but the toolchain's heaviest, HEAVY, which CI runs on Linux only, #3124)
+//     (--light: the unit tests but those CI runs on Linux only: the toolchain's heaviest, HEAVY, #3124, and other long ones, LONG, #11478)
 //   node scripts/test-shard.mjs --matrix
 //   → prints CI's unit jobs' matrix, by UNIT_PARTS, as a job's outputs (#11452): parts, shards and exclude, JSON
 //
@@ -84,6 +84,59 @@ export const HEAVY = [
   'test/verify-abc.test.js',
 ];
 
+/** Other long unit tests CI runs on Linux only (#11478): over a minute each, they compute (the synthesis, the placement, the
+ *  simulation, the layout of a drawing) and say nothing of the system they run on; 40% of Windows's and macOS's unit tests'
+ *  time, and none failed on one of those alone in the 22 failed runs of CI from 14 to 31 December 2026. Not here, however long:
+ *  a test of a project on disk, a server, processes, threads, memory or the system's compiler, and a quick build of each family
+ *  (test/test-shard.test.js names it). A new long test that says something of the system stays out. */
+export const LONG = [
+  'test/c-agg-mem.test.js', 'test/c-chain.test.js', 'test/c-float-units.test.js', 'test/c-mul-blocks.test.js', 'test/c-ports.test.js',
+  'test/circuit-ff-controls.test.js', 'test/circuit-model-decoders.test.js', 'test/circuit-model-mux.test.js', 'test/circuit-to-sch.test.js',
+  'test/compiled-sim.test.js', 'test/compiled-words.test.js', 'test/concat-variable-part.test.js', 'test/constraint-paths.test.js',
+  'test/constraints-said.test.js', 'test/designs-corpus-fixes.test.js', 'test/diagram-corpus-synth.test.js', 'test/diff-synth-resets.test.js',
+  'test/ecp5-netlist-micro80.test.js', 'test/ecp5-netlist.test.js', 'test/ecp5-routed.test.js', 'test/emulate-boards.test.js',
+  'test/examples-ecp5.test.js', 'test/examples-edge-spartan6.test.js', 'test/examples-gatemate.test.js', 'test/examples-gowin-1k.test.js',
+  'test/examples-gowin-20k.test.js', 'test/examples-gowin-25k.test.js', 'test/examples-gowin.test.js', 'test/examples-machxo2.test.js',
+  'test/examples-mimas-v2.test.js', 'test/examples-nexus.test.js', 'test/examples-pixel-clock.test.js', 'test/examples-s3e-kit.test.js',
+  'test/examples-sv-2.test.js', 'test/examples-sv-cyclone5.test.js', 'test/examples-sv-gowin.test.js', 'test/examples-sv.test.js',
+  'test/examples-tb-levels.test.js', 'test/examples-xc3s1600e.test.js', 'test/flow-ide.test.js', 'test/for-own-variable.test.js',
+  'test/fpga-bit-starts.test.js', 'test/gatemate-netlist-micro80.test.js', 'test/gatemate-netlist.test.js', 'test/gowin-diff-io.test.js',
+  'test/gowin-dsp-registers.test.js', 'test/gowin-mixed-widths.test.js', 'test/gowin-netlist-micro80.test.js', 'test/gowin-netlist.test.js',
+  'test/gowin-routed.test.js', 'test/gowin-write-data.test.js', 'test/hdl-to-sch-micro80.test.js', 'test/hdl-to-sch.test.js',
+  'test/hls-fft-float-hdl.test.js', 'test/hls-fft-hdl.test.js', 'test/hls-fir-hdl.test.js', 'test/hls-fir-structure.test.js',
+  'test/ice40-netlist.test.js', 'test/ila-insert.test.js', 'test/ila.test.js', 'test/inout-read-lattice.test.js', 'test/inout-read-others.test.js',
+  'test/inout-read-spartan.test.js', 'test/io-attributes.test.js', 'test/lang-vhdl-aggregate-slices.test.js', 'test/lang-vhdl-arith-integer.test.js',
+  'test/lang-vhdl-arith-shift.test.js', 'test/lang-vhdl-open-elements.test.js', 'test/lang-vhdl-part-edge.test.js',
+  'test/lang-vhdl-record-convert.test.js', 'test/lint-drivers-calls.test.js', 'test/lint-drivers-loops.test.js', 'test/long-if-synth.test.js',
+  'test/loop-write-back-synth.test.js', 'test/memory-style.test.js', 'test/nexus-netlist-micro80.test.js', 'test/nexus-netlist.test.js',
+  'test/nexus-ram-yosys.test.js', 'test/open-flow-arty-a7-server.test.js', 'test/open-flow-arty-z7-server.test.js',
+  'test/open-flow-cmod-a7-server.test.js', 'test/open-flow-cora-z7-07s-server.test.js', 'test/open-flow-cora-z7-server.test.js',
+  'test/open-flow-spartan7-server.test.js', 'test/open-flow-xc7-server.test.js', 'test/open-flow-zynq-server.test.js',
+  'test/pad-readers-families.test.js', 'test/pad-readers.test.js', 'test/pad-settings.test.js', 'test/part-of-part-forms.test.js',
+  'test/part-of-part-write.test.js', 'test/path-drawing.test.js', 'test/pin-standards.test.js', 'test/pll-cyclone5-bits.test.js',
+  'test/pll-cyclone5.test.js', 'test/port-ranges-lattice.test.js', 'test/port-ranges-others.test.js', 'test/port-ranges-spartan.test.js',
+  'test/power.test.js', 'test/primitives-flow.test.js', 'test/pull-cells.test.js', 'test/resource-check.test.js', 'test/rom-luts.test.js',
+  'test/s6-bram-defaults.test.js', 'test/s6-carry-constant-flow.test.js', 'test/s6-dsp-netlist.test.js', 'test/s6-dsp-timing.test.js',
+  'test/s6-f7-loop.test.js', 'test/s6-faster-pins.test.js', 'test/s6-inverted-clocks.test.js', 'test/s6-opposite-init.test.js',
+  'test/s6-pack.test.js', 'test/s6-pad-drives.test.js', 'test/s6-srl-cascade.test.js', 'test/s6-tristate-flow.test.js', 'test/s6-xdl-mem.test.js',
+  'test/s6-xdl.test.js', 'test/schbeautify-sheet-micro80-columns.test.js', 'test/schbeautify-sheet-micro80.test.js', 'test/schbeautify.test.js',
+  'test/schchannels.test.js', 'test/schematic-corpus-synth.test.js', 'test/signal-parameter-bounds.test.js', 'test/sim-direct.test.js',
+  'test/sim-model-postsynth.test.js', 'test/sim-model-synth-vga.test.js', 'test/sim-model-vga.test.js', 'test/sim-model.test.js',
+  'test/slice-estimate.test.js', 'test/sv-writer.test.js', 'test/symlib-mux.test.js', 'test/symlib.test.js', 'test/synth-brams-s6.test.js',
+  'test/synth-carry-delay.test.js', 'test/synth-case-complete.test.js', 'test/synth-case-constants.test.js', 'test/synth-case-expression.test.js',
+  'test/synth-cmp.test.js', 'test/synth-constant-blocks.test.js', 'test/synth-dsp.test.js', 'test/synth-front.test.js',
+  'test/synth-full-case.test.js', 'test/synth-idle-inouts.test.js', 'test/synth-inout-kept.test.js', 'test/synth-inout-part.test.js',
+  'test/synth-leave.test.js', 'test/synth-loop-small-reg.test.js', 'test/synth-open-domains.test.js', 'test/synth-output-arguments.test.js',
+  'test/synth-shared-loop-variable.test.js', 'test/synth-shifts.test.js', 'test/synth-signed-case.test.js', 'test/synth-tristate.test.js',
+  'test/techview.test.js', 'test/timing-bounds-s6.test.js', 'test/timing-bounds.test.js', 'test/timing-inverted-clock.test.js',
+  'test/timing-pads.test.js', 'test/timing-paths.test.js', 'test/timing-untimed.test.js', 'test/unisim-s6.test.js', 'test/verify.test.js',
+  'test/xc7-netlist.test.js', 'test/xc7-routed-nexys-a7.test.js', 'test/xc7-routed.test.js', 'test/xc7-srl.test.js', 'test/zybo-z7-10-routed.test.js',
+  'test/zynq-routed.test.js',
+];
+
+/** Whether CI runs a unit test file on Linux only (--light: the others). */
+export const linuxOnly = f => HEAVY.includes(f) || LONG.includes(f);
+
 /** The test files of a folder (dir 'test', the UI tests' 'test/ui'), relative to the root with '/', sorted. */
 export function testFiles(root = ROOT, dir = 'test') {
   return fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.test.js')).sort().map(f => `${dir}/${f}`);
@@ -136,7 +189,7 @@ function main() {
   const ui = args.includes('--ui'), light = args.includes('--light'), usability = args.includes('--usability');
   const rest = args.filter(a => a !== '--ui' && a !== '--light' && a !== '--usability');
   const dry = rest.includes('--dry-run'), list = rest.includes('--list');
-  const files = usability ? testFiles(ROOT, 'test/usability') : ui ? testFiles(ROOT, 'test/ui') : unitFiles(ROOT).filter(f => !light || !HEAVY.includes(f));
+  const files = usability ? testFiles(ROOT, 'test/usability') : ui ? testFiles(ROOT, 'test/ui') : unitFiles(ROOT).filter(f => !light || !linuxOnly(f));
   const w = weights(files, readTimings());
   const parts = balance(files, w, shard.n);
   if (dry) {

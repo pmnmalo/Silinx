@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { testFiles, unitFiles, UNIT_DIRS, UNIT_TESTS, HEAVY, weights, balance, parseShard, readTimings, unitMatrix, UNIT_PARTS, TIMINGS } from '../scripts/test-shard.mjs';
+import { testFiles, unitFiles, UNIT_DIRS, UNIT_TESTS, HEAVY, LONG, linuxOnly, weights, balance, parseShard, readTimings, unitMatrix, UNIT_PARTS, TIMINGS } from '../scripts/test-shard.mjs';
 import { merge, readParts, sameSpeed } from '../scripts/update-test-timings.mjs';
 import { addFileTime } from '../scripts/test-times-reporter.mjs';
 
@@ -60,6 +60,28 @@ test('test shard: the heaviest unit tests (HEAVY): existing files, about half th
   assert.deepEqual(files.filter(f => w[f] >= 15 * 60).map(f => `${f}: ${w[f]} s, split it (#3124, #6991)`), []);
 });
 
+// #11478: the other long ones, on Linux only too: they exist, none of them twice; what says something of the system is in
+// neither list, and each family of the toolchain keeps a quick build on the three systems
+const QUICK = {
+  'Spartan-3E': 'open-flow-parts', 'Spartan-6': 's6-nextpnr-pack', iCE40: 'open-flow-ice40-server', ECP5: 'open-flow-ecp5-server', Gowin: 'open-flow-gowin-server',
+  GateMate: 'gatemate', 'MachXO2, MachXO3': 'machxo2', '7-series': 'open-flow-xc7-seeds-server', 'Cyclone V': 'mistral', Nexus: 'nexus',
+};
+const OF_THE_SYSTEM = ['boards-cora-z7-07s', 'c-mem', 'c-processes', 'circuit-xst', 'grade-bench', 'grade-zynq-fn', 'hls-blackbox-flow', 'nextpnr-xc7-memory', 'open-flow',
+  'related-tests', 's6-devices', 's6-research', 'synthesis-log-warnings', 'system-example', 'yosys-workers'];
+test('#11478 test shard: the other long unit tests on Linux only (LONG): existing files, a quick build of each family and the tests of the system left in', () => {
+  const files = unitFiles(), t = readTimings();
+  assert.deepEqual(LONG, [...new Set(LONG)].sort(), 'sorted, each once');
+  for (const f of LONG) assert.ok(files.includes(f), `${f}: not a unit test file`);
+  assert.deepEqual(LONG.filter(f => HEAVY.includes(f)), [], 'in one list only');
+  for (const [family, n] of Object.entries(QUICK)) {
+    const f = `test/${n}.test.js`;
+    assert.ok(files.includes(f) && !linuxOnly(f), `${family}: ${f}`);
+    assert.ok(t[f] < 120, `${family}: ${f} takes ${t[f]} s`);
+  }
+  for (const n of OF_THE_SYSTEM) assert.ok(files.includes(`test/${n}.test.js`) && !linuxOnly(`test/${n}.test.js`), n);
+  assert.deepEqual(files.filter(linuxOnly), [...HEAVY, ...LONG].sort());
+});
+
 // the parts of the repository's files by its timings: within a fifth of each other, or the longest file's time
 function assertBalanced(files, t, n) {
   const w = weights(files, t);
@@ -93,7 +115,7 @@ test('test shard: the repository\'s timings — measured files that exist, in se
     assert.ok(typeof t[f] === 'number' && t[f] >= 0, `${f}: ${t[f]}`);
   }
   assert.deepEqual(keys, [...keys].sort(), 'sorted (a refresh changes only the times)');
-  const light = files.filter(f => !HEAVY.includes(f));
+  const light = files.filter(f => !linuxOnly(f));
   for (const [os, n] of Object.entries(UNIT_PARTS)) assertBalanced(os === 'ubuntu-latest' ? files : light, t, n);
   assertBalanced(light, t, 3);
   assertBalanced(uiFiles, t, 10);   // (CI's ten parts per interface, #11243; eight since #9511, seven since #8470)
@@ -111,12 +133,12 @@ test('test shard: the repository\'s timings — measured files that exist, in se
 // 2026-12-28); well under the job's 90, so that the timings refreshed, or a test's time grown, say it here and not at a release
 const SLOWEST = { 'ubuntu-latest': 1.38 / 2.82, 'windows-latest': 1.95 / 2.82, 'macos-latest': 0.612 };
 test('test shard: a unit part well under its job\'s 90 minutes on the slowest runner seen (#11452)', () => {
-  const files = unitFiles(), t = readTimings(), light = files.filter(f => !HEAVY.includes(f));
+  const files = unitFiles(), t = readTimings();
   assert.deepEqual(Object.keys(SLOWEST).sort(), Object.keys(UNIT_PARTS).sort());
-  const longest = (os, n) => { const l = os === 'ubuntu-latest' ? files : light; return Math.max(...balance(l, weights(l, t), n).map(p => p.time)) / 60 * SLOWEST[os]; };
+  const longest = (os, n, runs = f => !linuxOnly(f)) => { const l = os === 'ubuntu-latest' ? files : files.filter(runs); return Math.max(...balance(l, weights(l, t), n).map(p => p.time)) / 60 * SLOWEST[os]; };
   for (const [os, n] of Object.entries(UNIT_PARTS)) assert.ok(longest(os, n) < 75, `${os}: a part of ${longest(os, n).toFixed(0)} min on a slow runner: one more in UNIT_PARTS`);
-  // the parts of before, nine and eight: what was cancelled at 90 minutes is told
-  for (const [os, n] of [['ubuntu-latest', 9], ['windows-latest', 8]]) assert.ok(longest(os, n) > 75, `${os}, ${n} parts: ${longest(os, n).toFixed(0)} min`);
+  // the parts of before, nine and eight (Windows's with LONG's files too, #11478): what was cancelled at 90 minutes is told
+  for (const [os, n] of [['ubuntu-latest', 9], ['windows-latest', 8]]) assert.ok(longest(os, n, f => !HEAVY.includes(f)) > 75, `${os}, ${n} parts: ${longest(os, n).toFixed(0)} min`);
 });
 
 test('test shard: the matrix of CI\'s unit jobs (#11452): each system\'s parts once, the ones past its number excluded', () => {
@@ -142,13 +164,13 @@ test('test shard: the command line — the dry run lists the parts, a part runs 
   assert.equal(lines.length, 4);
   lines.forEach((l, k) => assert.match(l, new RegExp(`^${k + 1}/4: \\d+ files, ~\\d+ min$`)));
   assert.equal(lines.reduce((s, l) => s + Number(/: (\d+) files/.exec(l)[1]), 0), unitFiles().length);
-  // --light (#3124): the parts of the unit tests but HEAVY
+  // --light (#3124): the parts of the unit tests but HEAVY and LONG (#11478)
   const light = run('1/3', '--light', '--dry-run');
   assert.equal(light.status, 0, light.stderr);
   assert.equal(light.stderr, '', 'no warnings');
   const lightLines = light.stdout.trim().split('\n');
   assert.equal(lightLines.length, 3);
-  assert.equal(lightLines.reduce((s, l) => s + Number(/: (\d+) files/.exec(l)[1]), 0), unitFiles().filter(f => !HEAVY.includes(f)).length);
+  assert.equal(lightLines.reduce((s, l) => s + Number(/: (\d+) files/.exec(l)[1]), 0), unitFiles().filter(f => !linuxOnly(f)).length);
   // the UI tests' parts (#912): every UI file in one of them
   const uiDry = run('2/4', '--ui', '--dry-run');
   assert.equal(uiDry.status, 0, uiDry.stderr);

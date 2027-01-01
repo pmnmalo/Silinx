@@ -81,8 +81,8 @@ jobs:
   # the unit tests, in parts at once of about the same time (scripts/test-shard.mjs, by each file's time in
   # test/timings.json, #573), as many on each system as UNIT_PARTS there says (#11452): on Linux all of them, on macOS and
   # Windows but the toolchain's heaviest tests (HEAVY in scripts/test-shard.mjs, --light: the whole open flow on every feature,
-  # device and example, the post-place & route models, the synthesis on the corpus), about 40% of the time
-  # (#3124). A part takes as long as its longest file at least (its tests one after another): a file over 15 minutes
+  # device and example, the post-place & route models, the synthesis on the corpus, #3124) and the other long ones that say
+  # nothing of the system (LONG there, #11478), about 70% of the time together. A part takes as long as its longest file at least (its tests one after another): a file over 15 minutes
   # is split (test/open-flow*.test.js, test/sim-model-par*.test.js, #3124). The Linux parts upload each file's time,
   # to refresh the timings now and then:
   # node scripts/update-test-timings.mjs <run id>. The end of the output lists each file's time, and a file
