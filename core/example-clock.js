@@ -51,6 +51,46 @@ begin
     "            if rst = '1' then\n                pace <= 0;\n                half <= '0';\n                hc <= 0;\n                vc <= 0;\n                hvis <= '1';\n                vvis <= '1';\n                vis  <= '1';\n            elsif half = '1' then\n                if hc = H_TOTAL - 1 then\n"],
 ] });
 
+// vga_sync.vhd's pixel enable, [the example's lines, those with the clock made] (#12183): the example's has no flip-flop for a pixel every
+// cycle; with the clock made it has the one its reset holds at '0', as every board's had before
+const HALF_ZERO = "    signal half : STD_LOGIC := '0';\n";
+const ENABLE = [
+  [`${HALF_ZERO}    signal hc `, `${HALF_ZERO}    signal pace : integer range 0 to DIV - 1 := 0;\n    signal hc `],
+  [`        variable h, v : STD_LOGIC;
+    begin
+        if rising_edge(clk) then
+`, `        variable h, v : STD_LOGIC;
+    begin
+        if rising_edge(clk) then
+            -- the pixel enable: one cycle in DIV (the cycle after pace's DIV - 2)
+            if pace = DIV - 1 then pace <= 0; else pace <= pace + 1; end if;
+            if DIV = 1 or pace = DIV - 2 then half <= '1'; else half <= '0'; end if;
+`],
+  [`    -- the pixel enable: every cycle, or one in DIV (the cycle after pace's DIV - 2)
+    each: if DIV = 1 generate
+        half <= '1';
+    end generate;
+    some: if DIV > 1 generate
+        process (clk)
+            variable pace : integer range 0 to DIV - 1 := 0;
+        begin
+            if rising_edge(clk) then
+                if pace = DIV - 2 then half <= '1'; else half <= '0'; end if;
+                if pace = DIV - 1 then pace := 0; else pace := pace + 1; end if;
+            end if;
+        end process;
+    end generate;
+
+    pixel  <= half;
+`, '    pixel  <= half;\n'],
+];
+// all of them, or the text as it is (k 0, to the clock made: null when it is neither the example's nor an earlier project's)
+const swapEnable = (text, k) => {
+  const all = (x) => ENABLE.every((e) => text.includes(e[x]));
+  if (k ? all(1) : all(0) && !all(1)) return ENABLE.reduce((t, e) => t.replace(e[k], () => e[1 - k]), text);
+  return k || all(1) ? text : null;
+};
+
 // (rst: '1' until LOCKED, then two edges of the made clock more; back to '1' at once when the lock is lost)
 const source = ({ what, how, library, decls = '', body, why = ['the board\'s clock is', 'slower than the 25.175 MHz of a pixel of 640x480 at 60 Hz.'] }) => `----------------------------------------------------------------------------------
 -- Silinx example (vga): the pixels' clock, made by the ${what}: ${why[0]}
@@ -183,7 +223,7 @@ const swap = (name, text, k, limit) => {   // k 0: the example's lines to the ma
     if (out.split(e[k]).length !== 2) return null;
     out = out.replace(e[k], () => e[1 - k]);
   }
-  return out;
+  return name === 'vga_sync.vhd' ? swapEnable(out, k) : out;
 };
 // the example's lines from those of a made clock, whatever its limit; null: they are not a made clock's
 const exampleLines = (name, text) => LIMITS.map((l) => swap(name, text, 1, l)).find((x) => x !== null) ?? null;

@@ -1462,7 +1462,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   25.2 MHz; the boards of a 25, 50 or 100 MHz clock keep it, 25.000 MHz a pixel, 0.7 % slow, which monitors take for 25.175, and the Tang Nano 4K + VGA
   its 27 MHz, its PLL, the PLLVR, not in Silinx's gowin_pack): such a project has one more source, `vga_clock.vhd`, in VHDL as the example's others, and vga.vhd clocks its pixels
   with it where CLK_HZ is under 25 MHz (37.5 MHz on the Papilio One and the Tang boards, 50 MHz on the OrangeCrab), so the test bench, which gives 50 MHz, runs with the clock past it; the design is in reset
-  until that clock is locked (vga_sync.vhd's counters, the pulses and the colour); every other board's
+  until that clock is locked (vga_sync.vhd's counters, the pulses and the colour); on a board whose own clock is a pixel's, the pixel enable is always '1', with no flip-flop (#12183); every other board's
   project is the example's; Design Properties and Change… put it in, change it for another family's or take it away with the
   board and say so, and leave both files as they are when the user changed one there), and in the
   Preferred Language the user set (by default Settings ▸ Device Languages' FPGA one, #7192): its drawings follow it, their
