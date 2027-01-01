@@ -5981,7 +5981,7 @@ end;
 --> sim note true
 --> sim note false
 
---# ali-str-down | 4.3.3 | legal | an alias of a string in the other direction | known #12087
+--# ali-str-down | 4.3.3 | legal | an alias of a string in the other direction | known #12140
 library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
 entity t is end;
 architecture a of t is
@@ -6053,7 +6053,7 @@ end;
 --> sim note hxyzo
 --> sim note qxyzo
 
---# fun-str | 2.1 | legal | a function of a string that gives a string | known #12088
+--# fun-str | 2.1 | legal | a function of a string that gives a string
 library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
 entity t is end;
 architecture a of t is
@@ -6071,6 +6071,7 @@ end;
 --> sim note true
 --> sim note true
 --> sim note true
+--> synth taken
 
 --# ovl-sig-sub | 2.3 | legal | functions told apart by signals of a subtype and of bit | known #12084
 library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
@@ -6213,7 +6214,7 @@ process begin for i in 0 to 15 loop x <= to_unsigned(i, 4); wait for 1 ns; repor
 --> sim note 2
 --> sim note 4
 
---# ch-fun | 2.1 | legal | a function of a character that gives a character | known #12088
+--# ch-fun | 2.1 | legal | a function of a character that gives a character
 entity t is end;
 architecture a of t is function ch(x : character) return character is begin return x; end;
 function nx(x : character) return character is begin return character'succ(x); end;
@@ -6224,6 +6225,7 @@ begin process variable c : character; begin c := ch('a'); report character'image
 --> sim note true
 --> sim note true
 --> sim note 'b'
+--> synth taken
 
 --# proc-16 | 9.2 | legal | a process that repeats 16 times with no wait, then waits | known #12089
 entity t is end;

@@ -1,7 +1,7 @@
 // The languages' standards, by small designs of our own (#11957, test/standards/): each one legal, which Silinx takes with
 // the right values (GHDL's or Icarus's, compared when it was written), or illegal, which it refuses, beside its clause.
-// What Silinx says of each is asserted whole: Check Syntax's errors and warnings, the simulation's messages, the
-// synthesis's front end. What Silinx does wrong today is marked with its issue, "known #N": its
+// What Silinx says of each is asserted whole: Check Syntax's errors and warnings, the simulation's warnings and messages, the
+// errors and warnings of the synthesis's front end (not Yosys's, which is not run). What Silinx does wrong today is marked with its issue, "known #N": its
 // correction takes the mark away. `node test/standards/update.mjs` writes what Silinx says now: read the difference.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
