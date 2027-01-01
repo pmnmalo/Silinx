@@ -3,13 +3,16 @@
 // chosen once, kept, asked for again when forgotten or gone; opened at the cable's settings, an Arduino waited for, closed
 // before opened again, and when the run is over early (its view closed, its worker failed); a port that does not open, one that fails; the board's bytes both ways while the bench runs, the
 // lag, the pause not counted, the board gone; the console's lines in Portuguese.
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { noTimersLeft } from './timers-left.js';
 import { choosePorts, forgetPort, joinPorts } from '../web/js/bench-real-ports.js';
 import { startSystemRun } from '../web/js/bench-remote.js';
 import { hostSystemRun } from '../core/bench-host.js';
 import { withRealDevices } from '../core/bench-real.js';
 import { systemInputs } from '../core/bench-run.js';
+
+after(() => noTimersLeft());   // (a run over early ends the wait for its board's start, #11478)
 
 const MS = 1e9;
 const uart = name => ({ name, kind: 'uart', baud: 19200, frame: '7E1' });

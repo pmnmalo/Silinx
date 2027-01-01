@@ -3,11 +3,14 @@
 // awareness everyone else, a follower's update nobody (read only); who joins and leaves told; the first message
 // checked (the role's, the version, a client id), the time to it; the limits (rooms, followers); a room ended with its
 // owner, by Stop Sharing or the connection lost. The rooms over the server's WebSockets: test/collab.test.js.
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { noTimersLeft } from './timers-left.js';
 import { collabRooms, ROOM_LIMITS, OWNER_LOST, AWARENESS_DROPPED } from '../core/collab-room.js';
 import { KIND, PROTOCOL, NOT_SHARED, fromFrame, toFrame, senderOf } from '../core/collab-client.js';
 import { ROOM_RE } from '../core/collab-link.js';
+
+after(() => noTimersLeft());   // (a first message refused ends the wait for one, #11478)
 
 // a participant: what it was sent (text as JSON, binary as bytes), how it was closed
 function socket() {

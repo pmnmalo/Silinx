@@ -418,7 +418,10 @@ export const COLLAB_TOOLS = [
           if (l.via === 'host') {
             session = await followRoom({ url: 'silinx-host:', room: l.room, key: l.key, sign: l.sign, owner: l.owner ?? null, user, ...await hostedWay(l) });
           } else session = await followRoom({ url: relayUrl(origin, 'follow'), room: l.room, key: l.key, sign: l.sign, owner: l.owner ?? null, user, WebSocket: await WebSocketImpl() });
-          await Promise.race([session.ready, new Promise((_, no) => setTimeout(() => no(new Error('the project did not arrive (is its owner still sharing it?)')), ARRIVE_MS))]);
+          let late;
+          try {
+            await Promise.race([session.ready, new Promise((_, no) => { late = setTimeout(() => no(new Error('the project did not arrive (is its owner still sharing it?)')), ARRIVE_MS); })]);
+          } finally { clearTimeout(late); }
         } catch (e) { session?.close(); throw toolError(`cannot follow: ${e.message}`); }
         // (who is in it comes right after the project: the owner awaited a little)
         for (let t = 0; t < 40 && !session.owner(); t++) await new Promise(r => setTimeout(r, 25));
