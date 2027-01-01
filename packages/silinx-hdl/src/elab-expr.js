@@ -12,7 +12,8 @@ import { edgeOperand, partOf, walk, watched } from './bound-walk.js';
 import { SimError, againstMessage, evalE, strToVal, bitpos, locFrame } from './interp.js';
 import { dashBits, mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_ELEMENTS } from './util.js';
-import { partType, strBounds } from './vhdl-strings.js';
+import { openPart, partType, strBounds } from './vhdl-strings.js';
+import { boundNode } from './elab-strrun.js';
 import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, exprText, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
@@ -467,7 +468,7 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   // a slice of a string (s(1 to n), n known at run time too): a string
   if (base.t.kind === 'str') {
     const known = left.k === 'c' && right.k === 'c' && !left.val.x && !right.val.x;   // (its length: an aggregate's with others, #12087)
-    return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: known ? { ...STR, ...partType(base.t, dir, V.toNum(left.val), V.toNum(right.val)) } : STR };
+    return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: known ? { ...STR, ...partType(base.t, dir, V.toNum(left.val), V.toNum(right.val)) } : { ...STR, ...openPart(base.t, dir) } };
   }
   if (base.t.kind === 'array') return arraySliceNode(E, base, left, right, loc, dir);
   if (base.own) return ownSlice(E, base, left, right, loc, dir, () => [leftE, rightE].map(exprText));
@@ -752,6 +753,9 @@ function bindAttr(E, e, loc) {
   if (t.sleft !== undefined && ['left', 'right', 'low', 'high', 'ascending'].includes(at)) {   // (string(4 downto 1): its own bounds, #12140)
     const [left, right] = strBounds(t);
     return at === 'ascending' ? { k: 'c', val: V.fromBool(!t.sdesc), t: BOOL } : cint(at === 'left' ? left : at === 'right' ? right : Math[at === 'low' ? 'min' : 'max'](left, right));
+  }
+  if (t.open && node && ['left', 'right', 'low', 'high', 'ascending'].includes(at)) {   // (#12182)
+    return at === 'ascending' ? { k: 'c', val: V.fromBool(!t.sdesc), t: BOOL } : boundNode(node, at === 'left' || at === (t.sdesc ? 'high' : 'low') ? 'left' : 'right');
   }
   // the bounds of another string: 'low / 'left 1, 'high / 'right its length
   if (t.kind === 'str' && ['left', 'low'].includes(at)) return cint(1);

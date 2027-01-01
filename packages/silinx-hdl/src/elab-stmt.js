@@ -541,6 +541,8 @@ function taskNode(E, s, decl, fn, args, sigActuals, loc) {
     if (!a || !fn.params[k] || fn.params[k].t.kind === 'str') return;
     ctxSize(args[k] = strVec(E, a), fn.params[k].t.w || a.t.w);   // (sized by its parameter, as a function's, #9285)
   });
+  // (an out string given a slice of bounds known as it runs, #12182: its length and its bounds are the slice's)
+  outTargets.forEach((a, k) => { if (a && !args[k] && fn.params[k]?.t?.open) args[k] = a; });
   const node = { k: 'task', fn, args, outTargets, loc, file: E.file };
   // signals passed to `signal` parameters of mode in / inout are read by the call
   if (sigActuals) node.sigReads = sigActuals.flatMap((a, k) => (a && decl.params[k].dir !== 'out' ? [a.rv] : []));

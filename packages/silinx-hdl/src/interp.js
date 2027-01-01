@@ -7,7 +7,7 @@ import { stdPosition, weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
-import { strAt, strFill, strPart } from './vhdl-strings.js';
+import { strAt, strBound, strFill, strPart } from './vhdl-strings.js';
 import { evalSvs, formatDisplay, imageOf, setTimeFormat, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
@@ -247,20 +247,20 @@ export function evalE(n, ctx) {
     }
     case 'str': return { str: n.value };
     case 'chr': {   // VHDL string indexing
-      const str = toStr(evalE(n.base, ctx)), i = evalE(n.index, ctx);
-      const k = i.x ? -1 : strAt(n.base.t, V.toNum(i));
+      const of = evalE(n.base, ctx), str = toStr(of), i = evalE(n.index, ctx);
+      const k = i.x ? -1 : strAt(n.base.t, V.toNum(i), of);
       if (k < 0 || k >= str.length) throw new SimError(`index ${i.x ? 'X' : V.toNum(i)} out of range for a string of length ${str.length}`);
       return V.fromInt(str.charCodeAt(k) & 255, 8, false);
     }
-    case 'strlen': return V.fromInt(toStr(evalE(n.a, ctx)).length);
-    case 'strfill': return strFill(n, evalE(n.n, ctx));   // (#12171)
+    case 'strlen': return V.fromInt(n.at ? strBound(n.a.t, evalE(n.a, ctx), n.at) : toStr(evalE(n.a, ctx)).length);   // (at: 'left, 'right, #12182)
+    case 'strfill': return strFill(n, evalE(n.n, ctx), n.left && evalE(n.left, ctx));   // (#12171)
     case 'strslice': {   // s(l to r) of a string; null: ''
-      const str = toStr(evalE(n.base, ctx)), l = evalE(n.left, ctx), r = evalE(n.right, ctx);
+      const of = evalE(n.base, ctx), str = toStr(of), l = evalE(n.left, ctx), r = evalE(n.right, ctx);
       if (l.x || r.x) throw new SimError('a string slice with an unknown bound');
-      const a = V.toNum(l), b = V.toNum(r), part = strPart(n.base.t, n.dir, a, b);
-      if (!part) return { str: '' };
+      const a = V.toNum(l), b = V.toNum(r), part = strPart(n.base.t, n.dir, a, b, of), left = n.t.open && { left: a };
+      if (!part) return { str: '', ...left };
       if (part.from < 0 || part.to >= str.length) throw new SimError(`slice ${a} to ${b} out of range for a string of length ${str.length}`);
-      return { str: str.slice(part.from, part.to + 1) };
+      return { str: str.slice(part.from, part.to + 1), ...left };
     }
     case 'image': {
       const v = evalE(n.a, ctx);
@@ -854,7 +854,7 @@ export function* exec(s, ctx) {
       try {
         s.args.forEach((a, k) => {
           const p = f.params[k];
-          if (p && !p.alias && p.dir !== 'out' && a) {
+          if (p && !p.alias && (p.dir !== 'out' || p.t.open) && a) {
             const v = evalE(a, ctx);
             frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (isStr(v) || p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
           }

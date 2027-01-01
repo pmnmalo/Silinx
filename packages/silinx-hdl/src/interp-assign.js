@@ -66,7 +66,7 @@ function resolve(L, ctx, out) {
       const base = [];
       resolve(L.base, ctx, base);
       const i = evalE(L.index, ctx);
-      const at = i.x ? -1 : strAt(L.base.t, V.toNum(i)), of = base[0].chrs;   // (of a slice's: an alias of one)
+      const at = i.x ? -1 : strAt(L.base.t, V.toNum(i), L.base.t.open && evalE(L.base, ctx)), of = base[0].chrs;   // (of a slice's: an alias of one)
       if (of != null && at >= of) throw new SimError(`index ${V.toNum(i)} out of range for a string of length ${of}`);
       out.push({ ...base[0], chr: at < 0 ? at : (base[0].chr ?? 0) + at, chrs: null, said: V.toNum(i), whole: false });
       return;
@@ -77,7 +77,7 @@ function resolve(L, ctx, out) {
       const l = evalE(L.left, ctx), r = evalE(L.right, ctx);
       if (l.x || r.x) throw new SimError('a string slice with an unknown bound');
       const a = V.toNum(l), b = V.toNum(r);
-      const part = strPart(L.base.t, L.dir ?? (L.base.t.sdesc ? 'downto' : 'to'), a, b);
+      const part = strPart(L.base.t, L.dir ?? (L.base.t.sdesc ? 'downto' : 'to'), a, b, L.base.t.open && evalE(L.base, ctx));
       if (!part) return;
       if (base[0].chrs != null && (part.from < 0 || part.to >= base[0].chrs)) throw new SimError(`slice ${a} to ${b} out of range for a string of length ${base[0].chrs}`);
       out.push({ ...base[0], chr: (base[0].chr ?? 0) + part.from, chrs: part.to - part.from + 1, said: [a, b], whole: false });
@@ -130,15 +130,15 @@ export function applyElem(old, wr, val) {
 export function applyWrite(cur, wr, val, inPlace = false) {
   if (wr.two) val = V.twoState(val);   // (a 2-state variable's bits: an x or a z 0, #8805)
   if (wr.chr != null && !wr.path && wr.elem == null) {   // s(i) := c
-    const str = toStr(cur);
+    const str = toStr(cur), left = cur?.left !== undefined && { left: cur.left };   // (its own bound kept, #12182)
     if (wr.chrs != null) {
       const s = toStr(val), end = wr.chr + wr.chrs;
       if (wr.chr < 0 || end > str.length) throw new SimError(`slice ${wr.said[0]} to ${wr.said[1]} out of range for a string of length ${str.length}`);
       if (s.length !== wr.chrs) throw new SimError(`a string of length ${s.length} given to a slice of ${wr.chrs}`);
-      return { str: str.slice(0, wr.chr) + s + str.slice(end) };
+      return { str: str.slice(0, wr.chr) + s + str.slice(end), ...left };
     }
     if (wr.chr < 0 || wr.chr >= str.length) throw new SimError(`index ${wr.said ?? wr.chr + 1} out of range for a string of length ${str.length}`);
-    return { str: str.slice(0, wr.chr) + String.fromCharCode(Number(val.v & 255n)) + str.slice(wr.chr + 1) };
+    return { str: str.slice(0, wr.chr) + String.fromCharCode(Number(val.v & 255n)) + str.slice(wr.chr + 1), ...left };
   }
   // (an associative array's element, or a part of one: the array with it, one it has not made from the default, #10467)
   if (cur instanceof Map && (wr.path || wr.elem != null)) {

@@ -609,7 +609,7 @@ export const openParam = entry => k => {
 // index range and direction (an unconstrained parameter takes them: 'range, 'left, indexing)
 const argTypeKey = t => `${t.kind}${t.w}${t.s ? 's' : ''}${t.moving ? 'm' : ''}`
   + (t.kind === 'array' ? `[${t.left}:${t.right}${t.desc ? 'd' : ''}x${t.len}]{${t.elem ? argTypeKey(t.elem) : ''}}`
-    : t.sleft !== undefined ? `[${strBounds(t)}]` : t.kind === 'logic' && t.left !== undefined ? `[${t.left}:${t.right}${t.desc ? 'd' : ''}]` : '');
+    : t.open ? (t.sdesc ? 'od' : 'o') : t.sleft !== undefined ? `[${strBounds(t)}]` : t.kind === 'logic' && t.left !== undefined ? `[${t.left}:${t.right}${t.desc ? 'd' : ''}]` : '');
 
 /** (exact: bound for the values of its constant integer arguments, whatever its generic binding.) */
 export function boundFunction(entry, args, loc, sigActuals = null, exact = false) {
