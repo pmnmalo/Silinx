@@ -337,13 +337,17 @@ async function track() {
     const owner = fol.session.owner();
     const v = owner?.view;
     const mine = docPath(docsState.active);
-    // (another document brought to the front by the follower: they browse alone)
-    if (fol.following && fol.settled && fol.front !== undefined && liveKeyOf(docsState.active) !== fol.front) setFollowing(false);
+    const has = path => docProject(fol.session.doc).fileTree.includes(path);
+    // (another document brought to the front by the follower: they browse alone; not one come forward as the owner took the file of
+    // the one in front off, or renamed it, #12174)
+    if (fol.following && fol.settled && fol.front !== undefined && liveKeyOf(docsState.active) !== fol.front && !(fol.frontFile && !has(fol.frontFile))) setFollowing(false);
     // (the owner's activity, #4002: its documents, the one in front, its views, its selection)
     if (fol.following && S.project?.name === collab.project) await followActivity(fol.act, ch => fol.session.activity(ch), () => fol.following);
     if (fol.following && v?.path && S.project?.name === collab.project) {
       const key = JSON.stringify(v);
-      if (fol.drivenKey !== key) {
+      // (a file the owner just renamed or made, its view come before it: followed to once it is here, #12174)
+      const here = reportPath(v.path) || mine === v.path || has(v.path);
+      if (here && fol.drivenKey !== key) {
         fol.drivenKey = key;
         // (a report of the owner's build: once its text has come, #4002)
         if (mine !== v.path) await (reportPath(v.path) ? openReport(`file:${v.path}`, ch => fol.session.activity(ch)) : app.openFile(v.path));
@@ -353,7 +357,7 @@ async function track() {
         fol.driven = v;
       }
     }
-    fol.front = liveKeyOf(docsState.active);
+    fol.front = liveKeyOf(docsState.active); fol.frontFile = docPath(docsState.active);
     bindOpen();
     // (the wires' style of its schematics and circuits: this participant's own, remembered for this project, #4239)
     if (S.project?.name === collab.project) keepWireStyles(docsState.docs, { owner: collab.owner, project: collab.project });
