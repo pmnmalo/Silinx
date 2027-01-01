@@ -70,15 +70,17 @@ export function exampleBoardType(name) {
   return t ?? (exampleStarts(name).includes('single') ? 'fpga' : null);
 }
 
+/** The digital Circuit examples (New Project's Circuit Type Digital, #12125), and those of the analog parts (#10947): their
+ *  bench alone, an oscilloscope or a voltmeter on it, solved in volts and in time. */
+const DIGITAL_ORDER = ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit'];
+export const ANALOG_ORDER = ['rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit'];
 /** The Circuit examples (#5757's 4a, roadmap #5753; #7044, Pedro: most a circuit only), Circuit projects of their own,
  *  no board: gates, breadboard, the knight rider and the stopwatch their bench alone, 74xx ICs on a breadboard with their
  *  switches, buttons, clocks, LEDs and displays (scripts/circuit-example-benches.mjs); the crossing a showcase of the
  *  project's modules, its state diagram and schematic a chip on its bench; the combination lock every kind of source (a
  *  schematic, state diagrams, a truth table, an ASM chart, a Petri net, a circuit), its top a chip on its bench
  *  (core/circuit-module-bench.js); then the analog ones (ANALOG_ORDER). */
-export const CIRCUIT_ORDER = ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit'];
-/** Those of the analog parts (#10947): their bench alone, an oscilloscope or a voltmeter on it, solved in volts and in time. */
-export const ANALOG_ORDER = ['rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit'];
+export const CIRCUIT_ORDER = [...DIGITAL_ORDER, ...ANALOG_ORDER];
 /** The simulation-only examples (#9116), named with the suffix -sim, or -chip for one made to be a chip (#11130): no device on their bench, their modules and test
  *  benches the bench's own (the root's src/ and sim/), simulated, never built; isqrt's C function (Silinx HLS) with a
  *  class-based test bench and its covergroup, and a UVM one; a reaction timer with a reset on every register. Made with no device, as the Circuit examples. */
@@ -95,6 +97,10 @@ export const NO_DEVICE_EXAMPLES = [...CIRCUIT_EXAMPLES, ...SIM_ORDER];
  *  circuit, a simulation-only one too (#9116: no device); every other a single device (a processor board's too, #5874).
  *  New Project's Start from by its card, the MCP's list_examples. */
 export const exampleStarts = name => (SYSTEM_ORDER.includes(name) ? ['multi'] : NO_DEVICE_EXAMPLES.includes(name) ? ['circuit'] : ['single']);
+
+/** The Circuit Type of an example a circuit starts from (#12125: New Project's Circuit Type, the MCP's circuit_type):
+ *  'digital' (a simulation-only one too) or 'analog'; null for any other example. */
+export const exampleCircuitType = name => (ANALOG_ORDER.includes(name) ? 'analog' : DIGITAL_ORDER.includes(name) || SIM_ORDER.includes(name) ? 'digital' : null);
 
 /** Example names in the listing order: the known ones first (EXAMPLE_ORDER, the Circuit versions, the simulation-only
  *  ones (#9116), the processor boards' (#5874), then the System ones'), then any other, by name. */

@@ -189,7 +189,7 @@ test('#5757 list_examples: the Circuit versions said, after the FPGA examples; a
   assert.deepEqual(names.filter(x => CIRCUIT_ORDER.includes(x)), CIRCUIT_ORDER);
   assert.ok(names.indexOf('lock') < names.indexOf('traffic-circuit') && names.indexOf('lock-circuit') < names.indexOf('uart-avr'), names.join());
   assert.equal(l.text.split('\n').find(x => x.startsWith('traffic-circuit:')), 'traffic-circuit: a Circuit example (drawings, no board), top crossing, 0 file(s)');
-  assert.deepEqual(l.data.examples.find(e => e.name === 'lock-circuit'), { name: 'lock-circuit', starts: ['circuit'], boardType: null, top: 'safe', simTop: null, board: null, device: null, files: 0 });
+  assert.deepEqual(l.data.examples.find(e => e.name === 'lock-circuit'), { name: 'lock-circuit', starts: ['circuit'], circuitType: 'digital', boardType: null, top: 'safe', simTop: null, board: null, device: null, files: 0 });
   const f = await call('new_project_from_example', { name: 'tf', example: 'traffic-circuit', start: 'single' });
   assert.deepEqual([f.isError, f.text], [true, 'new_project_from_example: traffic-circuit is not a single example (it starts with circuit)']);
 });

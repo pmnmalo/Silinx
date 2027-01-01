@@ -105,6 +105,10 @@ for (const [board, want] of [['atlys', ['spartan6', 'xc6slx45', 'atlys/constrain
 }
 row('create: a board and a device given: that device', async ({ ops }) => { await ops.create({ name: 'n', board: 'nexys2', device: { family: 'spartan3e', part: 'xc3s1200e', package: 'fg320', speed: '-4' } }); return (await ops.project('n')).device.part; }, 'xc3s1200e');
 row('create: a circuit or a multi-device project with a board: the board not its device', async ({ ops }) => { const out = []; for (const start of ['circuit', 'multi']) { await ops.create({ name: `n-${start}`, board: 'atlys', start }); out.push((await ops.project(`n-${start}`)).device?.part ?? null); } return out; }, ['xc3s250e', 'xc3s250e']);
+// (#12125: New Project's Circuit Type, by one rule)
+row('create: an empty circuit of each Circuit Type, its bench\'s parts', async ({ ops, disk }) => { for (const t of ['digital', 'analog']) await ops.create({ name: `c-${t}`, start: 'circuit', circuitType: t }); const d = await disk(); return ['digital', 'analog'].map((t) => JSON.parse(d[`c-${t}/bench.circ.json`]).parts.length); }, [2, 4]);
+row('create: a Circuit Type with another start', ({ ops }) => ops.create({ name: 'q', circuitType: 'analog' }), refused('circuit type analog: a circuit\'s alone (start circuit)', 400));
+row('create: an example of the other Circuit Type', ({ ops }) => ops.create({ name: 'q', start: 'circuit', template: 'rc-circuit', circuitType: 'digital' }), refused('rc-circuit is an example of circuit type analog, not digital', 400));
 row('create: a name there in another case', ({ ops }) => ops.create({ name: 'P' }), refused('project \'p\' already exists', 409));
 row('create: no project\'s name', ({ ops }) => ops.create({ name: '1 x' }), refused('invalid project name \'1 x\': a letter, then up to 63 letters, digits, - and _', 400));
 row('create: no such template', ({ ops }) => ops.create({ name: 'q', template: 'nope' }), refused('unknown template \'nope\'', 400));

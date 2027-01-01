@@ -4,7 +4,11 @@
 // or not in this build, refused with its message.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STARTS, START_IDS, startById, startRefusal, requestStart, noDeviceStart, multiStart } from '../core/project-start.js';
+import fs from 'node:fs';
+import { isAnalogCircuit } from '../core/circuit-analog.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { CIRCUIT_ORDER, SIM_ORDER, EXAMPLE_ORDER, PROCESSOR_ORDER, SYSTEM_ORDER, exampleCircuitType } from '../core/examples.js';
+import { STARTS, START_IDS, CIRCUIT_TYPES, CIRCUIT_TYPE_IDS, circuitTypeRefusal, createRefusal, startById, startRefusal, requestStart, noDeviceStart, multiStart } from '../core/project-start.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { noDevice } from '../core/project-devices.js';
 
@@ -51,11 +55,42 @@ test('#7892 no kind of project left: its names gone from project-start.js, its c
 });
 
 test('#7892 core/project-kind.js moved: its names in project-start.js (a new project\'s rules) and project-devices.js (a bench with no device), devicesInFoldersOf in devices-in-folders.js, the module gone; New Project\'s modules renamed', async () => {
-  const fs = await import('node:fs');
   const S = await import('../core/project-start.js'), D = await import('../core/project-devices.js');
   for (const n of ['SYSTEM_EXAMPLES', 'createRefusal', 'boardRefusal', 'asSystemProject', 'circuitExample', 'asDesignProject']) assert.equal(n in S, true, n);
   for (const n of ['systemOnBench', 'ownBench', 'DESIGN_ONLY_MESSAGES']) assert.equal(n in D, true, n);
   assert.equal(typeof (await import('../core/devices-in-folders.js')).devicesInFoldersOf, 'function');
   for (const f of ['core/project-kind.js', 'web/js/project-kind-step.js', 'web/js/project-kind-ui.js', 'web/js/project-kind-flag.js']) assert.equal(fs.existsSync(new URL(`../${f}`, import.meta.url)), false, f);
   for (const f of ['web/js/project-start-step.js', 'web/js/project-start-ui.js', 'web/js/project-device-flag.js']) assert.equal(fs.existsSync(new URL(`../${f}`, import.meta.url)), true, f);
+});
+
+// #12125: the Circuit card's own choice
+test('#12125 the Circuit Types: digital, the first, and analog; each Circuit example of examples/ of exactly one, its bench saying which', async () => {
+  assert.deepEqual(CIRCUIT_TYPES, [{ id: 'digital', label: 'Digital' }, { id: 'analog', label: 'Analog' }]);
+  assert.deepEqual(CIRCUIT_TYPE_IDS, ['digital', 'analog']);
+  // (the folders, not the lists: a new example left out of both fails here)
+  const at = new URL('../examples/', import.meta.url), dirs = fs.readdirSync(at).filter((n) => n.endsWith('-circuit')).sort();
+  assert.deepEqual(dirs, [...CIRCUIT_ORDER].sort());
+  const of = (type) => dirs.filter((n) => exampleCircuitType(n) === type);
+  assert.deepEqual(of('digital'), ['blinky-circuit', 'breadboard-circuit', 'gates-circuit', 'lock-circuit', 'stopwatch-circuit', 'traffic-circuit']);
+  assert.deepEqual(of('analog'), ['debounce-circuit', 'ladder-circuit', 'nightlight-circuit', 'oscillator-circuit', 'pwm-circuit', 'rc-circuit']);
+  assert.equal(new Set(CIRCUIT_ORDER).size, CIRCUIT_ORDER.length, 'none in both');
+  for (const n of dirs) {
+    const f = new URL(`${n}/bench/bench.circ.json`, at);
+    const analog = fs.existsSync(f) && isAnalogCircuit(normalizeCircuit(JSON.parse(fs.readFileSync(f, 'utf8'))));
+    assert.equal(exampleCircuitType(n), analog ? 'analog' : 'digital', n);
+  }
+  assert.deepEqual(SIM_ORDER.map(exampleCircuitType), SIM_ORDER.map(() => 'digital'));
+  assert.deepEqual([...EXAMPLE_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_ORDER, 'empty', undefined].filter((n) => exampleCircuitType(n) !== null), []);
+});
+
+test('#12125 a Circuit Type refused: none of them, another start, an example of the other type; none asked, as before', () => {
+  for (const s of [...START_IDS, null, undefined]) assert.equal(circuitTypeRefusal(s), null, String(s));
+  assert.deepEqual(CIRCUIT_TYPE_IDS.map((t) => circuitTypeRefusal('circuit', t)), [null, null]);
+  for (const t of ['mixed', '', 'Analog', {}]) assert.equal(circuitTypeRefusal('circuit', t), `no circuit type '${t}' (the circuit types: digital, analog)`);
+  for (const s of ['single', 'multi', null]) assert.equal(createRefusal(s, 'empty', 'analog'), 'circuit type analog: a circuit\'s alone (start circuit)', String(s));
+  assert.deepEqual([createRefusal('circuit', 'empty', 'analog'), createRefusal('circuit', 'rc-circuit', 'analog'), createRefusal('circuit', 'isqrt-sim', 'digital'), createRefusal('circuit', 'rc-circuit')], [null, null, null, null]);
+  assert.equal(createRefusal('circuit', 'rc-circuit', 'digital'), 'rc-circuit is an example of circuit type analog, not digital');
+  assert.equal(createRefusal('circuit', 'isqrt-sim', 'analog'), 'isqrt-sim is an example of circuit type digital, not analog');
+  // (an example no circuit starts from: that said first)
+  assert.match(createRefusal('circuit', 'blinky-fpga', 'analog'), /^a circuit starts empty or from a Circuit or simulation-only example/);
 });

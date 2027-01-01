@@ -6,6 +6,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp;
@@ -13,6 +14,7 @@ before(async () => { tmp = await scratchEnv('silinx-mcp-start-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
+const { projectDir } = await import('../server/projects.js');
 let id = 0;
 async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
@@ -79,4 +81,41 @@ test('#7734 #7925 list_examples: each example\'s starts, no modes; start filters
   // (none of that start and Board Type: said in the start's words)
   const none = await ok('list_examples', { start: 'circuit', board_type: 'avr' });
   assert.equal(none.text, 'No example of that start and Board Type.');
+});
+
+// #12125: New Project's Circuit Type
+test('#12125 list_examples circuit_type: each type\'s examples, as New Project\'s; each example\'s circuitType; a circuit\'s alone', async () => {
+  const names = async (args) => (await ok('list_examples', args)).data.examples.map(e => e.name);
+  const digital = await names({ start: 'circuit', circuit_type: 'digital' }), analog = await names({ start: 'circuit', circuit_type: 'analog' });
+  assert.deepEqual(digital, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'isqrt-sim', 'reaction-chip']);
+  assert.deepEqual(analog, ['rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit']);
+  assert.deepEqual((await names({ start: 'circuit' })).sort(), [...digital, ...analog].sort());
+  const all = await ok('list_examples');
+  for (const e of all.data.examples) assert.equal(e.circuitType, analog.includes(e.name) ? 'analog' : digital.includes(e.name) ? 'digital' : undefined, e.name);
+  assert.match(all.text, /^rc-circuit: an analog Circuit example \(drawings, no board\)/m);
+  for (const start of ['single', 'multi', undefined]) {
+    const r = await call('list_examples', { ...(start && { start }), circuit_type: 'analog' });
+    assert.deepEqual([r.isError, r.text], [true, 'list_examples: circuit type analog: a circuit\'s alone (start circuit)']);
+  }
+});
+
+test('#12125 new_project circuit_type: analog, its instruments on its bench, said, Check Circuit\'s two warnings; digital as with none; a circuit\'s alone', async () => {
+  const types = async (project) => JSON.parse((await ok('read_file', { project, path: 'bench.circ.json' })).text).parts.map(p => p.type);
+  const a = await ok('new_project', { name: 'ta', start: 'circuit', circuit_type: 'analog' });
+  assert.equal(a.text, 'Empty project \'ta\' made: no device on its bench, a function generator (FG1) and an oscilloscope (OSC1) on it, not wired: wire its parts (edit_circuit bench.circ.json), then try_it.');
+  assert.deepEqual([untyped(a.data), 'circuitType' in a.data], [[], false]);
+  assert.deepEqual(await types('ta'), ['supply', 'breadboard-full', 'function-generator', 'oscilloscope']);
+  const d = await ok('new_project', { name: 'td', start: 'circuit', circuit_type: 'digital' });
+  assert.equal(d.text, 'Empty project \'td\' made: no device on its bench. Add its drawings with new_source, then set_top.');
+  assert.deepEqual(await types('td'), ['supply', 'breadboard-full']);
+  // (nothing of it kept: the two descriptions the same)
+  const json = (name) => ({ ...JSON.parse(fs.readFileSync(path.join(projectDir(name), 'silinx.json'), 'utf8')), name: '' });
+  assert.deepEqual(json('ta'), json('td'));
+  const c = await call('check_drawing', { project: 'ta', file: 'bench.circ.json' });
+  assert.deepEqual(c.text.split('\n').filter(l => /warning|error/i.test(l) && /joins nothing/.test(l)).length, 2, c.text);
+  for (const more of [{}, { start: 'single' }, { start: 'multi' }, { board: 'arduino-uno' }]) {
+    const r = await call('new_project', { name: 'tx', circuit_type: 'analog', ...more });
+    assert.deepEqual([r.isError, r.text], [true, 'new_project: circuit type analog: a circuit\'s alone (start circuit)'], JSON.stringify(more));
+  }
+  assert.ok(!(await ok('list_projects')).data.projects.some(p => p.name === 'tx'));
 });

@@ -511,7 +511,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       return listedProject(j.name, j, j0.modified || 0);
     })),
     load: name => loaded(name),
-    create: async ({ name, template: given = 'empty', device, board, start: asked = null, kind = null }) => {
+    create: async ({ name, template: given = 'empty', device, board, start: asked = null, circuitType = null, kind = null }) => {
       const template = exampleName(given);   // (an example's old name, #5894)
       if (projectNameError(name)) fail(projectNameError(name));
       // (its start; kind, its older name, no longer taken, #7892: the server's rule and message)
@@ -520,7 +520,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       const { start } = r;
       // (a circuit, #3780: empty or a Circuit example's, no board, no constraints; multi-device, #4702: empty or a System
       // example's; core/project-start.js, the server's rule and messages)
-      const refused = createRefusal(start, template);
+      const refused = createRefusal(start, template, circuitType);
       if (refused) fail(refused);
       // (what it is made of: core/project-create.js, as the local server's, loaded when a project is made; its pins written
       // when it opens, implement.js boardUcf)
@@ -528,7 +528,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       const taken = takenName(name, await S().list(), await S().exists(name));
       if (taken) fail(taken, 409);
       const example = template && template !== 'empty' ? examples[template] || fail(unknownTemplate(template)) : null;
-      const made = await newProject({ name, example, device, board, start });
+      const made = await newProject({ name, example, device, board, start, circuitType });
       if (made.error) fail(made.error);
       await recordOwn(name);
       await create(name, example ? migrateProject(made.json) : made.json, made.files, { dirs: made.dirs });

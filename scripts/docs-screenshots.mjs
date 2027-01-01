@@ -311,10 +311,11 @@ export const SHOTS = [
   },
   {
     name: 'project-starts',
-    about: 'New Project: its three starts, Circuit, Single device and Multi-device',
+    about: 'New Project: its three starts, Circuit (chosen, its Circuit Type), Single device and Multi-device',
     async run(page) {
       await page.menu('File', 'New Project…');
       await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project\'s starts' });
+      await page.click('.dlg-overlay .kind-card[data-start=circuit] input');   // (its Circuit Type shown, #12125)
       await sleep(600);
     },
   },

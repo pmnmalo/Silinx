@@ -19,8 +19,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const L = {
-  en: { next: 'Next >', back: '< Back', finish: 'Finish', cancel: 'Cancel', file: 'File', item: 'New Project…', circuit: /\n {2}Start with: {3}Circuit$/ },
-  pt: { next: 'Seguinte >', back: '< Anterior', finish: 'Concluir', cancel: 'Cancelar', file: 'Ficheiro', item: 'Novo Projeto…', circuit: /\n {2}Começar com: {5}Circuito$/ },
+  en: { next: 'Next >', back: '< Back', finish: 'Finish', cancel: 'Cancel', file: 'File', item: 'New Project…', circuit: /\n {2}Start with: {3}Circuit\n {2}Circuit Type: Digital$/ },
+  pt: { next: 'Seguinte >', back: '< Anterior', finish: 'Concluir', cancel: 'Cancelar', file: 'Ficheiro', item: 'Novo Projeto…', circuit: /\n {2}Começar com: {5}Circuito\n {2}Tipo: {12}Digital$/ },
 };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 const h3 = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent);
@@ -45,12 +45,12 @@ const openWizard = async (page, l) => {
 
 // (the three starts, #5754, #7925 A3: Circuit, Single device, Multi-device, each its start, its drawing)
 const EN_CARDS = [
-  ['circuit', true, 'Circuit', 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.', null, false, false],
+  ['circuit', true, 'Circuit', 'No device at start: a breadboard and its supply on its bench. A digital circuit (gates, flip-flops, chips, schematics, truth tables, state machines) or an analog one (resistors, capacitors, comparators, instruments), drawn and simulated.', null, false, false],
   ['single', true, 'Single device', 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its Try it and its programming.', null, true, false],
   ['multi', true, 'Multi-device', 'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.', null, false, false],
 ];
 const PT_CARDS = [
-  ['circuit', true, 'Circuito', 'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada, onde se ligam portas, flip-flops e circuitos integrados; esquemáticos, tabelas de verdade e máquinas de estados, desenhados e simulados.', null, false, false],
+  ['circuit', true, 'Circuito', 'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada. Um circuito digital (portas, flip-flops, integrados, esquemáticos, tabelas de verdade, máquinas de estados) ou analógico (resistências, condensadores, comparadores, instrumentos), desenhado e simulado.', null, false, false],
   ['single', true, 'Dispositivo único', 'Um dispositivo ao início: uma FPGA, uma placa de avaliação, um processador ou uma placa de processador, com o seu fluxo, o seu emulador e a sua programação.', null, true, false],
   ['multi', true, 'Multidispositivo', 'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.', null, false, false],
 ];
@@ -123,7 +123,7 @@ uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards w
   await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   await page.dialogButton('Next >');
   assert.deepEqual(await shownLabels(page), ['Name:', 'Location:', 'Example:']);
-  assert.deepEqual(await startFrom(page), ['empty', 'gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit', 'isqrt-sim', 'reaction-chip']);   // (the Circuit examples, #5779, #7044; the simulation-only one, #9116)
+  assert.deepEqual(await startFrom(page), ['empty', 'gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'isqrt-sim', 'reaction-chip']);   // (the digital Circuit examples, #5779, #7044, #12125; the simulation-only ones, #9116)
   await page.dialogButton('< Back');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'circuit');
   await page.dialogButton('Cancel');
@@ -261,3 +261,59 @@ uiTest('#5779 in Portuguese: New Project ▸ Circuito ▸ lock-circuit, its Star
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
 });
+
+// #12125: the Circuit card's own choice, Circuit Type, as the Single device card's Device Type
+const typeRow = page => page.eval(() => {
+  const r = document.querySelector('.dlg-overlay .kind-card[data-start=circuit] .circuit-type-row'), s = r.querySelector('select');
+  return { shown: getComputedStyle(r).visibility === 'visible', label: r.firstChild.textContent, options: [...s.options].map(o => [o.value, o.textContent]), value: s.value };
+});
+const ANALOG = ['empty', 'rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit'];
+const benchParts = page => page.eval(async () => JSON.parse(await (await import('/js/api.js')).api.readFile(window.Silinx.project.name, 'bench.circ.json')).parts.map(p => p.type));
+
+for (const lang of ['en', 'pt']) {
+  const l = L[lang], W = lang === 'en' ? { label: 'Circuit Type:', options: [['digital', 'Digital'], ['analog', 'Analog']], summary: /\n {2}Start with: {3}Circuit\n {2}Circuit Type: Analog$/, loose: ['FG1 (Function generator) joins nothing', 'OSC1 (Oscilloscope) joins nothing'] }
+    : { label: 'Tipo de Circuito:', options: [['digital', 'Digital'], ['analog', 'Analógico']], summary: /\n {2}Começar com: {5}Circuito\n {2}Tipo: {12}Analógico$/, loose: ['FG1 (Gerador de funções) não liga a nada', 'OSC1 (Osciloscópio) não liga a nada'] };
+  uiTest(`#12125 New Project ▸ Circuit ▸ Analog (${lang}): the card's Circuit Type, shown while it is chosen, its size kept; each type its examples; an empty one opened on its bench with its instruments, the two warnings that they join nothing yet`, E, async (page) => {
+    await page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), lang);
+    try {
+      await openWizard(page, l);
+      const size = () => page.eval(() => { const r = document.querySelector('.dlg-overlay .kind-cards').getBoundingClientRect(); return [r.width, r.height]; }), before = await size();
+      assert.deepEqual(await typeRow(page), { shown: false, label: W.label, options: W.options, value: 'digital' });   // (Single device chosen at first)
+      await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
+      assert.equal((await typeRow(page)).shown, true);
+      assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.dlg-overlay .board-type-row')).visibility), 'hidden');
+      assert.deepEqual(await size(), before);
+      await page.fill('.dlg-overlay .circuit-type', 'analog');
+      const dialog = () => page.eval(() => { const r = document.querySelector('.dlg-overlay .dlg').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }), first = await dialog();
+      await page.dialogButton(l.next);
+      assert.deepEqual(await dialog(), first, 'the window keeps its size, #6143');
+      assert.deepEqual(await startFrom(page), ANALOG);
+      // (an analog example chosen, then Digital: back to Empty, its name gone)
+      await page.fill('.dlg-overlay .wiz-main select', 'rc-circuit');
+      await page.dialogButton(l.back);
+      await page.fill('.dlg-overlay .circuit-type', 'digital');
+      await page.dialogButton(l.next);
+      assert.ok(!(await startFrom(page)).some(n => ANALOG.slice(1).includes(n)));
+      assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .wiz-main select').value, document.querySelector('.dlg-overlay .wiz-main input[type=text]').value]), ['empty', '']);
+      await page.dialogButton(l.back);
+      await page.fill('.dlg-overlay .circuit-type', 'analog');
+      await page.dialogButton(l.next);
+      const name = `Analog_${lang}`;
+      await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
+      await page.dialogButton(l.next);
+      await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'the summary' });
+      assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), W.summary);
+      await page.dialogButton(l.finish);
+      await page.waitNoDialog();
+      await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.active?.id?.endsWith('bench.circ.json'), [name], { what: `${name} open on its bench` });
+      assert.deepEqual(await benchParts(page), ['supply', 'breadboard-full', 'function-generator', 'oscilloscope']);
+      assert.equal(await page.eval(() => 'circuitType' in window.Silinx.project), false);
+      // (the bench editor's check, in the Warnings tab as any: each instrument not wired yet, nothing else; none in the console)
+      await page.waitFor(() => document.querySelectorAll('#console-warnings .diag').length >= 2, [], { what: 'its bench checked' });
+      assert.deepEqual(await page.eval(() => ['errors', 'warnings'].map((k) => [...document.querySelectorAll(`#console-${k} .diag`)].map((r) => [...r.querySelectorAll(':scope > span:not(.hint-toggle)')].map((x) => x.textContent).join('').trim().replace(/^.*?": /, '')))), [[], W.loose]);
+      assert.deepEqual(await warnings(page), []);
+    } finally {
+      await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+    }
+  });
+}

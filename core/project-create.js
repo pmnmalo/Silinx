@@ -125,14 +125,17 @@ export async function exampleProject({ name, example, device, board, start = nul
 }
 
 /** An empty project named `name`: its board's device when a board is given alone, not the default chip (#8241, #10276); its
- *  files in its device's folder (#7013), a multi-device project's its System document and its bench (#4702, #6328). marks,
+ *  files in its device's folder (#7013), a multi-device project's its System document and its bench (#4702, #6328); a
+ *  circuit's of circuitType analog, its instruments on its bench (#12125: core/analog-bench.js). marks,
  *  asGiven and the result as exampleProject's; dirs: its folders, empty. */
-export async function emptyProject({ name, device, board, start = null, marks = {}, asGiven = false }) {
+export async function emptyProject({ name, device, board, start = null, circuitType = null, marks = {}, asGiven = false }) {
   if (board && !device && !noDeviceStart(start) && !multiStart(start)) device = boardsDevice(board) ?? undefined;
   const folder = newDeviceFolder(board, device || DEFAULT_DEVICE);   // (no device: its default chip's, xc3s250e, #7297)
   const json = { ...newProjectJson(name, { device, board, start, folder }), ...marks };
   const files = multiStart(start) ? Object.fromEntries(newSystemFiles(name, json.preferredLanguage).map((f) => [f.path, f.text])) : {};
-  return { json, files: asGiven ? files : await withBench(json, files), dirs: newProjectDirs(start, folder), pins: false };
+  const made = asGiven ? files : await withBench(json, files);
+  if (noDeviceStart(start) && circuitType === 'analog' && made[BENCH_PATH]) made[BENCH_PATH] = (await import('./analog-bench.js')).analogBench(made[BENCH_PATH]);
+  return { json, files: made, dirs: newProjectDirs(start, folder), pins: false };
 }
 
 /** A new project, empty or `example`'s copy (exampleProject, emptyProject). */

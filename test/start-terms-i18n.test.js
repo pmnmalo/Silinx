@@ -16,8 +16,8 @@ test('#7094 the starts\' words: a circuit, a single device, multi-device; never 
 
 test('#7094 their Portuguese, from the words themselves', () => {
   const pt = [
-    ['Circuit', 'Circuito'], ['Single device', 'Dispositivo único'], ['Multi-device', 'Multidispositivo'],
-    [STARTS[0].about, 'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada, onde se ligam portas, flip-flops e circuitos integrados; esquemáticos, tabelas de verdade e máquinas de estados, desenhados e simulados.'],
+    ['Circuit', 'Circuito'], ['Circuit Type:', 'Tipo de Circuito:'], ['Digital', 'Digital'], ['Analog', 'Analógico'], ['Single device', 'Dispositivo único'], ['Multi-device', 'Multidispositivo'],
+    [STARTS[0].about, 'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada. Um circuito digital (portas, flip-flops, integrados, esquemáticos, tabelas de verdade, máquinas de estados) ou analógico (resistências, condensadores, comparadores, instrumentos), desenhado e simulado.'],
     [STARTS[1].about, 'Um dispositivo ao início: uma FPGA, uma placa de avaliação, um processador ou uma placa de processador, com o seu fluxo, o seu emulador e a sua programação.'],
     [STARTS[2].about, 'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.'],
   ];
