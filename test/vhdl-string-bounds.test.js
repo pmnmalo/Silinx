@@ -57,3 +57,19 @@ test('#12140 an index or a slice out of its bounds is said with its own numbers'
   const r = simulate([{ path: 't.vhd', lang: 'vhdl', text: 'entity tb is end;\narchitecture a of tb is\nsignal v : string(1 to 5) := "Hello"; alias b : string(4 downto 1) is v; begin end;' }], 'tb', { until: 1 });
   assert.deepEqual(r.errors.map(e => `${e.line}: ${e.message}`), ["3: alias 'b' has 4 elements, and the object it names has 5"]);
 });
+
+test('#12140 a slice of constant bounds keeps them in a parameter, a constant and an alias with none', () => {
+  const D = `constant k : string := "ABCDEF"; constant m : string := k(3 to 5); constant o : string(6 downto 1) := "ABCDEF"; constant p : string := o(4 downto 2);
+    function b(x : string) return string is begin return integer'image(x'left) & " " & integer'image(x'right) & " " & integer'image(x'length) & x(x'left) & x(x'right) & boolean'image(x'ascending); end;
+    function all_of(x : string) return string is variable r : string(1 to 12); variable n : integer := 1; begin
+      for i in x'range loop r(n to n + 1) := integer'image(i) & x(i); n := n + 2; end loop; for i in x'reverse_range loop r(n) := x(i); n := n + 1; end loop; return r(1 to n - 1); end;
+    function up(x : string) return string is begin return x(4) & x(4 to 5); end; function dn(x : string) return string is begin return x(6) & x(6 downto 5); end;
+    function inner(x : string) return string is constant y : string := x; begin return b(y) & b(x(x'left + 1 to x'right)); end;`;
+  const v = 'variable s : string(1 to 6) := "ABCDEF"; variable d : string(9 downto 4) := "ABCDEF"; alias al : string is s(3 to 5);';
+  assert.deepEqual(said('report b(s(3 to 5)); report b(d(7 downto 5)); report b(s(1 to 2)); report b(s(3 to 5)(4 to 5)); report b(s(2 to 3) & d(5 downto 4));', v, D),
+    ['3 5 3CEtrue', '7 5 3CEfalse', '1 2 2ABtrue', '4 5 2DEtrue', '1 4 4BFtrue']);
+  assert.deepEqual(said('report all_of(s(3 to 5)); report all_of(d(7 downto 5)); report up(s(3 to 5)); report dn(d(7 downto 5)); report inner(s(3 to 5));', v, D),
+    ['3C4D5EEDC', '7C6D5EEDC', 'DDE', 'DDE', '3 5 3CEtrue4 5 2DEtrue']);
+  assert.deepEqual(said(`report ${int("m'left")} & m(4) & m; report ${int("p'left")} & p(3) & ${int("p'right")}; report ${int("al'left")} & al(4); report boolean'image(s(3 to 5) = m and s(3 to 5) = "CDE" and s(3 to 5) /= s(1 to 3));`, v, D),
+    ['3DCDE', '4D2', '3D', 'true']);
+});

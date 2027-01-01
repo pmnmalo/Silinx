@@ -133,7 +133,7 @@ export function applyWrite(cur, wr, val, inPlace = false) {
     const str = toStr(cur);
     if (wr.chrs != null) {
       const s = toStr(val), end = wr.chr + wr.chrs;
-      if (wr.chr < 0 || end > str.length) throw new SimError(`slice ${wr.said.join(' to ')} out of range for a string of length ${str.length}`);
+      if (wr.chr < 0 || end > str.length) throw new SimError(`slice ${wr.said[0]} to ${wr.said[1]} out of range for a string of length ${str.length}`);
       if (s.length !== wr.chrs) throw new SimError(`a string of length ${s.length} given to a slice of ${wr.chrs}`);
       return { str: str.slice(0, wr.chr) + s + str.slice(end) };
     }

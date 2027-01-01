@@ -12,7 +12,7 @@ import { edgeOperand, partOf, walk, watched } from './bound-walk.js';
 import { SimError, againstMessage, evalE, strToVal, bitpos, locFrame } from './interp.js';
 import { dashBits, mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_ELEMENTS } from './util.js';
-import { partLength, strBounds } from './vhdl-strings.js';
+import { partType, strBounds } from './vhdl-strings.js';
 import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, exprText, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
@@ -466,7 +466,7 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   // a slice of a string (s(1 to n), n known at run time too): a string
   if (base.t.kind === 'str') {
     const known = left.k === 'c' && right.k === 'c' && !left.val.x && !right.val.x;   // (its length: an aggregate's with others, #12087)
-    return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: known ? { ...STR, slen: partLength(base.t, dir, V.toNum(left.val), V.toNum(right.val)) } : STR };
+    return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: known ? { ...STR, ...partType(base.t, dir, V.toNum(left.val), V.toNum(right.val)) } : STR };
   }
   if (base.t.kind === 'array') return arraySliceNode(E, base, left, right, loc, dir);
   if (base.own) return ownSlice(E, base, left, right, loc, dir, () => [leftE, rightE].map(exprText));

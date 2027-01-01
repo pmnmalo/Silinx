@@ -9,7 +9,7 @@ export function strPart(t, dir, l, r) {
   const from = strAt(t, l), to = strAt(t, r);
   return dir && ((dir === 'downto') !== !!t?.sdesc || from > to) ? null : { from, to };
 }
-export const partLength = (t, dir, l, r) => { const p = strPart(t, dir, l, r); return p ? Math.max(0, p.to - p.from + 1) : 0; };
+const partLength = (t, dir, l, r) => { const p = strPart(t, dir, l, r); return p ? Math.max(0, p.to - p.from + 1) : 0; };
 
 /** The bounds of a string of a known length, [left, right]. */
 export const strBounds = t => { const left = t.sleft ?? 1; return [left, t.sdesc ? left - t.slen + 1 : left + t.slen - 1]; };
@@ -19,3 +19,6 @@ export const ownBounds = r => (r.left !== 1 || r.desc ? { sleft: r.left, sdesc: 
 
 /** The type of a parameter of type t whose actual's is at: a string with no bounds takes the actual's. */
 export const stringFor = (t, at) => (t.kind === 'str' && t.slen === undefined && at?.kind === 'str' && at.sleft !== undefined ? at : t);
+
+/** The type of its slice l dir r, of constants: its length and its own bounds, which a parameter with none takes. */
+export const partType = (t, dir, l, r) => ({ slen: partLength(t, dir, l, r), ...ownBounds({ left: l, desc: dir ? dir === 'downto' : t?.sdesc }) });
