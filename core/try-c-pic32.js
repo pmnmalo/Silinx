@@ -12,10 +12,15 @@ import { stm32Globals, tryArmFunction, TRY_STM32_CYCLES } from './try-c-stm32.js
 // the caller's file, beside the program's sources
 const HARNESS = '__silinx_try.c';
 
+// a .s with the program's main (an assembly program's, #12186): -Dmain= renames a .c's and a .S's, not its, which no preprocessor reads
+// (its strings and comments left as they are)
+const withoutMain = text => text.replace(/"(?:[^"\\\n]|\\.)*"|\/\*[^]*?\*\/|#.*|(?<![\w.$])main(?![\w.$])/g, t => (t === 'main' ? '__silinx_user_main' : t));
+
 /** The program `files` (its sources: name → text) built by `gcc` (createMipsGcc's) for `device` with the caller `harness` in
  *  place of its main(), its messages by the files of `dir` (the node's 'pic32/'): { ok, elf, hex, log } or { ok: false, log }. */
 export async function buildPic32Try(gcc, { files, device, harness, dir = '' }) {
-  const r = await gcc.build({ files: { ...files, [HARNESS]: `#undef main\n${harness}` }, device, extra: ['-Dmain=__silinx_user_main'] });
+  const own = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, /\.s$/.test(f) ? withoutMain(t) : t]));
+  const r = await gcc.build({ files: { ...own, [HARNESS]: `#undef main\n${harness}` }, device, extra: ['-Dmain=__silinx_user_main'] });
   const { errors, warnings } = compilerMessages(r.log ?? '', p => (p in files ? `${dir}${p}` : null));
   return r.ok ? { ok: true, elf: r.elf, hex: r.hex, log: warnings.join('\n') } : { ok: false, log: errors.join('\n') || r.log };
 }

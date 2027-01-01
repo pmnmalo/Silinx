@@ -70,6 +70,16 @@ test('#11103 the pin it changed; a function that does not return stopped at the 
   assert.match((await tried('add', [1, 2], {}, C.replace('return a + b', 'return a + z'))).error, /^its program does not build: ERROR: pic32\/main\.c:6:\d+: 'z' undeclared/);
 });
 
+test('#11103 the C function of a program whose main is in assembly, a .s or a .S', RUN, async () => {
+  const gcc = await serverMipsGcc();
+  const main = '/* main */\n    .text\n    .global main\n    .ent main\nmain: b main   # main\n    .end main\n    .data\n    .asciz "main"\n';
+  for (const f of ['main.s', 'main.S']) {
+    const files = { [f]: f === 'main.S' ? main.replace(/#.*/g, '') : main, 'b.c': 'int inc(int x) { return x + 1; }\n' };
+    const r = await tryPic32Function({ build: o => buildPic32Try(gcc, { files, device: 'pic32mx360f512l', harness: o.harness, dir: 'pic32/' }), files, file: 'b.c', fn: 'inc', args: [2] });
+    assert.deepEqual([r.error, r.result, r.warnings], [undefined, 3, []], f);
+  }
+});
+
 test('#11103 the MCP\'s try_it with a PIC32\'s .c: the same lines, no warning; its errors', RUN, async () => {
   await ok('new_project', { name: 'p', start: 'single', board: 'explorer-1632-pic32' });
   const text = C.replace('#warning check me\n', '');
