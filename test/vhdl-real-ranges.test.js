@@ -53,3 +53,15 @@ test('the same in Verilog is as its standard has it: 2 ** -1 is 0, no error', ()
   const r = simulate([{ path: 't.v', lang: 'verilog', text: 'module tb; integer n; initial begin n = -1; $display("%0d", 2 ** n); end endmodule' }], 'tb', { until: 10 });
   assert.deepEqual(r.sim.log.map(l => l.text.trim()), ['0']);
 });
+
+test("#12175 a time worked out from a real not given yet, or divided by 0.0, stops the simulation and says why, in Portuguese too", async () => {
+  const { hdlText } = await import('../web/js/i18n-hdl.js');
+  const of = (...a) => logOf(...a).map(l => l.replace(/^error: /, ''));
+  const unset = "a time out of range, worked out from a real that is not given yet: with no first value it is real'left", other = 'a time out of range, worked out from a real';
+  assert.equal(of('wait for per * 1 ns; report "a";', 'signal per : real;')[0], unset);
+  assert.equal(of('d := 1 ns * f;', '', 'variable f : real; variable d : time;')[0], unset);
+  assert.equal(of('d := 1 ns / f;', '', 'variable f : real := 0.0; variable d : time;')[0], other);
+  assert.equal(hdlText(unset), "um tempo fora dos limites, calculado a partir de um real que ainda não tem valor: sem valor inicial é real'left");
+  assert.equal(hdlText(other), 'um tempo fora dos limites, calculado a partir de um real');
+  assert.deepEqual(of("wait for f * 2 ns; wait for 10 ns / f; assert now = 9 ns report time'image(now);", '', 'variable f : real := 2.5;'), []);
+});

@@ -6,7 +6,7 @@
 import { stdPosition, weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
-import { mathReal, textFile, textio } from './interp-textio.js';
+import { mathReal, textFile, textio, timeOfReal } from './interp-textio.js';
 import { evalSvs, formatDisplay, imageOf, setTimeFormat, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
@@ -602,7 +602,7 @@ function evalReal(n, a, b) {
     case '**': r = x ** y; break;
     default: throw new SimError(`operator ${n.o} on real values`);
   }
-  return n.t.kind === 'time' ? V.fromInt(Math.round(r), 64, true) : V.real(r);
+  return n.t.kind === 'time' ? timeOfReal(r, x, y) : V.real(r);
 }
 
 // ---------------- system functions ----------------
