@@ -16,7 +16,7 @@ another processor board is built and loaded as [processor boards](processor-boar
 | Family | Boards | Built by |
 |---|---|---|
 | Spartan-3E | Basys2-100 / 250, Nexys2-500 / 1200, Spartan-3E Starter Kit (gates-fpga only: it has no 7-segment display), Pano Logic G1 (no example builds on it, only designs of your own: below) | the Silinx toolchain |
-| Spartan-6 | Pano Logic G2 (XC6SLX150 or XC6SLX100: below) | none yet: design and simulation only |
+| Spartan-6 | Pano Logic G2 (XC6SLX150 or XC6SLX100: below), and with added parts | none yet: design and simulation only |
 | Spartan-6 | Nexys3, Atlys, Mimas V2 (its display's fourth digit on a header pin), EDGE Spartan 6 | the Silinx toolchain |
 | iCE40 | iCEBreaker, iCEstick; UPduino v3 | the Silinx toolchain |
 | ECP5 | ULX3S; OrangeCrab r0.2 (a Feather board: the examples on its headers, the ports it has no pin for warned); Colorlight i5 (in its extension board) | the Silinx toolchain |
@@ -62,6 +62,23 @@ DDR2 memories. Before you use them:
 
 **None of the FPGA examples runs on it as it is**: each needs switches, a 7-segment display, more LEDs and buttons or a serial line. Their simulation runs.
 
+**With parts you add, two examples fit: gates-fpga and vga-fpga.** Choose the board **Pano Logic G2 + parts**. These parts are **not on the real
+board**: you take the DVI daughter board off, with its light and its button, and wire the parts to the connector it was on. Nobody has tried it
+on a real board yet, and the Silinx toolchain does not build for it, as for the G2 itself.
+
+| Part to add | FPGA pins | Connector pins |
+|---|---|---|
+| 2 LEDs, each with a resistor to GND | F13, H13 | 12 and 13, outside row |
+| 4 push buttons to GND | H12, B16, B18, E16 | 11 and 8 outside, 8 inside, 9 outside |
+| 4 switches between GND and 3.3 V | D15, E14, F15, F14 | 9, 11, 12 and 23, inside row |
+| VGA connector: red, through resistors | D17, A14, A15 | 3 outside, 3 inside, 4 outside |
+| VGA connector: green, through resistors | A16, A17, A18 | 4 inside, 5 outside, 5 inside |
+| VGA connector: blue, through resistors | D14, B14 | 7 outside, 7 inside |
+| VGA connector: HSYNC, VSYNC | F12, C16 | 20 and 21, inside row |
+
+GND is on pin 1 and 3.3 V on pin 2, in both rows. **Some pins of the connector carry 5 V, 1.8 V and 1.2 V: check each one with a meter before you wire
+it.** These FPGA pins take 3.3 V, never 5 V.
+
 No design of Silinx's has run on a real G2 yet. Not confirmed:
 
 - **Revision C's speed grade:** its sources say -2 or -3. Silinx takes -2; a design that meets its timing at -2 meets it at -3.
@@ -70,6 +87,7 @@ No design of Silinx's has run on a real G2 yet. Not confirmed:
 
 The pins come from the reverse engineering of [cyrozap](https://github.com/cyrozap/Pano-Logic-Zero-Client-G2-FPGA-Demo) and
 [Tom Verbeure](https://github.com/tomverbeure/panologic-g2), and from [LiteX](https://github.com/litex-hub/litex-boards)'s description of the board.
+The connector's pins were found by [twj42](https://github.com/twj42/PanoLogicG2_ReverseEngineering).
 
 *Design Properties* chooses the board. A project with no device on its bench has no board: it designs and simulates
 only.

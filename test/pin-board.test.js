@@ -15,7 +15,7 @@ const port = (name, dir, width = 1, downto = true) => (width === 1 && downto !==
 const locs = (changes) => Object.fromEntries(Object.entries(changes).map(([n, a]) => [n, a.loc ?? null]));
 
 test('#10099 boardDrawn: every FPGA board but the Pano Logic G1 and G2, which wait for their drawings; no board, an unknown one', () => {
-  assert.deepEqual(BOARDS.filter((b) => !boardDrawn(b)).map((b) => b.id), ['panologic-g1', 'panologic-g2']);
+  assert.deepEqual(BOARDS.filter((b) => !boardDrawn(b)).map((b) => b.id), ['panologic-g1', 'panologic-g2', 'panologic-g2-parts']);
   assert.deepEqual([null, undefined, {}, { id: 'none' }].map(boardDrawn), [false, false, false, false]);
 });
 

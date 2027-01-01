@@ -5,7 +5,8 @@
 import { compile, elaborate } from '../core/compile.js';
 import { boardConstraintsFile, ucfPort } from '../core/board-constraints.js';
 import { resolveBoard } from '../core/devices.js';
-import { EXAMPLES, example } from './examples-lib.mjs';
+import { topForBoard } from '../core/board-generics.js';
+import { EXAMPLES, example, exampleDesign, exampleUcf } from './examples-lib.mjs';
 import { MICRO80_S6_WARNINGS } from './ise-micro80-warnings.mjs';
 
 // the light goes on a step at each fourth clock, its button (active low) clearing it
@@ -97,4 +98,12 @@ export function g2Design(name, part) {
   }
   const { project: { top }, design } = example(name);
   return { top, device: r.device, sources: design, ucf: freePins(elaborate(compile(design), top).top.ports.map(ucfPort)) };
+}
+
+/** The examples of the Pano Logic G2 + parts (#12161), as New Project makes them there, for ISE too: on a part as g2Design's. */
+export const G2_PARTS_DESIGNS = ['gates-fpga', 'vga-fpga'];
+export function g2PartsDesign(name, part) {
+  const r = resolveBoard('panologic-g2-parts', { part }), target = { board: 'panologic-g2-parts', variant: r.variant.id };
+  const { top } = example(name).project, design = exampleDesign(name, target), own = topForBoard(design, top, r);
+  return { top, device: r.device, sources: design.map((f) => (f.path === own?.path ? { ...f, text: own.text } : f)), ucf: exampleUcf(name, target).text };
 }

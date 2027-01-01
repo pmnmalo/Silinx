@@ -39,7 +39,7 @@ const { mcuPlaces, drawMcuParts, LED_COLOURS } = await import('../web/js/circuit
 
 // the gaps the audit found (#8362), by board: what is not drawn on the bench, each with its issue
 // (#8368's gone: the Tang Nano 20K's WS2812 a place of its own, lit by its data; the Pano Logic G1 and G2 not drawn yet, #10667, #12105)
-const KNOWN_FPGA = { 'panologic-g1': ['(no drawing)'], 'panologic-g2': ['(no drawing)'] };
+const KNOWN_FPGA = { 'panologic-g1': ['(no drawing)'], 'panologic-g2': ['(no drawing)'], 'panologic-g2-parts': ['(no drawing)'] };
 // (the processor boards: none since #8366)
 const KNOWN_MCU = {};
 
