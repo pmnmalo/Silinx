@@ -46,9 +46,9 @@ const SEV = { error: 'ERROR', warning: 'WARNING', info: 'INFO' };
 /** ISE-style severity word of a diagnostic. */
 export const sevWord = d => SEV[d.severity] || 'WARNING';
 
-// (Silinx's own words: a check's, or the simulator's; not a tool's line of the console, nor the message of a design's own
+// (Silinx's own words: a check's, the simulator's or, #10421, an assembler's of Silinx; not a tool's line of the console, nor the message of a design's own
 // assertion or $error, which carries its process)
-const OWN_TOOL = /^(?:HDLCompiler|SSim|Silinx)$/;
+const OWN_TOOL = /^(?:HDLCompiler|SSim|Silinx|SilinxAsm)$/;
 const isOwn = d => (d.source === 'sim' ? !d.proc : d.source !== 'console')
   && (!d.tool || d.source === 'lint' || OWN_TOOL.test(d.tool) || (!!d.check && /^HDLParsers:/.test(d.tool)));   // (a design check's, a parser's with XST's number: #9995)
 /** A diagnostic's message as it is drawn, in the interface's language; its `message` stays English (what finds its help and

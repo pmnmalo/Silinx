@@ -161,8 +161,11 @@ const TOOL_LINES = [
 const REFUSAL_LINE = /^ERROR:(?:Silinx - | \w+: Silinx toolchain failed: )synthesis failed: |^The Silinx toolchain does not support this yet\.$/;
 // (a warning of the design's elaboration that the synthesis says, #11158: as Check Syntax says it, its file and line before it)
 const DESIGN_LINE = /^(WARNING:Silinx - "[^"]+" )line( \d+: )(.*)$/s;
+// (an error or a warning of a PIC24's assembly program, #10421: its Build's, by file and line; its Portuguese in
+// web/js/i18n-pic24-asm.js; another assembler's on the same kind of file has none: drawn as it wrote it)
+const ASM_LINE = /^(?:ERROR|WARNING): .+\.(?:s|asm)(?::\d+)?: /i;
 /** Whether a process's line is Silinx's own, drawn in the interface's language: its header, its result, a missing tool, a refusal. */
-const ownProcessLine = line => PROCESS_LINE.test(line) || DESIGN_LINE.test(line) || REFUSAL_LINE.test(line) || TOOL_LINES.some(re => re.test(line));
+const ownProcessLine = line => PROCESS_LINE.test(line) || DESIGN_LINE.test(line) || REFUSAL_LINE.test(line) || ASM_LINE.test(line) || TOOL_LINES.some(re => re.test(line));
 export function appText(line) {
   const own = DESIGN_LINE.exec(line);
   if (own) return own[1] + (getLanguage() === 'pt' ? 'linha' : 'line') + own[2] + diagText(own[3]);

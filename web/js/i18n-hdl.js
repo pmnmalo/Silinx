@@ -8,6 +8,7 @@ import { HDL_SV_PT, HDL_SV_PT_PATTERNS } from './i18n-hdl-sv.js';
 import { HDL_SYNTAX_PT, HDL_SYNTAX_PT_PATTERNS } from './i18n-hdl-syntax.js';
 import { HDL_CHECKS_PT, HDL_CHECKS_PT_PATTERNS } from './i18n-hdl-checks.js';
 import { vhdlTypeText } from './i18n-vhdl-types.js';
+import { pic24AsmText } from './i18n-pic24-asm.js';   // (a PIC24's assembly's, #10421)
 
 const MISSING = { 'the line': 'a linha', 'the file': 'o ficheiro', 'the value': 'o valor', 'the variable': 'a variável' };
 const UNNAMED = { __proto__: null, 'the value': 'o valor', 'the result': 'o resultado' };   // (what a slice is of, with no name)
@@ -280,5 +281,5 @@ export function hdlText(text) {
   const types = vhdlTypeText(text);
   if (types) return types;
   for (const [re, rep] of PATTERNS) if (re.test(text)) return text.replace(re, rep);
-  return text;
+  return pic24AsmText(text) ?? text;
 }

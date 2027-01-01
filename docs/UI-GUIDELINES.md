@@ -693,6 +693,10 @@ and their places (`test/ui/emu-boards.test.js`).
   `i18n-hdl-checks.js`) are a dictionary of their own, loaded only when the interface is in Portuguese;
   `test/i18n-hdl.test.js`, `test/i18n-hdl-syntax.test.js` and `test/i18n-hdl-checks.test.js` read the messages from the
   code: a new one with no Portuguese fails.
+- **Portuguese, a PIC24's assembly** (#10421): the errors and warnings of silinx-pic24's assembler are drawn the same way, in the
+  editor as one types, Check Syntax, Build, a refused Try it and the Errors / Warnings tabs; the source statement an error starts
+  with, its mnemonics and its names stay as written, and the message itself stays English. The translations are
+  `web/js/i18n-pic24-asm.js`; `test/i18n-pic24-asm.test.js` reads the messages from the code: a new one with no Portuguese fails.
 - **Tests**: a UI test in every interface (the Silinx one) for anything visible. `test/ui/editor-toolbars.test.js` (the status line too),
   `test/ui/text-editor-bar.test.js` and `test/ui/readonly-notice.test.js` check the rules above on every editor; a
   new editor or view joins them.
