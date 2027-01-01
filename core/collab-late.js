@@ -176,8 +176,9 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     // (a file that came later than the one it was went, two readings of the disk: the same text)
     for (const g of removals) for (const [p, e] of g.entries) if (!e.to && !files.has(p)) e.to = fresh.find(q => docFile(doc, q) === e.file) ?? null;
     if (!gone.length) return;
-    // (renamed to another spelling of its own name, notes.txt to NOTES.txt: one file on many disks, which stays, #6240)
-    if (!tr.local) for (const p of gone) if (![...files.keys()].some(f => foldName(f) === foldName(p))) went(p);
+    // (renamed to another spelling of its own name too, notes.txt to NOTES.txt, one file on many disks, #6240: what a text's editor here shows
+    // may lack that editor's last change, #12231; a drawing's takes the structure, which stays)
+    if (!tr.local) for (const p of gone) if (!liveDrawing(p) || ![...files.keys()].some(f => foldName(f) === foldName(p))) went(p);
     lost = true;
     // (with what the same change adds, an editor's typed before renaming it, both sent once the connection is back: theirs, not the owner's)
     const g = removal({ at: now(), state: !tr.local && added ? [...log, added] : log, entries: [] });

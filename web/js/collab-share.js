@@ -514,7 +514,8 @@ function hookApi(project, doc, s) {
       if (went()) {
         others();
         if (liveDrawing(path) && s.bases.has(path)) s.bases.set(path, text);   // (the disk's now: not another program's)
-        s.queue.push({ changes: [{ path, kind: 'deleted' }], project: false, again: true });
+        const now = respelled(doc, path);   // (by its case alone: its text written again, #12231)
+        s.queue.push(now ? { changes: [{ path: now, kind: 'created' }], project: false } : { changes: [{ path, kind: 'deleted' }], project: false, again: true });
         return r;
       }
       let wrote = text;
@@ -571,6 +572,9 @@ function twoNames(s, renames, written) {
     putTwoFiles(s.doc, two.from, two.to);
   }
 }
+// another spelling of `path`, the one the shared project has now (null: none)
+const respelled = (doc, path) => [...doc.getMap('files').keys()].find(f => f !== path && foldName(f) === foldName(path)) ?? null;
+
 // what the editors change (the document's remote transactions, core/collab-files.js applyEdits): a text file's, written
 // to the disk (its open editor, bound, shows it already); a file created, deleted or renamed and the project's
 // description (#4418: New Source…, Remove from Project, Delete File…, Rename…, Set as Top Module…), written too, the
@@ -616,6 +620,8 @@ async function onEdits(s, ev) {
   r.removed.push(...open.filter(c => !tree.includes(c.path) && docFile(s.doc, c.path) === null).map(c => c.path));
   const stay = ev.changes.filter(c => c.kind === 'deleted' && !r.removed.includes(c.path)).map(c => c.path);
   for (const d of docsState.docs) if (d._went && stay.includes(d.path)) {   // (not taken: the file stays, and what is not saved in it is saved as before)
+    // (renamed by its case alone: one file here, whose text is the shared one; its editor's, older, never saved over it, #12231)
+    if (respelled(s.doc, d.path)) { d._went.typed(); d.editor?.markClean?.(); d.dirty = false; app.setDirty(d, false); }
     saveAgain(d);
     if (d.liveBound) d.followed = null;
   }
@@ -778,13 +784,12 @@ const drawingWrite = (s, fn) => {
   const done = s.queue.own();
   s.drawing = s.drawing.then(fn).catch(e => collabLog(`WARNING: an editor's change of a drawing not written: ${e.message}.`, 'warn')).finally(done);
 };
-const byCase = (doc, path) => [...doc.getMap('files').keys()].some(f => f !== path && foldName(f) === foldName(path));
 async function onDrawingEdits(s, paths) {
   let undo = false, gone = false;
   for (const path of paths) {
     if (share !== s) return;
     // (renamed or deleted by an editor: its change is taken where it is, #12001; not by its case alone, which is undone: here, #12156)
-    if (docFile(s.doc, path) === null && !byCase(s.doc, path) && (isShared(s.doc, path) || s.away.has(path) || !drawingHere(path))) { gone = true; s.left.add(path); continue; }
+    if (docFile(s.doc, path) === null && !respelled(s.doc, path) && (isShared(s.doc, path) || s.away.has(path) || !drawingHere(path))) { gone = true; s.left.add(path); continue; }
     // (its file gone from the disk meanwhile: core/collab-late.js puts the change where it is, once published again, #9376)
     if (!drawingHere(path) && s.bases.has(path)) { gone = true; continue; }
     if (!drawingHere(path) || !drawingModel(s.doc, path)) { undo = true; continue; }

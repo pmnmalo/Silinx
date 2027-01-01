@@ -18,6 +18,10 @@ import { appLog as log } from './console.js';
 // (a document's file: its path, or a drawing's in its id, as app.js's docPath)
 const docPath = d => d.path || (/^(file|sch|asm|tt|fsm|pn|circ|regs):/.test(String(d.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
 
+// (a save on its way as an editor of the shared project renames or deletes its file: not written, what the document has is put where the
+// file is as it closes, web/js/collab-share.js, #12231)
+const WENT = new Error('its file went');
+
 /** A text editor's save (#9328), a drawing's, a symbol's, an exercise's and I/O Pin Planning's (#9329; `d.had`: its file's
  *  text as last read or saved): `text` written over the text its editor had only, as a bench's is (#5915). Changed on the
  *  disk by another program and not told yet: not written, told now, which to keep asked (web/js/project-watch.js). keep: the
@@ -28,11 +32,12 @@ export async function saveText(d, path, text, { keep = null } = {}) {
     // (no file: deleted; any other error: the save's, tried again)
     // (this page's project saves done first, failed or not: they may write the bench too, #9474)
     read: () => projectSaved().catch(() => {}).then(() => api.readFile(name, path)).catch(e => { if (e.status === 404 || /^file '.*' not found$/.test(e.message)) return null; throw e; }),
-    write: (t, opts) => api.writeFile(name, path, t, opts),
+    write: (t, opts) => { if (d._went) throw WENT; return api.writeFile(name, path, t, opts); },
     own: () => api.ownTag?.(name, path, had) ?? null,
     sent: () => api.ownSent?.(name, path),   // (#11393)
     had, text, keep,
-  });
+  }).catch(e => { if (e !== WENT) throw e; return WENT; });
+  if (found === WENT) return false;
   if (found) noticed(name, path, found); else if (!d.editor) d.had = text;
   return !found;
 }

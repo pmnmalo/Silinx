@@ -446,8 +446,8 @@ test('#12001 a drawing an editor deletes without having seen the owner\'s last c
   }
 });
 
-test('#12001 a file renamed to another spelling of its own name (notes.txt, NOTES.txt) is not taken for one that went', async () => {
-  for (const [to, went] of [['src/A.vhd', []], [B, [A]]]) {
+test('#12001, #12231 a file renamed, to another spelling of its own name too (notes.txt, NOTES.txt): the owner\'s page is told that it went, its editor there saved no more', async () => {
+  for (const [to, went] of [['src/A.vhd', [A]], [B, [A]]]) {
     const told = [], r = room({ [A]: TEXT }, 1, { went: p => told.push(p) });
     renameFile(r.editors[0], A, to);
     r.arrive();
