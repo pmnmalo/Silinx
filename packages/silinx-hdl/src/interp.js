@@ -7,6 +7,7 @@ import { stdPosition, weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
+import { strAt, strPart } from './vhdl-strings.js';
 import { evalSvs, formatDisplay, imageOf, setTimeFormat, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
@@ -245,20 +246,20 @@ export function evalE(n, ctx) {
       return V.fromBool(lt === undefined || now - lt >= T);
     }
     case 'str': return { str: n.value };
-    case 'chr': {   // VHDL string indexing (strings index from 1 here)
+    case 'chr': {   // VHDL string indexing
       const str = toStr(evalE(n.base, ctx)), i = evalE(n.index, ctx);
-      const k = i.x ? -1 : V.toNum(i) - 1;
+      const k = i.x ? -1 : strAt(n.base.t, V.toNum(i));
       if (k < 0 || k >= str.length) throw new SimError(`index ${i.x ? 'X' : V.toNum(i)} out of range for a string of length ${str.length}`);
       return V.fromInt(str.charCodeAt(k) & 255, 8, false);
     }
     case 'strlen': return V.fromInt(toStr(evalE(n.a, ctx)).length);
-    case 'strslice': {   // s(l to r) of a string (strings index from 1 here); null: ''
+    case 'strslice': {   // s(l to r) of a string; null: ''
       const str = toStr(evalE(n.base, ctx)), l = evalE(n.left, ctx), r = evalE(n.right, ctx);
       if (l.x || r.x) throw new SimError('a string slice with an unknown bound');
-      const a = V.toNum(l), b = V.toNum(r);
-      if (n.dir === 'downto' || (n.dir ? a > b : false)) return { str: '' };
-      if (a < 1 || b > str.length) throw new SimError(`slice ${a} to ${b} out of range for a string of length ${str.length}`);
-      return { str: str.slice(a - 1, b) };
+      const a = V.toNum(l), b = V.toNum(r), part = strPart(n.base.t, n.dir, a, b);
+      if (!part) return { str: '' };
+      if (part.from < 0 || part.to >= str.length) throw new SimError(`slice ${a} to ${b} out of range for a string of length ${str.length}`);
+      return { str: str.slice(part.from, part.to + 1) };
     }
     case 'image': {
       const v = evalE(n.a, ctx);

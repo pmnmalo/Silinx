@@ -968,11 +968,21 @@ function elabGenIf(E, it) {
 }
 
 // ---------------------------------------------------------------- aliases
+// the same of a string (#12140)
+function ofString(d, n, t, proc) {
+  if (n.t.slen !== undefined && n.t.slen !== t.slen) {
+    throw new ElabError(proc ? `parameter '${d.name}' of '${proc}' has ${t.slen} elements, and its actual has ${n.t.slen}`
+      : `alias '${d.name}' has ${t.slen} elements, and the object it names has ${n.t.slen}`, d.loc);
+  }
+  return { ...n, t };
+}
+
 // An alias's object `n` with the bounds and the direction of the alias's own subtype, when it gives some (alias z :
 // std_logic_vector(3 downto 0) is x;, #10265): its leftmost element is the object's. (An array of vectors: in
 // its object's direction only, a value being kept from its lowest index, #10271.)
 export function aliasBounds(E, d, n, proc = null) {
   const t = d.type ? elabType(E, d.type, true) : null, o = n.t;
+  if (t?.kind === 'str' && o.kind === 'str' && t.slen !== undefined) return ofString(d, n, t, proc);
   if (!t || t.unconstrained || t.partial || t.kind !== o.kind || (t.kind !== 'logic' && t.kind !== 'array') || t.scalar || o.scalar) return n;
   const len = x => (x.kind === 'array' ? x.len : x.w), range = x => `${x.left} ${x.desc ? 'downto' : 'to'} ${x.right}`;
   if (len(t) !== len(o)) {

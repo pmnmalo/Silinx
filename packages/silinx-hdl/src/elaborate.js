@@ -10,6 +10,7 @@
 import * as V from './values.js';
 import { walk } from './bound-walk.js';
 import { MAX_BITS, MAX_ELEMENTS, constMessage, walkItems, widthMessage } from './util.js';
+import { ownBounds, strBounds } from './vhdl-strings.js';
 import { evalE, newBudget, runSync, exec, strToVal } from './interp.js';
 import { addArchitecture, configurationErrors, usedArchitectures } from './architectures.js';
 import { purityErrors } from './vhdl/purity.js';
@@ -532,7 +533,7 @@ function typeOf(E, ts) {
     case 'string': {
       if (!ts.range) return STR;
       const r = evalRange(E, ts.range);
-      return { ...STR, slen: rangeLen(r) };
+      return { ...STR, slen: rangeLen(r), ...ownBounds(r) };
     }
     case 'character': return ts.range ? ranged(E, CHAR, ts.range) : CHAR;
     case 'vif': return svClasses(ElabError, ts.loc).vifType(E, ts);   // (a virtual interface, #8836)
@@ -629,7 +630,7 @@ function evalRange0(E, r, at) {
     const t = n.t;
     // a string of a known length (a constant's, string(1 to n)): 1 to its length (#2548)
     const slen = t.kind !== 'str' ? null : t.slen ?? (n.k === 'c' && typeof n.val?.str === 'string' ? n.val.str.length : null);
-    if (slen !== null) return r.reverse ? { left: slen, right: 1, desc: true } : { left: 1, right: slen, desc: false };
+    if (slen !== null) { const [a, b] = strBounds({ ...t, slen }); return r.reverse ? { left: b, right: a, desc: !t.sdesc } : { left: a, right: b, desc: !!t.sdesc }; }
     if (t.kind === 'str') throw new ElabError("'range of a string is not supported (use std_logic_vector)", r.of.loc);
     return r.reverse ? { left: t.right, right: t.left, desc: !t.desc, ix: t.ix } : { left: t.left, right: t.right, desc: t.desc, ix: t.ix };
   }

@@ -12,6 +12,7 @@ import { edgeOperand, partOf, walk, watched } from './bound-walk.js';
 import { SimError, againstMessage, evalE, strToVal, bitpos, locFrame } from './interp.js';
 import { dashBits, mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_ELEMENTS } from './util.js';
+import { partLength, strBounds } from './vhdl-strings.js';
 import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, exprText, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
@@ -465,7 +466,7 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   // a slice of a string (s(1 to n), n known at run time too): a string
   if (base.t.kind === 'str') {
     const known = left.k === 'c' && right.k === 'c' && !left.val.x && !right.val.x;   // (its length: an aggregate's with others, #12087)
-    return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: known ? { ...STR, slen: dir === 'downto' ? 0 : Math.max(0, V.toNum(right.val) - V.toNum(left.val) + 1) } : STR };
+    return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: known ? { ...STR, slen: partLength(base.t, dir, V.toNum(left.val), V.toNum(right.val)) } : STR };
   }
   if (base.t.kind === 'array') return arraySliceNode(E, base, left, right, loc, dir);
   if (base.own) return ownSlice(E, base, left, right, loc, dir, () => [leftE, rightE].map(exprText));
@@ -747,7 +748,11 @@ function bindAttr(E, e, loc) {
     for (let k = 1; k < dim; k++) { if (t.elem?.kind !== 'array' && t.elem?.kind !== 'logic') throw new ElabError(`'${at}(${dim}): no dimension ${dim}`, loc); t = t.elem; }
   }
   if (t.kind === 'str' && at === 'length' && node) return { k: 'strlen', a: node, t: INT };
-  // the bounds of a string (strings index from 1 here): 'low / 'left 1, 'high / 'right its length
+  if (t.sleft !== undefined && ['left', 'right', 'low', 'high', 'ascending'].includes(at)) {   // (string(4 downto 1): its own bounds, #12140)
+    const [left, right] = strBounds(t);
+    return at === 'ascending' ? { k: 'c', val: V.fromBool(!t.sdesc), t: BOOL } : cint(at === 'left' ? left : at === 'right' ? right : Math[at === 'low' ? 'min' : 'max'](left, right));
+  }
+  // the bounds of another string: 'low / 'left 1, 'high / 'right its length
   if (t.kind === 'str' && ['left', 'low'].includes(at)) return cint(1);
   if (t.kind === 'str' && ['right', 'high'].includes(at)) return t.slen !== undefined ? cint(t.slen) : node ? { k: 'strlen', a: node, t: INT } : cint(0);
   if (t.kind === 'str' && at === 'ascending') return { k: 'c', val: V.fromBool(true), t: BOOL };
