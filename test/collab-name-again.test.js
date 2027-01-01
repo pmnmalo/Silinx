@@ -45,20 +45,20 @@ const make = async (p, path, text) => { await p.page.api.writeFile('lab', path, 
 
 // (one warning at most: the project is no longer trusted, an editor changed it)
 const UNTRUSTED = 'WARNING: Project "lab" was changed by an editor of its share';
-async function played(seed, steps) {
+async function played(seed, steps, name = /^src\/(a|b)\.vhd$/i, untrusted = true) {
   const run = new Run(seed, [], {});
   try {
     await run.start();
-    const was = (await run.world.disk())['src/a.vhd'];
+    const before = await run.world.disk(), was = before['src/a.vhd'];
     for (const [who, fn, ...a] of steps) { await run.go(() => fn(run.people.get(who), ...a), 60000, `${who}'s ${fn.name}`); await run.go(null, 15000); }
     assert.deepEqual(run.world.faults, []);
-    const files = l => l.filter(f => /^src\/(a|b)\.vhd$/i.test(f)).sort(), disk = await run.world.disk();
+    const files = l => l.filter(f => name.test(f)).sort(), disk = await run.world.disk();
     for (const p of run.people.values()) {
       assert.deepEqual(files([...p.page.doc().getMap('files').keys()]), files(Object.keys(disk)), `${p.name}: as the disk`);
-      assert.deepEqual(files(p.page.m['state-files'].filesState.fileTree), files(Object.keys(disk)), `${p.name}'s page: as the disk`);
-      assert.deepEqual(p.page.said.filter(s => /^(WARNING|ERROR)/.test(s.text)).map(s => s.text.slice(0, UNTRUSTED.length)), p.name === 'Ana' ? [UNTRUSTED] : []);
+      assert.deepEqual(files(p.page.m['state-files'].filesState.diskTree), files(Object.keys(disk)), `${p.name}'s page: as the disk`);
+      assert.deepEqual(p.page.said.filter(s => /^(WARNING|ERROR)/.test(s.text)).map(s => s.text.slice(0, UNTRUSTED.length)), p.name === 'Ana' && untrusted ? [UNTRUSTED] : []);
     }
-    return { was, disk: Object.fromEntries(files(Object.keys(disk)).map(f => [f, disk[f]])) };
+    return { was, before, disk: Object.fromEntries(files(Object.keys(disk)).map(f => [f, disk[f]])) };
   } finally { run.world.close(); }
 }
 
@@ -76,4 +76,34 @@ test('the same with a name changed only in case: nothing lost', async () => {
 test('the owner deletes a file, an editor makes one of that name: it is there, the editor\'s', async () => {
   const { disk } = await played('made', [['Ana', remove, 'src/a.vhd'], ['Rui', make, 'src/a.vhd', 'entity again is end;\n']]);
   assert.deepEqual(disk, { 'src/a.vhd': 'entity again is end;\n' });
+});
+
+// (the other way round: it was right before #12153 too)
+test('the editor takes the file off, the owner makes one of that name or names it back: it is at both', async () => {
+  const made = await played('owner-made', [['Rui', remove, 'src/a.vhd'], ['Ana', make, 'src/a.vhd', 'entity again is end;\n']], undefined, false);   // (a file taken off alone: still trusted)
+  assert.deepEqual(made.disk, { 'src/a.vhd': 'entity again is end;\n' });
+  const back = await played('owner-back', [['Rui', rename, 'src/a.vhd', 'src/b.vhd'], ['Ana', rename, 'src/b.vhd', 'src/a.vhd']]);
+  assert.deepEqual(back.disk, { 'src/a.vhd': back.was });
+  const own = await played('own', [['Rui', rename, 'src/a.vhd', 'src/b.vhd'], ['Rui', rename, 'src/b.vhd', 'src/a.vhd']]);
+  assert.deepEqual(own.disk, { 'src/a.vhd': own.was });
+});
+
+test('a file in another folder: moved by the owner and back by an editor, and one made there again', async () => {
+  const there = /^(src\/a|other\/a)\.vhd$/;
+  const back = await played('folder', [['Ana', rename, 'src/a.vhd', 'other/a.vhd'], ['Rui', rename, 'other/a.vhd', 'src/a.vhd']], there);
+  assert.deepEqual(back.disk, { 'src/a.vhd': back.was });
+  const made = await played('folder-made', [['Ana', rename, 'src/a.vhd', 'other/a.vhd'], ['Ana', remove, 'other/a.vhd'], ['Rui', make, 'other/a.vhd', 'entity again is end;\n']], there);
+  assert.deepEqual(made.disk, { 'other/a.vhd': 'entity again is end;\n' });
+});
+
+// (a drawing is shared by its structure, core/collab-drawing.js, not by its text)
+test('a drawing: renamed by the owner and back by an editor, and one of its name made again', async () => {
+  const drawing = /^src\/(m|n)\.fsm\.json$/, M = 'src/m.fsm.json', N = 'src/n.fsm.json';
+  const back = await played('drawing4', [['Ana', rename, M, N], ['Rui', rename, N, M]], drawing);
+  assert.deepEqual(Object.keys(back.disk), [M]);
+  assert.deepEqual(JSON.parse(back.disk[M]), JSON.parse(back.before[M]));
+  const text = JSON.stringify({ ...JSON.parse(back.before[M]), states: JSON.parse(back.before[M]).states.slice(0, 1), transitions: [] }, null, 2) + '\n';
+  const made = await played('drawing-made', [['Ana', remove, M], ['Rui', make, M, text]], drawing);
+  assert.deepEqual(Object.keys(made.disk), [M]);
+  assert.deepEqual(JSON.parse(made.disk[M]).states, JSON.parse(text).states);
 });
