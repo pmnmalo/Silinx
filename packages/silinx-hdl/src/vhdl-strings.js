@@ -14,11 +14,26 @@ const partLength = (t, dir, l, r) => { const p = strPart(t, dir, l, r); return p
 /** The bounds of a string of a known length, [left, right]. */
 export const strBounds = t => { const left = t.sleft ?? 1; return [left, t.sdesc ? left - t.slen + 1 : left + t.slen - 1]; };
 
+/** What is said of its slice l dir r, a target, when it is against its direction (of one character: as a vector's, its own); else null. */
+export function strAgainst({ t, name }, dir, l, r, chrs) {
+  if (!dir || l === r || (dir === 'downto') === !!t.sdesc) return null;
+  const [left, right] = strBounds({ ...t, slen: chrs ?? t.slen });
+  return `slice ${l} ${dir} ${r} of '${name ?? 'the value'}' against its direction (${left} ${t.sdesc ? 'downto' : 'to'} ${Number.isNaN(right) ? '?' : right})`;
+}
+
 /** What a string's type keeps of the range r it is declared with. */
 export const ownBounds = r => (r.left !== 1 || r.desc ? { sleft: r.left, sdesc: !!r.desc } : {});
 
 /** The type of a parameter of type t whose actual's is at: a string with no bounds takes the actual's. */
 export const stringFor = (t, at) => (t.kind === 'str' && t.slen === undefined && at?.kind === 'str' && at.sleft !== undefined ? at : t);
+
+/** The actual a of a subprogram that is being bound (#12140): a string with no bounds, as one of a slice x(x'left + 1 to x'right) of the
+ *  parameter would be another type at each call, with no end. */
+export function looseString(a) {
+  if (a?.t?.kind !== 'str' || a.t.sleft === undefined) return a;
+  const { sleft, sdesc, slen, ...t } = a.t;
+  return { ...a, t };
+}
 
 /** The type of its slice l dir r, of constants: its length and its own bounds, which a parameter with none takes. */
 export const partType = (t, dir, l, r) => ({ slen: partLength(t, dir, l, r), ...ownBounds({ left: l, desc: dir ? dir === 'downto' : t?.sdesc }) });

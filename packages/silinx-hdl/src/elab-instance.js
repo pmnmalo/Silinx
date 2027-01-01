@@ -161,7 +161,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
       if (ov && !p.local) {
         given = true;
         if (ov.sized && sizes(ptype) && sizes(ov.t) && ptype.w > ov.t.w) ov = overSized(ov, ptype, p.name, mod, ctx);
-        entry = { kind: 'const', val: ov.val, t: ov.t };
+        entry = { kind: 'const', val: ov.val, t: ptype?.kind === 'str' && ptype.slen !== undefined && ov.t?.kind === 'str' ? ptype : ov.t };   // (string(1 to 3): its own bounds, #12140)
         if (ptype?.partial) ptype = settled(ptype, ov.open ?? ov.t, `the generic '${p.name}'`, p.loc);   // (#11966)
         // a VHDL boolean generic set from Verilog: "TRUE" / "FALSE", as Xilinx writes boolean attributes
         if (ptype?.kind === 'bool' && /^(true|false)$/i.test(ov.val?.str ?? '')) entry = { kind: 'const', val: V.fromBool(/^true$/i.test(ov.val.str)), t: ptype };
