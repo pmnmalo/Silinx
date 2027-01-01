@@ -99,6 +99,14 @@ async function linkOf(P, name, path) {
   return { m, target, tree };
 }
 
+// whether a drawing of the files `tree` other than `path` names the HDL file `target` its own too
+async function othersOf(P, name, path, target, tree) {
+  for (const f of tree) if (f !== path && kindOf(f)) {
+    try { const m = JSON.parse(await P.readFile(name, f)); if (m?.generatedFile === target && m.base !== 'hdl') return true; } catch { /* not a drawing */ }
+  }
+  return false;
+}
+
 // a drawing's node (nodeOfDrawing's) that has no hardware view of it, not a microcontroller's (its program made from it
 // instead): a node that is no device (a circuit, a processor board's shield), #6160
 const noHdlNode = at => !!at && !isCpuLang(at.lang) && !deviceViews(deviceKind(at.node)).gates;
@@ -185,7 +193,8 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
   const done = { target, written: target, removed: null, stale: null, ...(kept ? { kept: kept.id ?? null } : {}) };
   if (state === 'edited') return { ...done, messages: [editedWarning(target, path, kept)] };
   const before = kept ? ` (${kept.id ? `its text before, from a file with no silinx-sync line, is kept in version ${kept.id}` : `its text before could not be kept in a version: ${kept.error}`})` : '';
-  const why = outside && state === 'drawing' ? ' (the drawing was changed outside Silinx)' : '';
+  // (two drawings naming this file make it in turn: not a change of the drawing, #12230)
+  const why = outside && state === 'drawing' && !await othersOf(P, name, path, target, tree) ? ' (the drawing was changed outside Silinx)' : '';
   return { ...done, messages: [`${target} updated from ${path}${why}${before}`] };
 }
 

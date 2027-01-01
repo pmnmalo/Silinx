@@ -41,3 +41,37 @@ test('#12230 a drawing nobody changed: its HDL as it was, nothing said', async (
   assert.equal((await ok('rename_file', { project: 'Same', from: A, to: B })).text, `Rename: ${A} → ${B}.`);
   assert.equal(await P.readFile('Same', V), was);
 });
+
+test('#12230 a drawing with errors renamed: its HDL not made, said as the interface does', async () => {
+  await ok('new_project_from_example', { example: 'traffic-fpga', name: 'Errors' });
+  const m = JSON.parse(await P.readFile('Errors', A)), was = await P.readFile('Errors', V);
+  m.states[1].name = m.states[0].name;
+  fs.writeFileSync(path.join(process.env.SILINX_WORKSPACE, 'Errors', A), JSON.stringify(m));
+  const [first, ...rest] = (await ok('rename_file', { project: 'Errors', from: A, to: B })).text.split('\n');
+  assert.equal(first, `Rename: ${A} → ${B}.`);
+  assert.equal(rest.length, 1);
+  assert.ok(rest[0].startsWith(`WARNING: ${V} not updated: ${B} has errors: `), rest[0]);
+  assert.equal(await P.readFile('Errors', V), was);
+});
+
+test('#12230 the check after the rename fails: the rename done, a warning', async (t) => {
+  await ok('new_project_from_example', { example: 'traffic-fpga', name: 'Fails' });
+  await changed('Fails');
+  // (the HDL file cannot be written)
+  const f = path.join(process.env.SILINX_WORKSPACE, 'Fails', V), write = fs.promises.writeFile, rename = fs.promises.rename;
+  const no = (x) => { if (String(x).startsWith(f)) throw new Error('no space left'); };
+  t.mock.method(fs.promises, 'writeFile', async (x, ...a) => { no(x); return write(x, ...a); });
+  t.mock.method(fs.promises, 'rename', async (a, b) => { no(b); return rename(a, b); });
+  const r = await ok('rename_file', { project: 'Fails', from: A, to: B });
+  assert.equal(r.text, `Rename: ${A} → ${B}.\nWARNING: the drawings' HDL files not checked: no space left`);
+  assert.match(await P.readFile('Fails', B), /"DARK"/);
+});
+
+test('#12230 two drawings of one HDL file, none changed: made from the one renamed, not said changed outside', async () => {
+  await ok('new_project_from_example', { example: 'traffic-fpga', name: 'Two' });
+  const Z = 'basys2/src/zl.fsm.json', { checkDrawings } = await import('../core/drawing-sync.js');
+  fs.writeFileSync(path.join(process.env.SILINX_WORKSPACE, 'Two', Z), (await P.readFile('Two', A)).replaceAll('"NIGHT"', '"DARK"'));
+  await checkDrawings(P, 'Two');
+  const r = await ok('rename_file', { project: 'Two', from: A, to: B });
+  assert.equal(r.text, `Rename: ${A} → ${B}.\n${V} updated from ${B}`);
+});

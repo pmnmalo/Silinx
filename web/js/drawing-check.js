@@ -46,7 +46,7 @@ export function checkProjectDrawings({ only = null, live = false, make = false }
  *  shared project changed while its rename was being done has its HDL made from it as it is now, said; the project read again then. */
 export async function checkRenamed(at) {
   const { drawingsAt } = await import('/core/drawing-sync.js'), only = drawingsAt(filesState.fileTree, at);
-  const r = only.length ? await checkProjectDrawings({ only }) : null;
+  const r = only.length ? await checkProjectDrawings({ only, live: true }) : null;
   if (r?.written.length) await (await import('./project.js')).reloadProject(false);
 }
 
