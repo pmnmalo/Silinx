@@ -39,7 +39,7 @@ function room(files, n = 1, { now, kept, went } = {}) {
     write: async (p, t) => { disk.set(p, t); }, remove: async p => { disk.delete(p); },
     rename: async (a, b) => { disk.set(b, disk.get(a)); disk.delete(a); }, text: async p => disk.get(p), drawing, alone: fn => fn(),
   };
-  const queue = editQueue(async ev => { const r = await applyEdits(doc, ev, store, { generated: generatedFiles(doc), warn, wrote: late.written }); return !!(r.undone.length || r.gone || r.refused || r.removed.length || r.written.length); }, publish);
+  const queue = editQueue(async ev => { const r = await applyEdits(doc, ev, store, { generated: generatedFiles(doc), warn, wrote: late.written, over: late.typed }); return !!(r.undone.length || r.gone || r.refused || r.removed.length || r.written.length); }, publish);
   watchDoc(doc, ev => queue.push(ev));
   doc.on('afterTransaction', tr => { if (!tr.local) for (const p of drawingPathsOf(tr)) queue.task(() => drawing(p)); });
   write = (path, kind) => { if (kind === 'changed' && drawingModel(doc, path)) queue.task(() => drawing(path)); else queue.push({ changes: [{ path, kind }], project: false }); };
@@ -492,4 +492,17 @@ test('#12139 a new drawing of a name just taken is beside it with no HDL file; a
   renameFile(r.editors[0], A, B);
   r.arrive(); await r.settle();
   assert.deepEqual(files(r), { [B]: '-- owner\n', 'src/b.late.vhd': TEXT });
+});
+
+test('#12001 another program writes in a file as an editor deletes it: its version is kept beside, the same one is not', async () => {
+  const changed = drawingText(F, { ...FSM, inputs: [...FSM.inputs, { name: 'prog' }] });
+  for (const [p, was, now, late] of [[F, drawingText(F, FSM), changed, 'src/m.late.fsm.json'], [A, TEXT, at(TEXT, 2, 'theirs\n'), 'src/a.late.vhd']]) for (const same of [false, true]) {
+    const r = room({ [p]: was });
+    deleteFile(r.editors[0], p);
+    if (!same) r.disk.set(p, now);
+    r.arrive(); await r.settle();
+    assert.deepEqual([...r.disk.keys()], same ? [] : [late]);
+    assert.deepEqual(r.warnings, same ? [] : [`${p}: another program's change made before it was deleted is kept in ${late}`]);
+    if (!same) assert.match(r.disk.get(late), /prog|theirs/);
+  }
 });

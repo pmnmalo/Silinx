@@ -207,14 +207,15 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
  *  store { read() -> { json (its description), fileTree (its folder's files) }, write(path, text), remove(path),
  *  saveJson(json), untrust() (the project untrusted, said, once); where it has them, an editor's rename made as one,
  *  #9377: rename(from, to), text(path), drawing(path) (a drawing's file written from its structure), alone(fn) (no
- *  drawing written meanwhile) }; opts { wrote(path, text) (a file's text on the disk now, #9376), generated (its drawings' HDL files: never an
+ *  drawing written meanwhile) }; opts { wrote(path, text) (a file's text on the disk now, #9376), over(path, text, had) (what another program
+ *  wrote in a file deleted, `had` before: core/collab-late.js typed), generated (its drawings' HDL files: never an
  *  editor's text to change), warn(text) }. A new or changed file through the import gate, the project untrusted before
  *  it is written; a file deleted (the caller's remove: into the .trash where there is one); the description as
  *  editorDescription takes it. Returns { written, removed, project (written), undone (paths: what was not taken, the
  *  caller publishes the project again from the disk), gone (when there are: paths changed that the disk no longer has: published again
  *  too, core/collab-late.js putting the change where the file is now), apart (when there are: the files made of the changes in
  *  the same lines as another program's, core/collab-disk.js), held (when there are: left to the owner's choice), refused (the gate refused one) }. */
-export async function applyEdits(doc, { changes = [], renames = [], project = false, description = null, proposals = null }, store, { generated = new Set(), warn = () => {}, wrote = () => {} } = {}) {
+export async function applyEdits(doc, { changes = [], renames = [], project = false, description = null, proposals = null }, store, { generated = new Set(), warn = () => {}, wrote = () => {}, over = () => {} } = {}) {
   const out = { written: [], removed: [], project: false, undone: [], refused: false };
   let disk = await store.read();
   const onDisk = new Set(disk.fileTree || []);
@@ -305,7 +306,9 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     // (only a file the owner shares is deleted by an editor: another of the folder stays, and the owner is told)
     if (!isShared(doc, c.path)) { warn(`${c.path}: an editor's deletion undone: the file is not shared`); continue; }
     if (out.refused) { out.undone.push(c.path); continue; }
-    try { await store.remove(c.path); dropFile(doc, c.path); out.removed.push(c.path); gone.push(c.path); } catch (e) { warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
+    // (what another program wrote in it since, which nobody has seen: put where the file is now, or beside it, #12001)
+    const had = store.text && !generated.has(c.path) ? diskText(doc, c.path) : undefined, last = had === undefined ? had : await store.text(c.path).catch(() => had);
+    try { await store.remove(c.path); dropFile(doc, c.path); if (last !== had) over(c.path, last, had); out.removed.push(c.path); gone.push(c.path); } catch (e) { warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
   }
   // (a device whose program set as its top is among them: none set, as the owner's own deletion, #11753)
   if (gone.length && store.text && onDisk.has(BENCH_PATH) && !gone.includes(BENCH_PATH)) {

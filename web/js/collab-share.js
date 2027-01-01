@@ -517,7 +517,7 @@ async function onEdits(s, ev) {
     drawing: path => writeMerged(s, path, { edited: true }),
     alone: fn => { const p = s.drawing.then(fn); s.drawing = p.catch(() => {}); return p; },
   };
-  const r = await applyEdits(s.doc, ev, store, { generated: new Set(Object.keys(designState.hdlToSch || {})), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), wrote: s.late.written });
+  const r = await applyEdits(s.doc, ev, store, { generated: new Set(Object.keys(designState.hdlToSch || {})), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), wrote: s.late.written, over: s.late.typed });
   for (const p of r.gone ?? []) s.theirs.add(p);
   if (share !== s) return false;
   // (removed by an editor, and by the owner too a moment before: gone from the disk already, its document here closed as the others are)

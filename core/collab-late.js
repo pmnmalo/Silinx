@@ -276,15 +276,16 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     waiting: () => [...dirty],
     /** Whether an editor changed anything since the project is shared: a text that waits may be theirs, under another name too (#12008). */
     edited: () => edited,
-    /** What the owner's editor of a file an editor removed has now: what was typed or drawn in it until it closes, put where the file is. */
-    typed(path, text) {
-      const g = removals.findLast(x => x.entries.has(path)), was = g?.entries.get(path).was;   // (as it was when it was removed: the editors' since stay)
+    /** What the owner's editor of a file an editor removed has now: what was typed or drawn in it until it closes, put where the file is. Another program's too, `had` its file before. */
+    typed(path, text, had = null) {
+      const g = removals.findLast(x => x.entries.has(path)), was = had ?? g?.entries.get(path).was;   // (as it was when it was removed: the editors' since stay)
+      if (!g) return;
       if (typeof was !== 'string' || was === text) return;
       const yt = g.ghost.getMap('files').get(path);
       if (drawingModel(g.ghost, path)) { const m = parsed(text); if (m) putDrawing(g.ghost, path, m, { base: parsed(was), apart: true }); } else if (yt instanceof Y.Text) mergeInto(yt, was, text); else return;
-      g.entries.get(path).was = text;
+      if (had === null) g.entries.get(path).was = text;
       g.touched.clear();
-      settle(g, path, 'your change');
+      settle(g, path, had === null ? 'your change' : 'another program\'s change');
     },
     /** The removals kept, for the page loaded again (core/collab-resume.js). */
     snapshot() { prune(); return removals.map(g => ({ at: g.at, state: [Y.encodeStateAsUpdate(g.ghost)], entries: [...g.entries] })); },
