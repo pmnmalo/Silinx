@@ -287,8 +287,9 @@ export function watchDoc(doc, onChange, { inOrder = false } = {}) {
   const files = doc.getMap('files'), project = doc.getMap('project');
   const known = new Set(files.keys());
   const fn = tr => {
-    // (this page's own: only which files there are, so that one made again under a name it took off is a new one, #12153)
-    if (tr.local) { for (const p of tr.changed.get(files) ?? []) if (files.has(p)) known.add(p); else known.delete(p); return; }
+    // (this page's own: only what it took off, so that one made again under that name is a new one, #12153; what it makes stays unknown:
+    // another's made at the same moment under its name is a new one too, #12139)
+    if (tr.local) { for (const p of tr.changed.get(files) ?? []) if (!files.has(p)) known.delete(p); return; }
     const changes = new Map();
     for (const [type, keys] of tr.changed) {
       if (type === files) for (const p of keys) if (p !== null) changes.set(p, files.has(p) ? (known.has(p) ? 'changed' : 'created') : 'deleted');
