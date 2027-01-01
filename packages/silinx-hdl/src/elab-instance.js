@@ -6,7 +6,7 @@ import { stdPosition } from './interp-weak.js';
 import { boundType, formalType, loopType } from './elab-literal.js';
 import { SimError, isStr, strToVal, turnVal } from './interp.js';
 import * as V from './values.js';
-import { wholeAlias } from './elab-strrun.js';
+import { wholeAlias } from './elab-bounds.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { resolveDisables } from './elab-disable.js';
 import { bindExpr, hierResolve } from './elab-expr.js';
