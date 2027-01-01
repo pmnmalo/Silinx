@@ -38,6 +38,16 @@ export const NOT_SHARED = 'this shared project is no longer shared (its owner st
 /** What a follower the owner dropped is told: it did not show the link's key in time (core/collab-join-proof.js). */
 export const NOT_PROVEN = 'this follower did not show the shared project\'s key in time: open its link again';
 
+/** What a relay says to a connection past what it lets start at once from one address (server/collab-relay.js, #4736, #6924), and a room to
+ *  a follower that more joins came to than its rate lets (core/collab-room.js, #6933). */
+export const BUSY = 'this relay has too many connections starting: try again';
+export const JOINS_REFUSED = 'too many joins of this shared project at once: try again in a moment';
+/** Whether a join was refused only for now: the relay asks to try again (#12213). */
+export const askedAgain = message => message === BUSY || message === JOINS_REFUSED;
+/** How long the try number `n` (from 0) after such an answer waits (ms): longer each time, and spread, so that a class's pages refused
+ *  together do not all come back together. */
+export const askedWait = (n, rand = Math.random) => Math.round(300 + rand() * Math.min(1000 * 2 ** n, 8000));
+
 /** A relay's WebSocket address with the room it reaches (#4541: `?room=`, a follower's join and the owner's resume):
  *  the Cloudflare relay's Worker gives each room's sockets to that room's Durable Object; Silinx's relay reads the room
  *  from the first message, as before. Another address (a hosted room's, `silinx-host:`): as it is. */
