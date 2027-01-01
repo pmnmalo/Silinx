@@ -59,3 +59,21 @@ test('#12190 with no - anywhere, ?= and ?/= are written == and !=, as before', (
   assert.deepEqual(v.errors, []);
   assert.ok(v.text.includes('v == d ?') && v.text.includes("w != 4'b0101 ?"), v.text);
 });
+
+test('#12190 a name is its own scope\'s: two processes each with an x, one of a function, of a block; a based literal and an aggregate', () => {
+  const unit = (decls, body) => toVerilog(`${LIB}entity t is port (v, w : in std_logic_vector(3 downto 0); q, r : out std_logic); end;\narchitecture a of t is ${decls} begin\n${body}\nend;`);
+  const two = 'process (all) variable x : std_logic_vector(3 downto 0); begin x := "1---"; r <= \'0\'; if v ?= "01--" then r <= x(3); end if; end process;\n';
+  const named = unit('', `${two}process (all) variable x : std_logic_vector(3 downto 0); begin x := w; q <= '0'; if v ?= x then q <= '1'; end if; end process;`);
+  assert.deepEqual(named.errors, []);
+  assert.match(named.text, /if \(v == x\w*\)/);
+  const same = unit('', `process (all) variable x : std_logic_vector(3 downto 0); begin x := "1---"; q <= '0'; r <= '0'; if v ?= x then q <= '1'; end if; end process;`);
+  assert.deepEqual(same.errors.map(e => e.message), ["a ?= with a '-' known only as it runs cannot be translated to Verilog"]);
+  const inner = unit('constant k : std_logic_vector(3 downto 0) := "0---";', `r <= '1' when v ?= k else '0'; b : block constant k : std_logic_vector(3 downto 0) := "11--"; begin q <= '1' when v ?= k else '0'; end block;`);
+  assert.deepEqual(inner.errors, []);
+  assert.ok(inner.text.includes("(v & 4'b1000) == 4'b0000") && inner.text.includes("(v & 4'b1100) == 4'b1100"), inner.text);
+  const based = unit('constant k : std_logic_vector(3 downto 0) := b"1_--_0";', `r <= '1' when v ?= k else '0'; q <= '1' when v ?= x"-" else '0';`);
+  assert.deepEqual(based.errors, []);
+  assert.ok(based.text.includes("(v & 4'b1001) == 4'b1000") && based.text.includes("1'b1 ?"), based.text);
+  const made = unit("constant k : std_logic_vector(3 downto 0) := (3 => '1', others => '-');", "r <= '0'; q <= '1' when v ?= k else '0';");
+  assert.deepEqual(made.errors.map(e => e.message), ["a ?= with a constant whose '-' is not in a literal cannot be translated to Verilog"]);
+});

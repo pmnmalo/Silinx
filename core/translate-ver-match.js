@@ -20,27 +20,30 @@ function values(x, fn) {
 }
 const rootOf = (t) => { while (t && !t.name && (t.base || t.prefix)) t = t.base ?? t.prefix; return t?.name; };
 
-// of the unit: its constants' values (null: more than one of the name), and the names that may hold a '-'
+// of the unit: each declaration by its scope (`of` a name's node), the constants' values, and the declarations that may hold a '-'
 function dashesOf(cx) {
   if (cx.dashes) return cx.dashes;
-  const consts = new Map(), gives = [];
-  const all = [cx.mod], seen = new Set();
+  const scopes = new Map(), consts = new Map(), gives = [], all = [[cx.mod, null]];
+  const find = (scope, name) => { for (let s = scope; s; s = s.up) if (s.own.has(name)) return s.own.get(name); return name; };
+  const of = (n) => find(scopes.get(n) ?? scopes.get(cx.mod), n.name);
   while (all.length) {
-    const n = all.pop();
-    if (!n || typeof n !== 'object' || seen.has(n)) continue;
-    seen.add(n);
-    if (n.kind === 'const' && n.name) consts.set(n.name, consts.has(n.name) ? null : n.value ?? n.init);
-    if (n.name && n.kind) for (const v of [n.value, n.init, n.default, n.kind === 'function' ? n : null]) if (v) gives.push([n.name, v]);
-    if (n.target && n.value) gives.push([rootOf(n.target), n.value]);
-    if (n.name && n.type && n.default) gives.push([n.name, n.default]);
-    for (const k of Object.keys(n)) if (typeof n[k] === 'object') all.push(n[k]);
+    const [n, outer] = all.pop();
+    if (!n || typeof n !== 'object' || scopes.has(n)) continue;
+    const own = [n.params, n.ports, n.decls].filter(Array.isArray).flat().filter((d) => d?.name);
+    const scope = own.length ? { up: outer, own: new Map(own.map((d) => [d.name, d])) } : outer;
+    scopes.set(n, scope);
+    const self = n.name && find(outer, n.name);
+    if (n.kind === 'const' && n.name) consts.set(self, n.value ?? n.init);
+    if (n.name && (n.kind || n.type)) for (const v of [n.value, n.init, n.default, n.kind === 'function' ? n : null]) if (v) gives.push([self, v]);
+    if (n.target && n.value) gives.push([find(scope, rootOf(n.target)), n.value]);
+    for (const k of Object.keys(n)) if (typeof n[k] === 'object') all.push([n[k], scope]);
   }
-  const names = new Set();
-  for (let size = -1; size !== names.size;) {
-    size = names.size;
-    for (const [name, v] of gives) if (!names.has(name)) values(v, (x) => { if (x.op === 'lit' ? written(x).includes('-') : names.has(x.name) && x.name !== name) names.add(name); });
+  const held = new Set();
+  for (let size = -1; size !== held.size;) {
+    size = held.size;
+    for (const [d, v] of gives) if (!held.has(d)) values(v, (x) => { if (x.op === 'lit' ? written(x).includes('-') : x.name && of(x) !== d && held.has(of(x))) held.add(d); });
   }
-  return (cx.dashes = { consts, names });
+  return (cx.dashes = { of, consts, held });
 }
 
 // the characters of a literal, a concatenation of them, one qualified or a constant of it; null: of any other value
@@ -48,7 +51,7 @@ function charsOf(cx, x, depth = 0) {
   if (x?.op === 'lit') return written(x);
   if (x?.op === 'qualified') return charsOf(cx, x.expr, depth);
   if (x?.op === 'concat') { const p = x.parts.map((y) => charsOf(cx, y, depth)); return p.includes(null) ? null : p.join(''); }
-  const v = x?.op === 'ref' && depth < 50 ? dashesOf(cx).consts.get(x.name) : null;
+  const d = dashesOf(cx), v = x?.op === 'ref' && depth < 50 ? d.consts.get(d.of(x)) : null;
   return v ? charsOf(cx, v, depth + 1) : null;
 }
 
@@ -56,7 +59,13 @@ function charsOf(cx, x, depth = 0) {
 export function matchingV(cx, e, a, b, typeOfExpr) {
   const op = OPERATOR[e.o], sides = [e.a, e.b].map((x) => charsOf(cx, x)), truth = (v) => leaf({ c: `1'b${v === (e.o === '==') ? 1 : 0}`, p: ATOM, t: 'bool' }, bits(1), false);
   for (const [i, x] of [e.a, e.b].entries()) {
-    if (sides[i] == null) values(x, (n) => { if (dashesOf(cx).names.has(n.name) || (n.op === 'lit' && /-/.test(written(n)))) cannot(`a ${op} with a '-' known only as it runs`, e); });
+    if (sides[i] == null) {
+      const { of, consts, held } = dashesOf(cx);
+      values(x, (n) => {
+        if (n.op === 'lit' ? !written(n).includes('-') : !n.name || !held.has(of(n))) return;
+        cannot(n === x && n.op === 'ref' && consts.has(of(n)) ? `a ${op} with a constant whose '-' is not in a literal` : `a ${op} with a '-' known only as it runs`, e);
+      });
+    }
     else if (/[XZUW]/.test(sides[i])) cannot(`a ${op} with an X, a Z, a W or a U`, e);
   }
   if (!sides.some((s) => s?.includes('-'))) return null;
