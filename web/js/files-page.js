@@ -104,6 +104,7 @@ export async function moveFolder(dir, to, { whole = false } = {}) {
       await (await import('/core/file-rename.js')).renamePath(whole ? { ...P, commitChange: undefined } : P, name, dir, to, { bench: !whole });
       uiLog(`Folder ${dir} renamed to ${to}.`, 'ok');
     }, { asIs: whole });
+    if (!whole) await (await import('./drawing-check.js')).checkRenamed(to);
     return true;
   } catch (e) {
     if (e.refused && !whole) return false;

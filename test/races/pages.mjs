@@ -13,7 +13,7 @@ import { memStorage } from '../fixtures/mem-storage.js';
 const root = new URL('../../', import.meta.url);
 const REAL = new Set(['collab-share', 'collab-follow', 'collab-follow-api', 'collab-bind', 'collab-drawing', 'collab-editor', 'collab-state', 'collab-versions', 'collab-resume',
   'collab-log', 'collab-leave', 'state-files', 'state-docs', 'state-design', 'state-proc', 'state-run', 'state-panes', 'state-sync', 'state-c', 'prefs', 'project-watch', 'docs-written', 'documents',
-  'page-store', 'text-doc', 'drawings', 'project', 'rename', 'history', 'history-shared', 'fsm-history', 'history-whole'].map(n => `${n}.js`));
+  'page-store', 'text-doc', 'drawings', 'drawing-check', 'project', 'rename', 'history', 'history-shared', 'fsm-history', 'history-whole'].map(n => `${n}.js`));
 // the names a page has that Node has not, or that are each page's own
 const GLOBALS = ['document', 'window', 'location', 'history', 'localStorage', 'sessionStorage', 'navigator', 'addEventListener', 'removeEventListener', 'dispatchEvent', 'performance'];
 

@@ -240,6 +240,10 @@ export async function checkDrawings(store, name, { only = null, make = false } =
   return out;
 }
 
+/** The drawings of `files` at `at`, a drawing's path or a folder's: those checked once it was renamed (#12230), one changed by
+ *  another program or an editor of the shared project while that was being done. */
+export const drawingsAt = (files, at) => files.filter(f => kindOf(f) && (f === at || f.startsWith(`${at}/`)));
+
 // The store P of one check (#7571): the project, its file tree and its sources read once, not again for each drawing (four
 // reads of the whole project a drawing, each a request of the page's, walking the whole project in a workspace folder of
 // the browser edition's); what writes (a file written, removed, renamed, the project or a version saved) reads them again.

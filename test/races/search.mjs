@@ -262,6 +262,7 @@ export class Run {
       try {
         await serialDrawings(() => renamePath(pageStore(), PROJECT, path, to, { follow: !p.page.api.following, before: async paths => { keep = await closeTouched(new Set(paths), new Map([[path, to]])); } }));
         await p.page.m.project.reloadProject(false);
+        await p.page.m['drawing-check'].checkRenamed(to);
       } catch (e) { p.page.say(`ERROR: Rename: ${path}: ${e.message}`, 'err'); await p.page.m.project.reloadProject(false); }
       if (keep) await reopenTouched(keep);
     });
