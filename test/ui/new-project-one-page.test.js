@@ -153,7 +153,51 @@ uiTest('#9231 New Project: a Pico made in C when C is the MicroPython boards\' d
     await page.waitFor(() => window.Silinx.project?.name === 'OnePicoC', [], { what: 'the Pico project' });
     await page.waitConsole(/^Project 'OnePicoC' made for the Raspberry Pi Pico: its program pico\/main\.c, which blinks its LED: Implement's Build makes its firmware pico\/build\/pico\.hex\.$/m);
     assert.deepEqual(await warnings(page), []);
-  } finally { await setPython('micropython'); }
+  } finally {
+    // (what a failure left open closed first: its error is the one said, not that of the languages put back, #12214)
+    await page.eval(() => { for (const x of document.querySelectorAll('.dlg-overlay .dlg-x')) x.click(); });
+    await setPython('micropython');
+  }
+});
+
+uiTest('#12214 New Project opened while Device Languages is still being saved takes the language just chosen: a Pico in C, its summary its main.c', E, async (page) => {
+  // (the save held until let go)
+  await page.eval(() => {
+    const real = window.__realFetch = window.fetch;
+    window.fetch = async (...a) => {
+      if (a[1]?.method === 'PUT' && /\/api\/toolchain/.test(String(a[0]))) await new Promise((go) => { window.__letSave = go; });
+      return real(...a);
+    };
+  });
+  const choose = async (v) => {
+    await page.eval(() => { import('/js/device-languages.js').then((m) => m.deviceLanguagesDialog()); });
+    await page.waitFor(() => document.querySelector('.device-languages-dialog select[data-kind=python]'), [], { what: 'Device Languages' });
+    await page.eval((x) => { document.querySelector('.device-languages-dialog select[data-kind=python]').value = x; }, v);
+    await page.dialogButton('OK');
+    await page.waitNoDialog();
+  };
+  const row = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].some((l) => l.textContent === 'Python Firmware:' && l.offsetParent));
+  try {
+    await choose('c');
+    await page.waitFor(() => !!window.__letSave, [], { what: 'the save asked for' });
+    await toPage(page, L.en, 'board', 'rp2040');
+    await page.waitFor(() => ![...document.querySelectorAll('.dlg-overlay .form-grid > label')].some((l) => l.textContent === 'Python Firmware:' && l.offsetParent), [], { what: 'no Python Firmware row' });
+    assert.doesNotMatch(await page.consoleText(), /^Device languages: /m);   // (not saved yet)
+    await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SlowPicoC');
+    await page.dialogButton('Next >');
+    await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
+    assert.match(await summary(page), /Firmware:\n {2}Starter: {6}pico\/main\.c \(its Build makes pico\/build\/pico\.hex\)$/);
+    await page.eval(() => window.__letSave());
+    await page.waitConsole(/^Device languages: FPGA VHDL-93, MicroPython boards C, C boards C\.$/m);
+    await page.dialogButton('< Back');
+    assert.equal(await row(), false);
+    await page.dialogButton('Cancel');
+    await page.waitNoDialog();
+    assert.deepEqual(await warnings(page), []);
+  } finally {
+    await page.eval(() => { window.fetch = window.__realFetch; window.__letSave?.(); for (const x of document.querySelectorAll('.dlg-overlay .dlg-x')) x.click(); });
+    await env.server.api('PUT', '/api/toolchain', { languages: { fpga: 'vhdl-93', python: 'micropython', c: 'c' } });
+  }
 });
 
 uiTest('#6143 in Portuguese: Criar Novo Projeto for each mode, its fields and hints translated; made with no warning', E, async (page) => {

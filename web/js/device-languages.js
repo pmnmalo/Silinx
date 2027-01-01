@@ -9,10 +9,12 @@ import { uiLog, commandError } from './console.js';
 import { DEVICE_LANGUAGE_KINDS, deviceLanguagesOf, partLanguage } from '/core/device-languages.js';
 import { partDef } from '/core/circuit-parts.js';
 
-let cur = null;
+// (cur: the languages the page takes, those of the last OK; saved: the last ones read or kept, back if a save is refused;
+// reading: the one read; saving: the saves, one after the other, so the last OK's is the server's, #12214)
+let cur = null, saved = null, reading = null, saving = Promise.resolve();
 /** The defaults set (each kind's), read from the server (or the browser edition's settings) once. */
 export async function deviceLanguages() {
-  if (!cur) { try { cur = deviceLanguagesOf((await api.toolchain()).config?.languages); } catch { cur = deviceLanguagesOf(null); } }
+  await (reading ??= api.toolchain().then((r) => r.config?.languages).catch(() => null).then((l) => { cur = saved = deviceLanguagesOf(l); }));
   return cur;
 }
 
@@ -36,9 +38,19 @@ export async function deviceLanguagesDialog() {
   });
   if (!ok) return;
   const next = deviceLanguagesOf(Object.fromEntries(DEVICE_LANGUAGE_KINDS.map((k) => [k.id, sels[k.id].value])));
+  // (taken at once: New Project opened, or a board placed, before the save ends takes them, #12214)
+  cur = next;
+  await (saving = saving.then(() => save(next)));
+}
+
+// the languages `next` kept; refused, its error said and the last ones kept back, unless another OK has chosen since
+async function save(next) {
   try {
     await api.saveToolchain({ languages: next });
-    cur = next;
+    saved = next;
     uiLog(`Device languages: ${DEVICE_LANGUAGE_KINDS.map((k) => `${k.name} ${k.choices.find(([id]) => id === next[k.id])[1]}`).join(', ')}.`, 'info');
-  } catch (e) { commandError('Device Languages', e.message); }
+  } catch (e) {
+    if (cur === next) cur = saved;
+    commandError('Device Languages', e.message);
+  }
 }
