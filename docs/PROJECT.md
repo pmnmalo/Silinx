@@ -2219,6 +2219,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
 - **A change that arrives before the one it builds on** (#11996), a connection lost between them: the owner's side keeps it, for at most two
   minutes, asks the editors for what is missing, and applies it once that has come; every participant then has both. Not that of an editor
   made a viewer meanwhile. What is missing not come by then: refused, and it is said.
+- **A name used again** (#12153): a file an editor makes, or renames, to a name the owner deleted or renamed before is a file created, or
+  renamed, as any other.
 - **A page loaded again after its network went with no word** (#11997) waits for the relay to let its old connection go (a minute at most), says
   so, and comes back in.
 - **The owner's page loaded again** (#12008) loses nothing that is in the shared project: what the editors changed and was not on the owner's
