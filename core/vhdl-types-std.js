@@ -2,11 +2,11 @@
 // ('93' or '2008'), as VHDL text its reader reads. Written from the packages' declarations as IEEE 1076, 1076.3 and
 // 1164 describe them, and Synopsys's std_logic_arith, _unsigned, _signed; types and profiles only, no body.
 // A package not here and not the design's own is unknown: nothing is said of an operator or a call it might declare.
+import { CONTROLS } from '../packages/silinx-hdl/src/vhdl/characters.js';
 import { readDecls } from './vhdl-types-parse.js';
 
-const CONTROL = 'nul soh stx etx eot enq ack bel bs ht lf vt ff cr so si dle dc1 dc2 dc3 dc4 nak syn etb can em sub esc fsp gsp rsp usp'.split(' ');
-const characters = () => [...CONTROL, ...Array.from({ length: 95 }, (_, k) => `'${String.fromCharCode(32 + k)}'`), 'del',
-  ...Array.from({ length: 128 }, (_, k) => (k < 32 ? `c${128 + k}` : `'${String.fromCharCode(128 + k)}'`))];
+const NAMES = new Map(CONTROLS.map(([n, code]) => [code, n]));
+const characters = () => Array.from({ length: 256 }, (_, k) => NAMES.get(k) ?? `'${String.fromCharCode(k)}'`);
 
 // ---------------------------------------------------------------- the text's helpers
 const LOGICAL = ['and', 'or', 'nand', 'nor', 'xor', 'xnor'];
