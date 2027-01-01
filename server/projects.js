@@ -39,7 +39,7 @@ import * as backupStore from './backup-store.js';
 import { forgetProjectSerials, moveProjectSerials } from './board-serials.js';
 import { noted, notedRenames, noteRename, forgetRename, renameLeft, sayAtOpening } from './change-note.js';
 import { projectRenameFinished, projectRenameTakenBack, projectRenameUnsettled } from '../core/change-note.js';
-import { acceptGate, gatePending } from './gate-mark.js';
+import { acceptGate, forgetAccepted, gateBeforeRename, gatePending, moveAccepted } from './gate-mark.js';
 import { parseDescription, damagedMessage, damagedText, readDescription } from '../core/project-json.js';
 import { currentWorkspace, refuseUserWorkspaceInTests } from './workspace-folder.js';
 
@@ -453,6 +453,7 @@ export async function deleteProject(name) {
     await fs.rm(trustMarks(dir)[1], { force: true });   // (the workspace repository's mark, #2830)
     await trustStore.forget(key);   // (#4735: its trust record: restored from the .trash, it is untrusted)
     await backupStore.forget(key);   // (#4971: its back-ups' record)
+    await forgetAccepted(key);
     await forgetProjectSerials(path.basename(dir));   // (#11631: its devices' boards)
     // (its build's outputs not kept: a run makes them again, #4758)
     await fs.rm(path.join(at, 'build'), { recursive: true, force: true }).catch(() => {});
@@ -502,8 +503,11 @@ export async function renameProject(from, to, { after = null } = {}) {
   const names = await fs.readdir(workspaceDir()).catch(() => []), problem = renameProblem(from, to, names);
   if (problem) throw new HttpError(problem.status, problem.message);
   const dst = projectDir(to), caseOnly = from.toLowerCase() === to.toLowerCase();
+  // (a git command that a stop left before the import gate: untrusted under its new name too; said as it opens next)
+  const gate = await gateBeforeRename(from);
+  let opens = from;
   const key = trustStore.folderKey(dir);   // (#4735: its trust record, moved last)
-  return withProjectLocks([from, to], async () => {
+  try { return await withProjectLocks([from, to], async () => {
     await requireProject(from);   // (deleted or renamed meanwhile)
     if (!caseOnly && await exists(dst)) throw new HttpError(409, `a project named '${to}' already exists: choose another name`);
     // (noted first, #11407: a server stopped on the way leaves it to be finished, settleRenames)
@@ -514,10 +518,11 @@ export async function renameProject(from, to, { after = null } = {}) {
       await moveProject({ ...note, from }, 'start');
       const more = await after?.(from, to);
       await forgetRename(note);
+      opens = to;
       await forgetOldClone(from, to);
       return { name: to, ...(more && { after: more }) };
     } catch (e) { if (!e.halfway) await forgetRename(note); throw e; }
-  });
+  }); } finally { for (const line of gate) sayAtOpening(opens, line); }
 }
 // a project's folder known again under another name: its number on the disk, and its project's id
 async function folderMarks(dir) {
@@ -626,6 +631,7 @@ async function moveProject({ from, to, via, key, trusted }, at) {
       // (before its folder: a stop between the two leaves what one within the rename does, finished at the next opening)
       undo.unshift({ what: `${from}'s trust record`, run: () => trustStore.moveKey(now, key) });
     }
+    await moveAccepted(key, dst);
     await backupStore.move(key, dst);   // (#4971)
     return did;
   } catch (e) {

@@ -215,3 +215,67 @@ test('a mark of another computer that never ends: the project trusted by the use
     assert.deepEqual([await all(), fs.existsSync(mark(many))], [[true, false], false]);
   } finally { process.env.SILINX_WORKSPACE = own; }
 });
+
+// (a rename whose server is stopped once the folder has its new name: as its note and its folder are then)
+async function renameStopped(from, to) {
+  const { folderKey } = await import('../server/trust-store.js');
+  const N = await import('../server/change-note.js');
+  const root = process.env.SILINX_WORKSPACE, dir = path.join(root, from);
+  const id = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')).id ?? null, ino = String(fs.statSync(dir, { bigint: true }).ino);
+  assert.equal(await N.noteRename({ ws: folderKey(root), from, to, via: null, ino, id, key: folderKey(dir), trusted: true }), true);
+  fs.renameSync(dir, path.join(root, to));
+}
+
+test('a project whose pull was stopped, renamed before it opens, or its rename stopped too: untrusted under its new name, said there; the user\'s trust with a mark that stays goes with a rename', { skip: POSIX_ONLY }, async () => {
+  for (const [from, rename] of [['Moved', P.renameProject], ['Halted', renameStopped]]) {
+    const { push } = await pair(from), to = `${from}2`;
+    push({ 'src/bad.vhd': 'x\0' });
+    assert.equal(await pullStopped(from, 'bad.vhd'), 'stopped');
+    await rename(from, to);
+    assert.equal(await trusted(to), false, to);
+    assert.match(await open(to), /: Pull stopped halfway \(.*src\/bad\.vhd.*\): untrusted until you trust it again\.$/m);
+    assert.deepEqual([await trusted(to), await open(to), await trusted(to)], [false, null, false]);
+    await P.trustProject(to);
+    assert.equal(await trusted(to), true);
+  }
+  // (another computer's mark, never settled here: it goes with the folder; then the user's trust with it)
+  const { dir } = await pair('Far'), m = JSON.stringify({ version: 1, op: 'pull', before: null, had: ['far'], status: 'x', pid: 1, host: 'another-computer', time: 0 });
+  fs.writeFileSync(mark(dir), m);
+  await P.renameProject('Far', 'Far2');
+  assert.equal(await trusted('Far2'), false);
+  await P.trustProject('Far2');
+  await P.renameProject('Far2', 'Far3');
+  assert.deepEqual([await trusted('Far3'), fs.readFileSync(mark(path.join(ws, 'Far3')), 'utf8')], [true, m]);
+  await P.createProject({ name: 'Far2', template: 'gates-fpga' });
+  fs.mkdirSync(path.join(ws, 'Far2', '.git')); fs.writeFileSync(mark(path.join(ws, 'Far2')), m);
+  assert.equal(await trusted('Far2'), false, 'the old name keeps no trust');
+});
+
+test('regression: a project of the workspace\'s repository renamed while another computer\'s mark is there, or its rename stopped: its own mark goes with its name, untrusted once that one is gone; renamed after a stop here, the gate runs first', { skip: POSIX_ONLY }, async () => {
+  const own = process.env.SILINX_WORKSPACE, many = path.join(tmp, 'named'), bare = path.join(tmp, 'named.git'), theirs = path.join(tmp, 'named-theirs');
+  fs.mkdirSync(many); fs.mkdirSync(bare);
+  process.env.SILINX_WORKSPACE = many;
+  try {
+    for (const n of ['A', 'B', 'C', 'D']) await P.createProject({ name: n, template: 'gates-fpga' });
+    sh(bare, 'init', '--quiet', '--bare', '-b', 'main');
+    sh(many, 'init', '--quiet', '-b', 'main'); sh(many, 'add', '--all', '.'); sh(many, 'commit', '--quiet', '-m', 'Four');
+    sh(many, 'remote', 'add', 'origin', bare); sh(many, 'push', '--quiet', '-u', 'origin', 'main');
+    sh(tmp, 'clone', '--quiet', bare, theirs);
+    fs.writeFileSync(path.join(theirs, 'A', 'bad.vhd'), 'x\0');
+    sh(theirs, 'add', '--all', '.'); sh(theirs, 'commit', '--quiet', '-m', 'More'); sh(theirs, 'push', '--quiet');
+    assert.equal(await pullStopped('B', 'bad.vhd'), 'stopped');
+    // (B's name free: A takes a name that was there as the pull began)
+    await P.deleteProject('B');
+    await P.renameProject('A', 'B');
+    assert.deepEqual([await trusted('B'), await trusted('C'), fs.existsSync(mark(many))], [false, true, false]);
+    assert.match(await open('B'), /^WARNING: Project "A": Pull stopped halfway \(.*A\/bad\.vhd.*\): untrusted until you trust it again\.$/);
+    fs.writeFileSync(mark(many), JSON.stringify({ version: 1, op: 'pull', before: null, had: ['b', 'c', 'd'], status: 'x', pid: 1, host: 'another-computer', time: 0 }));
+    await P.renameProject('C', 'E');
+    assert.deepEqual([await trusted('E'), await trusted('D')], [false, false]);
+    fs.rmSync(mark(many));
+    assert.deepEqual([await trusted('E'), await trusted('D')], [false, true]);
+    await renameStopped('E', 'F');
+    await P.listProjects();
+    assert.equal(await trusted('F'), false);
+  } finally { process.env.SILINX_WORKSPACE = own; }
+});

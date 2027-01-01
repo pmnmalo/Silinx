@@ -41,15 +41,13 @@ const isAccepted = (dir, text) => accepted.read().projects[folderKey(dir)] === h
 
 /** Whether the project's folder `dir` is in a repository whose last command was stopped before its files passed the gate:
  *  untrusted meanwhile. */
-export async function gatePending(dir) {
-  for (const top of [dir, path.dirname(dir)]) {
-    const f = await markOf(top);
-    if (!f || running.has(f) || !await there(f)) continue;
-    const text = await fsp.readFile(f, 'utf8').catch(e => (e.code === 'ENOENT' ? null : ''));
-    if (text === null || underWay(parsed(text)) || isAccepted(dir, text)) continue;   // (null: removed meanwhile)
-    return true;
-  }
-  return false;
+export const gatePending = async dir => await pendingIn(dir, dir) || pendingIn(path.dirname(dir), dir);
+// (the repository of the folder `top`, the project's own or the workspace's)
+async function pendingIn(top, dir) {
+  const f = await markOf(top);
+  if (!f || running.has(f) || !await there(f)) return false;
+  const text = await fsp.readFile(f, 'utf8').catch(e => (e.code === 'ENOENT' ? null : ''));
+  return !(text === null || underWay(parsed(text)) || isAccepted(dir, text));   // (null: removed meanwhile)
 }
 
 /** The user trusts the project of the folder `dir` (Trust Project): with the mark still there too, removed when no other
@@ -62,6 +60,19 @@ export async function acceptGate(dir) {
     await accepted.change(s => { s.projects[folderKey(dir)] = hash(text); });
   }
 }
+
+/** Before Rename Project… of the project `name`: the gate reads what came by the folders' names then, so a mark a stop left is settled
+ *  first (-> the lines the console says); one that stays in the workspace's repository (another computer's, or one that fails)
+ *  leaves the project its own mark, which goes with its name. In its own repository the mark goes with the folder. */
+export async function gateBeforeRename(name) {
+  const lines = await settleGate(name).catch(() => []), ws = path.dirname(P.projectDir(name));
+  if (await pendingIn(ws, P.projectDir(name))) await P.keepTrustInRepo(name, 'workspace', { fromOutside: true });
+  return lines;
+}
+/** The user's trust with a mark still there goes with the project's folder, renamed: from its old folder's key. */
+export const moveAccepted = (fromKey, toDir) => accepted.change(({ projects: p }) => { if (fromKey in p) { const was = p[fromKey]; delete p[fromKey]; p[folderKey(toDir)] = was; } });
+/** …and is gone with a project deleted. */
+export const forgetAccepted = key => accepted.change(({ projects: p }) => { delete p[key]; });
 
 const git = async (repo, args) => (await import('./git.js')).git(args, { cwd: repo.top });
 const statusOf = async repo => {
@@ -156,7 +167,10 @@ async function touched(repo, name, m) {
  *  them). One not known to have ended is left as it is, unless the user says it has (`ended`): the projects the user did
  *  not trust with it are then untrusted. -> the lines the console says. The mark goes last: a failure on the way leaves the projects untrusted. */
 export async function settleGate(name, repo = null, { ended = false } = {}) {
-  if (!repo && !await gatePending(P.projectDir(name))) return [];
+  if (!repo) {
+    await P.settleRenames().catch(() => {});   // (one a stop left halfway: the project has its folder first)
+    if (!await gatePending(P.projectDir(name))) return [];
+  }
   const G = await import('./git.js');
   repo ??= await G.needRepo(name);
   const file = await markOf(repo.top), text = await fsp.readFile(file, 'utf8').catch(e => { if (e.code === 'ENOENT') return null; throw e; });

@@ -25,9 +25,7 @@ export function migrateOnOpen(P, name) {
 
 // (a change that a stop left halfway finished first, #11406, #11407: said with the opening's other lines)
 async function open(P, name) {
-  // (the workspace's renames before all, so that the project has its folder; then what a git command that a stop left before the
-  // import gate brought, its files through it as git left them)
-  await P.settleRenames().catch(() => {});
+  // (what a git command that a stop left before the import gate brought first, its files through it as git left them)
   const gate = await (await import('./gate-mark.js')).settleGate(name).catch(() => []);
   const lines = [...gate, ...await (await import('./change-note.js')).settleOnOpen(name)];
   // (the settings or a record that cannot be read, kept beside: #11552)

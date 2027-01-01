@@ -2419,6 +2419,16 @@ What each command changes, asks and refuses:
 An untrusted project stays untrusted, whatever a pull, a switch or a merge brings, and what they bring passes the import gate: a refused
 file undoes the command. What they do to the open documents is in *Files changed outside Silinx*.
 
+**A command cut short** (the local server's, `server/gate-mark.js`): a pull, a merge and a switch leave `silinx-gate.json` in the
+repository's git folder from before their first file until the gate has passed what they brought; one that cannot write it does nothing.
+Silinx stopped in between leaves it, and every project of that repository is untrusted while it is there. The next opening
+of one of them, a git command or its Rename Project… runs the gate: what stays out of a project is taken out, the projects whose files pass are
+trusted as before, and one with a refused file, or whose files cannot be told from the user's own, stays untrusted until
+Trust Project, no commit or file undone; the console says each. A command that another process has under way changes nothing. One that another computer began, on a shared folder, is not known to have ended: its
+mark is never settled nor removed by an opening, the projects are untrusted until it ends, and no git command starts there unless the
+user trusts the project first. Trust Project trusts that project alone, with that mark. A project renamed keeps all of it under
+its new name, its rename cut short too.
+
 **The sign-in of the browser edition** (*Sign in with GitHub…*): a public repository opens without it. GitHub's code to enter on its page where the site
 has a sign-in relay, else a fine-grained token pasted, checked with GitHub before it is kept. The code asks for the public
 repositories and the gists, the private ones only when ticked. It is sent to GitHub only, and kept in this browser, or in this tab
