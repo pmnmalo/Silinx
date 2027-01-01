@@ -102,6 +102,7 @@ const FOUND = [
   ['an editor\'s change of a drawing just written is no other program\'s when that editor renames it (#12001)', 'files', 'c286', [1, 2, 3, 7, 8, 9, 10]],
   ['a file the owner deletes as an editor renames it: what the owner still types in it is in the renamed one, its document closed (#12001)', 'files', 'c289', [1, 2, 5, 6]],
   ['another program\'s change of a drawing an editor renames as it is being written is in the renamed one (#12001)', 'everything', 'c47', [3, 6, 7, 8]],
+  ['another program\'s change of a drawing changed since an editor renamed it is in the renamed one (#12001)', 'everything', 'c47', [1, 3, 4, 7, 8]],
   ['an editor renames a drawing\'s HDL, then the drawing: it names its HDL (#12001)', 'files', 'c166', [2, 7]],
   ['two people make a new file of one name at once: both are there, one beside the other (#12139)', 'files', 'c75', [9, 10]],
   ['a new file of a name the owner has just taken is beside the owner\'s (#12139)', 'files', 'c75', [8, 9, 10]],

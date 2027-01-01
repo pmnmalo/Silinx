@@ -2283,8 +2283,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
 - **An editor renames or deletes a file without having seen what is in it** (#12001): what another editor or the owner changed and that editor
   did not have yet, written on the disk already or not, is put in the renamed file, or kept in `<name>.late.<ext>`, as above. The owner's
   document of that file is saved no more, which would make the file again; what the owner types or draws in it until it closes goes the
-  same way, and nothing is asked. What that editor typed itself before renaming the file stays, also when both arrive together, the
-  connection back; the same for a file the owner deletes as an editor renames it.
+  same way, and nothing is asked; so does what another program had just written in the file. What that editor typed itself before renaming
+  the file stays, also when both arrive together, the connection back; the same for a file the owner deletes as an editor renames it.
 - **Two new files of one name at the same moment** (#12139, `core/collab-twins.js`), neither of the two people having seen the other's: the
   first to reach the owner keeps the name, the other is kept whole in `<name>.late.<ext>`, as above, and it is said. Two with the same text are
   one. A file an editor renames to a name just taken is kept so too.
