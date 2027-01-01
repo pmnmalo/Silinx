@@ -87,8 +87,8 @@ export const HEAVY = [
 /** Other long unit tests CI runs on Linux only (#11478): over a minute each, they compute (the synthesis, the placement, the
  *  simulation, the layout of a drawing) and say nothing of the system they run on; 40% of Windows's and macOS's unit tests'
  *  time, and none failed on one of those alone in the 22 failed runs of CI from 14 to 31 December 2026. Not here, however long:
- *  a test of a project on disk, a server, processes, threads, memory or the system's compiler, and a quick build of each family
- *  (test/test-shard.test.js names it). A new long test that says something of the system stays out. */
+ *  a test of how a project is kept on disk, of a server, processes, threads, memory, the system's compiler or its paths as they are written, and
+ *  a quick build of each family (test/test-shard.test.js names it). A new long test that says something of the system stays out. */
 export const LONG = [
   'test/c-agg-mem.test.js', 'test/c-chain.test.js', 'test/c-float-units.test.js', 'test/c-mul-blocks.test.js', 'test/c-ports.test.js',
   'test/circuit-ff-controls.test.js', 'test/circuit-model-decoders.test.js', 'test/circuit-model-mux.test.js', 'test/circuit-to-sch.test.js',
@@ -115,18 +115,18 @@ export const LONG = [
   'test/pad-readers-families.test.js', 'test/pad-readers.test.js', 'test/pad-settings.test.js', 'test/part-of-part-forms.test.js',
   'test/part-of-part-write.test.js', 'test/path-drawing.test.js', 'test/pin-standards.test.js', 'test/pll-cyclone5-bits.test.js',
   'test/pll-cyclone5.test.js', 'test/port-ranges-lattice.test.js', 'test/port-ranges-others.test.js', 'test/port-ranges-spartan.test.js',
-  'test/power.test.js', 'test/primitives-flow.test.js', 'test/pull-cells.test.js', 'test/resource-check.test.js', 'test/rom-luts.test.js',
-  'test/s6-bram-defaults.test.js', 'test/s6-carry-constant-flow.test.js', 'test/s6-dsp-netlist.test.js', 'test/s6-dsp-timing.test.js',
-  'test/s6-f7-loop.test.js', 'test/s6-faster-pins.test.js', 'test/s6-inverted-clocks.test.js', 'test/s6-opposite-init.test.js',
-  'test/s6-pack.test.js', 'test/s6-pad-drives.test.js', 'test/s6-srl-cascade.test.js', 'test/s6-tristate-flow.test.js', 'test/s6-xdl-mem.test.js',
-  'test/s6-xdl.test.js', 'test/schbeautify-sheet-micro80-columns.test.js', 'test/schbeautify-sheet-micro80.test.js', 'test/schbeautify.test.js',
-  'test/schchannels.test.js', 'test/schematic-corpus-synth.test.js', 'test/signal-parameter-bounds.test.js', 'test/sim-direct.test.js',
-  'test/sim-model-postsynth.test.js', 'test/sim-model-synth-vga.test.js', 'test/sim-model-vga.test.js', 'test/sim-model.test.js',
-  'test/slice-estimate.test.js', 'test/sv-writer.test.js', 'test/symlib-mux.test.js', 'test/symlib.test.js', 'test/synth-brams-s6.test.js',
-  'test/synth-carry-delay.test.js', 'test/synth-case-complete.test.js', 'test/synth-case-constants.test.js', 'test/synth-case-expression.test.js',
-  'test/synth-cmp.test.js', 'test/synth-constant-blocks.test.js', 'test/synth-dsp.test.js', 'test/synth-front.test.js',
-  'test/synth-full-case.test.js', 'test/synth-idle-inouts.test.js', 'test/synth-inout-kept.test.js', 'test/synth-inout-part.test.js',
-  'test/synth-leave.test.js', 'test/synth-loop-small-reg.test.js', 'test/synth-open-domains.test.js', 'test/synth-output-arguments.test.js',
+  'test/primitives-flow.test.js', 'test/pull-cells.test.js', 'test/resource-check.test.js', 'test/rom-luts.test.js', 'test/s6-bram-defaults.test.js',
+  'test/s6-carry-constant-flow.test.js', 'test/s6-dsp-netlist.test.js', 'test/s6-dsp-timing.test.js', 'test/s6-f7-loop.test.js',
+  'test/s6-faster-pins.test.js', 'test/s6-inverted-clocks.test.js', 'test/s6-opposite-init.test.js', 'test/s6-pack.test.js',
+  'test/s6-pad-drives.test.js', 'test/s6-srl-cascade.test.js', 'test/s6-tristate-flow.test.js', 'test/s6-xdl-mem.test.js', 'test/s6-xdl.test.js',
+  'test/schbeautify-sheet-micro80-columns.test.js', 'test/schbeautify-sheet-micro80.test.js', 'test/schbeautify.test.js', 'test/schchannels.test.js',
+  'test/schematic-corpus-synth.test.js', 'test/signal-parameter-bounds.test.js', 'test/sim-direct.test.js', 'test/sim-model-postsynth.test.js',
+  'test/sim-model-synth-vga.test.js', 'test/sim-model-vga.test.js', 'test/sim-model.test.js', 'test/slice-estimate.test.js', 'test/sv-writer.test.js',
+  'test/symlib-mux.test.js', 'test/symlib.test.js', 'test/synth-brams-s6.test.js', 'test/synth-carry-delay.test.js',
+  'test/synth-case-complete.test.js', 'test/synth-case-constants.test.js', 'test/synth-case-expression.test.js', 'test/synth-cmp.test.js',
+  'test/synth-constant-blocks.test.js', 'test/synth-dsp.test.js', 'test/synth-front.test.js', 'test/synth-full-case.test.js',
+  'test/synth-idle-inouts.test.js', 'test/synth-inout-kept.test.js', 'test/synth-inout-part.test.js', 'test/synth-leave.test.js',
+  'test/synth-loop-small-reg.test.js', 'test/synth-open-domains.test.js', 'test/synth-output-arguments.test.js',
   'test/synth-shared-loop-variable.test.js', 'test/synth-shifts.test.js', 'test/synth-signed-case.test.js', 'test/synth-tristate.test.js',
   'test/techview.test.js', 'test/timing-bounds-s6.test.js', 'test/timing-bounds.test.js', 'test/timing-inverted-clock.test.js',
   'test/timing-pads.test.js', 'test/timing-paths.test.js', 'test/timing-untimed.test.js', 'test/unisim-s6.test.js', 'test/verify.test.js',

@@ -67,7 +67,7 @@ const QUICK = {
   GateMate: 'gatemate', 'MachXO2, MachXO3': 'machxo2', '7-series': 'open-flow-xc7-seeds-server', 'Cyclone V': 'mistral', Nexus: 'nexus',
 };
 const OF_THE_SYSTEM = ['boards-cora-z7-07s', 'c-mem', 'c-processes', 'circuit-xst', 'grade-bench', 'grade-zynq-fn', 'hls-blackbox-flow', 'nextpnr-xc7-memory', 'open-flow',
-  'related-tests', 's6-devices', 's6-research', 'synthesis-log-warnings', 'system-example', 'yosys-workers'];
+  'power', 'related-tests', 's6-devices', 's6-research', 'synthesis-log-warnings', 'system-example', 'yosys-workers'];
 test('#11478 test shard: the other long unit tests on Linux only (LONG): existing files, a quick build of each family and the tests of the system left in', () => {
   const files = unitFiles(), t = readTimings();
   assert.deepEqual(LONG, [...new Set(LONG)].sort(), 'sorted, each once');
@@ -79,6 +79,8 @@ test('#11478 test shard: the other long unit tests on Linux only (LONG): existin
     assert.ok(t[f] < 120, `${family}: ${f} takes ${t[f]} s`);
   }
   for (const n of OF_THE_SYSTEM) assert.ok(files.includes(`test/${n}.test.js`) && !linuxOnly(`test/${n}.test.js`), n);
+  // (what it expects written with the system's own separator or line end, as power.test.js's paths)
+  for (const f of LONG) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /\bpath\.sep\b|\bos\.EOL\b|\bprocess\.platform\b/, f);
   assert.deepEqual(files.filter(linuxOnly), [...HEAVY, ...LONG].sort());
 });
 
