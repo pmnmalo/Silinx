@@ -35,6 +35,10 @@
 // function with no such decomposition) or after RESYNTH_RULE.rounds rounds. DEPTH_RULE keeps the result or not.
 export const RESYNTH_RULE = { rounds: 16, leaves: 8, candidates: 10, treeLeaves: 12, wideLeaves: 7, descend: 40, descendGain: 0.03 };
 
+/** A cone that goes round a logic loop is no function of its leaves: not worked on (#11837). Yosys has warned of the loop
+ *  (`found logic loop`), so who gets this keeps the netlist as it is and says nothing more. */
+export class LogicLoop extends Error { constructor() { super('the design has a logic loop'); } }
+
 const isLut = t => /^(LUT[1-4]|INV|BUF)$/.test(t);
 // what a cone is read through: a MUXF5 too, a function of its two LUTs' outputs and its select
 const isRead = t => isLut(t) || t === 'MUXF5';
@@ -90,7 +94,7 @@ function cone(cells, driver, root, late, max, reads = isLut) {
   return leaves.size <= max ? { leaves: [...leaves], inner: [...inner] } : null;
 }
 
-// the truth tables of signals over the leaves (each a Uint8Array of 2^leaves rows)
+// the truth tables of signals over the leaves (each a Uint8Array of 2^leaves rows); a LogicLoop when one goes round a loop
 function tables(cells, driver, leaves, sigs) {
   const N = 1 << leaves.length;
   const out = sigs.map(() => new Uint8Array(N));
@@ -99,8 +103,9 @@ function tables(cells, driver, leaves, sigs) {
     const val = new Map(leaves.map((l, i) => [l, (m >> i) & 1]));
     const ev = b => {
       if (typeof b !== 'number') return b === '1' ? 1 : 0;
-      if (val.has(b)) return val.get(b);
+      if (val.has(b)) { const v = val.get(b); if (v === undefined) throw new LogicLoop(); return v; }
       const n = driver.get(b);
+      val.set(b, undefined);   // (its value asked for before it is known: a loop)
       if (!lut.has(n)) lut.set(n, { ins: lutInputs(cells[n]), t: lutTable(cells[n]) });
       const { ins, t } = lut.get(n);
       let i = 0;

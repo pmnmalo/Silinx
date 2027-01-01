@@ -4,7 +4,7 @@
 // synth-open-bdd.js); and, last of all, the delivered netlist's critical LUTs once more, read through the MUXF5s (muxf5Result).
 import { asText } from './synth-open-yosys.js';
 import { criticalDelay, domainDelays, pathEnds } from './synth-open-path.js';
-import { resynthCritical, RESYNTH_RULE } from './lut-resynth.js';
+import { LogicLoop, resynthCritical, RESYNTH_RULE } from './lut-resynth.js';
 import { bddRemap } from './synth-open-bdd.js';
 import {
   DEPTH_RULE, RESYNTH_FILE, SPEED_RULE, SRL_CELLS, SRL_CELLS_FILE, cellCounts, keepDepth, resynthCommands, sliceCount, utilization
@@ -40,7 +40,7 @@ export async function resynthStage({ run, speed, top, withResynth }, { chosen, c
       }
     } catch (e) {
       info.resynth = { kept: false, failed: e.message };
-      sayNew(`Warning: the critical path's LUTs could not be made shallower (${e.message}): the netlist chosen before is kept`);
+      if (!(e instanceof LogicLoop)) sayNew(`Warning: the critical path's LUTs could not be made shallower (${e.message}): the netlist chosen before is kept`);
     }
     if (!info.resynth?.failed) ({ chosen, cells } = await domainStage({ run, top }, { chosen, cells, info, slices }));
   }
@@ -52,13 +52,14 @@ export async function resynthStage({ run, speed, top, withResynth }, { chosen, c
 // often logic), each clock after the other; kept when no clock's path is longer and the geometric mean of the clocks'
 // paths is shorter by DEPTH_RULE (its LUTs and slices bounded as for any candidate)
 const geomean = xs => Math.exp(xs.reduce((a, x) => a + Math.log(x), 0) / xs.length);
+const unlessLoop = fn => { try { return fn(); } catch (e) { if (e instanceof LogicLoop) return null; throw e; } };
 async function domainStage({ run, top }, { chosen, cells, info, slices }) {
   const j0 = chosen[`${top}.json`];
   const doms = domainDelays(asText(j0) || j0, top);
   if (doms.length < 2) return { chosen, cells };
   let nl = JSON.parse(asText(j0) || j0), rounds = 0, changed = 0;
   for (const { clock } of doms.slice(1).filter(d => d.clock !== 'latch')) {
-    const r = resynthCritical(nl, top, x => { const d = domainDelays(x, top).find(z => z.clock === clock); return d ? d.ends.filter(e => e.ns >= d.ns - 1e-9) : []; });
+    const r = unlessLoop(() => resynthCritical(nl, top, x => { const d = domainDelays(x, top).find(z => z.clock === clock); return d ? d.ends.filter(e => e.ns >= d.ns - 1e-9) : []; }));   // (a clock whose path has a logic loop: left as it is, #11837)
     if (r) { nl = r.json; rounds += r.rounds; changed += r.luts; }
   }
   if (!changed) return { chosen, cells };
@@ -92,7 +93,7 @@ export async function bddStage({ run, speed, top, withBdd }, { chosen, cells, in
     }
   } catch (e) {
     info.bdd = { kept: false, failed: e.message };
-    sayNew(`Warning: the critical path's decodes could not be mapped again (${e.message}): the netlist chosen before is kept`);
+    if (!(e instanceof LogicLoop)) sayNew(`Warning: the critical path's decodes could not be mapped again (${e.message}): the netlist chosen before is kept`);
   }
   return { chosen, cells };
 }
@@ -118,6 +119,7 @@ export async function muxf5Result(r, { run, onLine = () => {} }) {
     if (!muxf5.kept) return { ...r, depth };
     return { ...r, depth, cells, util, files: { ...r.files, [`${top}.json`]: json, [`${top}_yosys.v`]: out[`${top}_yosys.v`] || '', [`${top}_stat.txt`]: out[`${top}_stat.txt`] || '' } };
   } catch (e) {
+    if (e instanceof LogicLoop) return { ...r, depth: { ...r.depth, muxf5: { kept: false, failed: e.message } } };
     const said = `Warning: the critical path's LUTs could not be made shallower through the MUXF5s (${e.message}): the netlist chosen before is kept`;
     onLine(said);
     return { ...r, depth: { ...r.depth, muxf5: { kept: false, failed: e.message } }, warnings: [...r.warnings, said], log: [...r.log, said] };
