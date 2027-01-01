@@ -12,7 +12,7 @@ const leftOf = (t, v) => (t?.open ? v?.left ?? 1 : t?.sleft ?? 1);
 export const strAt = (t, i, v) => (t?.sdesc ? leftOf(t, v) - i : i - leftOf(t, v));
 
 /** The left or the right bound of a string of type t whose value is v. */
-export const strBound = (t, v, at) => (at === 'left' ? leftOf(t, v) : leftOf(t, v) + (v.str.length - 1) * (t.sdesc ? -1 : 1));
+export const strBound = (t, v, at) => (at === 'left' ? leftOf(t, v) : v.right ?? leftOf(t, v) + (v.str.length - 1) * (t.sdesc ? -1 : 1));
 
 /** The characters that a slice of it takes, { from, to }; null: none (a null slice). */
 export function strPart(t, dir, l, r, v) {
@@ -21,8 +21,8 @@ export function strPart(t, dir, l, r, v) {
 }
 const partLength = (t, dir, l, r) => { const p = strPart(t, dir, l, r); return p ? Math.max(0, p.to - p.from + 1) : 0; };
 
-/** The bounds of a string of a known length, [left, right]. */
-export const strBounds = t => { const left = t.sleft ?? 1; return [left, t.sdesc ? left - t.slen + 1 : left + t.slen - 1]; };
+/** The bounds of a string of a known length, [left, right]: a null slice's right one as it is written, s(6 to 3). */
+export const strBounds = t => { const left = t.sleft ?? 1; return [left, !t.slen && t.sright !== undefined ? t.sright : t.sdesc ? left - t.slen + 1 : left + t.slen - 1]; };
 
 /** What is said of its slice l dir r, a target, when it is against its direction (of one character: as a vector's, its own); else null. */
 export function strAgainst({ t, name }, dir, l, r, chrs, v) {
@@ -46,10 +46,13 @@ export function looseString(a) {
 }
 
 /** The value v of an actual of type t as an `open` parameter keeps it, with its left bound. */
-export const withLeft = (v, t) => (t.open ? v : { str: v.str, left: t.sleft ?? 1 });
+export const withLeft = (v, t) => (t.open ? v : { str: v.str, left: t.sleft ?? 1, ...(t.sright !== undefined && { right: t.sright }) });
 
 /** The type of its slice l dir r, of constants: its length and its own bounds, which a parameter with none takes. */
-export const partType = (t, dir, l, r) => ({ slen: partLength(t, dir, l, r), ...ownBounds({ left: l, desc: dir ? dir === 'downto' : t?.sdesc }) });
+export const partType = (t, dir, l, r) => {
+  const slen = partLength(t, dir, l, r), desc = dir ? dir === 'downto' : !!t?.sdesc;
+  return { slen, ...ownBounds({ left: l, desc }), ...(!slen && { sleft: l, sdesc: desc, sright: r }) };
+};
 
 /** The type of a slice of bounds known only as it runs. */
 export const openPart = (t, dir) => ({ open: true, sdesc: dir ? dir === 'downto' : !!t?.sdesc });

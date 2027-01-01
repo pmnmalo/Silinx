@@ -258,7 +258,7 @@ export function evalE(n, ctx) {
       const of = evalE(n.base, ctx), str = toStr(of), l = evalE(n.left, ctx), r = evalE(n.right, ctx);
       if (l.x || r.x) throw new SimError('a string slice with an unknown bound');
       const a = V.toNum(l), b = V.toNum(r), part = strPart(n.base.t, n.dir, a, b, of), left = n.t.open && { left: a };
-      if (!part) return { str: '', ...left };
+      if (!part) return { str: '', ...left, ...(left && { right: b }) };
       if (part.from < 0 || part.to >= str.length) throw new SimError(`slice ${a} to ${b} out of range for a string of length ${str.length}`);
       return { str: str.slice(part.from, part.to + 1), ...left };
     }

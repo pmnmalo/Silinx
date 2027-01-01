@@ -752,7 +752,7 @@ function bindAttr(E, e, loc) {
   if (t.kind === 'str' && at === 'length' && node) return { k: 'strlen', a: node, t: INT };
   if (t.sleft !== undefined && ['left', 'right', 'low', 'high', 'ascending'].includes(at)) {   // (string(4 downto 1): its own bounds, #12140)
     const [left, right] = strBounds(t);
-    return at === 'ascending' ? { k: 'c', val: V.fromBool(!t.sdesc), t: BOOL } : cint(at === 'left' ? left : at === 'right' ? right : Math[at === 'low' ? 'min' : 'max'](left, right));
+    return at === 'ascending' ? { k: 'c', val: V.fromBool(!t.sdesc), t: BOOL } : cint(at === 'left' || at === (t.sdesc ? 'high' : 'low') ? left : right);
   }
   if (t.open && node && ['left', 'right', 'low', 'high', 'ascending'].includes(at)) {   // (#12182)
     return at === 'ascending' ? { k: 'c', val: V.fromBool(!t.sdesc), t: BOOL } : boundNode(node, at === 'left' || at === (t.sdesc ? 'high' : 'low') ? 'left' : 'right');

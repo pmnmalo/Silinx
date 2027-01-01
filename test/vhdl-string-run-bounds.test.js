@@ -72,3 +72,17 @@ function dw(x : string) return string is begin if x = "" then return "."; end if
 begin process constant k : string(1 to 6) := "ABCDEF"; constant z : string(6 downto 1) := "ABCDEF"; begin report f(k(3 to 5)); report e(k(3 to 6), 1); report dw(z(5 downto 3)); wait; end process; end;`),
     ["3E4E5E", "9xy", "5B4C3D."]);
 });
+
+test('#12182 a subprogram that calls itself on a part of a descending string', () => {
+  assert.deepEqual(run(`entity t is end;
+architecture a of t is function f(x : string) return string is begin if x'length <= 1 then return x; end if; return f(x(x'left - 1 downto x'right)) & x(x'left); end;
+begin process constant d : string(6 downto 1) := "ABCDEF"; begin report f(d(5 downto 2)); report f(d(6 downto 1)); report f(d); wait; end process; end;`),
+    ["EDCB", "FEDCBA", "FEDCBA"]);
+});
+
+test('#12182 the bounds of a null slice are those it is written with', () => {
+  assert.deepEqual(run(`entity t is end;
+architecture a of t is function f(x : string) return string is begin return integer'image(x'left) & " " & integer'image(x'right) & " " & integer'image(x'length) & " " & integer'image(x'low) & " " & integer'image(x'high); end;
+begin process variable s : string(1 to 8) := "abcdefgh"; variable n : integer := 3; variable d : string(8 downto 1) := "abcdefgh"; begin report f(s(6 to n)); report f(s(6 to 5)); report f(s(6 to 3)); report f(d(2 downto n)); report f(d(n - 1 downto 6)); wait; end process; end;`),
+    ["6 3 0 6 3", "6 5 0 6 5", "6 3 0 6 3", "2 3 0 3 2", "2 6 0 6 2"]);
+});
