@@ -10,7 +10,7 @@
 import * as V from './values.js';
 import { walk } from './bound-walk.js';
 import { MAX_BITS, MAX_ELEMENTS, constMessage, walkItems, widthMessage } from './util.js';
-import { ownBounds, strBounds } from './vhdl-strings.js';
+import { ownBounds, strBounds, stringFor } from './vhdl-strings.js';
 import { evalE, newBudget, runSync, exec, strToVal } from './interp.js';
 import { addArchitecture, configurationErrors, usedArchitectures } from './architectures.js';
 import { purityErrors } from './vhdl/purity.js';
@@ -327,7 +327,7 @@ export function bindDecl(E, d) {
       let t = d.type ? elabType(E, d.type, true) : null;
       if (d.specparam) E.ctx.specparams = true; else refuseSpecparam(E, d.value, d.loc);   // (#11232)
       let n = bindExpr(E, d.value, t, d.loc);
-      if (t?.partial) t = settled(t, n.t, `the constant '${d.name}'`, d.loc);   // (#11966)
+      t = t?.partial ? settled(t, n.t, `the constant '${d.name}'`, d.loc) : t && stringFor(t, n.t);   // (#11966, #12140)
       if (E.entry && !isConstNode(n)) { atEntry(E, d, t && !t.unconstrained && !t.signedOnly ? t : n.t, true); return; }
       if (t?.signedOnly) n = signedOnly(n);
       else if (E.lang === 'verilog' && t && t.kind !== 'str') { n = strVec(E, n); ctxSize(n, t.w); }   // (a string's: its text)
