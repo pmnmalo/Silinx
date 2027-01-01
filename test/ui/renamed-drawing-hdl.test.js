@@ -74,3 +74,23 @@ uiTest('#12230 its folder renamed, the drawing changed by another program just b
   await page.eval(async () => { await (await import('/js/files-page.js')).moveFolder('basys2/src', 'basys2/hdl'); });
   await made(page, 'RenDir', 'basys2/hdl/traffic.fsm.json', 'basys2/hdl/traffic.vhd');
 });
+
+uiTest('#12230 a drawing with errors renamed: said once, its HDL file as it was', E, async (page) => {
+  await makeProject(env, { name: 'RenErr', template: 'traffic-fpga' });
+  const f = path.join(env.server.workspace, 'RenErr', A), m = JSON.parse(fs.readFileSync(f, 'utf8')), V = 'basys2/src/traffic.vhd';
+  m.states[1].name = m.states[0].name;
+  fs.writeFileSync(f, JSON.stringify(m));
+  await page.openProject('RenErr');
+  const was = await readWs(env, 'RenErr', V);
+  await page.eval((a) => { import('/js/rename.js').then((r) => r.renameDialog(a)); }, A);
+  const input = '.dlg-overlay input[type=text]';
+  await page.waitFor((q) => [...document.querySelectorAll(q)].some((i) => i.value.endsWith('traffic.fsm.json')), [input], { what: 'Rename' });
+  await page.eval((q) => { const i = [...document.querySelectorAll(q)].find((x) => x.value.endsWith('traffic.fsm.json')); i.value = i.value.replace('traffic.fsm.json', 'lights.fsm.json'); i.dispatchEvent(new Event('input', { bubbles: true })); }, input);
+  await page.dialogButton('Rename');
+  await page.waitConsole(/not updated: basys2\/src\/lights\.fsm\.json has errors: /);
+  await new Promise((r) => setTimeout(r, 1500));   // (the folder's own check, which says it too if it was not said)
+  const said = (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
+  assert.equal(said.filter((l) => l.startsWith(`WARNING: ${V} not updated: ${B} has errors: `)).length, 1, said.join('\n'));
+  assert.equal(said.length, 1, said.join('\n'));
+  assert.equal(await readWs(env, 'RenErr', V), was);
+});
