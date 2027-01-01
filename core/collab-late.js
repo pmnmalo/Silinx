@@ -145,7 +145,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     if (to && (to === e.apart ? merged(to, apartText(path, base), apartText(path, mine)) : merged(to, base, mine))) {
       if (nowOf(to) === was) return;
       write(to, 'changed');
-      if (to !== path && to !== e.apart && !e.said && !linkOnly(path, base, mine)) { e.said = true; say(`${path}: ${who} made before it was renamed is in ${to}`); }
+      if (to !== path && to !== e.apart && foldName(to) !== foldName(path) && !e.said && !linkOnly(path, base, mine)) { e.said = true; say(`${path}: ${who} made before it was renamed is in ${to}`); }
       return;
     }
     const apart = latePath(path, p => files.has(p));

@@ -26,7 +26,7 @@ import { collab } from './collab-state.js';
 import { renderPresence, setPresenceCommands, setPresenceRoles } from './collab-presence.js';
 import { shown, textTag } from '/core/text-tag.js';
 import { withoutSerials } from '/core/usb-id.js';
-import { projectDoc, publishProject, putFile, docFile, putProject, sharedPath, watchDoc, editablePath, gateEdit, noteDisk, diskText, isShared } from '/core/collab-doc.js';
+import { projectDoc, publishProject, putFile, docFile, putProject, sharedPath, watchDoc, editablePath, gateEdit, moveFile, noteDisk, diskText, isShared } from '/core/collab-doc.js';
 import { whyNotWritten } from '/core/collab-shared.js';
 import { applyEdits, editQueue, ownSaves } from '/core/collab-files.js';
 import { lateEdits } from '/core/collab-late.js';
@@ -621,7 +621,13 @@ async function onEdits(s, ev) {
   const stay = ev.changes.filter(c => c.kind === 'deleted' && !r.removed.includes(c.path)).map(c => c.path);
   for (const d of docsState.docs) if (d._went && stay.includes(d.path)) {   // (not taken: the file stays, and what is not saved in it is saved as before)
     // (renamed by its case alone: one file here, whose text is the shared one; its editor's, older, never saved over it, #12231)
-    if (respelled(s.doc, d.path)) { d._went.typed(); d.editor?.markClean?.(); d.dirty = false; app.setDirty(d, false); }
+    // (its name here the one that stays, in the shared project too from now: what is typed in it goes in that one, and is written)
+    const now = respelled(s.doc, d.path);
+    if (now && !liveDrawing(d.path)) {
+      if (docFile(s.doc, d.path) === null) moveFile(s.doc, now, d.path);
+      d._went.typed(); d.editor?.markClean?.(); d.dirty = false; app.setDirty(d, false);
+      s.queue.push({ changes: [{ path: d.path, kind: 'changed' }], project: false });
+    }
     saveAgain(d);
     if (d.liveBound) d.followed = null;
   }
@@ -630,7 +636,7 @@ async function onEdits(s, ev) {
   if (r.undone.length) collabLog(`WARNING: An editor's change undone (a file of the project folder that is not shared, or the text of a file an editor does not change as text): ${r.undone.join(', ')}.`, 'warn');
   // (the page's project as the disk has it now: its Design pane, its open documents; said as an owner's change is; the
   // document from the disk again: a new drawing's structure made, the description as the owner took it)
-  const changed = [...ev.changes.filter(c => c.kind !== 'changed' && (r.written.includes(c.path) || r.removed.includes(c.path))),
+  const changed = [...ev.changes.filter(c => (c.kind === 'created' && r.written.includes(c.path)) || (c.kind === 'deleted' && r.removed.includes(c.path))),
     ...(r.apart || []).filter(p => r.written.includes(p)).map(path => ({ path, kind: 'created' })),   // (#9516)
     ...(r.project ? [{ path: 'silinx.json', kind: 'changed' }] : [])];
   for (const p of r.removed) openWent(s.late, p);   // (opened while that was made: closed as the others, nothing asked)

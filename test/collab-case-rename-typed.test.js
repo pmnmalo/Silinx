@@ -4,7 +4,8 @@
 import './races/env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { play, sequence } from './races/search.mjs';
+import { Run, play, sequence } from './races/search.mjs';
+import { PROJECT } from './races/world.mjs';
 
 test('#12231 what an editor types as they rename a text by its case alone is in the file, whenever the two meet', async () => {
   const actions = sequence('c180', { mix: 'files' }).filter(a => a.id <= 7), renamed = actions.find(a => a.id === 6).t;
@@ -21,5 +22,32 @@ test('#12231 a state diagram renamed by its case alone as its owner draws in it:
     const r = await play(seed, sequence(seed, { mix: 'files' }).filter(a => ids.includes(a.id)), { mix: 'files' });
     assert.ok(r.done.some(x => x.includes('renames src/m.fsm.json → src/M.fsm.json')), r.done.join('\n'));
     assert.deepEqual(r.faults.map(f => `${f.kind}: ${f.text}`), [], seed);
+  }
+});
+
+test('#12231 what the owner types as an editor renames the text by its case alone is in the file, under the name that stays, with nothing asked', async () => {
+  const A = 'notes.txt', B = 'NOTES.txt';
+  for (const same of [false, true]) for (const gap of [-200, 500, 900, 1500]) {
+    const run = new Run(`z${same}${gap}`, [], {}), at = `${same ? 'the same line' : 'another line'}, ${gap} ms after`;
+    try {
+      await run.start();
+      const ana = run.people.get('Ana').page, rui = run.people.get('Rui').page;
+      await run.go(() => run.editorOn({ page: ana }, A));
+      const e = await run.go(() => run.editorOn({ page: rui }, A));
+      await run.go(null, 2500);
+      const own = () => ana.docs().find(d => d.path === A).editor.type(same ? 6 : 0, same ? 6 : 0, 'OWNERKEY ');
+      if (gap < 0) { own(); await run.go(null, -gap); }
+      e.editor.type(6, 6, 'RUIKEY ');
+      const renamed = rui.api.renameFile(PROJECT, A, B);
+      if (gap >= 0) { await run.go(null, gap); own(); }
+      await run.go(() => renamed); await run.go(null, 15000);
+      const disk = await run.world.disk(), names = Object.keys(disk).filter(f => /notes/i.test(f));
+      assert.deepEqual(names, [A], at);
+      for (const w of ['OWNERKEY', 'RUIKEY']) assert.equal(disk[A].split(w).length - 1, 1, `${w}, ${at}: ${disk[A]}`);
+      assert.deepEqual([...ana.doc().getMap('files')].filter(([p]) => /notes/i.test(p)).map(([p, t]) => [p, String(t)]), [[A, disk[A]]], at);
+      assert.deepEqual(run.world.dialogs.filter(d => d.title === 'File Changed on Disk'), [], at);
+      assert.deepEqual(ana.said.filter(s => s.text.includes(B) || /notes\.txt.*(deleted|closed)/.test(s.text)), [], at);
+      assert.deepEqual(run.world.faults, [], at);
+    } finally { run.world.close(); }
   }
 });

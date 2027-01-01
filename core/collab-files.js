@@ -262,10 +262,11 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     if (typeof text !== 'string') continue;   // (deleted since: its own change)
     // (#6240: a new file another spelling of one on the disk, src/COUNTER.vhd of src/counter.vhd, is that file to a
     // case-insensitive file system and to the owner's writes: a change of it, refused where that one's would be or when
-    // it is not shared; a case-only rename keeps it, its deletion not made)
-    const same = c.kind === 'created' && !onDisk.has(c.path) ? [...onDisk].find(f => foldName(f) === foldName(c.path)) : undefined;
+    // it is not shared; a case-only rename keeps it, its deletion not made; what is typed under the new spelling until the
+    // project is published again goes there too, #12231)
+    const same = !onDisk.has(c.path) ? [...onDisk].find(f => foldName(f) === foldName(c.path) && (c.kind === 'created' || docFile(doc, f) === null)) : undefined;
     const path = same ?? c.path;
-    const ok = c.kind === 'created'
+    const ok = c.kind === 'created' || same
       ? !onDisk.has(c.path) && (!same || (textEditable(doc, same, generated) && isShared(doc, same)))
       : onDisk.has(c.path) && isShared(doc, c.path) && textEditable(doc, c.path, generated);
     // (a new file of a name the owner has just taken, not in the document yet: the owner's keeps it, this one beside it, #12139)
@@ -286,7 +287,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     const why = whyNotWritten(doc, path, text, { files: onDisk, was: diskText(doc, path) });
     if (why) { warn(`${c.path}: an editor's change not written: ${why}`); out.refused = true; continue; }
     // (#9516: a file of the disk that another program changed, Git's pull, and the document has not yet: never written over)
-    if (c.kind === 'changed' && store.text) {
+    if (c.kind === 'changed' && !same && store.text) {
       try {
         const r = await overDisk(doc, path, store, { warn, has: p => onDisk.has(p) || docFile(doc, p) !== null });
         if (r.gone) (out.gone ||= []).push(path);
