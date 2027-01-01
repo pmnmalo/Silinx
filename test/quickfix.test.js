@@ -755,7 +755,7 @@ architecture rtl of top is begin
     end case;
   end process;
 end rtl;
-`, 'vhdl', /Case statement without/), []);
+`, 'vhdl', /The case does not cover/), []);
 });
 
 test('an error of the HDL made from a drawing without an HDL file (#177) points at the drawing: the core would change that text, so the editor offers no fix for it', async () => {

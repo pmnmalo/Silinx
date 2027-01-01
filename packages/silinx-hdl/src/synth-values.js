@@ -9,7 +9,7 @@ import { TAB_ROOT, balanced, esc, esign, lit, signedInt, synthWidth } from './sy
 
 /** { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, startWords, wOf } of toVerilog (shiftMems(): its current values). */
 // the element k, from its lowest index, of the array n, a slice of one or a conversion looked through (#11320)
-function elementOf(n, k) {
+export function elementOf(n, k) {
   if (n.k === 'aslice') return elementOf(n.base, n.off + k);
   if (n.k === 'turn') return elementOf(n.a, !!n.a.t.desc === !!n.t.desc ? k : n.t.len - 1 - k);
   if (n.k === 'bitsarr') return { k: 'slice', base: n.a, lo: n.t.desc ? k : n.t.len - 1 - k, t: n.t.elem };

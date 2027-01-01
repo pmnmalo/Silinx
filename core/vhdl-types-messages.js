@@ -139,6 +139,11 @@ export function typeMessage(rule, d) {
       const on = written(d.on) || 's', c = written(e) || '…', w = written(d.of);
       return `A choice is a constant value, and ${w} is a ${d.what === 'loop' ? "loop's parameter" : d.what}: compare it with an if, as in if ${e.k === 'range' ? `${on} >= …` : `${on} = ${c}`} then.`;
     }
+    case 'choice-missing': {
+      const rest = `the values of std_logic other than '0' and '1'`;
+      const what = d.few.length ? d.few.join(', ') : d.count ? `${d.count} values of its expression` : d.logic ? '' : 'every value of its expression';
+      return `The case does not cover ${what && d.logic ? `${what}, nor ${rest}` : what || rest}: add a choice for each value, or when others.`;
+    }
     case 'choice-select': { const w = written(e) || written(d.of); return `ISE's XST loses the assignment of a with … select when a choice is neither a literal nor a constant with a literal${w && `, as ${w}`}: write one of the two.`; }
     case 'choice-deferred': return `ISE's XST stops at a choice with a constant whose value is in the package's body, ${written(d.of)}: write a literal, or give the constant its literal in the package.`;
     case 'choice-range': {
