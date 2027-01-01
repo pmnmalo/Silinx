@@ -51,6 +51,11 @@ It tries a few power-ups, not all of them, so a design it accepts can still have
 Project (.zip)…* with **LibreLane (chip)** gives it one module of your design, whatever you drew or wrote it in: choose the **Top module**, the
 **Clock period** and the **Process**. Check for a Chip runs first, and a design with an error makes no file.
 
+When the check cannot finish (it stops after 20 seconds, or its simulation does not run), Silinx does not know whether your reset sets every register. It
+says why and asks whether to export all the same. Say yes only if you have looked for the registers your reset leaves out: the project is then marked
+**reset not checked**, in its `README.md` and its Verilog, and the tools that make the chip do not find such a register for you.
+The same goes for Tiny Tapeout, below.
+
 Unzip it, and in its folder run the command its `README.md` gives: `librelane --pdk sky130A config.json`. You install LibreLane yourself, on
 Linux or macOS; Silinx does not run it. A small design takes a few minutes. At the end LibreLane says whether the layout
 keeps the process's rules and matches the design.

@@ -141,7 +141,25 @@ test('#11128 export_chip: checked first, an error makes no file; the project\'s 
     const u = await call('export_chip', { project: 'nd', module: 'cnt', path: 'u.zip' });
     assert.equal(u.isError, true, u.text);
     assert.match(u.text, /no file made: <cnt>: the reset was not checked to the end, so the design is neither accepted nor refused\n.*Whether the reset sets every register was not checked: /);
+    assert.match(u.text, /\nreset_not_checked: true makes the project all the same, marked "reset not checked": ask the user first\.$/);
     assert.deepEqual(fs.readdirSync(folder).sort(), ['cnt.zip', 'inv.zip']);
+    assert.ok([r, n].every(x => x.data.checked === true && !/not checked/.test(x.text)));
+    // asked for (#11192): made, and said as not checked, in both flows
+    for (const [flow, own] of [['librelane', {}], ['tinytapeout', { title: 'A counter', author: 'A Student', description: 'It counts' }]]) {
+      const m = await ok('export_chip', { project: 'nd', module: 'cnt', path: `${flow}.zip`, flow, reset_not_checked: true, ...own });
+      assert.equal(m.data.checked, false);
+      assert.deepEqual(m.data.warnings.map(d => d.message.split(': ')[0]), ['Whether the reset sets every register was not checked']);
+      assert.ok(m.data.notes[0].startsWith('The project is marked "reset not checked": '), m.data.notes[0]);
+      assert.match(m.text, /\.zip \(\d+ bytes\), reset not checked\.\n/);
+      const files = await readZip(new Uint8Array(fs.readFileSync(path.join(folder, `${flow}.zip`))), { inflate: d => zlib.inflateRawSync(d) });
+      assert.match(textOf(files.find(e => e.path === 'README.md')), /^# .* \(reset not checked\)\n[^]*\n## Reset not checked\n/);
+    }
+    // an error: no file, whatever is asked, and the choice not offered
+    await ok('write_file', { project: 'nd', path: 'src/bad.v', text: src('bad', 'clk').replace('if (rst) q <= 0; else ', '') });
+    const bad = await call('export_chip', { project: 'nd', module: 'bad', path: 'bad.zip', reset_not_checked: true });
+    assert.equal(bad.isError, true, bad.text);
+    assert.ok(/cannot be made as a chip/.test(bad.text) && !/reset_not_checked/.test(bad.text), bad.text);
+    assert.ok(!fs.existsSync(path.join(folder, 'bad.zip')));
   } finally { if (before == null) delete process.env.SILINX_MCP_FOLDER; else process.env.SILINX_MCP_FOLDER = before; }
 });
 

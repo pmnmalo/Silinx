@@ -10,6 +10,7 @@
 // The interface's window (web/js/chip-tiny-tapeout.js) and the MCP's export_chip call both. Isomorphic (no DOM, no Node APIs).
 import { TEMPLATE, TEMPLATE_COMMIT, TEMPLATE_REPO } from './tiny-tapeout-template.js';
 import { code } from './chip-text.js';
+import { MARK, UNCHECKED_NOTE, uncheckedComment, uncheckedSection } from './chip-unchecked.js';
 import { isApache } from './source-licence.js';
 import { PERIOD, periodNote } from './chip-process.js';
 import { LICENCES, TILES } from './tiny-tapeout-fields.js';
@@ -74,13 +75,14 @@ export function projectOf(plan, fields) {
   for (const k of ['title', 'author', 'description']) f[k] = line(f[k]);
   const foreign = plan.licences.filter(l => !isApache(l.licence)), apache = f.licence === 'apache-2.0' && !foreign.length;
   const notes = [
+    ...(plan.unchecked ? [UNCHECKED_NOTE] : []),
     ...foreign.map(l => `"${l.file}" Line ${l.line}: the file names a licence of its own (${l.licence}): the project has no LICENSE file. Tiny Tapeout asks for terms compatible with Apache-2.0; whether they are is for you to find out.`),
     ...(!foreign.length && !apache ? ['The project has no LICENSE file: add one before you submit it. Tiny Tapeout asks for terms compatible with Apache-2.0.'] : []),
     ...(plan.clock && !Object.values(pins).some(p => RESET_PINS.includes(p)) ? ['No port of the design is on rst_n: nothing resets it when the chip starts.'] : []),
     PUBLIC_NOTE, ...(plan.clock ? [periodNote(plan.period)] : []),
   ];
   return { errors: [], notes, files: [
-    { path: 'src/project.v', text: `${wrapper(plan, f, pins, apache)}\n${plan.text}` },
+    { path: 'src/project.v', text: `${uncheckedComment(plan.unchecked)}${wrapper(plan, f, pins, apache)}\n${plan.text}` },
     { path: 'src/config.json', text: +plan.period === PERIOD ? TEMPLATE['src/config.json'] : put(TEMPLATE['src/config.json'], '"CLOCK_PERIOD": 20,', `"CLOCK_PERIOD": ${+plan.period},`) },
     { path: 'info.yaml', text: info(plan, f, pins) },
     { path: 'docs/info.md', text: '<!-- Your project\'s datasheet: write each part yourself. Silinx leaves them empty. -->\n\n## How it works\n\n## How to test\n\n## External hardware\n' },
@@ -191,12 +193,12 @@ async def test_reset(dut):
 
 function readme(plan, f, pins, { apache, foreign }) {
   const resets = Object.entries(pins).filter(([, p]) => RESET_PINS.includes(p));
-  return `# ${f.title}
+  return `# ${f.title}${plan.unchecked ? ` (${MARK})` : ''}
 
 ${f.description}
 
 A project for [Tiny Tapeout](https://tinytapeout.com), written by Silinx from the module \`${plan.top}\`. Silinx submits nothing.
-
+${uncheckedSection(plan.unchecked)}
 **${PUBLIC_NOTE}** Read its [terms](https://tinytapeout.com/terms/) first.
 
 ## What to do next
@@ -213,7 +215,7 @@ A project for [Tiny Tapeout](https://tinytapeout.com), written by Silinx from th
 ${plan.clock ? `| \`${plan.clock}\` | \`clk\` |\n` : ''}${bitsOf(plan).map(b => `| ${code(b.name).replaceAll('|', '\\|')} | \`${pins[b.name] === '!rst_n' ? 'rst_n` (inverted)' : `${pins[b.name]}\``} |`).join('\n')}
 
 - **Clock:** ${plan.clock ? `${+plan.period} ns, \`CLOCK_PERIOD\` in \`src/config.json\`${+plan.period === PERIOD ? '' : ` (Silinx changed it from ${PERIOD}, the only change to that file)`}. When the layout stops with a setup violation, give it a longer one there, and \`clock_hz\` in \`info.yaml\`.` : 'none.'}
-- **Reset:** ${resets.length && plan.clock ? `\`rst_n\` drives ${resets.map(([b]) => code(b)).join(', ')}. It acts at once and is released with the clock, through two flip-flops in \`src/project.v\`. A register of a chip has no initial value: hold it low at power-up.` : resets.length ? `\`rst_n\` drives ${resets.map(([b]) => code(b)).join(', ')}.` : 'none.'}
+- **Reset:** ${resets.length && plan.clock ? `\`rst_n\` drives ${resets.map(([b]) => code(b)).join(', ')}. It acts at once and is released with the clock, through two flip-flops in \`src/project.v\`. A register of a chip has no initial value: hold it low at power-up.` : resets.length ? `\`rst_n\` drives ${resets.map(([b]) => code(b)).join(', ')}.` : plan.unchecked ? 'none on `rst_n`.' : 'none.'}${plan.unchecked ? ' Whether it sets every register was not checked.' : ''}
 
 ## Its files
 

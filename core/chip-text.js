@@ -2,7 +2,8 @@
 // The flat Verilog of a checked design (core/synth-verilog.js) as a Tiny Tapeout project has it (#11129): simulated there by
 // Icarus, in whose simulation an `always @*` runs only when a signal it reads changes. Two things would stay unknown in it for ever:
 // - logic that reads a register reset to its initial value, which never changes: the registers' initial values are left out, as
-//   a chip has none (Check for a Chip has seen that the reset sets every register that needs one);
+//   a chip has none (Check for a Chip has seen that the reset sets every register that needs one; in a project whose reset was not
+//   checked, #11192, the simulation then shows one it does not set as unknown);
 // - what is given a constant: its `always @*` becomes an always_comb, which runs at the start too.
 // Neither changes what is synthesized.
 //

@@ -20,6 +20,12 @@ export const CHIP_PT = {
   'The project has no HDL module to make a chip of.': 'O projeto não tem nenhum módulo HDL a partir do qual fazer um chip.',
   'A project for LibreLane, which makes the layout of a chip: one module of the design as a flat Verilog file, its settings and its timing constraints. Check for a Chip runs first; a design with an error makes no file.':
     'Um projeto para o LibreLane, que faz o layout de um chip: um módulo do circuito num único ficheiro Verilog, as suas definições e as suas restrições de tempo. Verificar para um Chip corre primeiro; um circuito com um erro não dá nenhum ficheiro.',
+  // (a project exported although its reset was not checked to the end, #11192)
+  'Reset Not Checked': 'Reset não verificado', 'Export, Not Checked': 'Exportar, não verificado',
+  'Export the project all the same? It is marked "reset not checked". A register that the reset does not set starts a chip at any value, and the tools that make the chip do not say so.':
+    'Exportar o projeto mesmo assim? Fica marcado "reset not checked" (reset não verificado). Um registo que o reset não inicializa começa num chip com um valor qualquer, e as ferramentas que fazem o chip não o dizem.',
+  'The project is marked "reset not checked": whether its reset sets every register is not known, and the tools that make the chip do not say it. Look for a register that the reset does not set before you make a chip of it.':
+    'O projeto está marcado "reset not checked" (reset não verificado): não se sabe se o seu reset inicializa todos os registos, e as ferramentas que fazem o chip não o dizem. Procure um registo que o reset não inicialize antes de fazer um chip dele.',
   'the design has no reset input that sets it.': 'o circuito não tem uma entrada de reset que o inicialize.',
   'the reset was not checked to the end, so the design is neither accepted nor refused': 'o reset não foi verificado até ao fim, por isso o circuito não é aceite nem recusado',
   'it takes too long': 'demora demasiado', 'the simulation ended': 'a simulação terminou',
@@ -29,7 +35,8 @@ export const CHIP_PT_PATTERNS = [
   [/^The clock period is a number of ns from (\d+) to (\d+), of 3 decimal places at most$/, 'O período do relógio é um número de ns de $1 a $2, com 3 casas decimais no máximo'],
   [/^LibreLane ends with an error \(setup violations\) when the design does not meet the (\S+) ns period: give CLOCK_PERIOD a longer one in config\.json\.$/,
     'O LibreLane termina com um erro (setup violations) quando o circuito não cumpre o período de $1 ns: dê a CLOCK_PERIOD um maior no config.json.'],
-  [/^Exported (\S+): (LibreLane|Tiny Tapeout) project of (\S+) \((\d+) KB\)\.$/, 'Exportado $1: projeto $2 de $3 ($4 KB).'],
+  [/^Exported (\S+): (LibreLane|Tiny Tapeout) project of (\S+) \((\d+) KB\)(, reset not checked)?\.$/, (m, f, kind, top, kb, not) => `Exportado ${f}: projeto ${kind} de ${top} (${kb} KB)${not ? ', reset não verificado' : ''}.`],
+  [/^Check for a Chip did not check the reset of (.*) to the end: (.*)\.$/, (m, top, why) => `Verificar para um Chip não verificou o reset de ${top} até ao fim: ${t(why)}.`],
   [/^The (module|clock)'s name, <(.*)>, goes into the files and the commands of a project for a chip: give it one of letters, digits and _ alone, not starting with a digit\.$/,
     (m, w, n) => `O nome do ${w === 'module' ? 'módulo' : 'relógio'}, <${n}>, vai para os ficheiros e os comandos de um projeto para um chip: dê-lhe um só com letras, algarismos e _, que não comece por um algarismo.`],
   [/^"(.*)" Line (\d+): the file names a licence of its own \((.*)\): the project has no LICENSE file\. Tiny Tapeout asks for terms compatible with Apache-2\.0; whether they are is for you to find out\.$/,

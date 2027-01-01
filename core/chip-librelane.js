@@ -3,14 +3,16 @@
 // LibreLane reads it unedited, from the folder it is unzipped in. The constraints are Silinx's own, each with its reason; the
 // process's figures (a cell's drive, a pin's load) are LibreLane's variables, so another process gives its own.
 //
-//   librelaneProject({ input, clock, period, process, resets, warnings, notes, sources }) = [{ path, text }]
+//   librelaneProject({ input, clock, period, process, resets, warnings, notes, sources, unchecked }) = [{ path, text }]
+//     unchecked: why the check of its reset did not finish, in a project asked for all the same (#11192), or null
 
 import { code } from './chip-text.js';
+import { MARK, uncheckedComment, uncheckedSection } from './chip-unchecked.js';
 
 /** The part of the clock's period kept for what is outside the chip, on its inputs and on its outputs. */
 const OUTSIDE = 0.2;
 
-export function librelaneProject({ input, clock, period, process, resets = [], warnings = [], notes = [], sources = [] }) {
+export function librelaneProject({ input, clock, period, process, resets = [], warnings = [], notes = [], sources = [], unchecked = null }) {
   const top = input.top, config = {
     DESIGN_NAME: top,
     VERILOG_FILES: `dir::${top}.v`,
@@ -20,10 +22,10 @@ export function librelaneProject({ input, clock, period, process, resets = [], w
     SIGNOFF_SDC_FILE: `dir::${top}.sdc`,
   };
   return [
-    { path: `${top}.v`, text: input.text },
+    { path: `${top}.v`, text: `${uncheckedComment(unchecked)}${input.text}` },
     { path: 'config.json', text: `${JSON.stringify(config, null, 2)}\n` },
     { path: `${top}.sdc`, text: constraints(top, clock) },
-    { path: 'README.md', text: readme({ top, clock, period, process, resets, warnings, notes, sources }) },
+    { path: 'README.md', text: readme({ top, clock, period, process, resets, warnings, notes, sources, unchecked }) },
   ];
 }
 
@@ -70,14 +72,14 @@ set_timing_derate -late [expr {1 + $derate}]
 `;
 }
 
-function readme({ top, clock, period, process, resets, warnings, notes, sources }) {
+function readme({ top, clock, period, process, resets, warnings, notes, sources, unchecked }) {
   const own = [...new Set(sources.map(s => s.path).filter(p => p && !p.startsWith('<')))];
   const reset = resets.map(r => `${code(r.name)}, active ${r.high ? 'high' : 'low'}`).join('; ');
   const latch = warnings.some(d => d.check === 'chip-latch');
-  return `# ${top}
+  return `# ${top}${unchecked ? ` (${MARK})` : ''}
 
 A project for [LibreLane](https://github.com/librelane/librelane), which makes the layout of a chip, written by Silinx.
-
+${uncheckedSection(unchecked)}
 | File | What it is |
 |---|---|
 | \`${top}.v\` | the design, one flat Verilog module |
@@ -105,7 +107,7 @@ antenna rules and the timing are met.
 ## The design
 
 - Clock: ${clock ? `\`${clock}\`, ${period} ns (\`CLOCK_PERIOD\` in \`config.json\`).` : `none. Its paths from input to output are timed against ${period} ns (\`CLOCK_PERIOD\` in \`config.json\`).`}
-- Reset: ${resets.length ? `${reset}. A register of a chip has no initial value: hold the reset${resets.length > 1 ? 's' : ''} at power-up, with the clock running.` : 'none found.'}
+- Reset: ${resets.length ? `${reset}. A register of a chip has no initial value: hold the reset${resets.length > 1 ? 's' : ''} at power-up, with the clock running.${unchecked ? ' Whether it sets every register was not checked.' : ''}` : unchecked ? 'not known: the check that finds it did not finish.' : 'none found.'}
 ${warnings.length || notes.length ? `
 ## What Silinx's Check for a Chip said
 

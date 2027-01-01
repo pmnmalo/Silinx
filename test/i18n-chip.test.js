@@ -40,6 +40,9 @@ test('#11127 the messages of Check for a Chip in Portuguese', async () => {
     // (Export Project's LibreLane project, #11128)
     ['The clock period is a number of ns from 1 to 10000, of 3 decimal places at most', 'O período do relógio é um número de ns de 1 a 10000, com 3 casas decimais no máximo'],
     ['Exported cnt-librelane.zip: LibreLane project of cnt (3 KB).', 'Exportado cnt-librelane.zip: projeto LibreLane de cnt (3 KB).'],
+    ['Exported cnt-tinytapeout.zip: Tiny Tapeout project of cnt (9 KB), reset not checked.', 'Exportado cnt-tinytapeout.zip: projeto Tiny Tapeout de cnt (9 KB), reset não verificado.'],
+    ['Check for a Chip did not check the reset of cnt to the end: it takes too long.', 'Verificar para um Chip não verificou o reset de cnt até ao fim: demora demasiado.'],
+    ['Reset Not Checked', 'Reset não verificado'], ['Export, Not Checked', 'Exportar, não verificado'],
     ['LibreLane ends with an error (setup violations) when the design does not meet the 12.5 ns period: give CLOCK_PERIOD a longer one in config.json.', 'O LibreLane termina com um erro (setup violations) quando o circuito não cumpre o período de 12.5 ns: dê a CLOCK_PERIOD um maior no config.json.'],
     ['The module\'s name, <a/../b>, goes into the files and the commands of a project for a chip: give it one of letters, digits and _ alone, not starting with a digit.', 'O nome do módulo, <a/../b>, vai para os ficheiros e os comandos de um projeto para um chip: dê-lhe um só com letras, algarismos e _, que não comece por um algarismo.'],
     ['The clock\'s name, <c}];x>, goes into the files and the commands of a project for a chip: give it one of letters, digits and _ alone, not starting with a digit.', 'O nome do relógio, <c}];x>, vai para os ficheiros e os comandos de um projeto para um chip: dê-lhe um só com letras, algarismos e _, que não comece por um algarismo.'],

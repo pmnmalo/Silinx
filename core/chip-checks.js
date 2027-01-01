@@ -2,17 +2,19 @@
 // chip does not, on the elaborated design, each message with its file and line. A chip's flow says little of it: a register
 // whose initial value is lost passes every check of the layout, and the chip does not start (the study, #11108).
 //
-//   chipCheck(sources, top, { reset, budget }) = { ok, unchecked, top, at, diags, notes, reset, resets, clocks, ports, input }
+//   chipCheck(sources, top, { reset, budget, evenUnchecked }) = { ok, unchecked, why, top, at, diags, notes, reset, resets, clocks, ports, input }
 //     sources: [{ path, lang, text }] with the primitives' models they use (core/unisim.js primitiveSources) or without
 //     reset: { port, high } the reset input, or none: found; budget: the ms its check may take (core/chip-reset.js)
-//     ok: accepted, with no error and its reset checked to the end; unchecked: why it is not when the reset was not, or null
+//     ok: accepted, with no error and its reset checked to the end; unchecked: why it is not when the reset was not, or null;
+//     why: what stopped the check of the reset (the time over, the simulation's error), or null
 //     at: { file, line } the top's declaration
 //     diags: [{ severity: 'error' | 'warning', file, line, col, message, check: 'chip-…', tool: 'Silinx' }]
 //     notes: [message] what is only said (the reset used, a multiplier's area); reset: { name, high } or null;
 //     resets: [{ name, high, of }] all of them, a design with several (core/chip-reset.js)
 //     clocks: [{ name, w, file, line }] the inputs its clocks come from
 //     ports: [{ name, dir: 'in' | 'out' | 'inout', bits: [name] }] the top's, in order, each bit as its language names it, the lowest first
-//     input: the flat Verilog of an accepted design (core/synth-front.js synthesisInput), else null
+//     input: the flat Verilog of an accepted design (core/synth-front.js synthesisInput), else null;
+//     evenUnchecked: of one with no error whose reset was not checked too (an export asked for all the same, #11192)
 // Isomorphic (no DOM, no Node APIs); loaded on first use.
 import { compile, elaborate } from './compile.js';
 import { designChecks, eachStmt, exprsOf, hasEdgeOf, targetBits } from './lint.js';
@@ -38,15 +40,15 @@ const BUFFERS = /^(BUFG|BUFGP|IBUF|IBUFG|OBUF|BUF)$/;
 /** Why a design with no error is not accepted: the check's last line says it. */
 const UNCHECKED = 'the reset was not checked to the end, so the design is neither accepted nor refused';
 
-export function chipCheck(sources, top, { reset = null, budget } = {}) {
+export function chipCheck(sources, top, { reset = null, budget, evenUnchecked = false } = {}) {
   const srcs = synthesisSources(sources).filter(s => !isModel(s.path));
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   const design = elaborate(lib, top), diags = [], notes = [];
   const add = (severity, check, at, message) => {
     if (!diags.some(d => d.message === message && d.file === at.file && d.line === at.line)) diags.push({ severity, file: at.file || srcs[0]?.path || '', line: at.line || 1, col: 1, message, check, tool: 'Silinx' });
   };
-  let resets = [], clocks = [], ports = [], unchecked = UNCHECKED;
-  const result = (used = null, input = null) => ({ ok: !unchecked && !diags.some(d => d.severity === 'error'), unchecked, top, at: { file: design.top?.file, line: design.top?.mod?.loc?.line }, diags, notes, reset: used && { name: used.name, high: used.high }, resets, clocks, ports, input });
+  let resets = [], clocks = [], ports = [], unchecked = UNCHECKED, why = null;
+  const result = (used = null, input = null) => ({ ok: !unchecked && !diags.some(d => d.severity === 'error'), unchecked, why, top, at: { file: design.top?.file, line: design.top?.mod?.loc?.line }, diags, notes, reset: used && { name: used.name, high: used.high }, resets, clocks, ports, input });
   // (a design with errors: Check Syntax's, which its callers run first)
   const wrong = [...lib.errors, ...design.diags].filter(d => d.severity === 'error');
   if (wrong.length || !design.top) { diags.push(...wrong.map(d => ({ check: 'syntax', tool: 'HDLCompiler', ...d }))); if (!diags.length) add('error', 'syntax', {}, `cannot elaborate '${top}'`); return result(); }
@@ -77,6 +79,7 @@ export function chipCheck(sources, top, { reset = null, budget } = {}) {
     used = r.reset;
     resets = r.resets;
     if (!r.failed) unchecked = null;
+    why = r.failed;
     if (r.failed) add('warning', 'chip-reset', { file: design.top.file, line: design.top.mod?.loc?.line }, `Whether the reset sets every register was not checked: ${r.failed}.`);
     registers(r, add);
     // (each reset on a chip's pin held at its power-up: the design starts)
@@ -88,7 +91,7 @@ export function chipCheck(sources, top, { reset = null, budget } = {}) {
   try {
     const input = synthesisInput(design);
     for (const w of input.warnings) add('warning', 'chip-synthesis', { file: design.top.file }, w);
-    return result(used, unchecked ? null : input);
+    return result(used, unchecked && !evenUnchecked ? null : input);
   } catch (e) {
     add('error', 'chip-synthesis', { file: e.file || design.top.file, line: e.loc?.line }, e.message);
     return result(used);

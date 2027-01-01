@@ -1,6 +1,6 @@
 // UI: Export Project (.zip)…'s LibreLane (chip) (#11128, web/js/chip-export.js): its fields shown for it alone, a wrong period said
 // beside them; a design with an error makes no file, its message in the console; corrected, its .zip downloaded, the period kept
-// for the next; a project with no HDL module; Portuguese. No warnings.
+// for the next; a project with no HDL module; a reset not checked to the end, asked about each time (#11192); Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
@@ -81,6 +81,34 @@ uiTest('#11128 Export Project in a project with no HDL module: LibreLane (chip) 
     [['Silinx', false, ''], ['LibreLane (chip)', true, 'The project has no HDL module to make a chip of.'], ['Tiny Tapeout (chip)', true, 'The project has no HDL module to make a chip of.']]);
   await page.dialogButton('Cancel');
 }, { timeout: 60000 });
+
+// an index out of its range at nearly every power-up: the simulation that checks the reset stops
+const UNRUN = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;\nentity cnt is port (clk, rst : in std_logic; q : out std_logic); end cnt;\narchitecture a of cnt is\n  type t is array (0 to 1) of std_logic;\n  constant k : t := (0 => '1', others => '0');\n  signal c : unsigned(7 downto 0) := x"00";\nbegin\n  process (clk) begin if rising_edge(clk) then if rst = '1' then c <= x"00"; else c <= c; end if; end if; end process;\n  q <= k(to_integer(c));\nend a;\n`;
+uiTest('#11192 Export Project, a reset not checked to the end: asked about each time, Cancel first; exported, its project and the console say so; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'ChipUnrun', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': UNRUN } });
+  await page.openProject('ChipUnrun');
+  const go = async (pt = false) => { await open(page, pt); await page.click('.dlg-overlay input[data-field=software-librelane]'); await page.dialogButton(pt ? 'Exportar' : 'Export'); await page.waitDialog(pt ? 'Reset não verificado' : 'Reset Not Checked', { timeout: 30000 }); };
+  await go();
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .chip-unchecked').textContent), /Check for a Chip did not check the reset of cnt to the end: .*\.\s+Export the project all the same\? It is marked "reset not checked"\./);
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .chip-unchecked .btn.primary').textContent), 'Cancel');
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  assert.ok(!/Exported/.test(await page.consoleText()), 'no file');
+  // asked again: the answer is never kept
+  await go();
+  await page.dialogButton('Export, Not Checked');
+  const zip = await waitDownload(page, 'cnt-librelane.zip', 30000);
+  await page.waitConsole(/Exported cnt-librelane\.zip: LibreLane project of cnt \(\d+ KB\), reset not checked\.\s+The project is marked "reset not checked": /);
+  const entries = await readZip(new Uint8Array(await fs.readFile(zip)), { inflate: d => zlib.inflateRawSync(d) });
+  assert.match(textOf(entries.find(e => e.path === 'README.md')), /^# cnt \(reset not checked\)\n[^]*\n## Reset not checked\n/);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await go(true);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .chip-unchecked').textContent), /Verificar para um Chip não verificou o reset de cnt até ao fim: .*Exportar o projeto mesmo assim\?/s);
+  await page.dialogButton('Cancelar');
+  await page.waitNoDialog();
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 90000 });
 
 uiTest('#11129 Export Project\'s Tiny Tapeout (chip): checked first, then its window; a field missing, a pin twice; the .zip; what is kept, the author never in the project; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TinyBad', top: 'cnt', files: { [FILE]: CNT('t <= ~t;') } });

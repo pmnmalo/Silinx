@@ -4318,7 +4318,13 @@ LibreLane. The MCP's `export_chip` (the `verify` set) does the same, into the ex
 - **Its fields:** the top module (the project's top at first), the clock's period in ns (20 at first, from 1 to 10,000, kept per viewer
   and never in the project) and the process. Only a process that was tried is offered: SKY130.
 - **The check first:** Check Syntax, then Check for a Chip on that module, off the page's thread, with its messages in the console. An error
-  makes no file, nor does a reset not checked to the end, whose reason is said; a warning does not stop it otherwise. Two more refusals: a design of several clocks, and a clock that is a bit of a bus.
+  makes no file; a warning does not stop it. Two more refusals: a design of several clocks, and a clock that is a bit of a bus.
+- **A reset not checked to the end** (#11192; the time over, or a simulation that does not run) makes no file unless the user asks for it, each time.
+  The window Reset Not Checked says why the check stopped and asks; Cancel is its first choice and the answer is never kept. The MCP's `export_chip` refuses, with the
+  reason, unless it is given `reset_not_checked: true` (false by default), for a user who was told so and asks for it. The check's verdict stays the same: neither accepted nor refused.
+  The project is then marked **reset not checked**: in its README's title and in the README's first section, with the reason and what may go wrong; in the first line of
+  its Verilog; in the console's lines and in the MCP's answer, whose `checked` is false. Nothing in it says that the design was checked, nor that it has no reset. A
+  design with an error, one the check found before it stopped included, makes no file whatever is asked. A design that was checked carries no mark.
 - **Plain names alone:** the module's name and the clock's go into file names, LibreLane's settings and its Tcl commands, and a project may come
   from someone else. One that is not of letters, digits and `_` alone, not starting with a digit (a Verilog escaped identifier, a VHDL extended one),
   is refused with an error at its line. No other name of the design reaches the commands. The README quotes the resets, the messages and the
@@ -4353,7 +4359,7 @@ layout's size before LibreLane's synthesis.
 of [Tiny Tapeout](https://tinytapeout.com), which puts many small designs on one chip. Silinx submits nothing. The MCP's `export_chip` does the
 same with `flow: tinytapeout`.
 
-- **The check first:** as for LibreLane, with the same fields. Refused besides: a port of both directions, a three-state output, and more bits than there are
+- **The check first:** as for LibreLane, with the same fields and, for a reset not checked to the end, the same question, asked before its window, and the same mark. Refused besides: a port of both directions, a three-state output, and more bits than there are
   pins (8 inputs, 8 outputs, 8 of either). A refused design is told so in the console, before anything is asked for.
 - **Then its window:** the title, the author and the description (each needed, never invented), the top module's name (`tt_um_…`), the tiles,
   the licence and the pin of each port's bit. They are kept per viewer, never in the project, since the author's name is personal.
