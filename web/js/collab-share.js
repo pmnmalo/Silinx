@@ -553,7 +553,13 @@ async function untrustEdited(s) {
 
 // what the editors change in the drawings (#3183): the document's remote transactions, each drawing's merged model
 // written to the disk, one write after the other (the newest model each time), its HDL generated again from it
-const watchDrawings = s => drawingsWatched(s.doc, paths => { if (share === s) drawingWrite(s, () => onDrawingEdits(s, paths)); });
+// (`s.waiting`: the drawings with an editor's change that waits for that write, the only one that checks it)
+const watchDrawings = s => drawingsWatched(s.doc, paths => {
+  if (share !== s) return;
+  const waiting = (s.waiting ??= new Map()), count = n => paths.forEach(p => waiting.set(p, (waiting.get(p) ?? 0) + n));
+  count(1);
+  drawingWrite(s, () => { count(-1); return onDrawingEdits(s, paths); });
+});
 function drawingsWatched(doc, onPaths) {
   const fn = tr => { const paths = tr.local ? [] : drawingPathsOf(tr); if (paths.length) onPaths(paths); };
   doc.on('afterTransaction', fn);
@@ -617,6 +623,8 @@ async function writeMerged(s, path, opts) {
 async function writeDrawing(s, path, { edited = false, ifMatch = null, last = async () => true } = {}) {
   const r = drawingModel(s.doc, path);
   if (!r || share !== s) return true;
+  // (after a save of the owner's, an editor's change come since: written in its own turn, checked there and the project untrusted first)
+  if (!edited && s.waiting?.get(path)) return true;
   if (r.dropped.length) pruneDrawing(s.doc, path);
   const text = drawingText(path, withView(path, r.model, s.bases.get(path)));   // (the owner's own wires' style kept, #4239)
   if (sameDrawing(text, s.bases.get(path))) { if (edited) { await untrustEdited(s); s.late.written(path); } return true; }   // (the disk has it, by a save of the owner's: #11391)
