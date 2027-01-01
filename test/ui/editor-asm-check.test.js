@@ -78,7 +78,8 @@ uiTest('#6465 a PIC24\'s assembly checked as typed: its error and its warning ma
   await page.eval(async () => { const i = await import('/js/i18n.js'); i.setLanguage('pt'); await i.lateDictionaries; });
   try {
     await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Verificar Sintaxe' });
-    await page.waitConsole(/Processo "Verificar Sintaxe" falhou/);
+    // (the run before is drawn again in Portuguese too: this one's result is the second)
+    await page.waitConsole(/Processo "Verificar Sintaxe" falhou[\s\S]*Processo "Verificar Sintaxe" falhou/);
     const pt = await lastCheck(page);
     assert.match(pt[1], /^ERROR:SilinxAsm - "pic\/bad\.s" Line 2: a instrução FROB não existe: +frob W1$/);
     assert.equal(pt[2], 'WARNING:SilinxAsm - "pic/bad.s" Line 1: __reset não é .global: o linker do XC16 não veria a entrada');
