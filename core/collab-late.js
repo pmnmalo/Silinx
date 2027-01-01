@@ -15,7 +15,7 @@ import { withoutDeletions } from './collab-update.js';
 import { twinsOf } from './collab-twins.js';
 import { docFile, isShared, putFile, editFile, editablePath, watchDoc, textBefore, mergeInto } from './collab-doc.js';
 import { liveDrawing, drawingKind, VIEW_KINDS } from './drawing-kinds.js';
-import { drawingModel, drawingText, drawingClashes, drawingPathsOf, putDrawing, pruneDrawing, sameDrawing } from './collab-model.js';
+import { drawingModel, drawingText, drawingClashes, drawingPathsOf, putDrawing, pruneDrawing, sameDrawing, withView } from './collab-model.js';
 import { generatedFiles } from './collab-files.js';
 import { keepBoth } from './collab-both.js';
 import { mergeText, findRenames } from './text-merge.js';
@@ -109,7 +109,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
         return true;
       }
       if (docFile(doc, to) !== base && !sameDrawing(asShared(to, docFile(doc, to)), base)) return false;
-      return putFile(doc, to, mine, { shared: false });
+      return putFile(doc, to, drawingText(to, withView(to, parsed(mine), docFile(doc, to))), { shared: false });   // (its wires' style is not shared: the file's)
     }
     const there = docFile(doc, to);
     let text = mine;
@@ -173,7 +173,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     const to = renamesOf(was, is, new Map([...dirty, ...seenBy]));
     // (a drawing, whose structure the owner alone takes out: its last text put, when it has more; written already, the copy that editor made as it renamed it, or its file's text as that editor had it)
     for (const p of tr.local ? [] : gone) if (liveDrawing(p) && drawings._map.has(p)) {
-      const q = to.get(p), text = contentOf(g, p), last = dirty.get(p) ?? bases.get(p) ?? null, waits = last !== null && text !== null && !sameDrawing(last, text);
+      const q = to.get(p), text = contentOf(g, p), put = dirty.get(p) ?? bases.get(p) ?? null, last = put === null ? null : asShared(p, put), waits = last !== null && text !== null && !sameDrawing(last, text);
       const copy = waits ? last : q ? asShared(p, is[q]) : unseen(tr, files._map.get(p)) ? seenOf(p, []) : null;
       if (copy !== null && !sameDrawing(copy, contentOf(g, p) ?? copy)) seenBy.set(p, copy);
     }

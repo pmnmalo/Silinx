@@ -395,6 +395,26 @@ test('#12001 a drawing an editor renames while the owner draws in it: the owner\
   }
 });
 
+test('#12001 a drawing nobody changed, renamed by an editor: its file as it was, a field it leaves out not filled in; its wires\' style kept, drawn in or not', async () => {
+  const fsm = JSON.parse(drawingText(F, { ...FSM, transitions: [{ id: 't1', from: 's0', to: 's1', cond: 'a', outputs: {} }] }));
+  delete fsm.transitions[0].outputs;
+  const text = `${JSON.stringify(fsm, null, 2)}\n`;
+  const r = room({ [F]: text });
+  renameFile(r.editors[0], F, G);
+  r.arrive(); await r.settle();
+  assert.deepEqual([files(r), r.said, r.warnings], [{ [G]: text }, [], []]);
+  const C = 'src/c.circ.json', D = 'src/d.circ.json', circ = JSON.parse(drawingText(C, { version: 1, parts: [{ id: 'U1', type: 'lib', ref: '7400', x: 300, y: 200 }], wires: [], wireStyle: 'curved' }));
+  for (const drawn of [false, true]) {
+    const c = room({ [C]: drawingText(C, circ) });
+    renameFile(c.editors[0], C, D);
+    const now = drawingModel(c.doc, C).model;
+    if (drawn) putDrawing(c.doc, C, { ...now, parts: now.parts.map(x => ({ ...x, x: 360 })) }, { base: now });
+    c.arrive(); await c.settle();
+    const m = JSON.parse(c.disk.get(D));
+    assert.deepEqual([Object.keys(files(c)), m.parts[0].x, m.wireStyle, c.warnings], [[D], drawn ? 360 : 300, 'curved', []], `drawn: ${drawn}`);
+  }
+});
+
 test('#12001 a drawing an editor deletes without having seen the owner\'s last change, saved already or not: kept apart; seen, let go', async () => {
   const text = drawingText(F, FSM), more = normalizeFsm({ ...FSM, inputs: [...FSM.inputs, { name: 'b', width: 1 }] });
   for (const how of ['drawn', 'saved', 'seen']) {
