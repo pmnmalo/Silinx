@@ -9,9 +9,24 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import './git-env.js';   // (git's own variables taken out, #10549)
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, BOARD_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped, TIMED_MODEL, TIMED_MODEL_TESTS, namedToolTests, NAMED_TOOL_TESTS, libraryLists } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, toolNames, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, BOARD_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped, TIMED_MODEL, TIMED_MODEL_TESTS, namedToolTests, NAMED_TOOL_TESTS, libraryLists } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// the repository's sources, read once for every test (#11478); none writes in them (a changed file is a copy's: { ...repository(), … })
+let read = null;
+const repository = () => read ??= Object.freeze(sources());
+
+test('#11478 the names a test may call a tool by: a whole word between quotes, or a helper\'s first argument; a text changed is read again', () => {
+  const { quoted, called } = toolNames("call('new_source', { kind: 'b' }); await ok( \"simulate\"); fetch(`/git`); callTool('verify'); x('hls'); // no('a-b'), 'two words', 'try_it");
+  assert.deepEqual([...called].sort(), ['new_source', 'simulate', 'verify']);
+  for (const n of ['new_source', 'b', 'simulate', 'git', 'verify', 'hls']) assert.ok(quoted.has(n), n);
+  for (const n of ['a', 'two', 'words', 'try_it', 'kind']) assert.ok(!quoted.has(n), n);
+  const files = { 'core/a.js': '', 'core/b.js': '', 'test/x.test.js': "import '../core/a.js';" };
+  assert.deepEqual(relatedTests(files, ['core/a.js']).unit, ['test/x.test.js']);
+  const now = { ...files, 'test/x.test.js': "import '../core/b.js';" };
+  assert.deepEqual(['core/a.js', 'core/b.js'].map(f => relatedTests(now, [f]).unit), [[], ['test/x.test.js']]);
+  assert.deepEqual(relatedTests(files, ['core/a.js']).unit, ['test/x.test.js'], 'the first again');
+});
 
 test('related tests: the relative imports of a source (static, re-exports, import() of a literal)', () => {
   const text = [
@@ -151,7 +166,7 @@ test('#6292 related tests: a worker\'s or a child process\'s entry file, an edge
   assert.deepEqual(relatedTests(files, ['core/spice.js']), { unit: ['test/ngspice.test.js'], ui: [] }, 'what the worker imports, through it');
   assert.deepEqual(relatedTests(files, ['server/grade-run.js']), { unit: ['test/grade-server.test.js'], ui: [] });
   // the repository's: each entry file the audit found selects its tests
-  const repo = sources();
+  const repo = repository();
   for (const [f, t] of [['server/esp32-worker.js', 'test/system-sim-esp32.test.js'], ['server/ngspice-worker.js', 'test/ngspice.test.js'],
     ['server/zynq-ps-worker.js', 'test/system-sim-zynq.test.js'], ['core/zynq-ps-engine.js', 'test/system-sim-zynq.test.js'],
     ['server/grade-run.js', 'test/grade-server.test.js'], ['packages/silinx-fpga/src/nextpnr-xc7-node-worker.js', 'test/xc7-routed.test.js'],
@@ -178,7 +193,7 @@ test('#9732 related tests: import.meta.dirname is a source\'s own folder, as pat
   for (const f of ['scripts/benches.mjs', 'core/assemblies.js', 'examples/a.json'])
     assert.deepEqual(relatedTests(files, [f]), { unit: ['test/benches.test.js'], ui: [] }, f);
   // the repository's: each test that lost the program it starts, and #9669's change selects its test
-  const repo = sources();
+  const repo = repository();
   for (const [t, f] of [['checksums', 'scripts/checksums.mjs'], ['grade-server', 'bin/silinx.js'], ['installed-packages', 'test/designs-corpus/run.mjs'],
     ['mcp-circuit-example-bench', 'scripts/circuit-example-benches.mjs'], ['private-data', 'scripts/check-private-data.mjs'],
     ['release-workflow', 'scripts/package-release.mjs'], ['xc16-open-build', 'scripts/build-standalone.mjs'], ['xc16-open-build', 'web/js/xc16-worker.js']])
@@ -205,7 +220,7 @@ test('#9732 related tests: a module a program of scripts/ reaches, at any depth,
   assert.deepEqual(its('core/served.js'), ['test/served.test.js'], 'reached by bin/ and server/ only');
   assert.deepEqual(its('core/apart.js'), ['test/apart.test.js'], 'reached by no program');
   // the repository's: the script's other two modules, which have tests of their own; bin/silinx.js reaches core/circuit.js too
-  const { unit } = relatedTests(sources(), ['core/circuit-templates.js']), circuit = relatedTests(sources(), ['core/circuit.js']).unit;
+  const { unit } = relatedTests(repository(), ['core/circuit-templates.js']), circuit = relatedTests(repository(), ['core/circuit.js']).unit;
   for (const its of [unit, circuit]) assert.ok(its.includes('test/mcp-circuit-example-bench.test.js'));
   assert.ok(!circuit.includes('test/server-open-code.test.js'));
 });
@@ -252,7 +267,7 @@ test('related tests: a changed data file, the tests of the sources that read it 
 });
 
 test('related tests: the repository — the bit database, a device description, an example select the tests that read them (#772)', () => {
-  const files = sources();
+  const files = repository();
   assert.ok(Object.keys(files).includes('packages/silinx-fpga/research/s3e-bitstream/db.mjs'), 'the research tools, which read the database too');
   // #748: the database alone changed, its tests not run; a file of the database that is not there yet, the same
   for (const f of ['packages/silinx-fpga/bitdb/xc3s1200e-tiles.json', 'packages/silinx-fpga/bitdb/xc3s9999e-lut.json']) {
@@ -329,7 +344,7 @@ test('#1982 related tests: the parts planned by the tests\' measured time — on
 });
 
 test('related tests: the repository — the synthesis\'s tests for a change of the package\'s synth-open.js (#635\'s), its helpers read', () => {
-  const files = sources();
+  const files = repository();
   assert.ok(Object.keys(files).some(f => f === 'test/examples-lib.mjs'), 'the helpers');
   assert.ok(!Object.keys(files).some(f => f.startsWith('node_modules/') || f.includes('/fixtures/')));
   const { unit } = relatedTests(files, ['packages/silinx-fpga/src/synth-open.js']);
@@ -349,7 +364,7 @@ test('#2058 related tests: through a helper in a subfolder of the tests (not the
   assert.deepEqual(relatedTests(files, ['test/corpus/lib.mjs']), { unit: ['test/corpus.test.js'], ui: [] });
   assert.deepEqual(relatedTests(files, ['core/e.js']), { unit: [], ui: [] }, 'the UI harness is not a unit test\'s helper');
   // #1988's change of core/schdoc.js skipped the corpus (#2055): its helper test/schematic-corpus/lib.mjs imports it
-  assert.ok(relatedTests(sources(), ['core/schdoc.js']).unit.includes('test/schematic-corpus.test.js'));
+  assert.ok(relatedTests(repository(), ['core/schdoc.js']).unit.includes('test/schematic-corpus.test.js'));
 });
 
 test('related tests: a module of the toolchain\'s package, through core/\'s old path that re-exports it (#1677)', () => {
@@ -371,19 +386,19 @@ test('related tests: a module of the toolchain\'s package, through core/\'s old 
   assert.deepEqual(relatedTests(files, ['packages/p/src/fpga/route.js']).unit, ['test/fpga-route.test.js']);
   assert.deepEqual(relatedTests(files, ['packages/p/src/fpga/place.js']).unit, ['test/fpga-place.test.js']);
   // the repository: a change of the package's routing check runs its tests, in the package's folder of tests too (#1680)
-  const { unit } = relatedTests(sources(), ['packages/silinx-fpga/src/fpga/route-check.js']);
+  const { unit } = relatedTests(repository(), ['packages/silinx-fpga/src/fpga/route-check.js']);
   for (const f of ['packages/silinx-fpga/test/engine-shared-parts.test.js', 'test/fpga-timing.test.js', 'test/code-size.test.js']) assert.ok(unit.includes(f), f);
   // its test helper changed: the tests that import it, in both folders
-  const sim = relatedTests(sources(), ['packages/silinx-fpga/test/fpga-sim.js']).unit;
+  const sim = relatedTests(repository(), ['packages/silinx-fpga/test/fpga-sim.js']).unit;
   for (const f of ['packages/silinx-fpga/test/fpga-pack.test.js', 'test/iob-pack.test.js']) assert.ok(sim.includes(f), f);
 });
 
 test('related tests: a module of the HDL front end\'s package, through core/\'s old path that re-exports it (#1710)', () => {
-  const { unit } = relatedTests(sources(), ['packages/silinx-hdl/src/vhdl/parser.js']);
+  const { unit } = relatedTests(repository(), ['packages/silinx-hdl/src/vhdl/parser.js']);
   // the tests of core/vhdl/parser.js (its old path) and of its importers, the size and the boundaries
   for (const f of ['test/vhdl-parser.test.js', 'test/vhdl-parser-parts.test.js', 'test/code-size.test.js', 'test/hdl-boundary.test.js',
     'test/toolchain-boundary.test.js', 'test/layering.test.js']) assert.ok(unit.includes(f), f);
-  assert.ok(relatedTests(sources(), ['packages/silinx-hdl/src/unisim.js']).unit.includes('test/blockram.test.js'));
+  assert.ok(relatedTests(repository(), ['packages/silinx-hdl/src/unisim.js']).unit.includes('test/blockram.test.js'));
 });
 
 test('related tests: the command line, in a repository of its own — the list, a part, a failing test, no test', (t) => {
@@ -459,7 +474,7 @@ test('#3461 related tests: the repository\'s checks, for every change — each o
   assert.deepEqual(withRepoWide({ unit: ['test/old-name.test.js', 'test/a.test.js'], ui: ['test/ui/x.test.js'] }, files),
     { unit: ['test/a.test.js', 'test/docs.test.js', 'test/old-name.test.js'], ui: ['test/ui/x.test.js'] });
   // the repository: a fragment alone (the changelog's, #3454's break) runs every one, in one part
-  const repo = sources();
+  const repo = repository();
   const all = withRepoWide(relatedTests(repo, ['changes/1-x.md']), repo);
   for (const f of REPO_WIDE) assert.ok(all.unit.includes(f), f);
   assert.ok(!all.unit.includes('test/hdl-boundary.test.js'), 'the front end\'s boundary: its modules named in it');
@@ -469,7 +484,7 @@ test('#3461 related tests: the repository\'s checks, for every change — each o
 // #5096: the MCP tools' descriptions checked (test/mcp-tools-size.test.js, server/mcp.js's TOOLS) for a change to one
 // tool's module, which that test does not import: program_board's (server/mcp-board.js, #5089's break), new_project's
 test('#5096 related tests: a change to one MCP tool\'s module selects mcp-tools-size', () => {
-  const repo = sources();
+  const repo = repository();
   for (const changed of ['server/mcp-board.js', 'server/mcp-projects.js', 'README.md']) {
     assert.ok(withRepoWide(relatedTests(repo, [changed]), repo).unit.includes('test/mcp-tools-size.test.js'), changed);
   }
@@ -482,7 +497,7 @@ test('#5951 related tests: the repository\'s checks of #5951 run for every chang
     'test/build-docs-site.test.js', 'test/workflows.test.js', 'test/workflows-permissions.test.js', 'test/code-size.test.js',
     'test/web-i18n.test.js', 'test/unused-exports.test.js', 'test/mcp-tools-size.test.js']) assert.ok(REPO_WIDE.includes(f), f);
   // a new workflow, named by no test, runs the workflows' checks
-  const repo = sources();
+  const repo = repository();
   const all = withRepoWide(relatedTests(repo, ['.github/workflows/new.yml']), repo);
   for (const f of ['test/workflows.test.js', 'test/workflows-permissions.test.js']) assert.ok(all.unit.includes(f), f);
 });
@@ -490,7 +505,7 @@ test('#5951 related tests: the repository\'s checks of #5951 run for every chang
 // #9518: the tests that read web/js, core/ or server/ by folder: no change of a file there selects them by its imports (a
 // dictionary's sentence broke test/bench-name.test.js on main, its pull request's check green)
 test('#9518 related tests: a change to a dictionary runs the tests that scan the page\'s modules', () => {
-  const repo = sources(), one = relatedTests(repo, ['web/js/i18n-build.js']);
+  const repo = repository(), one = relatedTests(repo, ['web/js/i18n-build.js']);
   assert.ok(!one.unit.includes('test/bench-name.test.js'), 'not through its imports');
   const all = withRepoWide(one, repo);
   for (const n of ['base64', 'bench-name', 'kind-conditions', 'proto-names', 'web-i18n-templates', 'web-toasts']) assert.ok(all.unit.includes(`test/${n}.test.js`), n);
@@ -499,7 +514,7 @@ test('#9518 related tests: a change to a dictionary runs the tests that scan the
 // #10637: the engines' warnings, read from the packages' folders: a change selects their test only when the test names the
 // file (its samples), never a new module's (the PIC18's core broke it on main, its pull request's check green)
 test('#10637 related tests: a change to an engine\'s module runs the test of its warnings\' Portuguese', () => {
-  const repo = sources(), warnings = 'test/i18n-engine-warnings.test.js';
+  const repo = repository(), warnings = 'test/i18n-engine-warnings.test.js';
   const pic18 = relatedTests(repo, ['packages/silinx-pic24/src/pic18/cpu.js']);
   assert.ok(!pic18.unit.includes(warnings), 'not named there, nor imported');
   assert.ok(withRepoWide(pic18, repo).unit.includes(warnings));
@@ -509,7 +524,7 @@ test('#10637 related tests: a change to an engine\'s module runs the test of its
 // #11750: the tests that read the front end's, the core's or a package's modules from their folder: a change to one selected none of
 // them (the synthesis's new messages had no Portuguese on main, their pull request's check green)
 test('#11750 related tests: a change to a module that a test reads from its folder runs that test', () => {
-  const repo = sources();
+  const repo = repository();
   for (const [changed, ...tests] of [['packages/silinx-hdl/src/synth-stmts.js', 'i18n-synth', 'i18n-hdl'], ['packages/silinx-hdl/src/vhdl/parse-expr.js', 'i18n-hdl-syntax'],
     ['core/grade-new.js', 'texts-device', 'zip-trim', 'circuit-hdl-lazy', 'i18n-fidelity'], ['web/js/new-view.js', 'elk-lazy', 'asset-routes'], ['packages/silinx-riscv/src/new.js', 'silinx-riscv-package']]) {
     const files = { ...repo, [changed]: repo[changed] ?? '' }, one = relatedTests(files, [changed]), all = withRepoWide(one, files);
@@ -543,7 +558,7 @@ test('#5951 related tests: an MCP tool module\'s change selects the MCP tests th
   assert.deepEqual(relatedTests(files, ['server/mcp-util.js']).unit, []);
   assert.deepEqual(relatedTests(files, ['server/mcp-gone.js']).unit, []);
   // the repository: New Source's change selects the MCP tests that create a source (five broke on 2026-11-27)
-  const repo = sources();
+  const repo = repository();
   const unit = relatedTests(repo, ['server/mcp-new-source.js']).unit;
   for (const t of ['test/mcp-design-only.test.js', 'test/mcp-wizards.test.js', 'test/mcp-system-folders.test.js']) {
     assert.ok(unit.includes(t), t);
@@ -594,7 +609,7 @@ test('#7918 related tests: a module the MCP\'s tools import selects their tests,
   assert.deepEqual(relatedTests(wide, ['core/dev-settings.js']).unit, []);
   // the repository: core/device-change-apply.js selects change_device's test (none before #7918); core/project-open.js,
   // which the whole server imports through server/projects.js, no MCP test by this rule
-  const repo = sources();
+  const repo = repository();
   const unit = relatedTests(repo, ['core/device-change-apply.js']).unit;
   assert.ok(unit.includes('test/mcp-device-change.test.js'));
   assert.doesNotMatch(repo['test/mcp-device-change.test.js'], /device-change-apply\.js/, 'by its call, not an import');
@@ -623,7 +638,7 @@ test('#6905 related tests: a board or device description\'s change selects the M
   assert.deepEqual(relatedTests(files, ['core/boards-gone.js']).unit, []);
   // the repository: the Tang Primer 25K's change (core/boards-tangnano9k.js) selects the Tang Primer 20K's MCP test, by its
   // list, not an import; the Tang Nano 20K's, its own; and every MCP test of list_devices
-  const repo = sources(), unit = relatedTests(repo, ['core/boards-tangnano9k.js']).unit;
+  const repo = repository(), unit = relatedTests(repo, ['core/boards-tangnano9k.js']).unit;
   for (const t of ['test/mcp-tangprimer20k.test.js', 'test/mcp-tangnano20k.test.js', 'test/mcp-gowin.test.js', 'test/mcp.test.js']) assert.ok(unit.includes(t), t);
   assert.doesNotMatch(repo['test/mcp-tangprimer20k.test.js'], /boards-tangnano9k/);
   const lists = Object.keys(repo).filter((t) => /^test\/mcp[^/]*\.test\.js$/.test(t) && /'list_devices'/.test(repo[t]));
@@ -642,7 +657,7 @@ test('#10962 related tests: a board\'s description selects the quick unit tests 
   const { [BOARD_TESTS[0]]: _, ...less } = files;
   assert.ok(!relatedTests(less, ['core/boards-xfamily.js']).unit.includes(BOARD_TESTS[0]));
   // the repository: every one of the list is there, once; the change that broke one selects them all
-  const repo = sources();
+  const repo = repository();
   assert.deepEqual(BOARD_TESTS.filter((t) => repo[t] == null), []);
   assert.equal(new Set(BOARD_TESTS).size, BOARD_TESTS.length);
   const unit = relatedTests(repo, ['core/boards-ulx3s.js']).unit;
@@ -678,7 +693,7 @@ test('#8382 related tests: a board\'s description or drawing selects the UI test
   for (const f of ['core/board-constraints.js', 'web/js/circuit-draw-wires.js', 'web/js/emulator-pcb.css']) assert.doesNotMatch(f, BOARD_LOOKS, f);
   assert.doesNotMatch('test/ui/circuit-wires.test.js', BOARD_LOOK_TESTS);
   // the repository: the two pull requests' changes select the tests they broke
-  const repo = sources();
+  const repo = repository();
   const pr8367 = ['web/js/bench-emu-view.js', 'web/js/circuit-draw-board.js', 'web/js/circuit-draw-explorer.js', 'web/js/circuit-try.js', 'web/js/emulator-explorer.js'];
   const pr8369 = ['web/js/emulator-arty-a7.js', 'web/js/emulator-cmod-a7.js', 'web/js/emulator-pcb.js', 'web/js/emulator-realdigital.js'];
   assert.ok(relatedTests(repo, pr8367).ui.includes('test/ui/circuit-board-look.test.js'));
@@ -780,7 +795,7 @@ test('#4166 related tests: a hub selects its own UI test only; the UI tests that
 });
 
 test('#4166 related tests: the repository — every hub imported by HUB_IMPORTERS page scripts or more; i18n.js, app.js and PR 4160\'s change select a few UI tests', () => {
-  const files = sources();
+  const files = repository();
   assert.equal(new Set(HUBS).size, HUBS.length);
   for (const h of HUBS) {
     assert.ok(files[h] != null, h);
@@ -820,7 +835,7 @@ test('#2093 related tests: through a module re-exporting names of a changed one;
   // UI test of the page script importing it by its absolute path
   assert.deepEqual(relatedTests(files, ['core/sym.js']), { unit: ['test/multi.test.js'], ui: ['test/ui/props.test.js', 'test/ui/sch-bits.test.js'] });
   // the repository: the symbols' module selects the tests that list the symbols' parameters (#2079's, #2081's breaks)
-  const real = relatedTests(sources(), ['core/schdoc-symbols.js']);
+  const real = relatedTests(repository(), ['core/schdoc-symbols.js']);
   for (const t of ['test/schmulti.test.js', 'test/schsymbols.test.js', 'test/symdocs.test.js', 'test/inv-bits.test.js']) assert.ok(real.unit.includes(t), t);
   for (const t of ['test/ui/sch-props.test.js', 'test/ui/sch-inv-bits.test.js']) assert.ok(real.ui.includes(t), t);
 });
@@ -858,7 +873,7 @@ test('#3544 related tests: a changed module no test imports, through its importe
   assert.deepEqual(relatedTests(files, ['core/d5.js']), { unit: ['test/d1.test.js'], ui: [] });
   assert.deepEqual(relatedTests({ ...files, 'core/d5.js': "import './d6.js';", 'core/d6.js': '' }, ['core/d6.js']), { unit: [], ui: [] });
   // the repository: the audit's modules (#3544) now run their importers' tests, besides the repository's checks
-  const repo = sources();
+  const repo = repository();
   const of = (f) => relatedTests(repo, [f]).unit;
   for (const [f, t] of [['core/translate-to-verilog.js', 'test/translate.test.js'], ['core/translate-to-vhdl.js', 'test/translate.test.js'],
     ['core/translate-vhdl-expr.js', 'test/translate.test.js'], ['core/cpp-tb-parse.js', 'test/cpp.test.js'], ['core/c-fsmd.js', 'test/c-schedule.test.js'],
@@ -953,7 +968,7 @@ export function names() {
 });
 
 test('related tests: every examples\' test file that builds on a family\'s boards is that family\'s, and #9336\'s and #9406\'s changes select theirs (#9363)', () => {
-  const repo = sources(), all = Object.values(FAMILY_FLOWS), built = exampleFamilies(repo);
+  const repo = repository(), all = Object.values(FAMILY_FLOWS), built = exampleFamilies(repo);
   for (const [id, fam] of Object.entries(FAMILY_FLOWS)) assert.ok(built[id].includes(fam.quick), `${id}: its quick file builds on its boards`);
   const familiesOf = t => Object.keys(built).filter(id => built[id].includes(`test/${t}.test.js`));
   // (the iCE40's builds in the Nexys3's file; examples.test.js the Basys2's alone, whatever lists it reads)
@@ -1027,7 +1042,7 @@ test('related tests: a page script with no UI test of its name selects the neare
   assert.equal(NEAR_UI_TESTS, 4);
   // on the repository: the audit's three, each with its nearest among the selected (the exact choice is asserted above: a new UI
   // test that imports or names the script is rightly selected too, #11734), a removed script none
-  const repo = sources(), of = f => relatedTests(repo, [`web/js/${f}.js`]).ui;
+  const repo = repository(), of = f => relatedTests(repo, [`web/js/${f}.js`]).ui;
   for (const [f, t] of [['petri-pointer', 'petri'], ['try-routine-ui', 'try-routine'], ['coverage-ui', 'coverage-report']]) assert.ok(of(f).includes(`test/ui/${t}.test.js`), `${f}: ${of(f)}`);
   assert.deepEqual(of('petri-no-such-script'), []);
 });
@@ -1046,7 +1061,7 @@ test('#11520 related tests: a UI test that names a page script by its path in a 
   assert.deepEqual(of('web/js/hub.js').ui, []);
   assert.deepEqual(of('core/rows.js').ui, []);
   // on the repository: the two that #11282's and #11307's pull requests did not run
-  const repo = sources();
+  const repo = repository();
   assert.ok(relatedTests(repo, ['web/js/tree-badges.js']).ui.includes('test/ui/task-trees-bench.test.js'));
   assert.ok(relatedTests(repo, ['web/js/task-hierarchy.js']).ui.includes('test/ui/view-trees.test.js'));
 });
@@ -1061,7 +1076,7 @@ test('related tests: a core change selects the unit tests that reach it through 
   // (a module it only uses inside a function: its importers' tests, not selected, as before)
   assert.deepEqual(relatedTests(files, ['core/size.js']).unit, []);
   // on the repository: the test 9414 broke
-  assert.ok(relatedTests(sources(), ['core/constraints-check.js']).unit.includes('test/constraints-format.test.js'));
+  assert.ok(relatedTests(repository(), ['core/constraints-check.js']).unit.includes('test/constraints-format.test.js'));
 });
 
 test('#9628 related tests: a family\'s flow module selects the MCP tests that run its flow on its boards', () => {
@@ -1080,7 +1095,7 @@ test('#9628 related tests: a family\'s flow module selects the MCP tests that ru
   };
   assert.deepEqual(mcpFlowTests(files, families), { a: ['test/mcp-runs.test.js', 'test/mcp-table.test.js'], b: ['test/mcp-table.test.js'] });
   // the repository's: #9541's change selects the two files it broke; a module every family shares, none
-  const repo = sources(), of = f => relatedTests(repo, [`packages/silinx-fpga/src/${f}`]).unit;
+  const repo = repository(), of = f => relatedTests(repo, [`packages/silinx-fpga/src/${f}`]).unit;
   const gowin = of('open-flow-gowin.js'), core = of('open-flow-core.js'), byFamily = mcpFlowTests(repo);
   assert.deepEqual(byFamily.gowin, ['test/mcp-gowin.test.js', 'test/mcp-nextpnr-reports.test.js']);
   for (const t of byFamily.gowin) assert.ok(gowin.includes(t) && !core.includes(t), t);
@@ -1094,7 +1109,7 @@ test('#9628 related tests: a family\'s flow module selects the MCP tests that ru
 
 test('#9808 related tests: a module of a family\'s flow that the browser\'s worker loads selects the family\'s UI test in the worker', () => {
   const src = 'packages/silinx-fpga/src/', ui = (...names) => names.map(n => `test/ui/flow-worker-${n}.test.js`);
-  const repo = sources(), of = f => relatedTests(repo, [src + f]).ui.filter(t => /flow-worker/.test(t));
+  const repo = repository(), of = f => relatedTests(repo, [src + f]).ui.filter(t => /flow-worker/.test(t));
   assert.deepEqual(of('nextpnr-gowin-io.js'), ui('gowin'), 'PR 9665\'s');
   // every module, by the function alone (its absolute imports as the page's)
   const at = (f, s) => (s.startsWith('/js/') ? `web${s}` : s.startsWith('/') ? s.slice(1) : path.posix.join(path.posix.dirname(f), s));
@@ -1125,7 +1140,7 @@ test('#10211 related tests: the static timing or the post-place & route model se
   // not another module of such a name, nor the Spartan-6's timing (those examples are the Spartan-3E's)
   for (const f of ['core/sdf-other', 'packages/silinx-fpga/src/fpga/s6/timing'].map(js)) assert.deepEqual(relatedTests(files, [f]).unit, [], f);
   // the repository: each named module and test there; PR 10137's files
-  const repo = sources(), fpga = 'packages/silinx-fpga/src/fpga/';
+  const repo = repository(), fpga = 'packages/silinx-fpga/src/fpga/';
   for (const t of TIMED_MODEL_TESTS) assert.ok(repo[t] != null, t);
   assert.deepEqual(Object.keys(repo).filter((f) => TIMED_MODEL.test(f)).sort(),
     [...['core/sdf', 'core/sim-model'].map(js), ...['timing-arcs', 'timing-checks', 'timing-clocks', 'timing-reach', 'timing'].map((n) => js(fpga + n))]);
@@ -1157,7 +1172,7 @@ test('#10065 related tests: over MCP_TOOL_TESTS, the MCP tests named after a too
   for (let i = 0; i < MCP_TOOL_TESTS; i++) files[`test/mcp-w${i}.test.js`] = "await call('change_device', {});\n";
   assert.deepEqual(relatedTests(files, ['core/apply.js']).unit, ['test/mcp-change-device.test.js'], 'one that calls no tool of it is not');
   // the repository: PR 10017's two modules
-  const { unit } = relatedTests(sources(), ['server/own-model', 'server/mcp-bench-sim'].map(js));
+  const { unit } = relatedTests(repository(), ['server/own-model', 'server/mcp-bench-sim'].map(js));
   assert.ok(unit.includes('test/mcp-try-it.test.js'));
   assert.ok(unit.filter((t) => t.startsWith('test/mcp-')).length <= MCP_TOOL_TESTS, 'not all of them');
   assert.ok(!unit.includes('test/related-tests.test.js'), 'nor this file, by a name in it');
@@ -1183,7 +1198,7 @@ test('#10010 related tests: a list of the circuit parts\' library selects the te
   // a core module that is no list: the UI test of its name alone
   assert.deepEqual(relatedTests(files, [LCD]), { unit: ['test/lists.test.js'], ui: ['test/ui/circuit-lcd.test.js'] });
   // the repository: the lists read from the code, the three pull requests' among them; PR 9933's, the tests they broke
-  const repo = sources(), lists = libraryLists(repo[LIB]);
+  const repo = repository(), lists = libraryLists(repo[LIB]);
   for (const n of ['ics', 'msi', 'seq', 'model-ics', 'model-counters', 'model-shift', 'model-decoders', 'model-mux', 'model-memory']) assert.ok(lists.includes(js(`core/circuit-${n}`)), n);
   const { unit, ui } = relatedTests(repo, ['model-counters', 'model-decoders', 'model-mux'].map((n) => js(`core/circuit-${n}`)));
   for (const t of ['circuit-parts', 'circuit-model-memory', 'circuit-model-mux', 'circuit-aoi']) assert.ok(ui.includes(`test/ui/${t}.test.js`), t);
