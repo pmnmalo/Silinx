@@ -377,13 +377,14 @@ function aggregateV(cx, e, want) {
 function unaryV(cx, e) {
   return resultAs(cx, e, unary1V(cx, e, operandAs(cx, e, exprV(cx, e.a), 0)));
 }
+// (its operand a primary, in brackets when it is another operator's: !(!(a)), IEEE 1364-2005 A.8.3, #11977)
 function unary1V(cx, e, a) {
   switch (e.o) {
-    case '~': return a.t === 'bool' ? leaf({ c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' }, bits(1), false) : unaryOf('~', a);
+    case '~': return a.t === 'bool' ? leaf({ c: `!${wrap(a, ATOM)}`, p: UNARY, t: 'bool' }, bits(1), false) : unaryOf('~', a);
     case '-': return unaryOf('-', a);
     case '+': return a;
     case 'abs': return absOf(a);
-    case '&': case '|': case '^': return leaf({ c: `${e.o}${wrap(selfOf(a), UNARY)}`, p: UNARY, t: 'bit' }, bits(1), false);
+    case '&': case '|': case '^': return leaf({ c: `${e.o}${wrap(selfOf(a), ATOM)}`, p: UNARY, t: 'bit' }, bits(1), false);
   }
   return cannot(`the operator '${e.o}'`, e);
 }
@@ -451,7 +452,7 @@ function binary1V(cx, e, a) {
   if (e.o === '*' && a.int !== b.int) { if (a.int) a = factorOf(b, a, spanOf(cx, e.a)); else b = factorOf(a, b, spanOf(cx, e.b)); }
   // x = '1' is x, x = '0' is !x (a std_logic in a condition)
   if ((e.o === '==' || e.o === '!=') && a.t === 'bit' && e.b.op === 'lit' && e.b.scalar && /^[01]$/.test(e.b.bits)) {
-    return (e.b.bits === '1') === (e.o === '==') ? { ...a, t: 'bool' } : leaf({ c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' }, bits(1), false);
+    return (e.b.bits === '1') === (e.o === '==') ? { ...a, t: 'bool' } : leaf({ c: `!${wrap(a, ATOM)}`, p: UNARY, t: 'bool' }, bits(1), false);
   }
   if (e.o === 'nand' || e.o === 'nor' || e.o === '~^' && a.t !== 'bool') {
     const o = { nand: '&', nor: '|', '~^': '^' }[e.o];
