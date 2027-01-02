@@ -209,8 +209,8 @@ function prepAssign(s, ctx) {
 
 export function doAssign(s, ctx) {
   const { writes, parts, delay } = prepAssign(s, ctx);
-  if (s.rng) {   // VHDL integer subtype: the value must be in its range
-    const v = parts[0], x = v.x ? null : Number(V.toBig(v));
+  if (s.rng) {   // VHDL integer or real subtype: the value must be in its range
+    const v = parts[0], x = v.x ? null : V.toReal(v);
     if (x !== null && (x < s.rng[0] || x > s.rng[1])) throw new SimError(`value ${x} out of range ${s.rng[0]} to ${s.rng[1]}`);
   }
   let mech = null;

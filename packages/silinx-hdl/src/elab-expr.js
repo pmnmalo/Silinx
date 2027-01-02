@@ -696,7 +696,7 @@ function bindBinary1(E, e, expect, loc, a) {
   const s = a.t.s && b.t.s;
   if (a.t.kind === 'int' && b.t.kind === 'int') {
     // VHDL INTEGER: division by zero and results outside the 32-bit range are run-time errors
-    const chk = E.lang !== 'vhdl' ? {} : o === '/' || o === 'mod' || o === 'rem' ? { dz: true } : o === '+' || o === '-' || o === '*' ? { ov: true } : {};
+    const chk = E.lang !== 'vhdl' ? {} : o === '/' || o === 'mod' || o === 'rem' ? { dz: true } : o === '+' || o === '-' || o === '*' ? { ov: true } : o === '**' ? { neg: true, ov: true } : {};
     return { k: 'bin', o, a, b, t: INT, ...chk };
   }
   if (a.t.kind === 'time' && b.t.kind === 'time' && o === '/') return { k: 'bin', o, a, b: { ...b, t: { ...b.t, s: true } }, t: { ...INT, w: 64 } };   // time / time: universal integer
@@ -751,20 +751,20 @@ function bindAttr(E, e, loc) {
   if (t.kind === 'str' && at === 'ascending') return { k: 'c', val: V.fromBool(true), t: BOOL };
   if (t.kind === 'str' && at === 'length' && t.slen !== undefined) return cint(t.slen);
   if (t.kind === 'str' && at !== 'event') throw new ElabError(`'${at} of a string is not supported (use std_logic_vector)`, loc);
-  if ((t.kind === 'int' || t.kind === 'enum' || t.kind === 'bool') && ['left', 'right', 'high', 'low'].includes(at)) {
+  if (['int', 'real', 'enum', 'bool'].includes(t.kind) && ['left', 'right', 'high', 'low'].includes(at)) {
     // scalar types: bounds of the range; T'low is T'left of an ascending range, T'right of a
     // descending one (a null range too: `range 5 to 3` has 'low 5, 'high 3; IEEE 1076-2008 16.2.2)
     const [l, r] = scalarBounds(t);
     const down = !!t.rdown;
     const v = { left: l, right: r, low: down ? r : l, high: down ? l : r }[at];
-    return t.kind === 'int' ? cint(v) : { k: 'c', val: V.fromInt(v, t.w, false), t };
+    return t.kind === 'int' ? cint(v) : t.kind === 'real' ? { k: 'c', val: V.real(v), t } : { k: 'c', val: V.fromInt(v, t.w, false), t };
   }
   switch (at) {
     case 'event':
       if (!edgeOperand(node)) throw new ElabError("'event requires a signal", loc);
       return { k: 'event', ...edgeOperand(node), t: BOOL };
     case 'length': return cint(t.kind === 'array' ? t.len : t.w);   // (a slice's of run-time bounds, #4358: ownAttr)
-    case 'ascending': return { k: 'c', val: V.fromBool(['int', 'enum', 'bool'].includes(t.kind) ? !t.rdown : !t.desc), t: BOOL };
+    case 'ascending': return { k: 'c', val: V.fromBool(['int', 'real', 'enum', 'bool'].includes(t.kind) ? !t.rdown : !t.desc), t: BOOL };
     case 'left': return cint(t.left);
     case 'right': return cint(t.right);
     // (by the direction: a null range `3 downto 5` has 'high 3, 'low 5)

@@ -159,3 +159,9 @@ export function mathReal(f, x, y) {
     default: throw new SimError(`math_real function ${f} not supported`);
   }
 }
+
+/** The time r, worked out from the real x or y: per * 1 ns, per a VHDL real not given yet, is none (#12175). */
+export function timeOfReal(r, x, y) {
+  if (!Number.isFinite(r)) throw new SimError(`a time out of range, worked out from a real${[x, y].includes(-Number.MAX_VALUE) ? " that is not given yet: with no first value it is real'left" : ''}`);
+  return V.fromInt(Math.round(r), 64, true);
+}

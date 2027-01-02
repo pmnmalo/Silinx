@@ -527,7 +527,7 @@ function typeOf(E, ts) {
     }
     case 'boolean': return ts.range ? ranged(E, BOOL, ts.range) : BOOL;
     case 'time': return TIME;
-    case 'real': return REAL;
+    case 'real': return ts.range ? ranged(E, REAL, ts.range) : REAL;
     // string(1 to n): its length, for its default value (n times character'left: a variable that is then written character by character, neorv32's to_hexstring_f)
     case 'string': {
       if (!ts.range) return STR;
@@ -644,14 +644,14 @@ const rangeLen = r => (r.isNull ? 0 : Math.abs(r.left - r.right) + 1);
 
 // a subtype of an enumeration or of boolean, t, with its range r kept (#10472); another type as it is
 function ranged(E, t, r) {
-  if (t.kind !== 'enum' && t.kind !== 'bool') return t;
-  const at = x => V.toNum(constOf(E, bindExpr(E, x, t), x.loc)), b = r.of ? evalRange(E, r) : null;
+  if (t.kind !== 'enum' && t.kind !== 'bool' && t.kind !== 'real') return t;
+  const at = x => (t.kind === 'real' ? V.toReal : V.toNum)(constOf(E, bindExpr(E, x, t), x.loc)), b = r.of ? evalRange(E, r) : null;
   return { ...t, rleft: b ? b.left : at(r.left), rright: b ? b.right : at(r.right), rdown: b ? b.desc : r.dir === 'downto' };
 }
 
-// [left, right] of an integer, enumeration or boolean (sub)type, as declared (integer: -2**31 to 2**31 - 1)
+// [left, right] of an integer, real, enumeration or boolean (sub)type, as declared (integer: -2**31 to 2**31 - 1)
 export const scalarBounds = t => (t.rleft !== undefined ? [t.rleft, t.rright]
-  : t.kind === 'enum' ? [0, t.names.length - 1] : t.kind === 'bool' ? [0, 1]
+  : t.kind === 'real' ? [-Number.MAX_VALUE, Number.MAX_VALUE] : t.kind === 'enum' ? [0, t.names.length - 1] : t.kind === 'bool' ? [0, 1]
   : t.rlo !== undefined ? (t.rdown ? [t.rhi, t.rlo] : [t.rlo, t.rhi]) : [-2147483648, 2147483647]);
 
 export function defaultValue(t, lang, net) {
@@ -663,7 +663,7 @@ export function defaultValue(t, lang, net) {
     }
     case 'bool': case 'enum': return V.mk(t.w ?? 1, lang === 'vhdl' ? BigInt(scalarBounds(t)[0]) : 0n);   // (its subtype's, #10472)
     case 'time': return V.fromInt(0, 64, true);
-    case 'real': return V.fromInt(0, 64, true);
+    case 'real': return lang === 'vhdl' ? V.real(scalarBounds(t)[0]) : V.fromInt(0, 64, true);   // (T'left, #11973)
     case 'str': return { str: t.slen ? '\u0000'.repeat(t.slen) : '' };
     case 'queue': return [];
     case 'assoc': return new Map();
@@ -937,10 +937,10 @@ export function bindLvalue(E, e, loc) {
   throw new ElabError('invalid assignment target', loc);
 }
 
-// VHDL: an assignment to an object of an integer subtype checks the value against its range
+// VHDL: an assignment to an object of an integer or a real subtype checks the value against its range
 export function rangeCheck(asg) {
-  const t = asg.target.t;
-  if (t && t.kind === 'int' && t.rlo !== undefined && (t.rlo > -2147483648 || t.rhi < 2147483647)) asg.rng = [t.rlo, t.rhi];
+  const { t } = asg.target; if (t && t.kind === 'int' && t.rlo !== undefined && (t.rlo > -2147483648 || t.rhi < 2147483647)) asg.rng = [t.rlo, t.rhi];
+  if (t?.kind === 'real' && t.rleft !== undefined) asg.rng = t.rdown ? [t.rright, t.rleft] : [t.rleft, t.rright];
 }
 
 export function lroot(L) {

@@ -6,7 +6,7 @@
 import { stdPosition, weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
-import { mathReal, textFile, textio } from './interp-textio.js';
+import { mathReal, textFile, textio, timeOfReal } from './interp-textio.js';
 import { evalSvs, formatDisplay, imageOf, setTimeFormat, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
@@ -536,11 +536,12 @@ function evalBin1(n, ctx, a) {
   }
   a = V.withSign(a, s); b = V.withSign(b, s);
   if (n.dz && !b.x && b.v === 0n && !ctx.probe) throw new SimError(`division by zero (operator ${o === '/' ? '/' : o})`);
+  if (n.neg && !b.x && V.toBig(b) < 0n && !ctx.probe) throw new SimError(`an INTEGER to a negative power, ${V.toBig(b)}`);   // (#11973)
   if (n.ov && !a.x && !b.x && !ctx.probe && ctx.sim && !n.warned) {
     // VHDL INTEGER overflow: reported once per operator (as simulators that do not check it, the
     // result wraps around and the simulation goes on)
-    const x = V.toBig(a), y = V.toBig(b), r = o === '+' ? x + y : o === '-' ? x - y : x * y;
-    if (r > 2147483647n || r < -2147483648n) { n.warned = true; ctx.sim.report('warning', `integer overflow: ${r} is outside the range of INTEGER`, ctx.loc); }
+    const x = V.toBig(a), y = V.toBig(b), r = o === '+' ? x + y : o === '-' ? x - y : o === '**' ? x ** (y > 64n ? 64n + y % 2n : y) : x * y;
+    if (r > 2147483647n || r < -2147483648n) { n.warned = true; ctx.sim.report('warning', `integer overflow: ${o === '**' && y > 64n ? `${x} ** ${y}` : r} is outside the range of INTEGER`, ctx.loc); }
   }
   switch (o) {
     case '+': return V.add(a, b, w, s);
@@ -601,7 +602,7 @@ function evalReal(n, a, b) {
     case '**': r = x ** y; break;
     default: throw new SimError(`operator ${n.o} on real values`);
   }
-  return n.t.kind === 'time' ? V.fromInt(Math.round(r), 64, true) : V.real(r);
+  return n.t.kind === 'time' ? timeOfReal(r, x, y) : V.real(r);
 }
 
 // ---------------- system functions ----------------

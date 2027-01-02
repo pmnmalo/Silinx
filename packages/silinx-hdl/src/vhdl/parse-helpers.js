@@ -9,7 +9,7 @@ export function dedupe(a) { return [...new Set(a)]; }
 
 export function isRealRange(r) {
   return r && !r.of && (r.left.op === 'real' || r.right.op === 'real' ||
-    (r.left.op === 'unary' && r.left.a.op === 'real'));
+    [r.left, r.right].some(x => x.op === 'unary' && x.a.op === 'real'));
 }
 
 /** Map a VHDL type mark (+ optional constraint) to an IR TypeSpec. */
@@ -30,7 +30,7 @@ export function makeType(name, range, hasRange, pkg = null) {
     case 'boolean': return hasRange && range ? { kind: 'boolean', range } : { kind: 'boolean' };
     case 'time': case 'delay_length': return { kind: 'time' };
     case 'string': return hasRange && range ? { kind: 'string', range } : { kind: 'string' };
-    case 'real': return { kind: 'real' };
+    case 'real': return hasRange && range ? { kind: 'real', range } : { kind: 'real' };
     default: {
       const t = { kind: 'named', name };
       if (pkg) t.pkg = pkg;
