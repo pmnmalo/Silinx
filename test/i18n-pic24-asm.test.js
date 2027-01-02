@@ -97,6 +97,9 @@ __reset:
         mov w1, 0x801
         div.q w0, w1
         nop , w1
+        cp w0
+        goto [w1]
+        bra w0, __reset
 __T1Interrupt: retfie
 `;
 const WARNED = `        .include "p24FJ1024GB610.inc"
@@ -126,6 +129,9 @@ test('a program\'s errors and warnings, exactly', () => {
     '14: mov w1, 0x801: MOV Wns, f: um f par',
     "15: div.q w0, w1: mnemónica inválida: 'div.q' (DIV aceita .S, .U, .SW, .SD, .UW ou .UD)",
     "16: nop , w1: resto da linha ignorado; o primeiro carácter ignorado é `,'",
+    '17: cp w0: falta um operando',
+    '18: goto [w1]: esperava-se uma etiqueta ou um endereço',
+    '19: bra w0, __reset: esperava-se uma condição (C, Z, GT…)',
   ]);
   const ok = assembleProgram(WARNED, { file: 'pic/ok.s' });
   assert.deepEqual(ok.errors, []);

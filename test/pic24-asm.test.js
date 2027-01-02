@@ -669,3 +669,17 @@ test('#10685 the linker\'s __SP_init and __SPLIM_init, as XC16\'s gives them: th
   assert.deepEqual(saidOf('mov #__sp_init, w15'), ['mov #__sp_init, w15: unknown symbol: __sp_init']);
   assert.deepEqual(saidOf('mov #__STACK_init, w15'), ['mov #__STACK_init, w15: unknown symbol: __STACK_init']);
 });
+
+test('#12261 an instruction with too few operands, or a wrong one, in every form: a message of its own, never the program\'s error', async () => {
+  const { assemble, MNEMONICS } = await import('../packages/silinx-pic24/src/asm.js');
+  const KINDS = ['w0', 'WREG', '[w1]', '[w1+w2]', '[w1+4]', '#1', '0x800', 'Z', ''], lists = [[], ...KINDS.map((a) => [a]), ...KINDS.flatMap((a) => KINDS.map((b) => [a, b]))];
+  const SFX = ['', '.b', '.w', '.d', '.c', '.z', '.s', '.sd', '.uu', '.ss'];
+  const src = MNEMONICS.flatMap((m) => SFX.flatMap((x) => lists.map((l) => `${m}${x} ${l.join(', ')}`))), { errors } = assemble(src);
+  assert.deepEqual(errors.filter((e) => /undefined|null|NaN|is not a|Cannot/.test(e.message)).map((e) => e.message), []);
+  const said = (line) => assemble([line]).errors.map((e) => `${e.line}: ${e.message}`);
+  for (const l of ['cp w0', 'cp', 'mov', 'add', 'inc', 'sl w0', 'push', 'bset w0', 'btst.z w0', 'mul.ss w0, w1', 'div.s w0', 'bra', 'rcall', 'call', 'goto', 'repeat', 'swap', 'retlw #1', 'tblrdl [w0]']) assert.deepEqual(said(l), [`1: ${l}: an operand is missing`]);
+  for (const l of ['goto [w1]', 'call [w1]', 'rcall [w1]', 'bra [w1]', 'bra z, w1']) assert.deepEqual(said(l), [`1: ${l}: a label or an address expected`]);
+  assert.deepEqual(said('bra w0, 0x100'), ['1: bra w0, 0x100: a condition expected (C, Z, GT…)']);
+  // (what each takes as before, with none missing nor too many)
+  for (const l of ['cp w0, w1', 'mov w0, w1', 'nop', 'return', 'push.s', 'bra w1', 'inc 0x800', 'clr w0']) assert.deepEqual(said(l), []);
+});
