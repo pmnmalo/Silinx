@@ -553,8 +553,10 @@ A program that uses Microchip's own libraries (`<plib.h>`, Harmony) needs XC32: 
 folder (**Import Source…**) and choose it as its **Firmware**, in its Properties. To load a program into the real board, use MPLAB
 IPE and the board's own debugger (PKOB4): Silinx does not program it.
 
-A drawing makes no C for this chip yet, assembly files are not built, Try it does not run a single C function yet, and the debugger
-does not show the C's lines and variables yet.
+The debugger stops at the lines of the C that **Build** compiled, and shows its variables, its registers and its call stack. A `.hex`
+built in MPLAB X has no lines to stop at: the run warns that its breakpoints are not used.
+
+A drawing makes no C for this chip yet, assembly files are not built, and Try it does not run a single C function yet.
 
 LEDs D3, D4, D7 and D8 stay dark until the program turns the JTAG port off, because it holds their pins (RA0, RA1, RA4, RA5)
 after a reset: `DDPCONbits.JTAGEN = 0;`. The pins of port B are analog after a reset: `AD1PCFG` makes them digital.

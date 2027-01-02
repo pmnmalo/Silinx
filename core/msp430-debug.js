@@ -39,17 +39,19 @@ export function msp430Debug(elf, names, device) {
 
 // an assembly program's labels (#7071: as's, untyped, of no size) beside its C's functions and objects: in the RAM its
 // data (each up to the next label, the last a word), elsewhere its routines; the linker's symbols ('_…', end, etext…),
-// as's local ones and the absolute ones (a register's address: WDTCTL) left out
+// as's local ones and the absolute ones (a register's address: WDTCTL) left out; `word` the
+// processor's word (a PIC32's too, 4 bytes, #12187: core/pic32-debug.js)
 const LINKER = new Set(['end', 'etext', 'edata']);
-function asmLabels(elf, [lo, hi], { routines, data }) {
+export function asmLabels(elf, [lo, hi], { routines, data }, word = 2, { alike = false } = {}) {
   const syms = elfSymbols(elf).filter(s => s.type === 0 && /^[A-Za-z]\w*$/.test(s.name) && !LINKER.has(s.name) && s.section > 0 && s.section < 0xff00);
   const inRam = s => s.value >= lo && s.value < hi;
-  const known = new Set([...routines, ...data].map(x => x.name));
+  // (`alike`: a label of the name of another place's is one too, its caller telling them apart)
+  const key = (n, a) => (alike ? `${n}@${a}` : n), known = new Set([...routines, ...data].map(x => key(x.name, x.addr)));
   const ram = [...new Set([...syms.filter(inRam).map(s => s.value), ...data.map(v => v.addr)])].sort((a, b) => a - b);
-  const sizeOf = a => { const next = ram.find(x => x > a); return next === undefined ? Math.min(2, hi - a) : next - a; };
+  const sizeOf = a => { const next = ram.find(x => x > a); return next === undefined ? Math.min(word, hi - a) : next - a; };
   return {
-    routines: [...routines, ...syms.filter(s => !inRam(s) && !known.has(s.name)).map(s => ({ name: s.name, addr: s.value }))],
-    data: [...data, ...syms.filter(s => inRam(s) && !known.has(s.name)).map(s => ({ name: s.name, addr: s.value, size: sizeOf(s.value) }))]
+    routines: [...routines, ...syms.filter(s => !inRam(s) && !known.has(key(s.name, s.value))).map(s => ({ name: s.name, addr: s.value }))],
+    data: [...data, ...syms.filter(s => inRam(s) && !known.has(key(s.name, s.value))).map(s => ({ name: s.name, addr: s.value, size: sizeOf(s.value) }))]
       .sort((a, b) => a.addr - b.addr),
   };
 }

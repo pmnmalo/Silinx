@@ -23,7 +23,7 @@ export function elfSymbols(elf) {
   const b = bytesOf(elf), v = view(b), secs = elfSections(b), out = [];
   for (const s of secs.filter(x => x.type === 2)) {   // (SHT_SYMTAB)
     const str = secs[s.link];
-    for (let o = s.offset; o + 16 <= s.offset + s.size; o += 16) out.push({ name: cstr(b, str.offset + v.getUint32(o, true)), value: v.getUint32(o + 4, true), size: v.getUint32(o + 8, true), type: b[o + 12] & 15, section: v.getUint16(o + 14, true) });
+    for (let o = s.offset; o + 16 <= s.offset + s.size; o += 16) out.push({ name: cstr(b, str.offset + v.getUint32(o, true)), value: v.getUint32(o + 4, true), size: v.getUint32(o + 8, true), type: b[o + 12] & 15, section: v.getUint16(o + 14, true), local: b[o + 12] >> 4 === 0 });
   }
   return out;
 }

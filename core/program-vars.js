@@ -8,7 +8,8 @@
 // (#7069: core/pic24-c-debug.js); an STM32's C program's, from its Build's ELF (#7068: core/stm32-debug.js); an MSP430's
 // C or assembly program's, from its Build's ELF (#7071: core/msp430-debug.js); a Raspberry Pi Pico's C program's, from
 // its Build's ELF (#9231: core/stm32-debug.js, an ARM's as an STM32's); an ESP32-C3's C program's, from its Build's ELF, a
-// RISC-V's (#9232: the same reader). Isomorphic module.
+// RISC-V's (#9232: the same reader); a PIC32's C program's, from its Build's ELF (#12187: core/pic32-debug.js). Isomorphic
+// module.
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { sketchDebug, debugElfPath, elfFromText } from './c-debug.js';
 import { relInNode } from './bench-layout.js';
@@ -19,9 +20,10 @@ import { isXc16, nodeProgram } from './xc16-compile.js';
 import { pic24CDebug } from './pic24-c-debug.js';
 import { mcuBoard } from './bench-doc.js';
 import { BUILDS } from './device-classes.js';
-import { isRa4m1, isStm32, nodeArm, isMsp430, nodeMsp430, isEsp32c3C, nodeEsp32c3, isRp2040C, nodeRp2040 } from './bench-plan.js';
+import { isRa4m1, isStm32, nodeArm, isMsp430, nodeMsp430, isEsp32c3C, nodeEsp32c3, isRp2040C, nodeRp2040, isPic32, nodePic32 } from './bench-plan.js';
 import { stm32HexDebug } from './stm32-debug.js';
 import { msp430HexDebug } from './msp430-debug.js';
+import { pic32HexDebug } from './pic32-debug.js';
 
 // what an ESP32-C3's ELF is: its machine (EM_RISCV), its globals' addresses (its SRAM's, its data's)
 const ESP32C3_ELF = { machine: 243, ram: [0x3fc80000, 0x3fce0000] };
@@ -45,7 +47,7 @@ export async function programVariables(node, files, read, hex) {
  *  file, an Arduino sketch's from its ELF, #6618) }, or null. */
 export async function programDebug(node, files, read, hex) {
   if (!mcuBoard(node?.board) || !/\.hex$/i.test(String(node.firmware ?? '')) || typeof hex !== 'string') return null;
-  if (BUILDS[mcuBoard(node.board).build]?.noLines) return null;   // (a PIC16's and a PIC32's C lines and variables: not shown yet, #10325, #11103)
+  if (BUILDS[mcuBoard(node.board).build]?.noLines) return null;   // (a PIC16's C lines and variables: not shown yet, #10325)
   let r, file;
   try {
     // (an STM32's C, #7068, an Arduino Uno R4's, #10124, a Raspberry Pi Pico's, #9231, an ESP32-C3's, #9232: its Build's ELF, the .hex's)
@@ -61,6 +63,12 @@ export async function programDebug(node, files, read, hex) {
       const prog = nodeMsp430(node, files);
       if (prog.error || prog.hex !== node.firmware) return null;
       return await msp430HexDebug(node, files, read, hex, prog.device);
+    }
+    // (a PIC32's C, #12187: its Build's ELF, mipsel-elf-gcc's, the .hex's)
+    if (isPic32(node)) {
+      const prog = nodePic32(node, files);
+      if (prog.error || prog.hex !== node.firmware) return null;
+      return await pic32HexDebug(node, files, read, hex);
     }
     if (isXc16(node)) {
       const prog = nodePic24Assembly(node, files);

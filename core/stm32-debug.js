@@ -45,7 +45,7 @@ export function elfDebug(elf, names, { ram, zero = false }) {
   }
   if (!lines.length) return null;
   const syms = elfSymbols(elf);
-  const routines = syms.filter(s => s.type === 2 && s.size > 0).map(s => ({ name: s.name, addr: s.value & ~1 }));
+  const routines = syms.filter(s => s.type === 2 && s.size > 0).map(s => ({ name: s.name, addr: (s.value & ~1) >>> 0 }));
   const data = syms.filter(s => s.type === 1 && s.size > 0 && s.value >= ram[0] && s.value < ram[1] && !s.name.startsWith('_'))
     .map(s => ({ name: s.name, addr: s.value, size: s.size })).sort((a, b) => a.addr - b.addr);
   return { file: lines[0].file, lines, routines, data };

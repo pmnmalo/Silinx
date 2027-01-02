@@ -1915,8 +1915,14 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
   - Its program is graded, on its pins and its USB-UART's text.
   - Its examples are the dsPIC33's five, on this chip's registers: `blinky-pic32`, `traffic-pic32`, `stopwatch-pic32`,
     `clock-pic32` and `lock-pic32`.
-  - **Not yet**: its drawings make no code, an assembly file is not built, the debugger shows no line nor variable of its C, and Try
-    it calls none of its functions alone.
+  - **Its debugger** (#12187, `core/pic32-debug.js`): its breakpoints, steps and call stack, its variables (two of one name in
+    two files, each a `static`, with their file: `lib/u.c:n`) and its registers (`at`
+    to `ra`, HI, LO) in a Simulate run's waves, as an STM32's. Its Build's ELF is read when its loaded bytes are the `.hex`'s. A
+    jump and its delay slot are one step: nothing stops between the two, and a line whose only instruction is in the slot stops at
+    the jump. The call stack follows `$ra`, and an interrupt or an exception taken between two instructions is a call from there. A
+    `.hex` made elsewhere, or before its sources changed, has no lines: a run with breakpoints in its folder warns that they
+    are not used.
+  - **Not yet**: its drawings make no code, an assembly file is not built, and Try it calls none of its functions alone.
 - **Programmed by hand:** Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
   register sets (DS61108E), the memories, the instructions' names and effects and the divider's latencies (DS61143H; the manual's

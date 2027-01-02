@@ -36,7 +36,7 @@ import { isNodePart } from './bench-doc.js';
 import { pyVariables } from './micropython-vars.js';
 import { stm32NodeDebug } from './stm32-debug.js';
 import { msp430NodeDebug } from './msp430-debug.js';
-import { isCByChoice, isMsp430 } from './bench-plan.js';
+import { isCByChoice, isMsp430, isPic32 } from './bench-plan.js';
 
 import { sdText } from './circuit-sd.js';
 import { psBuilt } from './zynq-ps-compile.js';
@@ -152,6 +152,9 @@ export async function systemInputs(sys, { ports = {}, nodePorts = {}, netlist, f
     if (debug) Object.assign(fw[n.id], { vars: debug.vars, debug: { file: debug.file, code: debug.code, lines: debug.lines, data: debug.data, routines: debug.routines }, breaks: nodeBreaks(debug, breakpoints) });   // (its data and routines: the debugger's memory and call stack, #6609)
     // (a MicroPython program's breakpoints: its lines, #6619, its engine stopping there itself)
     else if (/\.py$/i.test(String(n.firmware ?? ''))) Object.assign(fw[n.id], { vars: typeof fw[n.id].data === 'string' ? pyVariables(fw[n.id].data) : [], breaks: breakpoints.filter(b => b?.file === n.firmware).map(b => Number(b.line)), ...(pausable ? { debug: true } : {}) });   // (debug: a run that may be paused, a Pico's program hooked, #6649)
+    // (a PIC32's .hex made elsewhere, XC32's, or before its sources changed: no line to stop at, #12187)
+    const unused = !debug && isPic32(n) && breakpoints.find(b => relInNode(String(b?.file ?? ''), n.id) != null);
+    if (unused) notes.push(`${n.id}: its breakpoints (${unused.file}:${unused.line}) are not used: its firmware ${n.firmware} is not its Build's of the sources as they are, so their lines are not known`);
     // (a Python node's other files: CircuitPython's drive's, #5697; MicroPython's file system's, #6098)
     const mine = isCByChoice(n) ? null : n.runtime === 'circuitpython' ? p => /\.(py|toml|txt|json|csv)$/i.test(p) && !/^build\//i.test(p) : mcuBoard(n.board)?.langs?.includes('micropython') ? isNodeFile : null;
     if (mine && nodeFiles) {

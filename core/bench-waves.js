@@ -125,8 +125,9 @@ export function systemWaves(sys, { name = 'system', frames = {} } = {}) {
   // MicroPython program's bool 1, #7070); one never known, a MicroPython global never an int, left out)
   const varWave = (n, v) => (v.bits === 1 ? signal(n, v.changes) : wide(n, v.bits ?? v.size * 8, v.changes));
   for (const c of children) {
-    const vs = [...(sys.vars ?? new Map())].filter(([k, v]) => k.slice(0, k.lastIndexOf('.')) === c.name && v.changes.some((x, i) => i % 2 && x != null));
-    if (vs.length) c.children.push(scope('vars', vs.map(([k, v]) => varWave(k.slice(k.lastIndexOf('.') + 1), v)), c.path));
+    // (a variable's name may have a dot, its file's: lib/u.c:n, #12187; a node's has none)
+    const vs = [...(sys.vars ?? new Map())].filter(([k, v]) => k.slice(0, k.indexOf('.')) === c.name && v.changes.some((x, i) => i % 2 && x != null));
+    if (vs.length) c.children.push(scope('vars', vs.map(([k, v]) => varWave(k.slice(k.indexOf('.') + 1), v)), c.path));
     // (its registers, a scope `regs`, each its width, #6651)
     const rs = [...(sys.regs ?? new Map())].filter(([k, r]) => k.slice(0, k.lastIndexOf('.')) === c.name && r.changes.length);
     if (rs.length) c.children.push(scope('regs', rs.map(([k, r]) => wide(k.slice(k.lastIndexOf('.') + 1), r.width, r.changes)), c.path));
