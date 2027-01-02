@@ -203,6 +203,51 @@ function ofMoving(n) {
   return found;
 }
 
+/** The values that the statements s of a function may return: those of a branch that a constant condition never takes, and those after a statement
+ *  that always returns, left out (`if v'length = 4 then return v; end if; return "00" & v;`, #10517); with `all`, them too. */
+export function returnsOf(s, all = false) {
+  const out = [];
+  const ends = x => {   // (whether x always returns)
+    if (!x) return false;
+    if (all) { walk(x, y => { if (y.k === 'ret' && y.value?.t) out.push(y.value); }); return false; }
+    if (x.k === 'ret') { if (x.value?.t) out.push(x.value); return true; }
+    if (x.k === 'blk') return x.stmts.some(ends);
+    if (x.k === 'if') {
+      if (x.c.k === 'c') return ends(V.isTrue(x.c.val) ? x.then : x.else);
+      const a = ends(x.then), b = ends(x.else);
+      return a && b;
+    }
+    walk(x, y => { if (y.k === 'ret' && y.value?.t) out.push(y.value); });
+    return false;
+  };
+  ends(s);
+  return out;
+}
+
+// the bounds of a result of the length w, of the returned values rets: those that all of them, or those of that length, start or end with
+function boundsAt(rets, w) {
+  const t = rets[0]?.t ?? {}, all = f => t.left !== undefined && rets.every(x => x.t.left !== undefined && f(x.t));
+  if (all(x => !x.desc && x.left === t.left)) return { left: t.left, right: t.left + w - 1, desc: false };
+  if (all(x => x.desc && x.right === t.right)) return { left: t.right + w - 1, right: t.right, desc: true };
+  return rets.length && rets.some(x => x.t.w !== w) ? boundsAt(rets.filter(x => x.t.w === w), w) : {};
+}
+
+/** The call of fn: its result of its own length, where that is known (#10517), or with it (#10547). */
+export function resultOf(fn, args) {
+  const len = fn.lengthFn && fold({ k: 'call', fn: fn.lengthFn, args, t: INT }), t = resultType(fn, args);
+  if (len && fn.lengths) len.lengths = fn.lengths;   // (the few it can be: perLength)
+  const n = fold({ k: 'call', fn, args, t, ...(len && { len }) });
+  return fn.lengths && len?.k === 'c' ? exactly(n, V.toNum(len.val), boundsAt(fn.returned, V.toNum(len.val))) : n;
+}
+const exactly = ({ len: _l, ...n }, w, bounds) => fold({ k: 'conv', a: n, ext: false, t: { ...vecT(w, n.t.s), ...bounds, ...markOf({ ...n.t, moving: false }) } });
+
+/** What f makes of n, whose length is one of a few (a function's result, #10517): of each of them. */
+export function perLength(n, f, o, loc) {
+  if (!n.len?.lengths) return noLength(o, loc);
+  const t = vecT(n.t.w, n.t.s), each = n.len.lengths.map(w => ({ w, v: fold({ k: 'conv', a: f(exactly(n, w)), ext: !!t.s, t }) }));
+  return ofLength(each.slice(1).reduce((e, x) => fold({ k: 'cond', c: { k: 'bin', o: '==', a: n.len, b: cint(x.w), t: BOOL }, a: x.v, b: e, t, vh: true }), each[0].v), n.len, t, n.t);
+}
+
 /** The type of the result of the VHDL function fn, bound, whose returned values `rets` have a run-time length, one at
  *  least, of its declared type `t`; fn.lengthFn, the function of the same arguments that gives its length. None for one
  *  whose second run would change something, or that returns what it was given of a run-time length: compared by its value. */
@@ -211,10 +256,12 @@ export function movingResult(fn, rets, t) {
   let again = fn.outer == null && !collectRW(fn.body).writes.size && !containsKind(fn.body, ['sys', 'textio', 'svc', 'delay', 'wait', 'event']);
   walk(fn.body, x => {
     if ((x.k === 'call' || x.k === 'task') && x.fn?.impure) again = false;
+    if (x.k === 'ret' && !hasLength(x.value) && t.s && x.value.t.w < fn.retT.w) x.value = { ...fold({ k: 'conv', a: x.value, ext: true, t: vecT(fn.retT.w, true) }), len: cint(x.value.t.w) };
     // (a signed slice: its bits, then its sign copied past its length)
     if (x.k === 'ret' && x.value.dyn && x.value.t.s) { const v = x.value; x.value = castSlice({ ...v, t: { ...v.t, s: false } }, vecT(v.t.w, true)); }
   });
   if (!again || rets.some(ofMoving)) return;
+  if (!rets.some(hasLength)) Object.assign(fn, { lengths: [...new Set(rets.map(x => x.t.w))], returned: rets });
   const { _rw, _part, _low, ...same } = fn;
   fn.lengthFn = { ...same, name: `${fn.name}_length`, body: withReturns(fn.body, lengthOf), retT: INT, retType: INT, lengthOf: fn };
 }
@@ -232,7 +279,7 @@ export function withLength(o, n, loc) {
   if (n.t.kind !== 'logic' || !a || !(hasLength(a) || (b && hasLength(b)))) return n;
   const made = (len, w = n.t.w) => ofLength(n, len, { ...n.t, w }, ...(n.t.s ? [] : [a.t, ...(b ? [b.t] : [])]));
   if (!b) return made(lengthOf(a));
-  if (o === 'rol' || o === 'ror' || (o === '>>>' && x.fill)) return noLength(o === '>>>' ? 'sra' : o, loc);
+  if (o === 'rol' || o === 'ror' || (o === '>>>' && x.fill)) return perLength(a, y => ({ ...x, a: y, t: y.t }), o === '>>>' ? 'sra' : o, loc);
   if (['<<', '>>', '<<<', '>>>'].includes(o)) return hasLength(a) ? ofLength(n, lengthOf(a), n.t, ...(n.t.s ? [] : [a.t])) : n;
   // (an integer beside a vector, ofInt, has the vector's length)
   const [la, lb] = [a.ofInt ? b : a, b.ofInt ? a : b].map(lengthOf);
