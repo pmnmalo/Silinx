@@ -5,6 +5,7 @@
 // step runs), and follow the driver rules: a new assignment deletes the driver's later
 // transactions, and inertial delay also rejects pulses shorter than the reject limit.
 import * as V from './values.js';
+import { walk } from './bound-walk.js';
 import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, partAt, sameDeep, samePart, locFrame, newBudget } from './interp.js';
 import { directOf, interpretAll } from './sim-direct.js';
 import { commitAll, replaceTransactions } from './sim-drivers.js';
@@ -116,6 +117,17 @@ const isProgram = p => p.mode === 'initial' && !p.init && !!p.inst?.mod?.program
 // ended, the delay of a thread that was ended (`disable fork`, kill()): no event, its time never the simulation's (#9492)
 const isDead = it => !!it.cancelled || (it.timeout !== undefined && it.timeout.fired) || (it.wake !== undefined && it.wake.done);
 const less = (x, y) => x.t < y.t || (x.t === y.t && x.s < y.s);
+
+// whether a process's statements have one that waits or ends the run, which a later turn of them may reach (#12089)
+const WAITS = new Set(['delay', 'event', 'wait', 'task', 'fork', 'waitfork', 'svtask']);
+function endsTurns(body) {
+  let found = false;
+  walk(body, x => {
+    if (WAITS.has(x.k) || x.intra || (x.k === 'sys' && /^\$(finish|stop|fatal)$/.test(x.name))) found = true;
+    return !found;
+  });
+  return found;
+}
 
 const sameBit = (a, b, pos) => !['v', 'x', 'h', 'd'].some(k => (((a[k] || 0n) ^ (b[k] || 0n)) >> BigInt(pos)) & 1n);
 function bitOf(v, pos) {
@@ -496,12 +508,16 @@ export class Simulator {
     switch (p.mode) {
       case 'initial': return (function* () { yield* exec(body, ctx); })();
       case 'loop': return (function* () {
+        let turns = 0, most = 0;   // (those in a row with no wait: some, where there is one to reach, #12089; a delay of 0 each time: none)
         for (;;) {
           // (a wait on an event counts though it ends in the same delta: a Verilog blocking assignment wakes its
           // waiters at once, a VHDL port aliased to a Verilog reg too, #5465)
-          const t0 = sim.now, s0 = sim.stamp, e0 = rt.evWaits;
+          const t0 = sim.now, s0 = sim.stamp, e0 = rt.evWaits, r0 = sim.stats.procRuns;
           yield* exec(body, ctx);
-          if (sim.now === t0 && sim.stamp === s0 && rt.evWaits === e0) throw new SimError(`process '${p.name}' loops forever without waiting (missing wait/delay?)`, p.loc);
+          if (sim.now !== t0 || sim.stamp !== s0 || rt.evWaits !== e0) { turns = 0; continue; }
+          most ||= endsTurns(body) ? 10 * sim.maxDeltas : 1;
+          if (sim.deadline && (turns & 1023) === 1023 && Date.now() > sim.deadline) { sim.timedOut = true; throw new SimError('the simulation\'s time limit was reached in a process that does not wait', p.loc); }
+          if (++turns >= most || sim.stats.procRuns !== r0) throw new SimError(`process '${p.name}' loops forever without waiting (missing wait/delay?)`, p.loc);
         }
       })();
       case 'wait-first': return (function* () {
