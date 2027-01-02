@@ -4,17 +4,25 @@
 // of a comparison, the other bound of a range, an array's index type, a formal's type. (ctx.sharedLits: some literal has more than one
 // type; a design with none, which is nearly every one, takes none of these ways.)
 import * as V from './values.js';
+import { mapBits } from './vhdl/nodes.js';
 
 /** What is the elaborator's here, handed in by elaborate.js as it loads: this module imports none of the elaborator's, which import each other. */
 let ElabError, Scope, elabType, packageScope, usesScope, bindExpr, pickOverload, BOOL, INT;
 export const literalsUse = x => { ({ ElabError, Scope, elabType, packageScope, usesScope, bindExpr, pickOverload, BOOL, INT } = x); };
 
 const same = (a, b) => a.names === b.names;   // (a type and its subtypes have the one list of names of its declaration)
+/** The type that t is, or is a subtype of (IEEE 1076-1993, 4.2, #12084): an enumeration's list of names; an array's or a record's name. */
+export const baseOf = t => (t.kind === 'enum' ? t.names : t.root ?? t.name);
 /** The enumeration that values of type t are of: t itself, or that of a loop's parameter over one (an integer, as it is kept); or null. */
 export const enumOf = t => (t?.kind === 'enum' ? t : t?.en) ?? null;
 /** What the values of type t are as an index or a loop's bounds (#12070): CHARACTER's its own; a bit's and a std_ulogic's their positions
  *  (positions, of: the type), whose loop's parameter is a value of `of`; null for any other type. */
 export const indexOf = t => (t?.char || t?.kind === 'positions' ? t : t?.kind === 'logic' && t.scalar && !t.s ? { kind: 'positions', of: t } : null);
+/** The type of std_logic_1164's subtypes x01, x01z, ux01 and ux01z of std_ulogic: from the first of their letters to the last (#12090). */
+export function stateSubtype(name) {
+  const [left, right] = [name[0], name.at(-1)].map(c => ({ op: 'lit', bits: mapBits(c.toUpperCase()), signed: false, sized: true, scalar: true, ch: c.toUpperCase() }));
+  return { kind: 'logic', range: null, signed: false, sub: { left, right, dir: 'to' } };
+}
 const ENDS = ['left', 'right', 'low', 'high'];
 // the type of the scalar that a range's bounds are of: by its type mark, or by a bound such as bit'left
 const scalarType = (E, x) => { const t = E.sc.lookup(x.name); return t ? t.kind === 'type' && indexOf(t.t) : /^(bit|std_u?logic|character)$/.test(x.name) && indexOf(elabType(E, { kind: 'named', name: x.name })); };
@@ -66,10 +74,14 @@ export function literalAlias(E, entry, result) {
 
 // (an aggregate's choices, the parser's, with a range's bounds)
 const placesOf = choices => choices.flatMap(c => (!c || c === 'others' ? [] : c.range ? [c.range.left, c.range.right] : [c]));
-/** Whether an aggregate's choices may be of an array indexed by type ix, where literals are of several types: each literal is one of ix's (#12067). */
+/** Whether an aggregate's choices may be of an array indexed by type ix: each literal is one of ix's, and a number is of no enumeration (#12067, #12050). */
 export function indexedBy(E, choices, ix) {
   const as = enumOf(ix), lits = x => (x?.op === 'ref' && !x.pkg && E.sc.lookup(x.name)?.lits) || null;
-  return !E.ctx.sharedLits || placesOf(choices).every(x => !lits(x) || (!!as && lits(x).some(l => same(l.t, as))));
+  return placesOf(choices).every((x) => {
+    if (lits(x)) return !!as && lits(x).some(l => same(l.t, as));
+    const t = x?.op === 'int' ? INT : x?.op === 'ref' && !x.pkg ? E.sc.lookup(x.name)?.t : null, own = enumOf(t);   // (a number; a constant's name, #12050)
+    return as ? !t || (!!own && same(own, as)) : !own || !!ix;
+  });
 }
 /** Whether an aggregate has such a literal among its choices: it may be of two arrays. */
 export const sharedChoice = (E, items) => placesOf(items.flatMap(i => i.choices ?? [])).some(x => sharedLiteral(E, x));
@@ -88,7 +100,7 @@ export function oneResult(fit, expect, loc) {
     const t = elabType(a.E, a.decl.returnType, true);
     if (t.kind !== expect.kind) return false;
     if (t.kind === 'enum') return same(t, expect);
-    return t.kind === 'logic' ? !!t.scalar === !!expect.scalar && !!t.s === !!expect.s && (t.mark || '') === (expect.mark || '') : t.name === expect.name;
+    return t.kind === 'logic' ? !!t.scalar === !!expect.scalar && !!t.s === !!expect.s && (t.mark || '') === (expect.mark || '') : baseOf(t) === baseOf(expect);
   });
   let it = expect && fit[0].decl.returnType ? giving(expect) : [];
   if (!it.length && expect?.kind === 'logic' && !expect.scalar && !expect.orSigned && fit[0].decl.returnType) it = giving(INT);   // (u + code(idle): an integer beside a vector)

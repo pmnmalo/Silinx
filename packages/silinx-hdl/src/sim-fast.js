@@ -61,6 +61,9 @@ const mask = w => (w >= 32 ? 0xFFFFFFFF : 2 ** w - 1);
 const wrap = (w, s) => { const k = 32 - w; return s ? (k ? x => (x << k) >> k : x => x | 0) : (k ? x => (x & mask(w)) >>> 0 : x => x >>> 0); };
 const scalar = t => t && ['logic', 'int', 'enum', 'bool'].includes(t.kind) && t.w > 0 && t.w <= 32;
 const numOf = v => (v.x || v.h || v.d || v.v === undefined ? NaN : Number(v.s ? BigInt.asIntN(v.w, v.v) : v.v));
+// a constant table's numbers: made once, whatever the number of places that read it, in all the processes (#11923)
+const tables = new WeakMap();
+const numbersOf = table => { let N = tables.get(table); if (!N) tables.set(table, N = table.map(numOf)); return N; };
 // a value as one of width w and sign s: extended by its own sign, as V.resize does, then taken with sign s
 function fit(e, w, s) {
   if (e.w === w && e.s === s) return e;
@@ -147,7 +150,7 @@ function value(n, C) {
       // (a record's member: its own width)
       const own = n.base.t.fields ? a.of[i.v - lo] : e0;
       if (!own || own.w === undefined || own.w > 32 || !own.w) no('element');
-      if (n.base.k === 'c') { const N = n.base.val.map(numOf); return { f: () => { const x = N[xf() - lo]; return x === x && x !== undefined ? x : fail(); }, w: own.w, s: !!own.s }; }
+      if (n.base.k === 'c') { const N = numbersOf(n.base.val); return { f: () => { const x = N[xf() - lo]; return x === x && x !== undefined ? x : fail(); }, w: own.w, s: !!own.s }; }
       return { f: () => { const v = af()[xf() - lo]; if (v === undefined) return fail(); const x = numOf(v); return x === x ? x : fail(); }, w: own.w, s: !!own.s };
     }
     case 'slice': {

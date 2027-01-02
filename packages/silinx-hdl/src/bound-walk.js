@@ -200,14 +200,18 @@ export function unseenReads(n) {
 
 /** The signals read by the procedures that a statement calls, and by those that they or its functions call (#10963). */
 function readsInCalls(n) {
-  const reads = new Set(), seen = new Set(), bodies = [n];
-  while (bodies.length) walk(bodies.pop(), x => {
+  return new Set(calledBodies(n).flatMap(b => [...collectRW(b).reads]));
+}
+
+/** The bodies of the procedures, tasks and functions that the statement n calls, and of those that they call: each once (#11913). */
+export function calledBodies(n) {
+  const seen = new Set(), bodies = [n];
+  for (const b of bodies) walk(b, x => {   // (the list grows while it is walked)
     if ((x.k !== 'task' && x.k !== 'call') || !x.fn?.body || seen.has(x.fn)) return;
     seen.add(x.fn);
     bodies.push(x.fn.body);
-    for (const s of collectRW(x.fn.body).reads) reads.add(s);
   });
-  return reads;
+  return bodies.slice(1);
 }
 
 // calls: what the procedures it calls read in their own bodies too, as VHDL's process (all) does (IEEE 1076-2008, 11.3; not Verilog's @*)

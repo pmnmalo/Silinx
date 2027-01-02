@@ -86,7 +86,7 @@ function outPortsRead(passes) {
   return [...found.values()];
 }
 
-const CHECK = { 'mode-out': 'mode-out', 'mixed-logic': 'operator-brackets', 'declared-operator': 'declared-operator', 'other-overload': 'other-overload', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice', 'port-length': 'port-length', 'component-length': 'port-length' };
+const CHECK = { 'mode-out': 'mode-out', 'mixed-logic': 'operator-brackets', 'declared-operator': 'declared-operator', 'other-overload': 'other-overload', 'choice-static': 'static-choice', 'choice-missing': 'case-choices', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice', 'port-length': 'port-length', 'component-length': 'port-length' };
 const checkOf = rule => CHECK[rule] || 'expression-type';
 /** The rule's errors and warnings added (`add`: designChecks'), but on a line where another rule has said an error already:
  *  one mistake, one message. `insts`: the design's instances; `lint`: its warnings too; `taken(file, line)`. */
@@ -98,6 +98,24 @@ export function vhdlTypeRules(lib, insts, { add, lint, sources, taken }) {
     if (!files.has(f.file) || (f.severity !== 'error' && !lint) || taken(f.file, f.line)) continue;
     add(checkOf(f.rule), f.severity, f.file, f.line, f.message, 'HDLCompiler', f.col);
   }
+}
+
+const NOT_THE_ONE = new Set(['declared-operator', 'other-overload']);
+/** An elaborated design's error on a line that calls what Silinx does not, the design's own operator or another function of the name: said as
+ *  that, not as what the one taken in its place makes of the line ("'x' is not declared", of a record's aggregate, #12077). In design.diags itself,
+ *  which every caller shows. */
+export function explainErrors(lib, design, sources) {
+  const { diags } = design;
+  if (lib?.errors?.some(d => d.severity === 'error') || !diags?.some(d => d.severity === 'error' && lib?.parsed?.some(p => p.file === d.file && p.lang === 'vhdl'))) return;
+  const why = checkedOf(lib, sources).findings.filter(f => NOT_THE_ONE.has(f.rule) && !suppressed(textOf(lib, f.file), f.line, checkOf(f.rule)));
+  const said = new Set();
+  design.diags = diags.flatMap((d) => {
+    const f = d.severity === 'error' && why.find(x => x.file === d.file && x.line === d.line);
+    if (!f) return [d];
+    if (said.has(f)) return [];
+    said.add(f);
+    return [{ ...d, col: f.col, message: f.message, check: checkOf(f.rule) }];
+  });
 }
 
 const textOf = (lib, file) => lib.parsed.find(p => p.file === file)?.text;

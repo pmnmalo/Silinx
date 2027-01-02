@@ -18,8 +18,9 @@ export function positionOf(ix, e, bind, K) {
 }
 
 /** The attribute `at` of the type t (std_ulogic, or bit: t.bit), of bind(type), its argument; null for any other attribute. The types and
- *  fold are elaborate.js's, handed in: this module imports none of the elaborator's, which import each other. */
-export function positionAttr(at, t, bind, { BIT, BOOL, INT, fold }) {
+ *  fold are elaborate.js's, handed in: this module imports none of the elaborator's, which import each other. own(): the range of a
+ *  subtype (t.sub), by its values' positions (#12090). */
+export function positionAttr(at, t, bind, { BIT, BOOL, INT, fold }, own = null) {
   const cint = v => ({ k: 'c', val: V.fromInt(v), t: INT });
   const is = (a, v) => ({ k: 'bin', o: '==', a, b: a.t.kind === 'int' ? cint(v) : { k: 'c', val: v ? V.ONE : V.ZERO, t: BIT }, t: BOOL, vh: true });
   const pick = (c, a, b, t) => ({ k: 'cond', c, a, b, t, vh: true });
@@ -30,6 +31,10 @@ export function positionAttr(at, t, bind, { BIT, BOOL, INT, fold }) {
     const one = t.bit ? is(n, 1) : { k: 'bin', o: '||', a: is(n, 3), b: is(n, 7), t: BOOL };
     return as(pick(one, { k: 'c', val: V.ONE, t: BIT }, { k: 'c', val: V.ZERO, t: BIT }, BIT), t, { val: n, last: t.bit ? 1 : 8 });
   };
+  if (t.sub && own && ['left', 'right', 'low', 'high'].includes(at)) {
+    const { left, right, desc } = own();
+    return valOf(cint(at === 'left' || at === (desc ? 'high' : 'low') ? left : right), t);
+  }
   switch (at) {
     case 'pos': { const n = bind(t); return n.std?.val ?? posOf(n, t); }   // (a loop's parameter: the position it is the value of, #12070)
     case 'val': return valOf(bind(INT), t);

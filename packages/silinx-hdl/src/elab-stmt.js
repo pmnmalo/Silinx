@@ -4,7 +4,7 @@ import { SimError, againstSlice, bitpos, caseHit, evalE } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTo, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
 import { THIS_CALLS, joins, openBounds, openParam, paramDefault, recvMethod, stringOf, svMethod, textActual, thisCall, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { hasLength } from './elab-sign.js';
+import { asSigned, hasLength, signedActual } from './elab-sign.js';
 import { withBounds } from './elab-bounds.js';
 import { boundType, conditionType, enumOf, loopType, markType } from './elab-literal.js';
 import { loopValue } from './elab-position.js';
@@ -273,7 +273,8 @@ function bindReturn(E, s, loc) {
   }
   // (an assignment pattern, '{…}, or a queue's {…}: the function's type, as an assignment's target's, #9157)
   const typed = v => v.op === 'aggregate' || v.op === 'pattern' || (v.op === 'concat' && E.retT.kind === 'queue') || E.retT.char || E.retT.kind === 'enum';
-  const v = s.value ? bindExpr(E, s.value, E.lang === 'vhdl' && (joins(s.value, E.retArray) || (s.value.op === 'aggregate' && E.retArray?.kind === 'array')) ? E.retArray : E.retT && !E.retT.unconstrained && typed(s.value) ? E.retT : null, loc) : null;
+  let v = s.value ? bindExpr(E, s.value, E.lang === 'vhdl' && (joins(s.value, E.retArray) || (s.value.op === 'aggregate' && E.retArray?.kind === 'array')) ? E.retArray : E.retT && !E.retT.unconstrained && typed(s.value) ? E.retT : null, loc) : null;
+  if (v) v = asSigned(E, v, s.value, E.retT ?? E.retArray, loc);   // (return resize("110", 5), of a signed's function, #12049)
   if (v?.t.kind === 'array') return { k: 'ret', value: turnTo(v, E.retT), loc };
   if (v && E.lang === 'vhdl' && E.retArray?.unconstrained) return { k: 'ret', value: withBounds(v, s.value), loc };   // (its own bounds, #11339)
   return { k: 'ret', value: v && E.lang === 'verilog' && E.retT?.kind === 'str' ? stringOf(v) : v, loc };   // (a string function's: its text, #8812)
@@ -500,7 +501,7 @@ export function bindCallStmt(E, s, loc) {
     const p = decl.params[k];
     if (!p) throw new ElabError(`too many arguments for '${name}'`, loc);
     if (p.dir === 'out') return null;
-    return openBounds(entry, k, textActual(E, bindExpr(E, a, aggregateParamType(entry, k, a, E), loc), a, p.type, loc), a);   // an aggregate: its parameter's type (#4411)
+    return openBounds(entry, k, textActual(E, signedActual(E, bindExpr(E, a, aggregateParamType(entry, k, a, E), loc), a, entry, k, loc), a, p.type, loc), a);   // an aggregate: its parameter's type (#4411)
   });
   // VHDL `signal` parameters refer to the actual signal (assignments inside the procedure drive
   // it at once, across waits), instead of being copied in and out

@@ -8,6 +8,7 @@ import { BIT, CHAR, ElabError, INT, STR, constOf, defaultValue, evalRange, fold,
 import { nest, ownVector, turnTo } from './elab-call.js';
 import { bindExpr, bindTo } from './elab-expr.js';
 import { concatNode, hasLength, noLength } from './elab-sign.js';
+import { lengthFits } from './elab-bounds.js';
 
 // A VHDL aggregate gives each element once (IEEE 1076-1993, 7.3.2; #11696), as ISE and GHDL have it: chosen, the indexes that its choices give,
 // [least, greatest] for each. (In the time of the choices, not of the indexes: #3555.)
@@ -48,6 +49,13 @@ function partsDesc(E, items, part, ix) {
   return null;
 }
 
+// the parser's x bound as an aggregate's element or a record's field of type t, whose length is told when it is not t's (#12016)
+function elementOf(E, x, t, loc) {
+  const n = bindTo(E, x, t, loc);
+  if (!t.unconstrained) lengthFits(E, t, n, x.loc ?? loc);
+  return n;
+}
+
 // An aggregate of an unconstrained array type takes its bounds (IEEE 1076-2008 9.3.3.3, #2548): a positional one
 // from the index subtype's left bound in its direction (`natural range <>`: 0 to n - 1), a named one from its
 // choices, in the index subtype's direction. (Elements are stored from the low index up.)
@@ -57,7 +65,7 @@ function unconstrainedAggregate(E, e, expect, loc) {
     k: 'arr', elems, t: { ...expect, unconstrained: false, left: desc ? lo + len - 1 : lo, right: desc ? lo : lo + len - 1, desc, lo, len },
   });
   if (e.items.every(i => !i.choices)) {
-    const elems = e.items.map(i => bindExpr(E, i.value, expect.elem, loc)), lb = expect.ileft ?? 0, rows = elems.map(x => isPart(E, x, expect));
+    const elems = e.items.map(i => elementOf(E, i.value, expect.elem, loc)), lb = expect.ileft ?? 0, rows = elems.map(x => isPart(E, x, expect));
     if (rows.includes(true)) {
       const { t } = mk(0, elems.reduce((a, x, k) => a + (rows[k] ? x.t.len : 1), 0), []), lo = desc ? lb - t.len + 1 : lb;
       return joined(elems, rows, { ...t, lo, left: desc ? lb : lo, right: desc ? lo : lo + t.len - 1 }, loc);
@@ -66,7 +74,7 @@ function unconstrainedAggregate(E, e, expect, loc) {
   }
   const at = new Map(), chosen = [];
   if (e.items.some(it => !it.choices)) throw new ElabError('an aggregate mixes positional and named elements', loc);
-  const vals = e.items.map(it => bindExpr(E, it.value, expect.elem, loc)), parts = vals.map(n => isPart(E, n, expect));
+  const vals = e.items.map(it => elementOf(E, it.value, expect.elem, loc)), parts = vals.map(n => isPart(E, n, expect));
   desc = partsDesc(E, e.items, k => parts[k], expect.ix) ?? desc;
   for (const [k, it] of e.items.entries()) {
     const val = vals[k], part = parts[k];
@@ -151,13 +159,13 @@ export function bindAggregate(E, e, expect, loc) {
     const F = expect.fields, slots = new Array(F.length).fill(null);
     let pos = 0;
     for (const it of e.items) {
-      if (!it.choices) { if (pos < F.length) { slots[pos] = bindTo(E, it.value, F[pos].t, loc); pos++; } continue; }
+      if (!it.choices) { if (pos < F.length) { slots[pos] = elementOf(E, it.value, F[pos].t, loc); pos++; } continue; }
       for (const ch of it.choices) {
-        if (ch === 'others') { F.forEach((f, k) => { if (!slots[k]) slots[k] = bindTo(E, it.value, f.t, loc); }); continue; }
+        if (ch === 'others') { F.forEach((f, k) => { if (!slots[k]) slots[k] = elementOf(E, it.value, f.t, loc); }); continue; }
         const k = ch.op === 'ref' ? F.findIndex(f => f.name === ch.name) : -1;
         if (k < 0) throw new ElabError(`record has no field '${ch.name ?? '?'}'`, loc);
         if (slots[k] && E.lang === 'vhdl') throw new ElabError(`aggregate has two elements for field '${ch.name}'`, loc);
-        slots[k] = bindTo(E, it.value, F[k].t, loc);
+        slots[k] = elementOf(E, it.value, F[k].t, loc);
       }
     }
     // (a Verilog struct's, #9060: an integral member's value at its width and sign)
@@ -169,7 +177,7 @@ export function bindAggregate(E, e, expect, loc) {
   }
   if (expect.kind === 'array') {
     if (expect.unconstrained) return unconstrainedAggregate(E, e, expect, loc);
-    const slots = new Array(expect.len).fill(null), chosen = [], bound = e.items.map(it => bindTo(E, it.value, expect.elem, loc)), rows = bound.map(x => isPart(E, x, expect));
+    const slots = new Array(expect.len).fill(null), chosen = [], bound = e.items.map(it => elementOf(E, it.value, expect.elem, loc)), rows = bound.map(x => isPart(E, x, expect));
     const vals = bound.map((x, k) => (rows[k] ? turnTo(x, { ...x.t, elem: expect.elem }) : x));   // (a part's elements as the array's own)
     if (rows.includes(true) && e.items.every(it => !it.choices)) {
       const len = vals.reduce((a, x, k) => a + (rows[k] ? x.t.len : 1), 0);

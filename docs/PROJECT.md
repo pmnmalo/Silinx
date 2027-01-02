@@ -671,6 +671,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `'event`, `'stable`, `'last_value` and `'last_event` take such a part too, and speak of its own events (#11310); a clock or a reset kept in a record or in an array is synthesized as any other.
   A sensitivity list with a part of a signal, in a process that reads another part of it, has the warning of a missing signal, which names the whole signal (#11319). At an index that changes, it is given only when every value
   that the index can have is known (a loop's constant bounds, its subtype or its width) and one of them reads a part that is not listed.
+* **What a task, a void function or a procedure reads** (#11913) by its name, or is given in its call, the process that calls it reads: Check Syntax does not say of such an input or signal that it is never used, and of a bus
+  it names the bits alone that neither the process nor what it calls reads. What nothing calls reads nothing. So two drivers of a signal that only a
+  procedure reads are an error.
 * **SystemVerilog's `always_comb` and `always_latch`** (#11908; IEEE 1800-2017, 9.2.2.2.1) run first at time 0, after every `initial` and `always` has started, and then when a signal
   changes that they read, or that a function they call reads, by those that it calls too; not one that only a task reads. A signal that the block gives with `<=` and reads wakes it too, so
   that the simulation does as the circuit. An `always @*`, or an `always_comb` that calls a task, whose signals only the task or the function it calls reads waits for nothing:
@@ -716,6 +719,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   function is the one that gives the type wanted of the call (#12047), `q <= nxt(idle)`, and so is it for an aggregate whose choices are such literals and for an
   `&` of vectors, which may be an array of them (#12067); an aggregate's choices are of its array's index type. A condition wants a boolean, `if ready(idle) then`,
   a count, an index and a bound an integer, `to_unsigned(code(idle), 4)`, and the two sides of a comparison the one type that both may be of. Where nothing says which, an error says to write `type'(literal)`.
+  An aggregate whose choices are an enumeration's names, `(run => "011", others => a)`, is of an array indexed by it, one whose choices are numbers of an array indexed by numbers (#12050), and the function is the one that takes it.
+  A value of a subtype, an enumeration's, an array's or a record's, is of the type that it is a subtype of: `f(z)` is the function for the enumeration, or for another subtype of it (#12084).
   An array indexed by an enumeration takes that type's literals wherever another type with the same ones is declared, before it or after it (#12053).
 * **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
   `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.
@@ -769,6 +774,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,
   whatever its bounds, and a concatenation with a `signed` among its parts are `signed`.
+  What `numeric_std` makes of literals alone is of the type wanted (#12049): `resize("110", 5)`, `shift_right("110", 1)`, `"110" / 2` and `"110" * "110"`
+  are a `signed`'s where a `signed` is assigned, is the other operand, or is the parameter, and an `unsigned`'s elsewhere; `abs` and `-` are always a `signed`'s, of bits joined
+  too, `- (e & f)`, and the function called with them is one of a `signed` (#12113).
+  In VHDL-2008's logical operators between a vector and a single bit, `'1' and b` is one bit, whatever the result's length (#12048).
   With `std_logic_signed`, the same holds of a `std_logic_vector`, whatever it is made of: `(a & b) < 0`, `(not a) < 0`, `g(a) < 0`
   (#9955), a slice whose length is known at run time only among them (`c(k downto 0)`, #9963).
   A literal, bits joined and a logic operator of them alone, which name no type, are read as signed by its operators too, as GHDL has them
@@ -783,6 +792,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   others kept, and nothing when it is null; the synthesis refuses one among the targets of an aggregate (#10628). A slice of
   an ascending vector (`z(k to k + 3)`) is at its own bits whatever its bounds (#10632). An assignment with a slice of a
   run-time length does not warn of a width mismatch.
+  An aggregate's element, of an array of vectors or of a record, of another length than the one declared has the warning that the value assigned alone has, `width mismatch: …` (#12016);
+  a literal or a constant has none yet, in either (#11947).
   A slice, read or written, whose run-time bounds are not all in the range of its vector or array stops the simulation with an error, as an index outside it
   (`slice 5 downto 0 out of range 3 downto 0`, #11432); a null one does not, whatever its bounds.
   An index or a slice's bound that is a constant (`z(0)`, z (1 to 4)), or made of a loop's variable (`for i in 3 downto 0 loop y(i) <= z(i);`), outside
@@ -815,6 +826,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **Statements that leave others** (#10732, #10742): a `return` leaves its function or procedure from inside its loops too, an
   `exit` its loop, a `next` its turn, or the loop its label names, with `when` on its condition alone; nothing after them is
   done, nor in the loop's later turns, in the synthesis as in the simulation: a priority encoder gives its first match.
+  SystemVerilog's `return` (a task's too), `break` and `continue` the same. The synthesis refuses `while`, `repeat` and
+  `forever` loops and Verilog's `disable`, with their line.
   An `out` parameter that a path through its procedure does not assign has its type's first value after the call, as VHDL has
   it, not the variable's value before it; the synthesis warns of it, at the call's line.
 * **A Verilog `for` whose body changes its own variable** (#11780) does in the circuit what it does in the simulation, through a
@@ -827,6 +840,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   what reads it after its assignments has the latch's output, in the synthesis as in the simulation, in VHDL and in Verilog
   (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
   simulation has the value of the process's run before.
+  A value that a latch and another output both read is the same for both: Yosys took a constant of it for the latch's set or reset
+  and away from the other output (#11855), so what a latch is given is written to Yosys behind a double inversion, `~(~(v))`,
+  which its passes take away. A block with no latch is written as it is. What a variable is given is written so too, where it
+  carries the latch's value and gives it back (`o = {1'b0, z}; if (c) o = {1'b0, v}; z = o[0];`); a constant given to that variable
+  itself can still be lost for another output that reads the variable.
+  A variable given to a procedure or a task as `inout` keeps what the procedure's paths leave as it was, and so what a static Verilog
+  task's `output` gets no value on (#11819), and so does what a task or a procedure, or one it calls, assigns by its name (#11841); an `inout` that the procedure only reads takes the kept value (#11912); a VHDL procedure's `out` is a value of its own, copied back, and keeps nothing.
 * **A VHDL subprogram declared first** (#12068): a function or a procedure declared, and given its body later in the same declarative part (an
   architecture's, an entity's, a process's, a subprogram's, a block's, a generate's), is one subprogram, as in a package: overloads by
   their parameters' names and types, two that call each other, a default written in the declaration alone. One never given its body
@@ -834,15 +854,15 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **`bit`, `std_logic` and `character` as a range** (#12070): of a loop, a generate or an array's index, whole, with `range` or by a subtype, they
   have their type's values in its order: two, nine (`'U'`, `'X'`, `'0'`, `'1'`, `'Z'`, `'W'`, `'L'`, `'H'`, `'-'`) and 256. A loop's parameter is the value
   itself, `'U'` read as `'X'`. The synthesis refuses a loop whose parameter, other than as an index, is a value past `'0'` and `'1'`.
+* **`std_logic_1164`'s subtypes `X01`, `X01Z`, `UX01` and `UX01Z`** (#12090) are types as `std_logic` is, of a signal, a port, a parameter or a result; a design's own type or object
+  of the name is the design's. `'left`, `'right`, `'low` and `'high` of a subtype of `std_logic`, `std_ulogic` or `bit` are its own range's.
 * **A VHDL `case` complete by its type** (#11890): one with no `others` that chooses every value of its expression (of an
-  enumeration, an integer's range, a `boolean`, a vector's 0 and 1) gives what each choice gives on every path, so it makes no
+  enumeration, an integer's range, a `boolean`, a `bit_vector`) gives what each choice gives on every path, so it makes no
   latch, whatever the expression. The codes that are no value of the type (the fourth of three states) take its last choice.
+  Check Syntax asks no `others` of it. One that misses values is an error (#11789, `case-choices`): where that is silenced, a
+  `std_logic_vector`'s 0s and 1s are all its values for the synthesis.
   A range of `std_logic` or `bit` as a choice, `'U' to 'X'`, is the values of the type from one to the other, in its order (#12055). A choice
   with an `'X'`, a `'Z'` or a `'-'` is no value of a circuit's, and one of `'L'` or `'H'` is the circuit's 0 or 1 where `'0'` or `'1'` is not chosen.
-  SystemVerilog's `return` (a task's too), `break` and `continue` the same. The synthesis refuses `while`, `repeat` and
-  `forever` loops and Verilog's `disable`, with their line.
-  A variable given to a procedure or a task as `inout` keeps what the procedure's paths leave as it was, and so what a static Verilog
-  task's `output` gets no value on (#11819), and so does what a task or a procedure, or one it calls, assigns by its name (#11841); an `inout` that the procedure only reads takes the kept value (#11912); a VHDL procedure's `out` is a value of its own, copied back, and keeps nothing.
 * **The sign of a Verilog operator's result** is IEEE 1364-2005's (5.5), at one bit too: `~`, `&`, `|` and `^` of `signed`
   operands are signed, and a wider expression extends them with their sign (#9962).
 * **An HDL source translated to the other language** (`core/translate.js`, #2693: the Design pane's read-only view of a
@@ -912,6 +932,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     the other choices that are not locally static (in a `case`, a generic, a constant whose value is not a literal, a
     function call; a generate's or a function's parameter), nor of a range that is not a known number, of an aggregate with no `others`
     (its range is its own) and of one in a conditional generate.
+  - **A `case` that misses values** of its expression, with no `others`, is an error at its line, `case-choices` (#11789, the maintainer's
+    decision, `core/vhdl-types-cover.js`), as IEEE 1076 and ISE have it. A `std_logic` has nine values: `"00"`, `"01"`, `"10"` and `"11"`
+    do not cover a `std_logic_vector(1 downto 0)`; they do a `bit_vector(1 downto 0)`. The values are those of the subtype of
+    the object named (`integer range 0 to 5`, a subtype of an enumeration, a loop's parameter), and of the whole type for another
+    expression (`n + 1`, `to_integer(u)`: every integer). The message names the values missing when they are four or fewer.
+    Nothing is said when a bound or a choice is not a known value (a generic's), but of choices too few whatever they are, nor
+    of a `case?`, a `case … generate` and a `with … select`.
   - The **lengths** of a port map's vectors (#10048, `core/lint-port-lengths.js`): a vector connected to a port of another
     length, longer or shorter, whole or in parts (`p(3 downto 2) => v(0 downto 0)`), of any direction, a literal or a constant
     too, is an error at its place in the port map. For an instance of a component it is the **component's** port that counts, as in
@@ -925,7 +952,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   - **An operator that the design declares** (`function "and" (l, r : words) …`) is not called by Silinx: an expression that
     uses it is an error at its line, with where it is declared (#10469), never VHDL's own operator in its place with no
     message. Declared and not used it is no error; IEEE's packages are as they are. A function with a name does the same,
-    and `-- silinx: ignore declared-operator` keeps a line whose operator does what VHDL's own does.
+    and `-- silinx: ignore declared-operator` keeps a line whose operator does what VHDL's own does. Between an aggregate and a literal,
+    `("01", "10") + "11"`, and of literals alone, `"000" + "010"`, it is the type wanted that says it is the design's (#12080),
+    which hides a package's of the same types and the language's own, in an argument, an operand or a range too: `h("011" xor "001")`, `1 + 2` (#12114). This error, and the next rule's, is said in place of what the elaboration makes of the line (#12077).
   - **A function or a procedure with several declarations of its name** (#11989, #11990, #11991) is the one VHDL calls, by the types
     of its arguments and of its result (`core/vhdl-types-called.js`). Where Silinx would call another, since they differ only in
     the result, in `bit` and `std_logic` or in two integer types, since an argument is a vector's literal of no type of its own
@@ -937,7 +966,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     message says VHDL-2008 accepts it, and is legal in VHDL-2008.
   - What the check does not know it says nothing of; one mistake has one message (a line another check has said an error
     of gets no second); `-- silinx: ignore expression-type`, `operator-brackets`, `static-choice`,
-    `aggregate-range`, `literal-choice` or `port-length` silences a line.
+    `case-choices`, `aggregate-range`, `literal-choice` or `port-length` silences a line.
   - It reads the files the design uses, its packages' too, and is run by Check Syntax, the check as one types, a
     simulation's start, Synthesize and Implement (a bench's devices' too), the labs, the grader (a **CE**), `silinx check`
     and `silinx sim`, and the MCP's `check_syntax`, `simulate` and `run_process`, which build nothing with an error: a

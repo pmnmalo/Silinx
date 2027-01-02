@@ -71,3 +71,23 @@ architecture a of t is begin q <= v and en; end;`;
   assert.deepEqual(said(true), []);
   assert.deepEqual(said(false), ["error: No 'and' takes a std_logic_vector and a std_logic: convert one of them to the type of the other. (VHDL-2008 accepts it)"]);
 });
+
+test("#12048 a single value that begins with a literal, ('1' and b) xnor v, is one bit beside each of the vector's", () => {
+  const B = `signal b : std_logic := '1'; signal h : std_logic := '0'; signal v, r : std_logic_vector(2 downto 0) := "001"; signal u, w : unsigned(2 downto 0) := "001"; signal o : std_logic; signal bv, br : bit_vector(2 downto 0) := "001"; signal bb : bit := '1';`;
+  const into = [["r <= ('1' and b) xnor v;", 'im(r)', '001'], ["r <= (not ('1' and b)) or v;", 'im(r)', '001'], ["r <= (not '1') xnor v;", 'im(r)', '110'], ["r <= (b and '1') and v;", 'im(r)', '001'], ["r <= v xnor ('1' and b);", 'im(r)', '001'],
+    ["r <= v or (not '1');", 'im(r)', '001'], ["r <= '1' and v;", 'im(r)', '001'], ["r <= v xor '1';", 'im(r)', '110'], ["r <= ('1' and '0') xor v;", 'im(r)', '001'], ["r <= ('1' xor b) nor v;", 'im(r)', '110'], ["r <= (('1' and b) or h) xor v;", 'im(r)', '110'],
+    ["r <= ('1' and b) xor (v xor ('0' or b));", 'im(r)', '001'], ["r <= '1' xor b xor v;", 'im(r)', '001'], ["r <= (not '0') & \"01\";", 'im(r)', '101'], ["w <= ('1' and b) xnor u;", 'im(w)', '001'], ["w <= u xor (not '1');", 'im(w)', '001'],
+    ["br <= ('1' and bb) xnor bv;", 'im(br)', '001'], ["o <= '1' and b;", "std_logic'image(o)", "'1'"]];
+  assert.deepEqual(run(B, into.map(([s, x]) => `${s} wait for 1 ns; report ${x};`).join(' ')), into.map(x => x[2]));
+});
+
+test('#12048 the circuit gives the same, with no warning', async () => {
+  const text = `${USE}
+entity t is port (v : in std_logic_vector(2 downto 0); b : in std_logic; q, r, s : out std_logic_vector(2 downto 0)); end;
+architecture a of t is begin q <= ('1' and b) xnor v; r <= (not ('1' and b)) or v; s <= (not '1') xnor v; end;`, lines = [], src = [{ path: 't.vhd', lang: 'vhdl', text, vhdl2008: true }];
+  assert.deepEqual(hdlCheck({ path: 't.vhd', sources: src, lint: false }).diags.map(x => x.message), []);
+  const syn = await synthesizeOpen(elaborate(compile(src), 't'), { run: yosysNode, onLine: l => lines.push(l) });
+  assert.deepEqual(lines.filter(l => /warning/i.test(l)), []);
+  const out = runCells(readYosysJson(syn.files[`${syn.top}.json`], { top: syn.top }), { clocks: [], sim: {}, stim: [{ v: 1n, b: 1n }, { v: 1n, b: 0n }], outs: ['q', 'r', 's'] });
+  assert.deepEqual(out.map(o => ['q', 'r', 's'].map(n => o[n].v.toString(2).padStart(3, '0')).join(' ')), ['001 001 110', '110 111 110']);
+});

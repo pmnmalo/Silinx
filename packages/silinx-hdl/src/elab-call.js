@@ -17,8 +17,8 @@ import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNest
 import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, elementsFit, ofParts, sameSize, settled, withBounds } from './elab-bounds.js';
-import { argumentType, boundType, enumOf, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
-import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
+import { argumentType, boundType, enumOf, indexedBy, baseOf, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
+import { asSigned, besideSigned, castSlice, fromArray, hasLength, lengthOf, looseOf, markOf, namesNone, movingResult, noLength, ofLength, openSigned, resultType, signedActual, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -98,7 +98,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
   const conv = (a, w, s, ext = a.t.s, kind) => fold({ k: 'conv', a, ext, t: kind === 'int' ? INT : vecT(w, s) });
   // (std_logic_arith's conversions: an unknown bit makes the whole result X, #11150)
   const arith = (a, w, s, ext = a.t.s) => fold({ k: 'conv', a, ext, arith: true, t: vecT(w, s) });
-  const slv = n => ({ ...n, t: { ...n.t, mark: 'std_logic_vector' } });
+  const slv = n => ({ ...n, t: { ...n.t, mark: 'std_logic_vector' } }), text = n => strAsLogic(n, { t: vecT(1) });   // (a literal of a report's message, kept as text: its bits)
   switch (name) {
     case 'rising_edge': case 'falling_edge': {
       const a = A(0);
@@ -119,9 +119,9 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     // boolean(c): a conversion to the type it already has (NEORV32: boolean(BOOT_MODE_SELECT = 0))
     case 'boolean': { const a = A(0); if (a.t.kind !== 'bool') throw new ElabError(`cannot convert to boolean`, loc); return a; }
     case 'resize': {
-      const a = A(0), w = C(1);
+      const a = asSigned(E, text(A(0)), args[0], expect, loc), w = C(1);
       if (a.t.s && a.t.kind === 'logic' && w < a.t.w) return fold({ k: 'conv', a, ext: true, sres: true, t: vecT(w, true) });
-      return conv(a, w, a.t.s);
+      return looseOf(E, conv(a, w, a.t.s), a);
     }
     case 'ext': return slv(arith(A(0), C(1), false, false));
     case 'sxt': { const a = A(0); return slv(arith(hasLength(a) ? castSlice(a, vecT(a.t.w, true)) : a, C(1), false, true)); }
@@ -152,10 +152,10 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
       return s === !!a.t.s ? r : slv(fold({ k: 'conv', a: r, ext: s, t: vecT(a.t.w, a.t.s) }));
     }
     case 'shift_left': case 'shift_right': case 'rotate_left': case 'rotate_right': {
-      const a = A(0), b = A(1);
+      const a = asSigned(E, text(A(0)), args[0], expect, loc), b = A(1);
       if (hasLength(a) && /^rot/.test(name)) noLength(name, loc);
       const o = name === 'shift_left' ? '<<' : name === 'shift_right' ? (a.t.s ? '>>>' : '>>') : name === 'rotate_left' ? 'rol' : 'ror';
-      return withLength(o, fold({ k: 'bin', o, a, b, t: a.t, moved: true }), loc);
+      return looseOf(E, withLength(o, fold({ k: 'bin', o, a, b, t: a.t, moved: true }), loc), a);
     }
     case 'and_reduce': case 'or_reduce': case 'xor_reduce': case 'nand_reduce': case 'nor_reduce': case 'xnor_reduce': {
       const o = { and_reduce: '&', or_reduce: '|', xor_reduce: '^', nand_reduce: '~&', nor_reduce: '~|', xnor_reduce: '~^' }[name];
@@ -362,8 +362,8 @@ export function argType(n) {
   let found = null;
   while (todo.length) {
     const x = todo.pop(), t = x.t;
-    if (t.kind !== 'logic' || t.scalar) continue;
-    if (t.mark) return { s: false, mark: t.mark };
+    if (t.kind !== 'logic' || t.scalar || namesNone(x)) continue;
+    if (t.mark || x.ofSigned) return t.mark ? { s: false, mark: t.mark } : { s: true };   // (ofSigned: numeric_std's - and abs)
     if (x.k === 'c' && x.src) todo.push(x.src);   // (a constant expression)
     else if (x.k === 'un' || (x.k === 'conv' && x.strong && t === x.a.t)) todo.push(x.a);   // (to_x01(x) is of x's type)
     else if (x.k === 'bin') todo.push(x.b, x.a);
@@ -385,9 +385,9 @@ export function vectorRule(E, a, b) {
 
 export const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');
 // (the name of an array's type: a slice's is its array's)
-const arrayName = n => { while (n.k === 'aslice') n = n.base; return n.t.name; };
+const arrayName = n => { while (n.k === 'aslice') n = n.base; return baseOf(n.t); };
 // (the elements of an array whose type has no name here: of a type like pt?)
-const alike = (t, pt) => t?.kind === pt?.kind && (t.kind === 'logic' ? !!t.scalar === !!pt.scalar && sameType(t, pt) : !t.name || !pt.name || t.name === pt.name);
+const alike = (t, pt) => t?.kind === pt?.kind && (t.kind === 'logic' ? !!t.scalar === !!pt.scalar && sameType(t, pt) : !baseOf(t) || !baseOf(pt) || baseOf(t) === baseOf(pt));
 
 /** Is the expression x (the parser's) a character literal? */
 export const isChar = x => !!(x && ((x.op === 'str' && x.char) || (x.op === 'lit' && x.scalar && x.ch)));
@@ -416,11 +416,11 @@ export function pickOverload(E, entry, rawArgs, loc, expect = null) {
       case 'logic':
         if (pt.scalar ? !(at.w === 1 && at.scalar) : at.scalar) return false;
         if (!strict || pt.scalar) return true;
-        { const own = n.bare ? null : argType(n); return (strict === 'open' && !own) || sameType(own, pt); }
-      case 'enum': return at.name === pt.name;
+        { const own = n.bare ? null : argType(n); if (!own && pt.mark && !untyped(n) && namesNone(n)) return false; return (strict === 'open' && !own) || sameType(own, pt); }
+      case 'enum': return baseOf(at) === baseOf(pt);
       case 'array': {
         const name = arrayName(n);
-        return !strict || !pt.name || name === pt.name || (strict === 'open' && !name && !pt.fields && alike(at.elem, pt.elem));
+        return !strict || !pt.name || name === baseOf(pt) || (strict === 'open' && !name && !pt.fields && alike(at.elem, pt.elem));
       }
       default: return true;
     }
@@ -557,7 +557,7 @@ export function bindCall(E, entry, rawArgs, name, loc, expect = null) {
   argExprs = argExprs.map((a, k) => a || paramDefault(E, entry, k, argExprs[0], loc) || null);   // (default values)
   const args = argExprs.map((a, k) => {
     if (!a) throw new ElabError(`missing argument '${decl.params[k].name}' in call to '${name}'`, loc);
-    const n = strVec(E, bindExpr(E, a, aggregateParamType(entry, k, a, E), loc));
+    const n = signedActual(E, strVec(E, bindExpr(E, a, aggregateParamType(entry, k, a, E), loc)), a, entry, k, loc);
     // a std_logic string literal (kept as a string in report messages) for a vector parameter
     const pt = decl.params[k].type;
     if (E.lang === 'vhdl' && n.t.kind === 'str' && pt && (pt.kind === 'logic' || (pt.kind === 'named' && stdTypeName(pt.name)?.kind === 'logic'))) return openBounds(entry, k, strAsLogic(n, { t: { kind: 'logic' } }), a);

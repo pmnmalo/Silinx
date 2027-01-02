@@ -6,7 +6,7 @@
 import { boundsOf as runtimeBounds, isSlice } from './elab-length.js';
 import { hasLength, lengthOf } from './elab-sign.js';
 import { bindExpr } from './elab-expr.js';
-import { ElabError, INT, elabType, evalRange, fold, stdTypeName } from './elaborate.js';
+import { ElabError, INT, diag, elabType, evalRange, fold, stdTypeName } from './elaborate.js';
 import * as V from './values.js';
 
 const LOGIC = new Set(['&', '|', '^', '~^', 'nand', 'nor']);
@@ -125,6 +125,13 @@ export function settled(t, of, what, loc) {
   const { unconstrained: _u, ...own } = t, elem = settled(t.elem, of.elem, what, loc);
   if (!t.unconstrained && t.len !== of.len) throw new ElabError(`${what}: a length of ${t.len} is wanted, and what it is given has ${of.len}`, loc);
   return reelem(t.unconstrained ? { ...own, left: of.left, right: of.right, desc: !!of.desc, lo: of.lo, len: of.len } : t, elem);
+}
+
+/** The warning of a vector n given to one of type t of another length: an assignment's target, an aggregate's element or field (#12016). A constant's is
+ *  not told, nor one of a length not known here (moving, #10628). */
+export function lengthFits(E, t, n, loc) {
+  if (E.lang === 'vhdl' && t.kind === 'logic' && n.t.kind === 'logic' && t.w !== n.t.w && !n.t.scalar && !t.scalar && n.k !== 'c' && !t.moving && !n.t.moving)
+    diag(E, `width mismatch: target is ${t.w} bits, value is ${n.t.w} bits`, loc, 'warning');
 }
 
 /** An error where two arrays, or two records, of one type have elements of other lengths: what takes (`what`, of type t) and what it is given. */

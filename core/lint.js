@@ -27,17 +27,17 @@
 // Testbench files (role 'sim') only get the rules, not the warnings.
 import * as V from './values.js';
 import { clocksOf } from './schematic.js';
-import { unseenReads, walk } from './bound-walk.js';
+import { calledBodies, collectRW, unseenReads, walk } from './bound-walk.js';
 import { readsOf } from './elaborate.js';
 import { simulationBranch, synthesisSkips } from './translate-off.js';
 import { mountDesignRules } from './lint-design.js';
 import { driverChecks } from './lint-drivers.js';
-import { vhdlTypeRules } from './lint-vhdl-types.js';
+import { explainErrors, vhdlTypeRules } from './lint-vhdl-types.js';
 import { outPortPlaces, waitsOnPort } from './lint-out-port.js';
 
 export const LINT_CHECKS = ['latch', 'sensitivity', 'comb-loop', 'unassigned-output', 'unused-input', 'unused-inout', 'unused-signal',
   'unassigned-signal', 'clock-as-data', 'data-as-clock', 'blocking', 'nonblocking', 'case-default', 'name-case', 'integer-range', 'literal-choice'];
-export const RULE_CHECKS = ['mode-in', 'mode-out', 'type-mismatch', 'missing-library', 'expression-type', 'operator-brackets', 'declared-operator', 'other-overload', 'static-choice', 'aggregate-range', 'port-length', 'wire-procedural', 'reg-continuous', 'multi-driver'];
+export const RULE_CHECKS = ['mode-in', 'mode-out', 'type-mismatch', 'missing-library', 'expression-type', 'operator-brackets', 'declared-operator', 'other-overload', 'static-choice', 'case-choices', 'aggregate-range', 'port-length', 'wire-procedural', 'reg-continuous', 'multi-driver'];
 
 // ------------------------------------------------------------------------- tree helpers
 const SKIP = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers', 'inst']);
@@ -87,6 +87,8 @@ export function exprsOf(s) {
     default: return [];
   }
 }
+/** The same, and what a call of a task or a procedure is given (#11913). */
+export const givenOf = s => (s.k !== 'task' ? exprsOf(s) : [...(s.args || []), ...(s.sigReads || []), ...(s.outTargets || []).flatMap(L => targetIndexExprs(L))].filter(Boolean));
 export function targetIndexExprs(L, out = []) {
   if (!L || typeof L !== 'object') return out;
   if (L.k === 'cat') { L.parts.forEach(p => targetIndexExprs(p, out)); return out; }
@@ -334,24 +336,32 @@ function vhdlTypeError(target, value) {
 }
 
 // ------------------------------------------------------------------------- case coverage
+/** Whether a VHDL expression is of bit or of a bit_vector (an operation on them has no mark of its own), whose values are 0 and 1 alone. */
+const ofBits = n => !!n && (!!n.t?.bit || n.t?.mark === 'bit_vector' || (!n.t?.mark && [n.a, n.b, n.base].some(ofBits)));
+
 function caseComplete(n) {
   const t = n.sel.t;
   if (!t) return false;
-  const vals = new Set();
-  for (const it of n.items) for (const c of it.choices) {
-    if (c.range || !isC(c)) return false;
-    if (c.val.x) return false;   // x / z / ? choices (casez / casex): not counted
-    vals.add(V.toBig(c.val).toString());
+  // (VHDL's: an enumeration's or an integer's subtype has its own values, #11789)
+  const all = t.kind === 'enum' ? [t.rleft ?? 0, t.rright ?? t.names.length - 1].sort((a, b) => a - b)
+    : t.kind === 'int' && n.ss === undefined ? [t.rlo, t.rhi]
+      : t.kind === 'bool' ? [0, 1] : t.kind === 'logic' && t.w <= 16 ? [0, 2 ** t.w - 1] : [];
+  if (all[0] == null || all[1] == null) return false;
+  const given = [];
+  for (const c of n.items.flatMap(it => it.choices)) {
+    const ends = c.range ? [c.range.lo, c.range.hi] : [c, c];
+    if ((c.range && n.ss !== undefined) || ends.some(e => !isC(e) || e.val.x)) return false;   // (x / z / ? choices, casez / casex: not counted)
+    given.push(ends.map(e => (t.kind === 'logic' ? Number(V.toBig(e.val)) : V.toNum(e.val))).sort((a, b) => a - b));
   }
-  if (t.kind === 'enum') return vals.size >= t.names.length;
-  if (t.kind === 'bool') return vals.size >= 2;
-  if (t.kind === 'logic' && t.w <= 16) return vals.size >= 2 ** t.w;
-  return false;
+  let next = all[0];   // (the first value with no choice yet)
+  for (const [lo, hi] of given.sort((a, b) => a[0] - b[0])) if (lo <= next) next = Math.max(next, hi + 1);
+  return next > all[1];
 }
 
 // ------------------------------------------------------------------------- main
 export function designChecks(lib, design, { lint = true, rules = true, sources = [], spare = null } = {}) {
   if (!design || !design.top) return [];
+  explainErrors(lib, design, sources);
   if ([...(lib?.errors || []), ...(design.diags || [])].some(d => d.severity === 'error')) return [];
   const parsed = lib?.parsed || [];
   const texts = new Map(parsed.map(p => [p.file, p.text]));
@@ -442,6 +452,7 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
   const push = (m, k, v) => { let a = m.get(k); if (!a) m.set(k, a = []); if (!a.includes(v)) a.push(v); };
   for (const p of procs) {
     for (const s of p.reads || []) push(readers, s, p);
+    if (p.body) for (const b of calledBodies(p.body)) for (const s of collectRW(b).reads) push(readers, s, p);   // (what a task or a procedure it calls reads by name, #11913)
     for (const t of p.triggers || []) if (t.edge !== 'any' || p.kind === 'native') push(readers, t.sig, p);
     for (const s of p.writes || []) push(writers, s, p);
   }
@@ -538,8 +549,9 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
     // VHDL: a case on a std_logic(_vector) without others is incomplete (VHDL needs it)
     if (p.kind === 'process') eachStmt(p.body, (s) => {
       if (s.k !== 'case' || s.def) return;
+      if (out.some(d => d.check === 'case-choices' && d.file === fileOf(p) && d.line === s.loc?.line)) return;   // (an error already, #11789)
       const vhdlLogic = p.lang === 'vhdl' && s.sel.t?.kind === 'logic';
-      if ((inf.comb && !caseComplete(s)) || vhdlLogic)
+      if (!caseComplete(s) ? inf.comb || vhdlLogic : vhdlLogic && !ofBits(s.sel))   // (std_logic has other values than 0 and 1)
         add('case-default', 'warning', fileOf(p), s.loc?.line ?? p.loc?.line, p.lang === 'vhdl' ? `Case statement without 'when others' choice` : `Case statement without 'default' in a combinational always block`);
     });
     if (!inf.comb) continue;

@@ -20,6 +20,7 @@ import { Resolver } from './vhdl-types-resolve.js';
 import { Called } from './vhdl-types-called.js';
 import { losesInXst, varying } from './vhdl-types-static.js';
 import { boundsOfName, subtypeBounds } from './vhdl-types-width.js';
+import { uncovered } from './vhdl-types-cover.js';
 import { typeMessage } from './vhdl-types-messages.js';
 
 /** Each rule's severity (#9697, the maintainer's decision): an error is what the language does not allow, the
@@ -27,7 +28,7 @@ import { typeMessage } from './vhdl-types-messages.js';
 export const TYPE_SEVERITY = {
   condition: 'error', operator: 'error', 'declared-operator': 'error', 'other-overload': 'error', 'mixed-logic': 'error', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'error',
   'conversion-aggregate': 'error', qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', indexed: 'error', range: 'error', element: 'error', value: 'error',
-  'choice-static': 'error', 'choice-range': 'error', 'choice-select': 'warning', 'choice-deferred': 'warning',
+  'choice-static': 'error', 'choice-missing': 'error', 'choice-range': 'error', 'choice-select': 'warning', 'choice-deferred': 'warning',
 };
 export const TYPE_RULES = Object.keys(TYPE_SEVERITY);
 
@@ -182,11 +183,13 @@ export class Pass {
         const set = this.value(s.e, scope);
         this.called.selector(s.e, s.alts, scope);
         for (const a of s.alts) { this.choices(a.ch, set, scope, s.e); inner(a); }
+        const missing = uncovered(this, s, set, scope);
+        if (missing) this.report('choice-missing', s, missing);
         break;
       }
       case 'for': {
         const n = new Scope(scope, this);
-        n.add(s.v, { d: 'obj', t: this.loopType(s.r, scope), loop: !s.generate });
+        n.add(s.v, { d: 'obj', t: this.loopType(s.r, scope), loop: !s.generate, over: s.r, in: scope });
         this.declarations(s.decls, n);
         this.statements(s.body, n, ret);
         break;

@@ -168,3 +168,18 @@ test("#11989 a design's function of a character with a package's name is called 
   const own = 'function to_bit(x : character) return integer is begin return 4; end;';
   assert.equal(printed(own, ["to_bit(character'('1'))", "to_bit(character'('a'))"]), '4 4');
 });
+
+test('#12077 a function told apart by its result alone, called in an aggregate given to an overloaded function: the error that names the two', () => {
+  const sel = t => `function sel(c : boolean; x, y : ${t}) return ${t} is begin if c then return x; end if; return y; end;`;
+  const own = 'function cv(x : std_logic_vector) return unsigned is begin return unsigned(not x); end;', plain = 'function cv(x : std_logic_vector) return std_logic_vector is begin return x; end;';
+  const design = (x, fns) => files(bench(`type tc is array (0 to 1) of std_logic_vector(3 downto 0); type rc is record x, y : std_logic_vector(3 downto 0); end record; signal c : tc; signal r : rc; ${fns} ${['tc', 'std_logic_vector', 'rc'].map(sel).join(' ')}`, x));
+  const found = (x, fns) => hdlCheck({ path: 't.vhd', sources: design(x, fns), lint: false }).diags.map(d => `${d.line} ${d.severity} ${d.message}`);
+  const wrong = said('cv(std_logic_vector) return std_logic_vector', 'cv(std_logic_vector) return unsigned');
+  for (const x of ['c <= sel(false, (v, v), (v, cv(v)));', 'c <= sel(false, (v, v), (0 => v, 1 => cv(v)));', 'c <= sel(false, (others => cv(v)), c);', 'c <= sel(true, sel(true, (v, cv(v)), c), c);', 'r <= sel(true, (x => v, y => cv(v)), r);']) {
+    assert.deepEqual(found(x, own + plain), [`${CALL} error ${wrong}`], x);
+    assert.deepEqual(flowFrontEnd(design(x, own + plain), 't').errors, [`t.vhd:${CALL} ${wrong}`], x);
+  }
+  // (the one that VHDL calls declared first, and an element that calls nothing of the design)
+  assert.deepEqual(found('c <= sel(false, (v, v), (v, cv(v)));', plain + own), []);
+  assert.deepEqual(found('c <= sel(false, (v, v), (v, not v));', own + plain), []);
+});

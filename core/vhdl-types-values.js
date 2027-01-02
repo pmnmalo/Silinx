@@ -5,8 +5,8 @@
 //   value(e, scope)             -> [type]: every type e may be of; [ANY] when it is not known, or was reported
 //   expect(e, type, scope, …)   e where a value of `type` is wanted
 import { boundsOfElement, boundsOfField, choiceOutside } from './vhdl-types-static.js';
-import { markBounds } from './vhdl-types-width.js';
-import { declaredOperator } from './vhdl-types-declared.js';
+import { before, markBounds } from './vhdl-types-width.js';
+import { declaredOperator, operatorFor } from './vhdl-types-declared.js';
 import { AGG, ANY, UINT, UREAL, converts, goes, isAny, isDiscrete, isInt, isVector, strOf, unify } from './vhdl-types-ops.js';
 
 const LOGICAL = new Set(['and', 'or', 'xor', 'xnor', 'nand', 'nor']);
@@ -266,6 +266,16 @@ export const valueMethods = {
     const f = declaredOperator(sets, this.operatorsOf(o, sets.length, scope));
     if (f) this.once('declared-operator', at, { o, file: f.file, line: f.node.line, here: this.file });
   },
+  /** The last operator of e, whose value is wanted as a t: the design's own, when no other gives one (#12080). */
+  operatorWanted(e, t, scope) {
+    const at = e.k === 'un' ? e : e.ops.at(-1), fns = this.operatorsOf(at.o, e.k === 'un' ? 1 : 2, scope);
+    if (!fns.some(f => f.file)) return;
+    const sets = (e.k === 'un' ? [e.e] : [before(e), at.e]).map(x => this.value(x, scope));
+    if (sets.some(isAny)) return;
+    const own = this.predefined, made = e.k === 'un' ? sets[0].flatMap(a => own.unary(at.o, a)) : sets[0].flatMap(a => sets[1].flatMap(b => own.binary(at.o, a, b)));
+    const f = operatorFor(sets, fns, t, made);
+    if (f) this.once('declared-operator', at, { o: at.o, file: f.file, line: f.node.line, here: this.file });
+  },
   operatorsOf(o, n, scope) {
     const key = `${o} ${n}`;
     let r = (scope.operators ||= new Map()).get(key);
@@ -336,7 +346,8 @@ export const valueMethods = {
     if (r.k === 'range') {
       const l = this.value(r.l, scope), h = this.value(r.r, scope), out = [];
       for (const a of l) for (const b of h) { const u = unify(a, b); if (u) out.push(u); }
-      for (const x of [r.l, r.r]) this.called.settle(x, uniq(out).length === 1 ? out[0] : null, scope);
+      const of = uniq(out.map(t => (t.kind === 'uint' ? this.standard.integer : t)));   // (1 + 2 downto 0: integers)
+      for (const x of [r.l, r.r]) this.called.settle(x, of.length === 1 ? of[0] : null, scope);
       if (out.length) return uniq(out);
       this.once('range', r, { set: l, right: h });
       return [ANY];
