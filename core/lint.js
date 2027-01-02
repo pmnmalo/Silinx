@@ -14,7 +14,7 @@
 //    loop, output never assigned, input never used, inout neither read nor driven, signal assigned
 //    but never read, signal read but never assigned, clock used as data, logic used as clock,
 //    blocking / non-blocking assignments in the wrong kind of Verilog always block, case without
-//    others / default, Verilog names that differ only in case, and (info) integers without a
+//    others / default, a combinational block's variable read before it is assigned (core/lint-early-read.js), Verilog names that differ only in case, and (info) integers without a
 //    range. An input bus of which only some bits are read gets the unused bit ranges
 //    (Input <btn<2:1>> is never used.).
 // A clocked process without a reset branch is fine and is not reported.
@@ -32,12 +32,14 @@ import { readsOf } from './elaborate.js';
 import { simulationBranch, synthesisSkips } from './translate-off.js';
 import { mountDesignRules } from './lint-design.js';
 import { driverChecks } from './lint-drivers.js';
+import { earlyReads } from './lint-early-read.js';
+import { earlyReadText } from '../packages/silinx-hdl/src/synth-latch.js';
 import { vhdlTypeRules } from './lint-vhdl-types.js';
 import { outPortPlaces, waitsOnPort } from './lint-out-port.js';
 
 export const LINT_CHECKS = ['latch', 'sensitivity', 'comb-loop', 'unassigned-output', 'unused-input', 'unused-inout', 'unused-signal',
-  'unassigned-signal', 'clock-as-data', 'data-as-clock', 'blocking', 'nonblocking', 'case-default', 'name-case', 'integer-range', 'literal-choice'];
-export const RULE_CHECKS = ['mode-in', 'mode-out', 'type-mismatch', 'missing-library', 'expression-type', 'operator-brackets', 'declared-operator', 'other-overload', 'static-choice', 'aggregate-range', 'port-length', 'wire-procedural', 'reg-continuous', 'multi-driver'];
+  'unassigned-signal', 'clock-as-data', 'data-as-clock', 'blocking', 'nonblocking', 'case-default', 'name-case', 'integer-range', 'literal-choice', 'early-read'];
+export const RULE_CHECKS = ['mode-in', 'mode-out', 'type-mismatch', 'missing-library', 'expression-type', 'operator-brackets', 'declared-operator', 'other-overload', 'static-choice', 'case-choices', 'aggregate-range', 'port-length', 'wire-procedural', 'reg-continuous', 'multi-driver'];
 
 // ------------------------------------------------------------------------- tree helpers
 const SKIP = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers', 'inst']);
@@ -334,19 +336,26 @@ function vhdlTypeError(target, value) {
 }
 
 // ------------------------------------------------------------------------- case coverage
+/** Whether a VHDL expression is of bit or of a bit_vector (an operation on them has no mark of its own), whose values are 0 and 1 alone. */
+const ofBits = n => !!n && (!!n.t?.bit || n.t?.mark === 'bit_vector' || (!n.t?.mark && [n.a, n.b, n.base].some(ofBits)));
+
 function caseComplete(n) {
   const t = n.sel.t;
   if (!t) return false;
-  const vals = new Set();
-  for (const it of n.items) for (const c of it.choices) {
-    if (c.range || !isC(c)) return false;
-    if (c.val.x) return false;   // x / z / ? choices (casez / casex): not counted
-    vals.add(V.toBig(c.val).toString());
+  // (VHDL's: an enumeration's or an integer's subtype has its own values, #11789)
+  const all = t.kind === 'enum' ? [t.rleft ?? 0, t.rright ?? t.names.length - 1].sort((a, b) => a - b)
+    : t.kind === 'int' && n.ss === undefined ? [t.rlo, t.rhi]
+      : t.kind === 'bool' ? [0, 1] : t.kind === 'logic' && t.w <= 16 ? [0, 2 ** t.w - 1] : [];
+  if (all[0] == null || all[1] == null) return false;
+  const given = [];
+  for (const c of n.items.flatMap(it => it.choices)) {
+    const ends = c.range ? [c.range.lo, c.range.hi] : [c, c];
+    if ((c.range && n.ss !== undefined) || ends.some(e => !isC(e) || e.val.x)) return false;   // (x / z / ? choices, casez / casex: not counted)
+    given.push(ends.map(e => (t.kind === 'logic' ? Number(V.toBig(e.val)) : V.toNum(e.val))).sort((a, b) => a - b));
   }
-  if (t.kind === 'enum') return vals.size >= t.names.length;
-  if (t.kind === 'bool') return vals.size >= 2;
-  if (t.kind === 'logic' && t.w <= 16) return vals.size >= 2 ** t.w;
-  return false;
+  let next = all[0];   // (the first value with no choice yet)
+  for (const [lo, hi] of given.sort((a, b) => a[0] - b[0])) if (lo <= next) next = Math.max(next, hi + 1);
+  return next > all[1];
 }
 
 // ------------------------------------------------------------------------- main
@@ -538,8 +547,9 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
     // VHDL: a case on a std_logic(_vector) without others is incomplete (VHDL needs it)
     if (p.kind === 'process') eachStmt(p.body, (s) => {
       if (s.k !== 'case' || s.def) return;
+      if (out.some(d => d.check === 'case-choices' && d.file === fileOf(p) && d.line === s.loc?.line)) return;   // (an error already, #11789)
       const vhdlLogic = p.lang === 'vhdl' && s.sel.t?.kind === 'logic';
-      if ((inf.comb && !caseComplete(s)) || vhdlLogic)
+      if (!caseComplete(s) ? inf.comb || vhdlLogic : vhdlLogic && !ofBits(s.sel))   // (std_logic has other values than 0 and 1)
         add('case-default', 'warning', fileOf(p), s.loc?.line ?? p.loc?.line, p.lang === 'vhdl' ? `Case statement without 'when others' choice` : `Case statement without 'default' in a combinational always block`);
     });
     if (!inf.comb) continue;
@@ -595,6 +605,9 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
     }
     if (latched.size) latchSigs.set(p, latched);
   }
+
+  // ===================================================================== a combinational block's variables read before they are assigned (#12165)
+  for (const p of logicProcs) if (pinfo.get(p).comb) for (const { name, line } of earlyReads(p)) add('early-read', 'warning', fileOf(p), line, earlyReadText(name));
 
   // ===================================================================== sensitivity lists
   for (const p of logicProcs) {

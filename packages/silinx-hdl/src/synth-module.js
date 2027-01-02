@@ -192,7 +192,7 @@ export function writeModule(ctx) {
     return `${loc.join('\n')}${loc.length ? '\n' : ''}  // ${p.name || p.kind}${p.loc ? ` (${p.file || ''}:${p.loc.line})` : ''}${note}\n  ${head} begin\n${text}  end`;
   }
 
-  const bitVars = [], comb = mountKept({ blockOf, isMem, localName, sigName, stmt, uniq, wiredDrv });   // (bitVars: the processes' variables of type bit that are registers or latches, with no value written)
+  const bitVars = [], comb = mountKept({ blockOf, isMem, localName, sigName, stmt, uniq, wiredDrv, wOf });   // (bitVars: the processes' variables of type bit that are registers or latches, with no value written)
   const ownNames = namesApart(design.procs.filter(p => !skipProc.has(p)), top, { apart, decls, sigName, uniq, wOf });
   let pn = 0;
   function process(p) {
@@ -243,7 +243,7 @@ export function writeModule(ctx) {
         body = !cb.trim() && rb.every(x => !x.trim()) ? '' : resets.length ? `${txt}    else begin\n${cb}    end\n` : cb;
       }
       if (hasEdge(p.body) && !head.includes('edge')) fail('a clock edge not at the top of the process', p);
-      blocks.push(...[blockOf(p, ctx, headOf(head, body, ctx, sigName, () => latchedOf(p).signals.length > 0), body), ...(ctx.keptBlocks ?? [])].filter(Boolean));
+      blocks.push(...[blockOf(p, ctx, headOf(head, body, ctx, sigName, () => latchedOf(p, false).signals.length > 0), body), ...(ctx.keptBlocks ?? [])].filter(Boolean));
     } catch (err) {
       if (err instanceof SynthError) { err.file ||= file; err.proc = p.name; }
       throw err;

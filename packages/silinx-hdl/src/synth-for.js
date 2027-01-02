@@ -92,6 +92,16 @@ export function turnsOf(s, fail) {
   };
   const truth = (n, st) => { const v = value(n, st); return v && V.isTrue(v); };   // (null: not known)
 
+  // the target L with its known indexes as the turn's constants (#11936): Yosys takes the loop's variable for no constant in a turn, a bit at
+  // it for any bit, and warned of a latch of each
+  const placed = (L, st) => {
+    if (L.k === 'cat') { const parts = L.parts?.map(p => placed(p, st)); return parts?.some((p, k) => p !== L.parts[k]) ? { ...L, parts } : L; }
+    if (!L.base) return L;
+    const out = { ...L, base: placed(L.base, st) };
+    for (const key of ['index', 'start']) { const v = L[key] && L[key].k !== 'c' ? value(L[key], st) : null; if (v) out[key] = { k: 'c', val: v, t: L[key].t }; }
+    return ['base', 'index', 'start'].some(key => out[key] !== L[key]) ? out : L;
+  };
+
   // what the functions called in n assign outside them is not followed
   const calls = (n, st, at) => walk(n, x => { if (x.k === 'call') { for (const sg of writtenBy(x.fn)) forget(st, sg, at); x.outTargets?.forEach(L => L && write(L, null, st, at)); } return true; });
   const write = (L, v, st, at) => {
@@ -107,8 +117,9 @@ export function turnsOf(s, fail) {
       case 'blk': { const stmts = []; for (const x of s.stmts) { if (st.dead) break; stmts.push(run(x, st)); } return { ...s, stmts }; }
       case 'asg': {
         calls([s.value, s.target], st, s);
+        const to = active.length ? placed(s.target, st) : s.target;
         write(s.target, s.nb ? null : value(s.value, st), st, s);
-        return s;
+        return to === s.target ? s : { ...s, target: to };
       }
       case 'if': {
         calls(s.c, st, s);

@@ -14,7 +14,7 @@ const SWAPPED = ['a', 'b', 'c', 'base', 'index', 'left', 'right', 'start', 'coun
 /** { call, romRef, tabulate } of toVerilog. */
 export function mountTables(ctx) {
   const {
-    apart, name, tables, recursive, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt, uniq, wOf
+    apart, decls, name, tables, recursive, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt, uniq, wOf
   } = ctx;
 
   // ---------------- expressions of few input bits, as tables
@@ -208,6 +208,8 @@ export function mountTables(ctx) {
   }
 
   // user functions: automatic SystemVerilog functions with the same body
+  const waits = new Set();   // (the functions given one more input)
+  let still = null;
   function call(n, ctx) {
     const f = n.fn;
     if (n.outTargets) fail(`function ${f?.name || ''}: output arguments of a function called in an expression cannot be synthesized`, n);
@@ -241,6 +243,12 @@ export function mountTables(ctx) {
       }
       let body;
       try { body = stmt(f.body, fctx, '    ', 'fn'); } finally { for (const [sg, x] of was) sigName.set(sg, x); }
+      // a function that reads the module's signals and calls another: Yosys works a call of constants out as a constant, and stops at the
+      // inner call, which is none (#11943). One more input, which no call gives a constant; the others stay what they are, for a loop's turns.
+      if (!foldable(f) && /(?:^|[^\w$.])\\?(?:fn_|tab\d|rom\d)\w*\s*\(/.test(body)) {
+        waits.add(f);
+        params.push('input __still');
+      }
       // the variables of the procedures inlined in the function are the function's own too
       for (const l of fctx.extraLocals || []) fctx.locals.set(Symbol('inlined'), l);
       // the local variables start at their declared values on every call
@@ -252,6 +260,10 @@ export function mountTables(ctx) {
       funcs.push(`  function automatic ${sgn(f.retT) ? 'signed ' : ''}[${rw - 1}:0] ${fname}(${params.join(', ')});\n${['    reg __ret;', ...loc, ...fctx.flags.map(x => `    reg ${x};`)].join('\n')}\n  begin\n    __ret = 0;\n    ${fname} = 0;\n${inits}${body}  end\n  endfunction`);
     }
     const args = n.args.map((a, k) => { const v = e(a, ctx); const p = f.params[k]; return fit(v.x, v.w, v.s, wOf(p.t)); });
+    if (waits.has(f)) {
+      if (!still) decls.push(`  wire ${still = uniq('still')} = 1'b0;`);
+      args.push(still);
+    }
     const rw = wOf(f.retT);
     const x = `${funcName.get(f)}(${args.join(', ')})`;
     if (f.retT?.kind === 'int' && rw !== f.retT.w) return { x: fit(x, rw, signedInt(f.retT), f.retT.w), w: f.retT.w, s: true };

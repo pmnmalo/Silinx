@@ -33,12 +33,13 @@ function readsBack(body, i) {
   return read;
 }
 
-/** The numbers of the arguments of the call s, in the frame `level`, that need a variable of their own: one of another width than the
+/** The arguments of the call s, in the frame `level`, that need a variable of their own, by number, each with whether the body or another
+ *  argument reaches its variable too (without one the circuit is wrong, #11899): one of another width than the
  *  variable it is given, an output one that the body reads back, one of a signal of several drivers (`wired`), one whose variable or
  *  whose element the body, or another argument, reads or writes by itself, one that says another's element. */
 export function ownArguments(s, level, { wOf, wired }) {
   const outs = s.fn.params.flatMap((p, k) => (!p.alias && p.dir !== 'in' && s.outTargets?.[k] ? [{ k, p, target: s.outTargets[k] }] : []));
-  if (!outs.length) return new Set();
+  if (!outs.length) return new Map();
   const key = (n, at) => (n.k === 'sig' ? n.sig : n.k === 'loc' ? `${n.up ?? at}/${n.i}` : null);
   // the signals and the enclosing frames' variables the body names, in the procedures it calls too
   const named = new Set(), seen = new Set();
@@ -56,12 +57,11 @@ export function ownArguments(s, level, { wOf, wired }) {
   look(s.fn);
   const wide = L => (L.k === 'cat' ? L.parts.reduce((n, q) => n + wide(q), 0) : wOf(L.t ?? L.sig.t));
   const roots = outs.map(o => new Set(rootsOf(o.target).map(n => key(n, level))));
-  return new Set(outs.filter(({ p, target }, j) => {
+  return new Map(outs.flatMap(({ k, p, target }, j) => {
     const others = new Set(roots.flatMap((r, i) => (i === j ? [] : [...r]))), touched = x => named.has(x) || others.has(x);
-    if (p.t.kind !== 'array' && wide(target) !== wOf(p.t)) return true;
-    if (named.has(`${s.fn.level}/${p.i}`) || (p.dir === 'out' && readsBack(s.fn.body, p.i))) return true;
-    if ([...roots[j]].some(x => touched(x) || wired(x))) return true;
     const uses = (L, hit) => { let used = false; for (const n of placesOf(L)) walk(n, x => { if ((x.k === 'sig' || x.k === 'loc') && hit(key(x, level))) used = true; }); return used; };
-    return uses(target, touched) || outs.some((o, i) => i !== j && uses(o.target, x => roots[j].has(x)));
-  }).map(o => o.k));
+    if ([...roots[j]].some(touched) || uses(target, touched) || outs.some((o, i) => i !== j && uses(o.target, x => roots[j].has(x)))) return [[k, true]];
+    const alone = (p.t.kind !== 'array' && wide(target) !== wOf(p.t)) || named.has(`${s.fn.level}/${p.i}`) || (p.dir === 'out' && readsBack(s.fn.body, p.i)) || [...roots[j]].some(wired);
+    return alone ? [[k, false]] : [];
+  }));
 }

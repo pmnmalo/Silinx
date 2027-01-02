@@ -3565,6 +3565,20 @@ including file's messages name the including file.
   `/=`; for SystemVerilog's unpacked arrays (`[0:1]`, `[1:0]`; arrays of arrays, each range on its own), its classes' and, in a test bench, its
   dynamic arrays and queues. The synthesis takes the copies between signals and variables, a constant, a slice, and a procedure's
   out and inout parameters; elsewhere it refuses an array used whole, whatever its direction ("array w used as a whole value").
+- **An array given whole to an out or inout argument** (#11899): in synthesis, as in simulation, the argument is a copy, so the circuit is right when
+  the body also reaches the array by its name or by another argument (`k(m, m)`), and an output whose type has a first value (an `int`'s 0, a VHDL
+  integer's lowest) has it at each call, a static Verilog task's apart. The same for a part of an array and for a row of an array of arrays.
+- **A variable that a combinational block reads before it assigns it** (#12165), on every path after, has a warning at the read, in Check Syntax
+  (`early-read`) and in synthesis, in Verilog and in VHDL: the simulation reads the value of the block's run before, the circuit the one assigned
+  after. None for one that some path leaves unassigned or that keeps its value through copies (a latch, with its own warning), in a clocked block, for a loop's
+  variable, for a call's own variable (it starts afresh, or as its argument), nor for one
+  given before the read on every path, or in the `then` of an `if` when the read is in the `then` of an `if` with the same condition, written the same. Another
+  way of writing that condition (an `else`, a `?:`, a `case`) still has the warning, though the circuit may be right there. The circuit is the same with and without the warning.
+- **An output argument of a static Verilog task keeps its value from one call to the next** (#12149), as the task's own variables do: one that the
+  task may read before it assigns it is, in synthesis, one register or latch for all the calls of a block, copied to each call's own after it.
+  Two blocks that call the task have one each, and a warning says so. In a combinational block, one that is read and then assigned on
+  every path has no circuit that keeps it: it gives the new value, with the warning of #12165.
+- **A function that reads signals and calls another** (#11943) is synthesized with any arguments, constants only or none too.
 - **$bits and $typename** (#8665, IEEE 1800-2017 20.6): their argument a value or a type, `$bits(byte)` (8),
   `$bits(logic [5:0])` (6); `$typename(x)` is the type's name: a class's (its specialization's, `c#(int)`), an integral
   keyword's (`int`, `integer`, `byte`, `shortint`, `longint`), else its packed form, `bit [3:0]`, `logic signed [7:0]`,

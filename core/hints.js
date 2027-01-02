@@ -170,6 +170,13 @@ export const HINTS = [
       fix: "Compare os dois com um if: if s = k then … else … end if; dentro de um ciclo, if s = i then. Se o valor nunca muda, declare-o como uma constante com um literal: constant K : std_logic_vector(1 downto 0) := \"01\";" },
   },
   {
+    id: 'case-choices', check: 'case-choices', re: /^The case does not cover /,
+    en: { explain: "In VHDL the choices of a case cover every value of its expression, or it has a when others. A std_logic has nine values, not two ('U', 'X', '0', '1', 'Z', 'W', 'L', 'H', '-'), so \"00\", \"01\", \"10\" and \"11\" are not all of a std_logic_vector(1 downto 0). ISE refuses such a case too.",
+      fix: "Add a last branch: when others => y <= '0'; or make the last choice the others: when \"11\" => becomes when others =>. In a clocked process, when others => null; keeps the values." },
+    pt: { explain: "Em VHDL as escolhas de um case cobrem todos os valores da sua expressão, ou o case tem um when others. Um std_logic tem nove valores, não dois ('U', 'X', '0', '1', 'Z', 'W', 'L', 'H', '-'), por isso \"00\", \"01\", \"10\" e \"11\" não são todos os de um std_logic_vector(1 downto 0). O ISE também recusa um case assim.",
+      fix: "Acrescente um último ramo: when others => y <= '0'; ou faça da última escolha o others: when \"11\" => passa a when others =>. Num process com relógio, when others => null; mantém os valores." },
+  },
+  {
     id: 'literal-choice', check: 'literal-choice', re: /^ISE's XST (?:loses the assignment of a with … select|stops at a choice)/,
     en: { explain: "VHDL wants a choice's value known where it is written: a literal, or a constant with a literal. Silinx takes others too, a generic, a function call, a constant computed from one of them, an array's element, and simulates and builds them right. ISE's XST does not: with one as a choice of a with … select its circuit has no assignment, so the output is never driven, and it gives no error; at a case's choice with a constant whose value is in its package's body, it stops.",
       fix: "Write the literal: y <= a when 1, b when others; or a constant with a literal, in the architecture or in the package itself: constant K : integer := 1;. To compare with a computed value, use a conditional assignment: y <= a when s = G else b;" },
@@ -380,6 +387,13 @@ export const HINTS = [
       fix: "Delete one of the two assignments of '$1', or give the second one the signal it was meant for." },
     pt: { explain: "'$1' é atribuído em dois sítios ($3). Aqui não faz mal, porque os dois lhe dão o mesmo valor ou nada o lê, e o ISE constrói o projeto; mas é quase sempre um engano, uma linha copiada ou esquecida.",
       fix: "Apague uma das duas atribuições de '$1', ou dê à segunda o sinal a que se destinava." },
+  },
+  {
+    id: 'early-read', check: 'early-read', re: /^Variable <(.+?)> is read before it is assigned in a combinational block/,
+    en: { explain: "A combinational block runs from its first line each time an input changes. Here it uses '$1' before it gives it a value, so the simulation uses the value that the run before left in '$1'. A circuit with no clock cannot keep it: there '$1' is the value given further down. The simulation and the circuit then differ.",
+      fix: "Assign '$1' before the line that reads it. If you do want the earlier value, keep it in a register: assign '$1' in a clocked block." },
+    pt: { explain: "Um bloco combinatório corre desde a primeira linha de cada vez que uma entrada muda. Aqui usa '$1' antes de lhe dar um valor, por isso a simulação usa o valor que a execução anterior deixou em '$1'. Um circuito sem relógio não o pode guardar: nele '$1' é o valor dado mais abaixo. A simulação e o circuito são então diferentes.",
+      fix: "Atribua '$1' antes da linha que o lê. Se quer mesmo o valor anterior, guarde-o num registo: atribua '$1' num bloco com relógio." },
   },
   {
     id: 'comb-loop', check: 'comb-loop', re: /form a combinatorial loop: (.+)\.$/,

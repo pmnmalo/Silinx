@@ -183,7 +183,7 @@ comments, its ports and generics with their comments, and the project's own text
 
 Check Syntax and the HDL editor, as you type, also look for what usually goes wrong: a latch inferred, an incomplete
 sensitivity list, a combinational loop, an output never assigned, some bits of a signal or an output never assigned, a
-signal never used, a clock used as data, a `case` without `others`. Each common message has an **Explanation** and a **How to fix**, in English or Portuguese, for
+signal never used, a clock used as data, a `case` without `others`, a variable that a combinational block reads before it assigns it. Each common message has an **Explanation** and a **How to fix**, in English or Portuguese, for
 beginners. *Edit ▸ Design Checks* turns the warnings off; a comment `-- silinx: ignore latch` silences one line.
 
 In VHDL they also check the **types**: `if v then` of a vector, `v + 1` of a `std_logic_vector`, `a and b or c` with no

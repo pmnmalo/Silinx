@@ -86,7 +86,7 @@ function outPortsRead(passes) {
   return [...found.values()];
 }
 
-const CHECK = { 'mode-out': 'mode-out', 'mixed-logic': 'operator-brackets', 'declared-operator': 'declared-operator', 'other-overload': 'other-overload', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice', 'port-length': 'port-length', 'component-length': 'port-length' };
+const CHECK = { 'mode-out': 'mode-out', 'mixed-logic': 'operator-brackets', 'declared-operator': 'declared-operator', 'other-overload': 'other-overload', 'choice-static': 'static-choice', 'choice-missing': 'case-choices', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice', 'port-length': 'port-length', 'component-length': 'port-length' };
 const checkOf = rule => CHECK[rule] || 'expression-type';
 /** The rule's errors and warnings added (`add`: designChecks'), but on a line where another rule has said an error already:
  *  one mistake, one message. `insts`: the design's instances; `lint`: its warnings too; `taken(file, line)`. */
