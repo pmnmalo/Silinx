@@ -3,6 +3,7 @@
 //   list     the owner's: its versions' rows, newest first (LIST_MAX at most), as JSON: every participant's Versions…
 //   done     the owner's: what the last request made, as JSON ({ nonce, kind, by, ok, line, result }), and its line for
 //            everyone's console
+//   two      the owner's: a file that two people renamed at once, { from, to: [path, path] } (#12286), for everyone's console
 //   request  an editor's: Save Version… or a restore it asks for ({ nonce, kind: 'save' | 'restore', by, label?, id?,
 //            path? }), as JSON. An editor's edit, signed (core/collab-room.js): a viewer cannot make one, whatever its
 //            awareness says of its role. The owner does it (its versions, its project: the restore's writes reach
@@ -144,6 +145,22 @@ export function doneOf(doc, { owner } = {}) {
   if (!d || typeof d !== 'object' || !str(d.nonce, 64) || !['save', 'restore'].includes(d.kind)) return null;
   return { nonce: d.nonce, kind: d.kind, by: clean(d.by, NAME_MAX), ok: d.ok === true, line: clean(d.line, LINE_MAX), result: d.result && typeof d.result === 'object' ? d.result : null };
 }
+/** A file renamed by the owner and an editor at once (#12286), said to everyone: `from`, and the two it is now. */
+export function putTwoFiles(doc, from, to) { doc.getMap(VERSIONS_ROOT).set('two', JSON.stringify({ from, to })); }
+/** Each of them (fn({ from, to })), at every participant's, the owner's word alone (owner(): as watchDone's): off(). */
+export function watchTwoFiles(doc, fn, { owner = () => undefined } = {}) {
+  const m = doc.getMap(VERSIONS_ROOT);
+  const on = ev => {
+    const o = ev.keysChanged.has('two') ? owner() : null;
+    if (o === null || !byOwner(doc, 'two', o)) return;
+    const v = parse(m.get('two'));
+    if (v && typeof v === 'object' && sharedPath(v.from) && Array.isArray(v.to) && v.to.length === 2 && v.to.every(p => sharedPath(p))) fn({ from: v.from, to: [...v.to] });
+  };
+  m.observe(on);
+  return () => m.unobserve(on);
+}
+/** What it says. */
+export const twoFilesText = ({ from, to }) => `WARNING: ${from} was renamed by two people at once and is two files now: ${to[0]} and ${to[1]}. Delete the one that is not wanted: an HDL module in both is in the project twice.`;
 /** Each new answer of the owner's (fn(done)), at every participant's (owner(): its client, null: not known yet): off(). */
 export function watchDone(doc, fn, { owner = () => undefined } = {}) {
   const m = doc.getMap(VERSIONS_ROOT);

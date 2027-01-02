@@ -132,6 +132,7 @@ export const COLLAB_PT_PATTERNS = [
     'Segue $1 aluno(s), só de leitura. Cada um vê o seu nome entre quem está no seu projeto, e nada dos outros.'],
   [/^(\d+) more…$/, 'Mais $1…'],   // (the Collaboration tab's participants folded, #4643)
   [/^Read-only, following (.+)'s project$/, 'Só de leitura, a seguir o projeto de $1'],
+  [/^WARNING: (.+) was renamed by two people at once and is two files now: (.+) and (.+)\. Delete the one that is not wanted: an HDL module in both is in the project twice\.$/, 'AVISO: $1 foi mudado de nome por duas pessoas ao mesmo tempo e é agora dois ficheiros: $2 e $3. Apague o que não quiser: um módulo HDL nos dois está duas vezes no projeto.'],
   [/^Sharing \((\d+)\)$/, 'A partilhar ($1)'],
   [/^Through the relay at (.+)\.$/, 'Através do retransmissor em $1.'],
   // (#4742: a link's relay neither this Silinx's nor this browser's)

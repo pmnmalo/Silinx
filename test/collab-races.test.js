@@ -103,6 +103,8 @@ const FOUND = [
   ['a file the owner deletes as an editor renames it: what the owner still types in it is in the renamed one, its document closed (#12001)', 'files', 'c289', [1, 2, 5, 6]],
   ['another program\'s change of a drawing an editor renames as it is being written is in the renamed one (#12001)', 'everything', 'c47', [3, 6, 7, 8]],
   ['another program\'s change of a drawing changed since an editor renamed it is in the renamed one (#12001)', 'everything', 'c47', [1, 3, 4, 7, 8]],
+  ['an editor\'s change of a drawing, their rename of it refused for another program\'s write, is in its file (#12284)', 'everything', 'c47', [1, 3, 6, 7, 8]],
+  ['what the owner draws in a drawing opened just after an editor renamed it is in the renamed one (#12285)', 'everything', 'c123', [1, 2, 3]],
   ['an editor renames a drawing\'s HDL, then the drawing: it names its HDL (#12001)', 'files', 'c166', [2, 7]],
   ['two people make a new file of one name at once: both are there, one beside the other (#12139)', 'files', 'c75', [9, 10]],
   ['a new file of a name the owner has just taken is beside the owner\'s (#12139)', 'files', 'c75', [8, 9, 10]],
@@ -148,6 +150,53 @@ test('an editor bound again after a while: only what was typed in it since its f
     assert.equal(yt.toString(), `two three first notes\n${typed}end\nlast\n`);
     assert.equal(value(), yt.toString());
   }
+});
+
+for (const early of [400, 240, 80, -400]) test(`a drawing the owner opens ${Math.abs(early)} ms ${early > 0 ? 'before' : 'after'} the search's moment, an editor having renamed it: one file, what the owner draws in it, its tab closed (#12285)`, async () => {
+  const actions = sequence('c123', { mix: 'everything' }).filter(a => [1, 2, 3].includes(a.id)).map(a => (a.id === 3 ? { ...a, t: a.t - early } : a));
+  const run = new Run('c123', actions, { mix: 'everything' });
+  try {
+    await run.play();
+    await run.check();
+    assert.deepEqual(told(run.world), [], run.done.join('\n'));
+    const disk = await run.world.disk(), drawings = Object.keys(disk).filter(f => f.endsWith('.fsm.json'));
+    assert.deepEqual([drawings, JSON.parse(disk[drawings[0]]).transitions.length], [['src/m_2.fsm.json'], 4]);
+  } finally { run.world.close(); }
+});
+
+const TWO = (from, a, b) => `WARNING: ${from} was renamed by two people at once and is two files now: ${a} and ${b}. Delete the one that is not wanted: an HDL module in both is in the project twice.`;
+const twoFiles = (r, who) => r.said[who].map(l => l.text).filter(t => t.includes('renamed by two people'));
+test('a file the owner and an editor rename at once is two files, and everyone is told once, with both names (#12286)', async () => {
+  const r = await play('c75', sequence('c75', { mix: 'everything' }).filter(a => [3, 6, 7, 9, 10].includes(a.id)), { mix: 'everything' });
+  assert.deepEqual([...new Set(r.faults.map(f => f.kind))], ['twice'], told(r).join('\n'));
+  for (const who of ['Ana', 'Rui', 'Lia']) assert.deepEqual(twoFiles(r, who), [TWO('notes.txt', 'notes_9.txt', 'other/notes.txt')], who);
+});
+
+test('a name the owner changed, used again by an editor for a new file, then renamed: nobody is told of two files (#12286)', async () => {
+  const run = new Run('again', [], {}), P = 'lab';
+  try {
+    await run.start();
+    const ana = run.people.get('Ana').page, rui = run.people.get('Rui').page, files = async () => Object.keys(await run.world.disk()).filter(f => /^(notes|other|third)/.test(f)).sort();
+    const shared = () => [...ana.doc().getMap('files').keys()].filter(f => /^(notes|other|third)/.test(f)).sort();
+    await run.go(() => ana.api.renameFile(P, 'notes.txt', 'other.txt'), 20000);
+    await run.go(null, 8000);
+    await run.go(() => rui.api.writeFile(P, 'notes.txt', 'new\n'), 20000);
+    await run.go(null, 8000);
+    assert.deepEqual([await files(), shared()], [['notes.txt', 'other.txt'], ['notes.txt', 'other.txt']]);
+    await run.go(() => rui.api.renameFile(P, 'notes.txt', 'third.txt'), 20000);
+    await run.go(null, 8000);
+    assert.deepEqual(await files(), ['other.txt', 'third.txt']);
+    for (const p of [ana, rui]) assert.deepEqual(p.said.filter(l => l.text.includes('renamed by two people')), []);
+    assert.deepEqual(run.world.faults, []);
+  } finally { run.world.close(); }
+});
+
+test('what an editor types just before renaming a file the owner has just renamed is in the file of theirs, the owner\'s open editor closing since (#12287)', async () => {
+  const r = await play('c62', sequence('c62', { mix: 'files' }).filter(a => [1, 2, 3, 4, 5, 9, 10, 11].includes(a.id)), { mix: 'files' });
+  // (two files, each with the whole text, #12286)
+  assert.deepEqual([...new Set(r.faults.map(f => f.kind))], ['twice'], told(r).join('\n'));
+  assert.deepEqual(r.faults.filter(f => !/notes_2\.txt, notes_11\.txt$/.test(f.text)), []);
+  for (const who of ['Ana', 'Rui']) assert.deepEqual(twoFiles(r, who), [TWO('notes.txt', 'notes_2.txt', 'notes_11.txt')]);
 });
 
 test('a drawing given to its editor and saved goes to the others, and what they added since stays (#11984)', async () => {

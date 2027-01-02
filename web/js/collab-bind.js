@@ -74,7 +74,7 @@ function bindEditor(editor, ytext) {
  *  unbind }); one whose document closed, whose file's Y.Text changed (a rename, the project published again) or that
  *  may no longer be edited, unbound (all its editor has is shared then, nothing left to put when it is bound again; mine: the owner's page, whose text not saved is kept; ready(d): whether it may be bound now). */
 export function keepBound(bound, docs, files, editable, { mine = false, ready = () => true } = {}) {
-  for (const [d, b] of bound) if (!docs.includes(d) || files.get(d.path) !== b.yt || !editable(d.path)) { b.unbind(); bound.delete(d); d.liveBound = false; if (!mine) d.editor?.markClean?.(); }
+  for (const [d, b] of bound) if (!docs.includes(d) || files.get(d.path) !== b.yt || !editable(d.path)) { b.unbind(); bound.delete(d); d.liveBound = false; d.followed = d.editor?.getValue(); if (!mine) d.editor?.markClean?.(); }
   for (const d of docs) {
     if (bound.has(d) || !d.editor?.view || !d.path || !editable(d.path) || !ready(d)) continue;
     const yt = files.get(d.path);

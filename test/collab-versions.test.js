@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
-import { publishVersions, docVersions, putRequest, requestOf, watchRequests, handleRequest, answerRequest, putDone, doneOf, watchDone, requestLimits, REQUEST_LIMITS, REQUESTS_REFUSED } from '../core/collab-versions.js';
+import { publishVersions, docVersions, putRequest, requestOf, watchRequests, handleRequest, answerRequest, putDone, doneOf, watchDone, putTwoFiles, watchTwoFiles, requestLimits, REQUEST_LIMITS, REQUESTS_REFUSED } from '../core/collab-versions.js';
 
 function pair() {
   const owner = new Y.Doc(), editor = new Y.Doc();
@@ -146,4 +146,21 @@ test('#11426 answerRequest: at the line an editor reads, the owner\'s list has t
   assert.deepEqual(at, [['Rui saved version 2: mine.', ['2', '1']]]);
   await answerRequest(owner, ask('n-2'), { save, list: async () => { throw new Error('offline'); } });
   assert.deepEqual(at[1], ['Rui saved version 3: mine.', ['2', '1']]);
+});
+
+test('#12286 a file renamed by two at once, told to everyone: the owner\'s word alone, its paths checked', () => {
+  const owner = new Y.Doc(), rui = new Y.Doc(), eva = new Y.Doc(), got = [];
+  const send = (from, to) => Y.applyUpdate(to, Y.encodeStateAsUpdate(from, Y.encodeStateVector(to)), 'remote');
+  const off = watchTwoFiles(eva, v => got.push(v), { owner: () => owner.clientID });
+  putTwoFiles(owner, 'src/a.vhd', ['src/b.vhd', 'src/c.vhd']);
+  send(owner, eva);
+  assert.deepEqual(got.splice(0), [{ from: 'src/a.vhd', to: ['src/b.vhd', 'src/c.vhd'] }]);
+  send(owner, rui);
+  putTwoFiles(rui, 'src/a.vhd', ['src/x.vhd', 'src/y.vhd']);   // (an editor's, not the owner's)
+  send(rui, eva);
+  assert.deepEqual(got, []);
+  send(rui, owner);
+  for (const to of [['../x.vhd', 'src/c.vhd'], ['src/b.vhd']]) { putTwoFiles(owner, 'src/a.vhd', to); send(owner, eva); }
+  assert.deepEqual(got, []);
+  off();
 });

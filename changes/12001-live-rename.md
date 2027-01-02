@@ -7,3 +7,10 @@ In detail:
 - **A file an editor renames or deletes (#12001)** without having seen the last change someone made in it lost that change when the owner had made it,
   or when it was on the owner's disk already. It is now put in the renamed file, or kept in `<name>.late.<ext>`, and said; the owner is
   no longer asked about the file, nor does their autosave make it again under its old name.
+- **A drawing an editor renames as another program writes it (#12284):** when that rename could not be made, what the editor had drawn before it was shown to
+  everyone and never written in the file. It is now.
+- **A drawing the owner opens just after an editor renamed it (#12285):** what the owner drew made the file again under its old name, two drawings
+  with one HDL file. It now goes into the renamed one.
+- **A file the owner and an editor rename at the same moment (#12286, #12287):** it is two files, one of each name, everyone is told both names in
+  the Console, and what the editor typed just before
+  renaming it is in theirs, whatever the owner's open editor had.

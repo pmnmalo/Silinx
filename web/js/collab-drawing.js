@@ -108,7 +108,7 @@ function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () =
  *  one whose document closed, whose structure changed (the drawing put again) or that may no longer be edited,
  *  unbound. */
 export function keepDrawingsBound(bound, docs, doc, editable, opts = {}) {
-  for (const [d, b] of bound) if (!docs.includes(d) || drawingMap(doc, d.path) !== b.ymap || !editable(d.path) || !editorOf(d)) { b.unbind(); bound.delete(d); d.liveBound = false; }
+  for (const [d, b] of bound) if (!docs.includes(d) || drawingMap(doc, d.path) !== b.ymap || !editable(d.path) || !editorOf(d)) { d.followed = editorOf(d) ? structuredClone(modelOf(editorOf(d))) : null; b.unbind(); bound.delete(d); d.liveBound = false; }
   for (const d of docs) {
     if (bound.has(d) || !d.path || !editorOf(d) || !editable(d.path) || !(opts.ready?.(d) ?? true)) continue;
     const b = bindDrawing(d, doc, d.path, opts);

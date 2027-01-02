@@ -48,6 +48,7 @@ import { linkField } from './link-field.js';
 import { SHARE_WIDTH, howRow, shareTitle } from './share-how.js';
 import { ownerActivity } from './collab-activity.js';
 import { shareVersions } from './collab-versions.js';
+import { putTwoFiles, twoFilesText } from '/core/collab-versions.js';
 import { TRACK_MS, soon, trackOnEvents } from '/core/collab-pace.js';
 import { collabLog } from './collab-log.js';
 import { filesState } from './state-files.js';
@@ -194,7 +195,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   const late = lateEdits(doc, { bases, write: (path, kind) => writeLate(path, kind), say: text => collabLog(`${text}.`, 'info'), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), kept: resumed?.late ?? [], waiting: resumed?.waiting?.dirty ?? [], edited: !!resumed && (resumed.waiting?.edited ?? true),
     // (#12001: an editor renamed or deleted a file open here: saved no more, which would make it again; what is typed in it until it
     // closes is put where the file is, or beside it: project-watch.js reloadDoc)
-    went: path => { for (const d of docsState.docs) if (d.path === path && !d._went) { d._went = { save: d.save, typed: () => { const e = !d.editor && !d.fileText && editorOf(d), t = d.editor ?? d.fileText; if (t || e) late.typed(path, t ? t.getValue() : drawingText(path, modelOf(e))); } }; d.save = null; clearTimeout(d._autosave); } } });
+    went: path => openWent(late, path) });
   const disk = await readAll(project);
   // (a page loaded again: what was not written on the disk yet first, then the disk's: resumeWaiting, #12008)
   const todo = resumed ? takeUp(doc, disk.files, resumed.waiting, { bases, editable: editableHere }) : publishProject(doc, { ...disk, owner: name, bases });
@@ -209,7 +210,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   const base = location.origin + location.pathname, pub = hostKey?.pub ?? null;
   // (#4643: the way chosen; a relay of the browser edition's is the Cloudflare one: hosted, Live's choice, or a Worker's)
   const mode = shareMode({ hosted: !!host, relay: other, cloudflare: !!other && (!!host || workersRelay(other)) });
-  share = { name, project, session, doc, theirs: new Set(), waiting: new Map(), unchecked: new Set(), touched: new Set(), mine: new Map(), refusals: new Map(), made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late, sent: new Map() };
+  share = { name, project, session, doc, theirs: new Set(), waiting: new Map(), unchecked: new Set(), touched: new Set(), left: new Set(), moved: new Map(), out: new Set(), mine: new Map(), refusals: new Map(), made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late, sent: new Map() };
   Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), refusals: path => share?.refusals?.get(path)?.n ?? 0, checked: path => (share?.waiting.get(path) && share.unchecked.has(path) ? decided(share, path) : null), pulled, took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
   share.saves = ownSaves();   // (#11389)
   ({ restore: share.restore, orig: share.orig } = hookApi(project, doc, share));
@@ -376,9 +377,30 @@ function bindOpen() {
 
 // the editor in front and its cursor, and the owner's activity (#4002), for the followers; another project opened:
 // sharing stops
+const openWent = (late, path) => {
+  for (const d of docsState.docs) if (d.path === path && !d._went) { d._went = { save: d.save, typed: () => { const e = !d.editor && !d.fileText && editorOf(d), t = d.editor ?? d.fileText;
+    if (!t && !e) return;
+    // (one that no longer follows the shared file, or did not yet: what it has of its own, from there on, #12287)
+    const now = t ? t.getValue() : drawingText(path, modelOf(e));
+    const from = d.followed ?? d.editor?.cleanText() ?? d.had ?? null;
+    late.typed(path, now, null, d.liveBound ? null : typeof from === 'string' || !from ? from : drawingText(path, from));
+    d.followed = now;
+  } }; d.save = null; clearTimeout(d._autosave); }
+};
+// (one opened since, that rename or deletion not made in the folder yet: the same, #12285; or made, its tab come just after the others' were closed: closed too)
+function openedLate(s) {
+  const open = docsState.docs.filter(d => d.path && docFile(s.doc, d.path) === null && ![...s.doc.getMap('files').keys()].some(f => foldName(f) === foldName(d.path)));
+  for (const ev of open.length ? s.queue.waiting() : []) for (const c of ev.changes) if (c.kind === 'deleted' && open.some(d => d.path === c.path)) openWent(s.late, c.path);
+  for (const { path } of open) if (s.out.has(path) && !filesState.fileTree?.includes(path)) {
+    s.out.delete(path);
+    openWent(s.late, path);
+    import('./project-watch.js').then(m => m.applyChanges({ project: s.project, changes: [{ path, kind: 'deleted' }], by: 'an editor', own: true })).catch(() => {}).finally(() => s.out.add(path));
+  }
+}
 function track() {
   if (!share) return;
   if (S.project?.name !== share.project) { stopSharing(`Stopped sharing "${share.project}": another project was opened.`); return; }
+  openedLate(share);
   bindOpen();
   const d = docsState.active, path = d?.path || (/^(sch|asm|tt|fsm|pn):/.test(String(d?.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
   const c = path && d.editor?.getCursor ? d.editor.getCursor() : null;
@@ -402,12 +424,22 @@ async function resync() {
   if (s.queue) return s.queue.again();
   return publishDisk(s);
 }
+// (the drawings whose change was left to an editor's rename or deletion of them, `s.left`: that one not taken, the file stays, and its change has its turn, #12284)
+function stayed(s) {
+  for (const [from, m] of s.moved) { if (docFile(s.doc, from) === null) m.out = true; else if (m.out) s.moved.delete(from); }
+  for (const path of s.out) if (docFile(s.doc, path) !== null) s.out.delete(path);   // (a new file of that name since)
+  for (const path of [...s.left]) {
+    s.left.delete(path);
+    if (docFile(s.doc, path) !== null && drawingModel(s.doc, path)) drawingEdits(s, [path]);
+    else if (!s.waiting.get(path)) checkedNow(s, path);
+  }
+}
 async function publishDisk(s, fresh = () => true) {
   // (#9491: a file whose bound editor has text not saved yet: the document's, which has it, kept; what another program
   // wrote in that file is asked about, project-watch.js reloadDoc, as in a project not shared, an editor's change kept until then; but one with an editor's
   // change refused, s.refused, always the disk's: it leaves that text not saved in the owner's editor too, whose save has no gate)
   const unsaved = () => new Set(docsState.docs.filter(d => d.path && ((s.bound.has(d) && (d.dirty || d._saving)) || d._asking) && !s.refused?.has(d.path)).map(d => d.path));
-  try { const all = await readAll(s.project); if (share === s && fresh()) { publishProject(s.doc, { ...all, owner: s.name, bases: s.bases, unsaved: unsaved(), merged: p => editableHere(p) && !s.refused?.has(p) }); s.refused = null; s.late.synced(); } } catch { /* the next change reads it */ }
+  try { const all = await readAll(s.project); if (share === s && fresh()) { publishProject(s.doc, { ...all, owner: s.name, bases: s.bases, unsaved: unsaved(), merged: p => editableHere(p) && !s.refused?.has(p) }); s.refused = null; s.late.synced(); stayed(s); } } catch { /* the next change reads it */ }
 }
 
 // the page's own changes of the project, into the document as they are made (the functions of api.js wrapped while
@@ -471,7 +503,7 @@ function hookApi(project, doc, s) {
   // (#11389: an editor's change reads the file before a save or after it, never during one)
   api.writeFile = (name, path, text, opts) => (mine(name) ? s.saves.save(path, () => save(name, path, text, opts)) : orig.writeFile(name, path, text, opts));
   api.saveProject = async (name, pj) => { const r = await orig.saveProject(name, pj); if (mine(name)) { putProject(doc, pj); resync(); } return r; };
-  api.renameFile = async (name, from, to) => { const r = await orig.renameFile(name, from, to); if (mine(name)) resync(); return r; };
+  api.renameFile = async (name, from, to) => { const r = await orig.renameFile(name, from, to); if (mine(name)) { s.moved.set(from, { to, out: false }); resync(); } return r; };
   api.deleteFile = async (name, path, opts) => { const r = await orig.deleteFile(name, path, opts); if (mine(name)) resync(); return r; };
   api.commitChange = undefined;   // (Rename Module's one request, #11544: made step by step, each into the document)
   return { restore: () => Object.assign(api, real), orig };
@@ -489,6 +521,16 @@ const quietly = fn => history.unrecorded(fn);
 // (a file's text on the disk, read while no save of the owner's writes it, #11389; how many of them have begun, #11391)
 const diskOf = s => ({ text: p => s.saves.read(p, () => api.readFile(s.project, p)), saves: s.saves.begun });
 
+// (an editor renamed a file that the owner had just renamed, `s.moved`, its folder's too: each name is a file, and everyone is told, #12286)
+function twoNames(s, renames, written) {
+  for (const [from, to] of renames) for (const [was, { to: now }] of s.moved) {
+    const mine = was === from ? now : from.startsWith(`${was}/`) ? now + from.slice(was.length) : null;
+    if (!mine || mine === to || !written.includes(to)) continue;
+    const two = { from, to: [mine, to] };
+    collabLog(twoFilesText(two), 'warn');
+    putTwoFiles(s.doc, two.from, two.to);
+  }
+}
 // what the editors change (the document's remote transactions, core/collab-files.js applyEdits): a text file's, written
 // to the disk (its open editor, bound, shows it already); a file created, deleted or renamed and the project's
 // description (#4418: New Source…, Remove from Project, Delete File…, Rename…, Set as Top Module…), written too, the
@@ -523,6 +565,8 @@ async function onEdits(s, ev) {
   };
   const r = await applyEdits(s.doc, ev, store, { generated: new Set(Object.keys(designState.hdlToSch || {})), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), wrote: s.late.written, over: s.late.typed });
   for (const p of r.gone ?? []) s.theirs.add(p);
+  twoNames(s, ev.renames ?? [], r.written);
+  for (const p of r.removed) s.out.add(p);   // (gone from the folder: openedLate)
   if (share !== s) return false;
   // (removed by an editor, and by the owner too a moment before: gone from the disk already, its document here closed as the others are)
   const open = ev.changes.filter(c => c.kind === 'deleted' && !r.removed.includes(c.path) && docsState.docs.some(d => d._went && d.path === c.path)), tree = open.length ? (await asIs(s.project)).fileTree ?? [] : [];
@@ -632,7 +676,7 @@ function drawingEdits(s, paths) {
   const count = n => { for (const p of paths) s.waiting.set(p, (s.waiting.get(p) ?? 0) + n); };
   count(1);
   for (const p of paths) { s.unchecked.add(p); s.touched.add(p); }
-  drawingWrite(s, () => onDrawingEdits(s, paths).then(() => { for (const p of paths) if (s.waiting.get(p) === 1) checkedNow(s, p); }).finally(() => count(-1)));
+  drawingWrite(s, () => onDrawingEdits(s, paths).then(() => { for (const p of paths) if (s.waiting.get(p) === 1 && !s.left.has(p)) checkedNow(s, p); }).finally(() => count(-1)));
 }
 // (before the sharing ends, no save being checked after it: the editors' last changes of the drawings checked and written, a few seconds at most;
 // one still not checked then, which its open editor shows, put back)
@@ -690,7 +734,7 @@ async function onDrawingEdits(s, paths) {
   let undo = false, gone = false;
   for (const path of paths) {
     if (share !== s) return;
-    if (docFile(s.doc, path) === null && (isShared(s.doc, path) || !drawingHere(path))) { gone = true; continue; }   // (renamed or deleted by an editor: its change is taken where it is, #12001)
+    if (docFile(s.doc, path) === null && (isShared(s.doc, path) || !drawingHere(path))) { gone = true; s.left.add(path); continue; }   // (renamed or deleted by an editor: its change is taken where it is, #12001)
     // (its file gone from the disk meanwhile: core/collab-late.js puts the change where it is, once published again, #9376)
     if (!drawingHere(path) && s.bases.has(path)) { gone = true; continue; }
     if (!drawingHere(path) || !drawingModel(s.doc, path)) { undo = true; continue; }
