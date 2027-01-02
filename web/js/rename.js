@@ -188,6 +188,7 @@ async function renameSource(from, to, oldMod, newMod) {
     await reloadProject(false);
     markStale();
     if (to && to !== from) appLog(`Rename: ${from} → ${to}.`, 'ok');
+    if (to && to !== from) await (await import('./drawing-check.js')).checkRenamed(to);
     if (reopen) await reopenTouched(reopen);
   } catch (e) {
     unwatch(reopen);

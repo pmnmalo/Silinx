@@ -9,6 +9,7 @@ import { api } from './api.js';
 import { S } from './app.js';
 import { appLog as log } from './console.js';   // (the application's lines, translated, #4729)
 import { pageStore, serialDrawings } from './page-store.js';
+import { filesState } from './state-files.js';
 
 // (a drawing with errors said once while the project is open, as its folder changes: path -> why)
 const said = new Map();
@@ -39,6 +40,14 @@ export function checkProjectDrawings({ only = null, live = false, make = false }
     }
     return r;
   });
+}
+
+/** The drawing at `at`, or those of the folder there, checked once renamed (#12230): one that another program or an editor of the
+ *  shared project changed while its rename was being done has its HDL made from it as it is now, said; the project read again then. */
+export async function checkRenamed(at) {
+  const { drawingsAt } = await import('/core/drawing-sync.js'), only = drawingsAt(filesState.fileTree, at);
+  const r = only.length ? await checkProjectDrawings({ only, live: true }) : null;
+  if (r?.written.length) await (await import('./project.js')).reloadProject(false);
 }
 
 let quiet = null, quietTimer = null;

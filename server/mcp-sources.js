@@ -218,8 +218,12 @@ export const SOURCE_TOOLS = [
       if (device) for (const f of (await P.fileTree(name)).filter(f => VIEW_RE.test(f))) {
         try { if (JSON.parse(await P.readFile(name, f)).generatedFile?.startsWith(`${b}/`)) links.push(f); } catch { /* not a drawing */ }
       }
+      // (a drawing another program changed meanwhile: its HDL made from it as it is now, as the interface's Rename, #12230)
+      const { checkDrawings, drawingsAt } = await import('../core/drawing-sync.js'), only = drawingsAt(await P.fileTree(name), b);
+      let made = [];   // (a drawing with errors said too; what fails here is a warning, the rename being done)
+      if (only.length) try { made = (await checkDrawings(P, name, { only })).messages; } catch (e) { made = [`WARNING: the drawings' HDL files not checked: ${e.message}`]; }
       const follow = [...(links.length ? [`the link of ${links.join(', ')}`] : []), ...(done.bench ? ['its device on the bench'] : [])];
-      return { text: `Rename: ${a} → ${b}${follow.length ? ` (${follow.join(' and ')} updated)` : ''}.${device ? ` The device ${device.from} renamed ${device.to}, its folder with it.` : ''}`, data: { project: name, from: a, to: b, links } };
+      return { text: `Rename: ${a} → ${b}${follow.length ? ` (${follow.join(' and ')} updated)` : ''}.${device ? ` The device ${device.from} renamed ${device.to}, its folder with it.` : ''}${made.map(m => `\n${m}`).join('')}`, data: { project: name, from: a, to: b, links } };
     },
   },
   {

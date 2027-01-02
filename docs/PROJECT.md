@@ -2085,6 +2085,9 @@ storage, which no other program writes, tells nothing). The folder is looked at 
   Git tracks that are as the last commit has them); the project's other tabs and a shared project's editors keep their own
   lines. So it is when the project is opened while the command starts or runs, as Open and Pull does (#9901). A Git command
   given outside Silinx, or by the MCP server, is another program's.
+- **a drawing changed while it is being renamed** (#12230), by another program or by an editor of the shared project: after Rename, Rename Folder
+  and the MCP's `rename_file`, the drawings that moved are checked against their HDL files as before a run, so the renamed one's HDL is
+  made from it as it is then, and the console says so; one with errors is said, its HDL file left as it was. Those of a device renamed with its folder are checked at the next run.
 - after such a command, an open document with no changes of its own shows the branch's file, with no question, and one of a
   file the branch does not have, or the pull deletes, is closed. In the browser edition, a file the command changes or
   deletes that is edited and saved while GitHub's files come is a conflict: nothing is pulled, and the edit stays (#9524).

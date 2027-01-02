@@ -236,13 +236,12 @@ export class World {
       'i18n.js': { t: x => x },
       'notation.js': { getNotation: () => undefined },
       'project-gate.js': { projectsLeft: () => 0, changing: fn => fn, commandsEnded: async () => {} },
-      'drawing-check.js': { checkWhenQuiet() {} },
       'sim-status.js': { loadSimStatus: async () => {} },
     } });
     Object.assign(page, { n: p.n, window: p.window, S, say, leave: () => { page.gone = true; page.window.document.visibilityState = 'hidden'; } });
     page.load = async () => {
       page.m = {};
-      for (const m of ['state-docs', 'state-files', 'state-design', 'state-sync', 'documents', 'text-doc', 'drawings', 'project', 'project-watch', 'docs-written', 'history', 'history-shared', 'page-store', 'rename', 'fsm-history', 'collab-state', 'collab-resume', 'collab-share', 'collab-follow', 'collab-versions', 'collab-editor']) page.m[m] = await p.load(`${m}.js`);
+      for (const m of ['state-docs', 'state-files', 'state-design', 'state-sync', 'documents', 'text-doc', 'drawings', 'project', 'project-watch', 'docs-written', 'history', 'history-shared', 'page-store', 'rename', 'drawing-check', 'fsm-history', 'collab-state', 'collab-resume', 'collab-share', 'collab-follow', 'collab-versions', 'collab-editor']) page.m[m] = await p.load(`${m}.js`);
       const st = page.m;
       Object.assign(st['state-files'].filesState, { diskTree: [], fileTree: [] });
       Object.assign(st['state-design'].designState, { sources: [], modules: [], viewTexts: {}, symbolFiles: {}, schOwners: {}, hdlToSch: {}, viewModule: {} });
