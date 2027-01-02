@@ -801,7 +801,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   bounds (`return v(n downto 0)`) reads and writes it so, and its result has the length of what it returns (#10547); the
   result of one that writes a signal or an outer variable is compared by its value.
   A function or procedure given a value of a run-time length knows it (#10694): its parameter's `'length`, its bounds, its
-  `'range`, its indexes and what is made of it are the slice's. In the synthesis a loop over them goes over every index the
+  `'range`, its indexes, its slices (an ascending one's too, #12309) and what is made of it are the slice's. In the synthesis a loop over them goes over every index the
   parameter can have, its body where the slice has it; a body that needs the length as a constant (a variable of
   `v'range`, an alias), or that calls itself with a part of what it was given, is made once for each length the slice can
   have, up to 128 bits.

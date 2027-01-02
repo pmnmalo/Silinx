@@ -97,6 +97,21 @@ begin w := not v; for i in w'range loop if w(i) = '1' then n := n + 1; end if; e
   { decl: "function f10(v : std_logic_vector) return integer is begin for i in v'reverse_range loop if v(i) = '1' then return i; end if; end loop; return v'length; end f10;", expr: 'f10(c(4 downto k))', want: (c, k) => { for (let i = k; i < 5; i++) if (c >> i & 1) return i; return 5 - k; } },
 ]));
 
+test("#12309 a slice of an ascending parameter, and a null one of any, as its slice's bounds have them", async () => {
+  const s = 'd(0 to k + 1)', two = (c) => c >> 3, vector = true;   // (d(0) is c(4))
+  const f = (n, e) => `function ${n}(v : std_logic_vector; i, j : integer) return std_logic_vector is begin return ${e}; end ${n};`;
+  await check([
+    { decl: f('a1', 'v(0 to 1)'), expr: `a1(${s}, 0, 0)`, vector, want: (c) => two(c) },
+    { decl: f('a2', "v(v'left to v'left + 1)"), expr: 'a2(d(k to 4), 0, 0)', vector, want: (c, k) => c >> (3 - k) & 3 },
+    { decl: f('a3', "v(v'right - 1 to v'right)"), expr: `a3(${s}, 0, 0)`, vector, want: (c, k) => c >> (3 - k) & 3 },
+    { decl: f('a4', 'v(i to j)'), expr: `'1' & a4(${s}, k, k + 1)`, vector, want: (c, k) => 4 | (c >> (3 - k) & 3) },
+    { decl: f('a5', "'1' & v(1 to 0) & v(0 to 0)"), expr: `a5(${s}, 0, 0)`, vector, want: (c) => 2 | c >> 4 },
+    { decl: f('a6', "'1' & v(0 downto 1) & v(v'left downto v'left)"), expr: 'a6(c(4 downto k), 0, 0)', vector, want: (c) => 2 | c >> 4 },
+    { decl: 'function a7(v : std_logic_vector) return integer is begin if v(0 to 1) = "11" then return 1; end if; return 0; end a7;', expr: `a7(${s})`, want: (c) => +(two(c) === 3) },
+    { decl: f('a8', 'v(0 to 1)(1 to 1)'), expr: `a8(${s}, 0, 0)`, vector, want: (c) => two(c) & 1 },
+  ]);
+});
+
 test('#10694 a function that calls itself with a part of the slice it was given', async () => {
   // (index -1: the call its last turn does not make, bound all the same)
   const text = `library ieee; use ieee.std_logic_1164.all;
