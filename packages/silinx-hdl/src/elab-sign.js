@@ -56,18 +56,22 @@ export function lengthsDiffer(a, b) {
   return a.w !== b.w && !!(own(a) || own(b));
 }
 
-/** VHDL-2008's minimum or maximum (name) of a and b. Vectors compared as numbers (numeric: unsigned, signed, numeric_std_unsigned's) give one as
- *  long as the longer, an integer beside one its type and length; those compared from the left give one of the two, whose length would
- *  be the values' to choose: two lengths are refused (#12262). */
+/** VHDL-2008's minimum or maximum (name) of a and b (#12262). Vectors compared as numbers (numeric: unsigned's and signed's) give one as long as
+ *  the longer, whose length may be known at run time only; an integer beside one is first cut to its length, as numeric_std does. Those compared
+ *  from the left give one of the two, whose length would be the values' to choose: two lengths, or one known at run time only, are refused. */
 export function extremeOf(name, a, b, numeric, loc) {
-  const c = { k: 'bin', o: name === 'minimum' ? '<' : '>', a, b, t: BOOL, meta: true };
-  const vectors = [a, b].filter(n => n.t.kind === 'logic' && !n.t.scalar), w = Math.max(...vectors.map(n => n.t.w));
-  if (vectors.length && !vectors.some(n => n.t.moving || hasLength(n))) {
-    if (!numeric && vectors.some(n => n.t.w !== w)) throw new ElabError(`'${name}' of vectors of different lengths, ${a.t.w} and ${b.t.w}: its result's length would depend on their values; give both the same length`, loc);
-    const t = { ...vecT(w, !!vectors[0].t.s), ...markOf(vectors[0].t) };
-    [a, b] = [a, b].map(n => (vectors.includes(n) && n.t.w === w ? n : fold({ k: 'conv', a: n, ext: !!n.t.s, t })));
+  const vectors = [a, b].filter(n => n.t.kind === 'logic' && !n.t.scalar), w = Math.max(...vectors.map(n => n.t.w)), moving = vectors.some(hasLength);
+  let len = null;
+  if (vectors.length && (moving || !vectors.some(n => n.t.moving))) {
+    if (!numeric && moving) noLength(name, loc);
+    if (!numeric && vectors.some(n => n.t.w !== w)) throw new ElabError(`'${name}' of vectors of different lengths, ${a.t.w} and ${b.t.w}, is not supported; give both the same length`, loc);
+    const t = { ...vecT(w, !!vectors[0].t.s), ...markOf({ ...vectors[0].t, moving: false }) };
+    if (moving) len = vectors.map(lengthOf).reduce(longer);
+    const wide = n => fold({ k: 'conv', a: n, ext: !!n.t.s, t });
+    [a, b] = [a, b].map(n => (!vectors.includes(n) ? (len ? ofLength(wide(n), len, t, t) : wide(n)) : n.t.w === w && !moving ? n : wide(hasLength(n) ? castSlice(n, n.t) : n)));
   }
-  return fold({ k: 'cond', c, a, b, t: a.t });
+  const n = fold({ k: 'cond', c: { k: 'bin', o: name === 'minimum' ? '<' : '>', a, b, t: BOOL, meta: true }, a, b, t: a.t });
+  return len ? ofLength(n, len, { ...vecT(w, !!vectors[0].t.s) }, vectors[0].t) : n;
 }
 
 /** A VHDL concatenation of the vectors and bits `parts`: of its parts' type, signed with a signed one; bare when none names a type. */

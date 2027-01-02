@@ -44,14 +44,17 @@ test('#12256 the values, simulated and synthesized, no warnings', { timeout: 120
 
 // #12262: vectors of two lengths. The values are GHDL's (--std=08), a = "10", b = "0111", c = "01".
 const said = (type, e) => simulate([{ path: 't.vhd', lang: 'vhdl', vhdl2008: true, text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
-entity t is end; architecture r of t is begin process variable a : ${type}(1 downto 0) := "10"; variable b : ${type}(3 downto 0) := "0111"; variable c : ${type}(1 downto 0) := "01";
+entity t is end; architecture r of t is begin process variable a : ${type}(1 downto 0) := "10"; variable b : ${type}(3 downto 0) := "0111"; variable c : ${type}(1 downto 0) := "01"; variable n : integer := 2;
 begin report to_string(${e}); wait; end process; end;
 ` }], 't', { until: 10 });
 test('#12262 unsigned and signed of two lengths: as long as the longer, the value GHDL\'s', () => {
   for (const [type, values] of Object.entries({
     unsigned: { 'minimum(a, b)': '0010', 'minimum(b, a)': '0010', 'maximum(a, b)': '0111', 'maximum(b, a)': '0111', 'minimum(c, b)': '0001', 'maximum(c, b)': '0111',
-      'minimum(2, b)': '0010', 'maximum(2, b)': '0111', 'minimum(a, 3)': '10', 'maximum(a, 3)': '11', 'maximum(a, c)': '10' },
-    signed: { 'minimum(a, b)': '1110', 'minimum(b, a)': '1110', 'maximum(a, b)': '0111', 'minimum(c, b)': '0001', 'minimum(2, b)': '0010', 'minimum(a, c)': '10' },
+      'minimum(2, b)': '0010', 'maximum(2, b)': '0111', 'minimum(a, 3)': '10', 'maximum(a, 3)': '11', 'maximum(a, c)': '10',
+      'maximum(20, b)': '0111', 'minimum(b, 20)': '0100', 'minimum(17, b)': '0001', 'maximum(9, b)': '1001',   // (20 and 17 cut to four bits first)
+      'resize(maximum(a, b(n downto 0)), 6)': '000111', 'resize(c(0 downto 0) & maximum(a, b(n downto 0)), 6)': '001111', 'resize(maximum(b(n downto 0), 12), 6)': '000111' },
+    signed: { 'minimum(a, b)': '1110', 'minimum(b, a)': '1110', 'maximum(a, b)': '0111', 'minimum(c, b)': '0001', 'minimum(2, b)': '0010', 'minimum(a, c)': '10',
+      'minimum(9, b)': '1001', 'maximum(-3, a)': '01', 'resize(minimum(a, b(n downto 0)), 6)': '111110', 'resize(c(0 downto 0) & minimum(b(n downto 0), a), 6)': '111110' },
     std_logic_vector: { 'minimum(a, c)': '01', 'maximum(a, c)': '10', 'maximum(a, "11")': '11', 'minimum("00", a)': '00' },
   })) for (const [e, value] of Object.entries(values)) {
     const r = said(type, e);
@@ -60,9 +63,11 @@ test('#12262 unsigned and signed of two lengths: as long as the longer, the valu
 });
 
 test('#12262 std_logic_vector and bit_vector of two lengths: an error that says why, a literal too', () => {
-  const why = (name, l, r) => `'${name}' of vectors of different lengths, ${l} and ${r}: its result's length would depend on their values; give both the same length`;
+  const why = (name, l, r) => `'${name}' of vectors of different lengths, ${l} and ${r}, is not supported; give both the same length`;
   for (const type of ['std_logic_vector', 'bit_vector']) for (const [e, name, l, r] of [['minimum(a, b)', 'minimum', 2, 4], ['maximum(b, a)', 'maximum', 4, 2], ['maximum(a, "0111")', 'maximum', 2, 4]])
     assert.deepEqual(said(type, e).errors.map(x => x.message ?? x), [why(name, l, r)], `${type} ${e}`);
+  assert.deepEqual(said('std_logic_vector', 'maximum(a, b(n downto 0))').errors.map(x => x.message ?? x),
+    ["'maximum' of a slice whose length is known at run time only is not supported (give the slice bounds a constant apart)"]);
 });
 
 test('#12262 the circuit of two lengths is the simulation\'s, no warnings', { timeout: 120000 }, async () => {
