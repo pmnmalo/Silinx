@@ -7,11 +7,13 @@
 // local server's and the browser edition's alike. Not for a project followed (#3181: its files are its owner's).
 import { api } from './api.js';
 import { S } from './app.js';
-import { appLog as log } from './console.js';   // (the application's lines, translated, #4729)
+import { appLog as log, dropRun } from './console.js';   // (the application's lines, translated, #4729)
 import { pageStore, serialDrawings } from './page-store.js';
 
 // (a drawing with errors said once while the project is open, as its folder changes: path -> why)
 const said = new Map();
+// (the warnings of several drawings that name one HDL file, #12238: a run of their own)
+const TWICE = 'drawings of one HDL file';
 
 /** Every drawing of the open project checked (only: these drawings): the console told what was made again (warnings
  *  for the HDL files changed outside Silinx), the open editors of those files given their text. live: its folder changed
@@ -25,12 +27,13 @@ export function checkProjectDrawings({ only = null, live = false, make = false }
     const { checkDrawings } = await import('/core/drawing-sync.js');
     let r;
     try { r = await checkDrawings(pageStore(), name, { only, make }); } catch (e) { log(`WARNING: the drawings' HDL files not checked: ${e.message}`, 'warn'); return null; }
+    if (make && !only) dropRun(TWICE);   // (this run's alone in the Warnings tab, none once there is one drawing again)
     // (a drawing with errors: said where its HDL is used, Check Syntax and its editor, #303; changed on disk while the
     // project is open, here too, once: its HDL not made, never used)
     for (const x of r.results) {
       if (x.stale && (!live || said.get(x.path) === x.stale)) continue;
       if (x.stale) said.set(x.path, x.stale);
-      for (const m of x.messages) log(m, /^WARNING: /.test(m) ? 'warn' : 'info');
+      for (const m of x.messages) log(m, /^WARNING: /.test(m) ? 'warn' : 'info', x.twice ? { run: TWICE } : {});
     }
     for (const p of [...said.keys()]) if (!r.results.some(x => x.path === p && x.stale)) said.delete(p);
     if (r.written.length) {

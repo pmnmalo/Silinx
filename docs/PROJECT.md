@@ -2078,6 +2078,10 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - Silinx's own writes are never told as such, a version's restore among them (#9255): the page that restores says its own
   line alone, its open documents read again and those of the files it removed closed; the project's other tabs are told
   "Changed in another tab: …", and another program's change made meanwhile is told as any.
+- **two drawings that name the same HDL file** (#12238: a drawing renamed, its old file then written again by another program): each run, whose
+  check makes the HDL file from each in turn, uses the last by name, and warns first, in the interface and in the MCP's tools that
+  run something: `WARNING: <HDL file> is made from 2 drawings, <drawing>, <drawing>: this run uses <drawing>. Remove from the project those you do
+  not want, and run again.` Nothing is refused. Remove of one of them leaves the HDL file in the project, the other's.
 - what a Git command of the page's changes (Pull from GitHub, Switch Branch… and Merge Branch…, #9468) is said with the
   command's name (#9544): "Changed by Pull from GitHub: …", "Changed by Switch Branch: …", "Changed by Merge Branch: …", and
   so are a document reloaded or closed and the question *File Changed on Disk*. Another program's change made at the same

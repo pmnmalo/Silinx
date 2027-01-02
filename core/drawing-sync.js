@@ -194,7 +194,8 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
  *  silinx-sync line's hashes), the others made again (syncDrawing's: an HDL file changed outside Silinx kept in a
  *  version, the drawing winning; a drawing with errors leaves its file, stale, and the flows stop on it). A drawing with
  *  no HDL file in the project is left as it is (adoptDrawing's, as the interface's opening); `make` (a flow's, a badge's,
- *  #7708): a CPU node's drawing's missing code made, deleted code too. only: these drawings. The
+ *  #7708): a CPU node's drawing's missing code made, deleted code too; a flow's, of every drawing, warns of several drawings
+ *  that name one HDL file (twice: their paths, #12238). only: these drawings. The
  *  schematics last (the modules they use made first). Then the modules' symbols put in step with their interfaces, and
  *  the schematics' instances of the modules made again flagged when out of date (core/symbol-sync.js). { results: [{
  *  path, ...syncDrawing's }] (those that did or said something; a symbol file's, a schematic's flagged instances:
@@ -214,7 +215,7 @@ export async function checkDrawings(store, name, { only = null, make = false } =
   const drawings = (await P.fileTree(name)).filter(f => kindOf(f) && (!only || only.includes(f)) && !ownBench(pj, f) && !onBench(f))
     .sort((a, b) => (kindOf(a) === 'sch') - (kindOf(b) === 'sch') || a.localeCompare(b));
   const out = { results: [], written: [], messages: [] };
-  const changed = [];
+  const changed = [], from = new Map();   // (from: an HDL file -> the drawings it is made from, in this order)
   for (const r of await toVhdl2008(P, name, drawings)) {
     out.results.push(r);
     for (const w of [r.path, r.written, r.removed]) if (w && !out.written.includes(w)) out.written.push(w);
@@ -224,11 +225,18 @@ export async function checkDrawings(store, name, { only = null, make = false } =
     // (make: a flow's or a badge's, #7708: a CPU node's drawing whose code is missing, never made or deleted, gets it first;
     // one that cannot be made, its errors or a file in the way, left to its editor and its row)
     const r = await syncDrawing(P, name, f, null, { fast: true, outside: true }) ?? (make ? await made(P, name, f) : null);
+    if (r?.target && !r.stale) from.set(r.target, [...from.get(r.target) ?? [], f]);
     if (!r || (!r.written && !r.removed && !r.messages.length)) continue;
     out.results.push({ path: f, ...r });
     for (const w of [r.written, r.removed]) if (w && !out.written.includes(w)) out.written.push(w);
     out.messages.push(...r.messages);
     if (r.written && !r.stamped) { try { changed.push(JSON.parse(await P.readFile(name, f)).name); } catch { /* not its JSON */ } }
+  }
+  // (a flow's: a file of several drawings has the last one's, #12238)
+  for (const [target, paths] of make && !only ? from : []) if (paths.length > 1) {
+    const messages = [twiceWarning(target, paths)];
+    out.results.push({ path: paths.at(-1), target, written: null, removed: null, stale: null, twice: paths, messages });
+    out.messages.push(...messages);
   }
   // the symbols in step with their modules, the schematics' instances of the modules made again flagged (#5872)
   if (changed.length || (await P.fileTree(name)).some(isSymbolFile)) {
@@ -314,6 +322,8 @@ async function keepVersion(P, name, label) {
   try { return { id: (await P.saveVersion(name, { reason: 'before-regenerate', label, author: 'Silinx' })).version.id }; } catch (e) { return { error: e.message }; }
 }
 
+// the warning of several drawings whose HDL file is the same one (#12238)
+const twiceWarning = (target, paths) => `WARNING: ${target} is made from ${paths.length} drawings, ${paths.join(', ')}: this run uses ${paths.at(-1)}. Remove from the project those you do not want, and run again.`;
 // the warning of an HDL file changed outside Silinx, made again from its drawing (#5872)
 function editedWarning(target, path, kept) {
   const where = kept.id ? `the changed file is kept in version ${kept.id} ("${editedLabel(target)}")` : `the changed file could not be kept in a version: ${kept.error}`;
