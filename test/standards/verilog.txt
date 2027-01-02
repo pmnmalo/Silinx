@@ -1,0 +1,1485 @@
+--# num-ext | 3.5.1 | legal | x and z at the left extend, a cut value
+module t;
+initial begin
+#1;
+$display("%b", 8'bx);
+$display("%b", 8'bz1);
+$display("%b", 8'bx1);
+$display("%b", 12'hz);
+$display("%b", 8'b1);
+$display("%b", 4'hAB);
+$display("%b", 8'h?1);
+end
+endmodule
+--> sim print xxxxxxxx
+--> sim print zzzzzzz1
+--> sim print xxxxxxx1
+--> sim print zzzzzzzzzzzz
+--> sim print 00000001
+--> sim print 1011
+--> sim print zzzz0001
+
+--# num-pow | 3.5.2 | legal | reals
+module t;
+real r;
+initial begin
+#1;
+r = 1.5; $display("%f %e %g", r, r, r);
+r = 1.2e3; $display("%g", r);
+r = 0.1E-2; $display("%g", r);
+end
+endmodule
+--> sim print 1.500000 1.500000e+00 1.5
+--> sim print 1200
+--> sim print 0.001
+
+--# num-real-nodigit | 3.5.2 | illegal | a real with no digit after its point
+module t;
+real r;
+initial begin
+#1;
+r = 1.; $display("%g", r);
+end
+endmodule
+--> check error 5: expected ';' but found '.'
+
+--# num-real-nolead | 3.5.2 | illegal | a real with no digit before its point
+module t;
+real r;
+initial begin
+#1;
+r = .5; $display("%g", r);
+end
+endmodule
+--> check error 5: unexpected '.' in expression
+
+--# num-digit | 3.5.1 | illegal | a digit its base has not
+module t;
+initial begin
+#1;
+$display("%b", 4'b102);
+end
+endmodule
+--> check error 4: bad number literal 4'b102: '2' is not a binary digit
+
+--# str-esc | 3.6.3 | legal | escapes in strings
+module t;
+initial begin
+#1;
+$display("a\tb\"c\\ \101%%");
+end
+endmodule
+--> sim print a	b"c\ A%
+
+--# id-esc | 3.7.1 | legal | escaped identifiers
+module t;
+reg [3:0] \a+b ; 
+initial begin
+#1;
+\a+b = 5; $display("%d", \a+b );
+end
+endmodule
+--> sim print  5
+
+--# id-dollar | 3.7 | legal | a $ inside a name, names by case
+module t;
+reg a$b, A$B;
+initial begin
+#1;
+a$b = 1; A$B = 0; $display("%b%b", a$b, A$B);
+end
+endmodule
+--> check warning 2: Name conflict (<A$B> and <a$b>, renaming A$B as A$B_rnm0)
+--> sim print 10
+
+--# id-digit | 3.7 | illegal | a name that starts with a digit
+module t;
+reg 2a;
+initial begin
+#1;
+2a = 1;
+end
+endmodule
+--> check error 2: expected identifier but found '2'
+--> check error 5: expected identifier but found '2'
+
+--# id-res | 3.7.2 | illegal | a reserved word as a name
+module t;
+reg wire;
+initial begin
+#1;
+$display("x");
+end
+endmodule
+--> check error 2: expected identifier but found ';'
+
+--# attr | 3.8 | legal | attributes
+module t;
+(* keep = 1 *) reg a; (* full_case, x = "s" *) reg b;
+initial begin
+#1;
+a = 1; $display("%b", a);
+end
+endmodule
+--> sim print 1
+
+--# comment | 3.3 | legal | comments, not nested
+module t;
+/* a // b */ reg a; // c /* d
+initial begin
+#1;
+a = 1; $display("%b", a);
+end
+endmodule
+--> sim print 1
+
+--# init-reg | 4.2.2 | legal | the first values: x, z, 0.0
+module t;
+reg r; wire w; integer i; real q; tri0 a; tri1 b; time t1; supply0 s0; supply1 s1;
+initial begin
+#1;
+$display("%b %b %b %f %b %b %b %b", r, w, i, q, a, b, s0, s1);
+end
+endmodule
+--> check warning 2: Signal <r> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+--> check warning 2: Signal <w> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+--> check warning 2: Signal <i> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+--> check warning 2: Signal <q> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+--> check warning 2: Signal <a> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+--> check warning 2: Signal <b> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+--> sim print x z xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 0.000000 0 1 0 1
+
+--# vec-dir | 4.3 | legal | vectors of both directions, with negative bounds
+module t;
+reg [0:3] a; reg [3:0] b; reg [-1:2] c;
+initial begin
+#1;
+a = 4'b1000; b = a; c = b; $display("%b %b %b %b", a[0], b[3], c[-1], c[2]);
+end
+endmodule
+--> sim print 1 1 1 0
+
+--# vec-oob | 5.2.1 | legal | a bit out of range is x, written it does nothing
+module t;
+reg [3:0] a; integer i;
+initial begin
+#1;
+a = 4'b1111; i = 7; $display("%b", a[i]); a[i] = 0; $display("%b", a); i = 1'bx; $display("%b", a[i]);
+end
+endmodule
+--> sim print x
+--> sim print 1111
+--> sim print x
+
+--# part-idx | 5.2.1 | legal | an indexed part select
+module t;
+reg [15:0] a; integer i;
+initial begin
+#1;
+a = 16'hABCD; i = 4; $display("%h %h", a[i +: 4], a[i+7 -: 8]); a[i +: 4] = 0; $display("%h", a);
+end
+endmodule
+--> sim print c bc
+--> sim print ab0d
+
+--# part-oob | 5.2.1 | legal | a part partly out of range
+module t;
+reg [7:0] a; integer i;
+initial begin
+#1;
+a = 8'hFF; i = 6; $display("%b", a[i +: 4]);
+end
+endmodule
+--> sim print xx11
+
+--# part-rev | 5.2.1 | illegal | a part select against its direction
+module t;
+reg [7:0] a;
+initial begin
+#1;
+a = 8'hFF; $display("%b", a[0:3]);
+end
+endmodule
+--> check error 5: part-select [0:3] of 'a' in the opposite order of its range [7:0]
+
+--# mem | 4.9 | legal | memories, arrays of several dimensions
+module t;
+reg [7:0] m [0:3]; reg [3:0] n [0:1][0:2]; integer i;
+initial begin
+#1;
+for (i = 0; i < 4; i = i + 1) m[i] = i * 3; n[1][2] = 9; $display("%d %d %d %b", m[2], n[1][2], m[2][1], m[9]);
+end
+endmodule
+--> sim print   6  9 1 xxxxxxxx
+
+--# param-assign | 4.10 | illegal | a parameter assigned
+module t;
+parameter P = 1;
+initial begin
+#1;
+P = 2;
+end
+endmodule
+--> check error 5: cannot assign to 'P'
+
+--# localparam-over | 4.10.2 | illegal | a localparam given by an instance
+module c(output q); localparam L = 1; assign q = L; endmodule
+module t; wire a; c #(.L(0)) u (a); endmodule
+--> check error 2: module 'c' has no parameter 'L'
+
+--# op-prec | 5.1.2 | legal | precedence
+module t;
+initial begin
+#1;
+$display("%b", 1 + 2 << 1);
+$display("%b", 8'd3 & 8'd1 == 8'd1);
+$display("%b", 1 ? 2 : 0 ? 3 : 4);
+$display("%b", !1'b0 && 1'b0 || 1'b1);
+$display("%b", 4'b1010 ^ 4'b0110 & 4'b0011);
+$display("%b", -2 ** 2);
+$display("%b", 2 ** 3 ** 1);
+$display("%b", ~4'b0101 + 4'b1);
+end
+endmodule
+--> sim print 00000000000000000000000000000110
+--> sim print 00000001
+--> sim print 00000000000000000000000000000010
+--> sim print 1
+--> sim print 1000
+--> sim print 00000000000000000000000000000100
+--> sim print 00000000000000000000000000001000
+--> sim print 1011
+
+--# op-arith-x | 5.1.5 | legal | arithmetic with an x is all x
+module t;
+initial begin
+#1;
+$display("%b", 4'b10x1 + 4'b1);
+$display("%b", 4'b1010 * 4'bx);
+$display("%b", 4'd5 / 4'd0);
+$display("%b", 4'd5 % 4'd0);
+end
+endmodule
+--> sim print xxxx
+--> sim print xxxx
+--> sim print xxxx
+--> sim print xxxx
+
+--# op-div | 5.1.5 | legal | / cuts towards zero, % has the sign of the left
+module t;
+integer a;
+initial begin
+#1;
+a = -7; $display("%0d %0d %0d %0d", a / 2, a % 2, 7 % -4, a / 4'd2);
+end
+endmodule
+--> sim print -3 -1 3 2147483644
+
+--# op-rel | 5.1.7 | legal | relations with signs mixed
+module t;
+reg signed [3:0] a; reg [3:0] b;
+initial begin
+#1;
+a = -1; b = 1; $display("%b %b %b %b", a < b, a < 1, a < $signed(b), a < 4'd1);
+end
+endmodule
+--> sim print 0 1 1 0
+
+--# op-eq | 5.1.8 | legal | == and === with x
+module t;
+initial begin
+#1;
+$display("%b", 4'b1x0z == 4'b1x0z);
+$display("%b", 4'b1x0z === 4'b1x0z);
+$display("%b", 4'b10x1 == 4'b0001);
+$display("%b", 4'b1x01 != 4'b0x01);
+$display("%b", 1'bx !== 1'b1);
+end
+endmodule
+--> sim print x
+--> sim print 1
+--> sim print 0
+--> sim print 1
+--> sim print 1
+
+--# op-logic | 5.1.9 | legal | &&,
+module t;
+initial begin
+#1;
+$display("%b", 1'bx && 1'b0);
+$display("%b", 1'bx || 1'b1);
+$display("%b", 1'bx || 1'b0);
+$display("%b", !4'b0x00);
+$display("%b", !4'b1x00);
+end
+endmodule
+--> sim print 0
+--> sim print 1
+--> sim print x
+--> sim print x
+--> sim print 0
+
+--# op-bit | 5.1.10 | legal | the bitwise tables
+module t;
+initial begin
+#1;
+$display("%b", 4'b01xz & 4'b0011);
+$display("%b", 4'b01xz | 4'b0011);
+$display("%b", 4'b01xz ^ 4'b0011);
+$display("%b", 4'b01xz ~^ 4'b0011);
+$display("%b", ~4'b01xz);
+$display("%b", 4'b01xz & 4'bxxxx);
+$display("%b", 4'b01xz | 4'bxxxx);
+end
+endmodule
+--> sim print 00xx
+--> sim print 0111
+--> sim print 01xx
+--> sim print 10xx
+--> sim print 10xx
+--> sim print 0xxx
+--> sim print x1xx
+
+--# op-red | 5.1.11 | legal | reductions
+module t;
+initial begin
+#1;
+$display("%b", &4'b1x11);
+$display("%b", &4'b0x11);
+$display("%b", |4'b0x00);
+$display("%b", |4'b1x00);
+$display("%b", ^4'b1x00);
+$display("%b", ~&4'b1111);
+$display("%b", ~|4'b0000);
+$display("%b", ~^4'b1010);
+$display("%b", ^4'b0111);
+end
+endmodule
+--> sim print x
+--> sim print 0
+--> sim print x
+--> sim print 1
+--> sim print x
+--> sim print 0
+--> sim print 1
+--> sim print 1
+--> sim print 1
+
+--# op-shift | 5.1.12 | legal | shifts, arithmetic too
+module t;
+reg signed [3:0] a;
+initial begin
+#1;
+a = 4'b1001; $display("%b %b %b %b %b", a >>> 1, a >> 1, a <<< 1, $unsigned(a) >>> 1, a << 1'bx);
+end
+endmodule
+--> sim print 1100 0100 0010 0100 xxxx
+
+--# op-concat | 5.1.14 | legal | joins and repeats
+module t;
+reg [3:0] a; reg c;
+initial begin
+#1;
+a = 4'hA; {c, a} = a + 4'hA; $display("%b %b %b", c, a, {2{a, 1'b1}});
+end
+endmodule
+--> sim print 1 0100 0100101001
+
+--# exp-width | 5.4 | legal | the context gives the width
+module t;
+reg [3:0] a, b; reg [4:0] s; reg [3:0] h;
+initial begin
+#1;
+a = 15; b = 1; s = a + b; h = (a + b) >> 1; $display("%d %d %d %d", s, h, (a + b) >> 1, {a + b});
+h = (a + b + 0) >> 1; $display("%d", h);
+end
+endmodule
+--> sim print 16  0  0  0
+--> sim print  8
+
+--# exp-sign | 5.5 | legal | signed only when every operand is
+module t;
+reg signed [3:0] a; reg [3:0] b; reg signed [7:0] s;
+initial begin
+#1;
+a = -3; b = 2; s = a + b; $display("%d", s); s = a + 2; $display("%d", s); s = a[3:0]; $display("%d", s); s = {a}; $display("%d", s); s = a * 4'sd2; $display("%d", s); s = a + 4'd0; $display("%d", s);
+end
+endmodule
+--> sim print   15
+--> sim print   -1
+--> sim print   13
+--> sim print   13
+--> sim print   -6
+--> sim print   13
+
+--# exp-real | 4.8.1 | legal | a real made an integer: the nearest, halves away from 0
+module t;
+integer i; real r;
+initial begin
+#1;
+i = 2.5; $display("%0d", i); i = -2.5; $display("%0d", i); i = 1.4999; $display("%0d", i); r = 7 / 2; $display("%f", r); r = 7 / 2.0; $display("%f", r); $display("%0d %0d", $rtoi(-2.9), $rtoi(2.9)); $display("%f", $itor(3));
+end
+endmodule
+--> sim print 3
+--> sim print -3
+--> sim print 1
+--> sim print 3.000000
+--> sim print 3.500000
+--> sim print -2 2
+--> sim print 3.000000
+
+--# exp-case-eq-wild | 9.5.1 | legal | casez and casex
+module t;
+reg [3:0] a; integer i;
+initial begin
+#1;
+for (i = 0; i < 16; i = i + 5) begin a = i; casez (a) 4'b1???: $display("1"); 4'b01??: $display("2"); default: $display("3"); endcase end a = 4'bx111; casex (a) 4'b0111: $display("x0"); default: $display("d"); endcase case (a) 4'b0111: $display("x0"); 4'bx111: $display("same"); endcase
+end
+endmodule
+--> sim print 3
+--> sim print 2
+--> sim print 1
+--> sim print 1
+--> sim print x0
+--> sim print same
+
+--# op-red-chain | 5.1.11 | illegal | a & && missing an operand
+module t;
+reg a;
+initial begin
+#1;
+a = a & & ;
+end
+endmodule
+--> check error 5: unexpected ';' in expression
+
+--# asg-wire-proc | 6.2 | illegal | a wire given in a block
+module t(input a, output y);
+always @* y = a;
+endmodule
+--> check error 2: Procedural assignment to a non-register <y> is not permitted, left-hand side should be reg/integer/time/genvar
+
+--# asg-reg-cont | 6.1 | illegal | a reg given by an assign
+module t(input a, output reg y);
+assign y = a;
+endmodule
+--> check error 2: Target <y> of concurrent assignment or output port connection should be a net type.
+
+--# asg-input | 12.3.3 | illegal | an input assigned
+module t(input a, input b, output y);
+assign a = b; assign y = a;
+endmodule
+--> check error 2: Invalid use of input signal <a> as target.
+
+--# asg-delay | 6.1.3 | legal | delays of an assign take short pulses away
+module t;
+reg a; wire y; assign #5 y = a;
+initial begin
+#1;
+a = 0; #10 a = 1; #2 a = 0; #10 $display("%b", y); a = 1; #4 $display("%b", y); #2 $display("%b", y);
+end
+endmodule
+--> sim print 0
+--> sim print 0
+--> sim print 1
+
+--# asg-nba | 9.2.2 | legal | nonblocking: a swap
+module t;
+reg a, b;
+initial begin
+#1;
+a = 0; b = 1; a <= b; b <= a; #1 $display("%b%b", a, b);
+end
+endmodule
+--> sim print 10
+
+--# asg-intra | 9.7.7 | legal | an intra-assignment delay
+module t;
+reg [3:0] a, b;
+initial begin
+#1;
+a = 1; b = #3 a + 1; $display("%0d %0d", b, $time); a = 5; b <= #2 a; a = 7; #3 $display("%0d", b);
+end
+endmodule
+--> sim print 2 4
+--> sim print 5
+
+--# asg-implicit | 4.5 | legal | an implicit net
+module t(input a, b, output y);
+and g1 (w, a, b); assign y = w;
+endmodule
+--> check warning 2: implicit net 'w' (declare it with 'wire')
+--> synth taken
+
+--# asg-undecl | 4.5 | illegal | a name never declared, read
+module t(input a, output y);
+assign y = a & zz;
+endmodule
+--> check error 2: 'zz' is not declared
+
+--# asg-undecl-proc | 4.5 | illegal | a name never declared, given in a block
+module t(input a, output reg y);
+always @* begin zz = a; y = a; end
+endmodule
+--> check error 2: 'zz' is not declared
+
+--# dup-port | 12.3 | illegal | two ports of one name
+module t(input a, input a, output y);
+assign y = a;
+endmodule
+--> check error 1: port 'a' is declared twice
+
+--# gate-all | 7 | legal | the gates
+module t;
+reg a, b; wire [7:0] w; and (w[0], a, b); nand (w[1], a, b); or (w[2], a, b); nor (w[3], a, b); xor (w[4], a, b); xnor (w[5], a, b); not (w[6], a); buf (w[7], a);
+initial begin
+#1;
+a = 1; b = 0; #1 $display("%b", w); a = 1'bx; #1 $display("%b", w);
+end
+endmodule
+--> sim print 10010110
+--> sim print xxxxxx10
+
+--# gate-tri | 7.4 | legal | tri-state gates
+module t;
+reg a, e; wire [3:0] w; bufif1 (w[0], a, e); bufif0 (w[1], a, e); notif1 (w[2], a, e); notif0 (w[3], a, e);
+initial begin
+#1;
+a = 1; e = 1; #1 $display("%b", w); e = 0; #1 $display("%b", w);
+end
+endmodule
+--> sim print z0z1
+--> sim print 0z1z
+
+--# beh-if-x | 9.4 | legal | if of an x takes the else
+module t;
+reg a;
+initial begin
+#1;
+if (a) $display("t"); else $display("e");
+end
+endmodule
+--> check warning 2: Signal <a> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+--> sim print e
+
+--# beh-dangling | 9.4 | legal | an else belongs to the nearest if
+module t;
+initial begin
+#1;
+if (0) if (1) $display("a"); else $display("b"); $display("c");
+end
+endmodule
+--> sim print c
+
+--# beh-case | 9.5 | legal | a case: many items, default in the middle
+module t;
+integer i;
+initial begin
+#1;
+for (i = 0; i < 5; i = i + 1) case (i) 0, 1: $display("a"); default: $display("d"); 3: $display("c"); endcase
+end
+endmodule
+--> sim print a
+--> sim print a
+--> sim print d
+--> sim print c
+--> sim print d
+
+--# beh-loops | 9.6 | legal | repeat, while, for, forever with disable
+module t;
+integer i;
+initial begin
+#1;
+i = 0; repeat (3) i = i + 1; while (i < 6) i = i + 2; $display("%0d", i); begin : b forever begin i = i + 1; if (i > 10) disable b; end end $display("%0d", i);
+end
+endmodule
+--> sim print 7
+--> sim print 11
+
+--# beh-fork | 9.8.2 | legal | fork and join
+module t;
+initial begin
+#1;
+fork #3 $display("a%0t", $time); #1 $display("b%0t", $time); join $display("c%0t", $time);
+end
+endmodule
+--> sim print b2
+--> sim print a4
+--> sim print c4
+
+--# beh-event | 9.7.3 | legal | named events
+module t;
+event e; initial begin @(e) $display("got %0t", $time); end
+initial begin
+#1;
+#4 -> e; #1 $display("end");
+end
+endmodule
+--> sim print got 5
+--> sim print end
+
+--# beh-wait | 9.7.6 | legal | wait of a level
+module t;
+reg a; initial begin wait (a) $display("up %0t", $time); end
+initial begin
+#1;
+a = 0; #5 a = 1; #1 $display("end");
+end
+endmodule
+--> sim print up 6
+--> sim print end
+
+--# beh-edge-x | 9.7.2 | legal | posedge from x and z
+module t;
+reg a; always @(posedge a) $display("p"); always @(negedge a) $display("n");
+initial begin
+#1;
+a = 1'bx; #1 a = 1; #1 a = 1'bz; #1 a = 0; #1 a = 1'bx; #1;
+end
+endmodule
+--> check warning 2: Signal <a> is used as a clock but it is generated by logic (line 5), not by a clock input.
+--> sim print p
+--> sim print n
+--> sim print n
+--> sim print p
+
+--# beh-star | 9.7.5 | legal | always @*
+module t;
+reg a, b, y; always @* y = a & b;
+initial begin
+#1;
+a = 1; b = 0; #1 $display("%b", y); b = 1; #1 $display("%b", y);
+end
+endmodule
+--> sim print 0
+--> sim print 1
+
+--# beh-always-noctl | 9.9.2 | illegal | a statement outside a block
+module t(input a, output reg y);
+y = a;
+endmodule
+--> check error 2: expected identifier but found '='
+
+--# beh-if-out | 12.1 | illegal | an if of a signal outside a block
+module t(input a, output y);
+if (a) assign y = 1;
+endmodule
+--> check error 2: expression is not constant
+
+--# beh-nosemi | 9 | illegal | a missing ;
+module t;
+reg a;
+initial begin
+#1;
+a = 1 $display("%b", a);
+end
+endmodule
+--> check error 5: expected ';' but found '$display'
+
+--# beh-noend | 9.8 | illegal | a begin with no end
+module t(input a, output reg y);
+always @* begin y = a;
+endmodule
+--> check error 3: expected 'end' but found 'endmodule'
+
+--# fun-basic | 10.4 | legal | functions, recursive automatic
+module t;
+function automatic integer f(input integer n); f = n < 2 ? 1 : n * f(n - 1); endfunction function [3:0] g; input [3:0] a; input b; begin g = a + b; end endfunction
+initial begin
+#1;
+$display("%0d %0d", f(5), g(4, 1));
+end
+endmodule
+--> sim print 120 5
+
+--# fun-args | 10.4.3 | illegal | too few arguments
+module t;
+function f(input a, input b); f = a & b; endfunction
+initial begin
+#1;
+$display("%b", f(1));
+end
+endmodule
+--> check error 5: missing argument 'b' in call to 'f'
+
+--# fun-args-many | 10.4.3 | illegal | too many arguments
+module t;
+function f(input a); f = a; endfunction
+initial begin
+#1;
+$display("%b", f(1, 0));
+end
+endmodule
+--> check error 5: too many arguments in call to 'f'
+
+--# task-basic | 10.2 | legal | a task with outputs, delays
+module t;
+reg [3:0] r; task tt(input [3:0] a, output [3:0] b); begin #2 b = a + 1; end endtask
+initial begin
+#1;
+tt(4, r); $display("%0d %0t", r, $time);
+end
+endmodule
+--> sim print 5 3
+
+--# task-expr | 10.2 | illegal | a task in an expression
+module t;
+task tt(input a); $display("t"); endtask
+initial begin
+#1;
+$display("%b", tt(1));
+end
+endmodule
+--> check error 5: 'tt' is a procedure/task, not a function
+
+--# fun-const | 10.4.5 | legal | a constant function in a range
+module t;
+function integer clog2(input integer n); integer v; begin v = n - 1; for (clog2 = 0; v > 0; clog2 = clog2 + 1) v = v >> 1; end endfunction reg [clog2(100)-1:0] r;
+initial begin
+#1;
+r = 0; r = ~r; $display("%b", r);
+end
+endmodule
+--> sim print 1111111
+
+--# ins-pos-name | 12.3 | legal | ports by position and by name, one left open
+module c #(parameter N = 2)(input [3:0] a, input b, output [3:0] q);
+assign q = a + b + N;
+endmodule
+module t;
+reg [3:0] a; reg b; wire [3:0] x, y; c u1 (a, b, x); c #(.N(5)) u2 (.q(y), .a(a), .b(b)); c u3 (.a(a), .b(b), .q());
+initial begin
+#1;
+a = 3; b = 1; #1 $display("%0d %0d %0d", x, y, u3.q);
+end
+endmodule
+--> sim print 6 9 6
+
+--# ins-noport | 12.3.6 | illegal | a port the module has not
+module c #(parameter N = 2)(input [3:0] a, input b, output [3:0] q);
+assign q = a + b + N;
+endmodule
+module t;
+wire [3:0] x; c u1 (.a(4'd1), .b(1'b0), .z(x));
+initial begin
+#1;
+#1;
+end
+endmodule
+--> check error 5: module 'c' has no port 'z'
+
+--# ins-many | 12.3.5 | illegal | too many ports
+module c #(parameter N = 2)(input [3:0] a, input b, output [3:0] q);
+assign q = a + b + N;
+endmodule
+module t;
+wire [3:0] x; c u1 (4'd1, 1'b0, x, x);
+initial begin
+#1;
+#1;
+end
+endmodule
+--> check error 5: too many port connections for 'c'
+
+--# ins-nomodule | 12.1.2 | illegal | a module that does not exist
+module t;
+wire x; nada u1 (x);
+initial begin
+#1;
+#1;
+end
+endmodule
+--> check error 2: module/entity 'nada' not found (instance 'u1')
+
+--# ins-noparam | 12.2.2 | illegal | a parameter the module has not
+module c #(parameter N = 2)(input [3:0] a, input b, output [3:0] q);
+assign q = a + b + N;
+endmodule
+module t;
+wire [3:0] x; c #(.Z(1)) u1 (4'd1, 1'b0, x);
+initial begin
+#1;
+#1;
+end
+endmodule
+--> check error 5: module 'c' has no parameter 'Z'
+
+--# ins-width | 12.3.9 | legal | ports of other widths: cut or filled
+module c #(parameter N = 2)(input [3:0] a, input b, output [3:0] q);
+assign q = a + b + N;
+endmodule
+module t;
+wire [7:0] x; wire [1:0] y; c u1 (2'd3, 1'b1, x); c u2 (8'hF5, 1'b0, y);
+initial begin
+#1;
+#1 $display("%b %b", x, y);
+end
+endmodule
+--> sim print 00000110 11
+
+--# ins-nonansi | 12.3 | legal | the ports of 1995
+module c(a, q); input [1:0] a; output [1:0] q; reg [1:0] q; always @(a) q = ~a; endmodule
+module t;
+reg [1:0] a; wire [1:0] q; c u (a, q);
+initial begin
+#1;
+a = 1; #1 $display("%b", q);
+end
+endmodule
+--> sim print 10
+
+--# ins-signed | 12.3.9 | legal | a signed value on a wider port
+module c(input signed [7:0] a); initial #1 $display("%0d", a); endmodule
+module t;
+wire signed [3:0] s = -3; c u (s);
+initial begin
+#1;
+#1;
+end
+endmodule
+--> sim print -3
+
+--# ins-array | 12.1.2 | legal | an array of instances
+module c(input a, input e, output q); assign q = a & e; endmodule
+module t;
+reg [3:0] a; reg e; wire [3:0] q; c u [3:0] (a, e, q);
+initial begin
+#1;
+a = 4'b1010; e = 1; #1 $display("%b", q);
+end
+endmodule
+--> sim print 1010
+
+--# ins-inout | 12.3 | legal | an inout port both ways
+module c(inout p, input e, input v, output r); assign p = e ? v : 1'bz; assign r = p; endmodule
+module t;
+reg e, v, x; wire p, r; assign p = e ? 1'bz : x; c u (p, e, v, r);
+initial begin
+#1;
+e = 0; x = 1; v = 0; #1 $display("%b%b", p, r); e = 1; #1 $display("%b%b", p, r);
+end
+endmodule
+--> sim print 11
+--> sim print 00
+
+--# gen-for | 12.4.1 | legal | generate for, with names
+module t;
+reg [3:0] a; wire [3:0] y; genvar i; generate for (i = 0; i < 4; i = i + 1) begin : g wire n; assign n = ~a[i]; assign y[i] = n; end endgenerate
+initial begin
+#1;
+a = 4'b0011; #1 $display("%b %b", y, g[2].n);
+end
+endmodule
+--> sim print 1100 1
+
+--# gen-if | 12.4.2 | legal | generate if and case, with no generate keyword
+module t;
+parameter P = 2; wire [3:0] y; if (P == 1) assign y = 1; else assign y = 2; wire [3:0] z; case (P) 1: assign z = 5; 2: assign z = 6; default: assign z = 7; endcase
+initial begin
+#1;
+#1 $display("%0d %0d", y, z);
+end
+endmodule
+--> sim print 2 6
+
+--# gen-dyn | 12.4.2 | illegal | a generate if of a signal
+module t(input a, output y);
+generate if (a) assign y = 1; else assign y = 0; endgenerate
+endmodule
+--> check error 2: expression is not constant
+
+--# hier | 12.5 | legal | a hierarchical name read
+module c; reg [3:0] k; initial k = 9; endmodule
+module t;
+c u ();
+initial begin
+#1;
+$display("%0d", u.k);
+end
+endmodule
+--> check warning 1: Signal <k> is assigned but never used. This unconnected signal will be trimmed during the optimization process.
+--> sim print 9
+
+--# mod-noendmodule | 12.1 | illegal | a module with no endmodule
+module t(input a, output y); assign y = a;
+--> check error 2: expected 'endmodule' but found 'eof'
+
+--# mod-inst-self | 12.1.2 | illegal | a module that holds itself
+module t(input a, output y); t u (a, y); endmodule
+--> check error 1: module 't' contains itself (instance 'u')
+
+--# fmt-time | 17.7 | legal | $time, $realtime and timescale
+`timescale 1ns/100ps
+module t;
+initial begin
+#1;
+#1.55 $display("%0d %f %0t %g", $time, $realtime, $time, $realtime);
+end
+endmodule
+--> sim print 3 2.600000 30 2.6
+
+--# sysfun | 17 | legal | $clog2, $signed, $unsigned
+module t;
+initial begin
+#1;
+$display("%0d %0d %0d", $clog2(100), $clog2(64), $clog2(1)); $display("%0d %0d", $signed(4'b1111), $unsigned(-4'sd1));
+end
+endmodule
+--> check warning 4: $clog2 is not supported by XST (ISE 14.7); use a constant function instead
+--> sim print 7 6 0
+--> sim print -1 15
+
+--# dir-define | 19.3 | legal | macros with arguments, ifdef, undef
+`define A 3
+`define ADD(x, y) ((x) + (y))
+`ifdef A
+`define B 1
+`else
+`define B 2
+`endif
+`undef A
+`ifndef A
+`define C 7
+`endif
+module t;
+initial begin
+#1;
+$display("%0d %0d", `ADD(2, `B), `C);
+end
+endmodule
+--> sim print 3 7
+
+--# dir-undef | 19.3 | illegal | a macro never defined
+module t;
+initial begin
+#1;
+$display("%0d", `NADA);
+end
+endmodule
+--> check error 4: undefined macro `NADA
+--> check error 4: unexpected ')' in expression
+
+--# dir-noendif | 19.4 | illegal | an `ifdef with no `endif
+`ifdef A
+module t;
+initial begin
+#1;
+#1;
+end
+endmodule
+--> check error 8: missing `endif
+
+--# sync-race | 11.4 | legal | a shift register with <=
+module t;
+reg c, a, b, e; always @(posedge c) begin b <= a; e <= b; end
+initial begin
+#1;
+c = 0; a = 1; b = 0; e = 0; #1 c = 1; #1 $display("%b%b", b, e); c = 0; #1 c = 1; #1 $display("%b%b", b, e);
+end
+endmodule
+--> check warning 2: Signal <c> is used as a clock but it is generated by logic (line 5), not by a clock input.
+--> sim print 10
+--> sim print 11
+
+--# num-forms | 3.5 | legal | numbers: sizes, bases, underscores, spaces | known #11962
+module t;
+initial begin
+#1;
+$display("%b", 8'hF_0);
+$display("%b", 4 'b 10_01);
+$display("%b", 'o17);
+$display("%b", 16'd1_000);
+$display("%b", 'h7F);
+$display("%b", -8'd3);
+$display("%b", 8'shFF);
+$display("%d", 8'shFF);
+$display("%d", -4'sd1);
+$display("%d", 32);
+end
+endmodule
+--> sim print 11110000
+--> sim print 1001
+--> sim print 00000000000000000000000000001111
+--> sim print 0000001111101000
+--> sim print 00000000000000000000000001111111
+--> sim print 11111101
+--> sim print 11111111
+--> sim print   -1
+--> sim print -1
+--> sim print          32
+
+--# num-real-exp | 3.5.2 | legal | a real with an exponent and no point | known #10572
+module t;
+real r;
+initial begin
+#1;
+r = 1e3; $display("%g", r);
+end
+endmodule
+--> sim print 1000
+
+--# num-neg-size | 3.5.1 | illegal | a size of 0 | known #11960
+module t;
+initial begin
+#1;
+$display("%b", 0'b1);
+end
+endmodule
+
+--# part-var | 5.2.1 | illegal | a part select with variable bounds | known #11960
+module t;
+reg [7:0] a; integer i;
+initial begin
+#1;
+a = 8'hFF; i = 6; $display("%b", a[i:0]);
+end
+endmodule
+
+--# sel-scalar | 5.2.1 | illegal | a bit of a scalar | known #11960
+module t;
+reg a;
+initial begin
+#1;
+a = 1; $display("%b", a[0]);
+end
+endmodule
+
+--# mem-whole | 4.9.3 | illegal | a whole memory assigned | known #11960
+module t;
+reg [7:0] m [0:3], n [0:3];
+initial begin
+#1;
+m = n;
+end
+endmodule
+
+--# param | 4.10 | legal | parameters, localparam, with a type and a range | known #11962
+module c #(parameter W = 4, parameter signed [3:0] S = -1, parameter real R = 1.5)(output [W-1:0] q);
+localparam M = (1 << W) - 1; assign q = M; initial #1 $display("%d %d %f %d", W, S, R, M); endmodule
+module t; wire [2:0] a; wire [7:0] b; c #(3) u1 (a); c #(.W(8), .R(2)) u2 (b); initial #2 $display("%b %b", a, b); endmodule
+--> sim print           3 -1 1.500000            7
+--> sim print           8 -1 2.000000            255
+--> sim print 111 11111111
+
+--# op-concat-unsized | 5.1.14 | illegal | a number with no size in a join | known #11960
+module t;
+initial begin
+#1;
+$display("%b", {4'b1, 1});
+end
+endmodule
+
+--# op-repeat-0 | 5.1.14 | illegal | a repeat of 0 alone | known #11960
+module t;
+initial begin
+#1;
+$display("%b", {0{1'b1}});
+end
+endmodule
+
+--# asg-implicit-none | 19.2 | illegal | an implicit net under default_nettype none | known #11958
+`default_nettype none
+module t(input wire a, input wire b, output wire y);
+and g1 (w, a, b); assign y = w;
+endmodule
+
+--# dup-decl | 4 | illegal | one name declared twice | known #11960
+module t(input a, output y);
+wire s; reg s; assign y = a;
+endmodule
+
+--# gate-array | 7.1.5 | legal | an array of gates | known #11144
+module t;
+reg [3:0] a, b; wire [3:0] y; and g [3:0] (y, a, b);
+initial begin
+#1;
+a = 4'b1100; b = 4'b1010; #1 $display("%b", y);
+end
+endmodule
+--> sim print 1000
+
+--# gate-switch | 7.6 | legal | switches: nmos and cmos | known #11144
+module t;
+reg d1, g; wire a, b; nmos (a, d1, g); cmos (b, d1, g, ~g);
+initial begin
+#1;
+d1 = 1; g = 1; #1 $display("%b%b", a, b); g = 0; #1 $display("%b%b", a, b);
+end
+endmodule
+--> sim print 11
+--> sim print zz
+
+--# udp | 8 | legal | a user-defined primitive | known #11144
+primitive mx(o, s, a, b); output o; input s, a, b; table 0 1 ? : 1; 0 0 ? : 0; 1 ? 1 : 1; 1 ? 0 : 0; endtable endprimitive
+module t;
+reg s, a, b; wire o; mx u (o, s, a, b);
+initial begin
+#1;
+s = 0; a = 1; b = 0; #1 $display("%b", o); s = 1; #1 $display("%b", o);
+end
+endmodule
+--> sim print 1
+--> sim print 0
+
+--# beh-case-2def | 9.5 | illegal | a case with two defaults | known #11960
+module t;
+reg a;
+initial begin
+#1;
+case (a) default: a = 1; default: a = 0; endcase
+end
+endmodule
+
+--# beh-force | 9.3.2 | legal | force and release | known #11144
+module t;
+reg a; wire w; assign w = a;
+initial begin
+#1;
+a = 0; force w = 1; #1 $display("%b", w); release w; #1 $display("%b", w);
+end
+endmodule
+--> sim print 1
+--> sim print 0
+
+--# beh-passign | 9.3.1 | legal | a procedural assign and deassign | known #11144
+module t;
+reg a, b;
+initial begin
+#1;
+b = 1; a = 0; assign a = b; #1 $display("%b", a); a = 0; #1 $display("%b", a); deassign a; a = 0; $display("%b", a);
+end
+endmodule
+--> sim print 1
+--> sim print 1
+--> sim print 0
+
+--# fun-static | 10.4 | legal | a static function keeps its variables | known #11963
+module t;
+function integer f(input integer n); integer k; begin if (n == 0) k = 5; f = k; end endfunction
+initial begin
+#1;
+$display("%0d", f(0)); $display("%0d", f(1));
+end
+endmodule
+--> sim print 5
+--> sim print 5
+
+--# fun-noinput | 10.4.4 | illegal | a function with no input | known #11961
+module t;
+function f; f = 1; endfunction
+initial begin
+#1;
+$display("%b", f());
+end
+endmodule
+
+--# fun-nba | 10.4.4 | illegal | a nonblocking assignment in a function | known #11961
+module t;
+reg q; function f(input a); begin q <= a; f = a; end endfunction
+initial begin
+#1;
+$display("%b", f(1));
+end
+endmodule
+
+--# fun-output | 10.4.4 | illegal | a function with an output | known #11961
+module t;
+function f(input a, output b); begin b = a; f = a; end endfunction
+initial begin
+#1;
+$display("x");
+end
+endmodule
+
+--# fun-task | 10.4.4 | illegal | a function that calls a task | known #11961
+module t;
+task tt; $display("t"); endtask function f(input a); begin tt; f = a; end endfunction
+initial begin
+#1;
+$display("%b", f(1));
+end
+endmodule
+
+--# fun-stmt | 10.4.3 | illegal | a function called as a statement | known #11961
+module t;
+function f(input a); f = a; endfunction
+initial begin
+#1;
+f(1);
+end
+endmodule
+
+--# task-static | 10.2.3 | legal | a static task called twice at once shares its arguments | known #11963
+module t;
+task tt(input integer a); begin #2 $display("%0d", a); end endtask initial begin #1 tt(1); end initial begin #2 tt(2); end
+initial begin
+#1;
+#5;
+end
+endmodule
+--> sim print 2
+--> sim print 2
+
+--# ins-mixed | 12.3 | illegal | ports by position and by name together | known #11959
+module c #(parameter N = 2)(input [3:0] a, input b, output [3:0] q);
+assign q = a + b + N;
+endmodule
+module t;
+wire [3:0] x; c u1 (4'd1, .b(1'b0), .q(x));
+initial begin
+#1;
+#1;
+end
+endmodule
+
+--# ins-twice | 12.3.6 | illegal | a port given twice | known #11959
+module c #(parameter N = 2)(input [3:0] a, input b, output [3:0] q);
+assign q = a + b + N;
+endmodule
+module t;
+wire [3:0] x; c u1 (.a(4'd1), .a(4'd2), .b(1'b0), .q(x));
+initial begin
+#1;
+#1;
+end
+endmodule
+
+--# ins-out-reg | 12.3.9.2 | illegal | an output connected to a reg | known #11959
+module c #(parameter N = 2)(input [3:0] a, input b, output [3:0] q);
+assign q = a + b + N;
+endmodule
+module t;
+reg [3:0] x; c u1 (4'd1, 1'b0, x);
+initial begin
+#1;
+#1 $display("%b", x);
+end
+endmodule
+
+--# gen-nogenvar | 12.4.1 | illegal | a generate loop with an integer | known #11960
+module t;
+integer i; wire [3:0] y; generate for (i = 0; i < 4; i = i + 1) begin : g assign y[i] = 1; end endgenerate
+initial begin
+#1;
+#1;
+end
+endmodule
+
+--# fmt | 17.1.1 | legal | formats | known #11962
+module t;
+reg [7:0] a; reg signed [7:0] s;
+initial begin
+#1;
+a = 8'd5; s = -5; $display("%d|%0d|%h|%o|%b|%c|%s|%5d|%0h|%0b", a, a, a, a, a, 8'd65, "hi", a, a, a); $display("%d|%0d|%h", s, s, s); $display("%m"); $display(a, s); $display("a", , "b"); $display("%h %h %d %d %b", 8'hx5, 8'hz, 8'hx5, 8'hx, 4'b1x0z);
+end
+endmodule
+--> sim print   5|5|05|005|00000101|A|hi|    5|5|101
+--> sim print   -5|-5|fb
+--> sim print t
+--> sim print   5  -5
+--> sim print a b
+--> sim print x5 zz   X   x 1x0z
+
+--# dir-keywords | 19.11 | legal | `begin_keywords | known #11144
+`begin_keywords "1364-2001"
+module t;
+reg logic;
+initial begin
+#1;
+logic = 1; $display("%b", logic);
+end
+endmodule
+`end_keywords
+--> sim print 1
+
+--# s-part-var | 5.2.1 | illegal | variable bounds | known #11960
+module t(input [7:0] a, input [2:0] i, output [7:0] y);
+assign y = a[i:0];
+endmodule
+
+--# s-scalar | 5.2.1 | illegal | a bit of a scalar | known #11960
+module t(input a, output y);
+assign y = a[0];
+endmodule
+
+--# s-scalar1 | 5.2.1 | illegal | bit 1 of a scalar | known #11960
+module t(input a, output y);
+assign y = a[1];
+endmodule
+
+--# s-concat | 5.1.14 | illegal | an unsized number in a join | known #11960
+module t(input a, output [3:0] y);
+assign y = {a, 1};
+endmodule
+
+--# s-concat0 | 5.1.14 | illegal | an unsized number first | known #11960
+module t(input a, output [3:0] y);
+assign y = {1, a, 1};
+endmodule
+
+--# s-dup | 4 | illegal | declared twice, two widths | known #11960
+module t(input [3:0] a, output [3:0] y);
+wire s; wire [3:0] s; assign s = a; assign y = s;
+endmodule
+
+--# s-dupreg | 4 | illegal | a reg of an output wire | known #11960
+module t(input a, output y);
+reg y; always @* y = a;
+endmodule
+
+--# s-none | 19.2 | illegal | a typing error under default_nettype none | known #11958
+`default_nettype none
+module t(input wire a, input wire b, output wire y);
+wire carry; and g1 (cary, a, b); assign y = carry;
+endmodule
+
+--# s-mixed | 12.3 | illegal | ports by position and name | known #11959
+module c(input a, input b, output q);
+assign q = a & ~b;
+endmodule
+module t(input a, b, output y);
+c u (a, .b(b), .q(y));
+endmodule
+
+--# s-mixed2 | 12.3 | illegal | by name, then by position | known #11959
+module c(input a, input b, output q);
+assign q = a & ~b;
+endmodule
+module t(input a, b, output y);
+c u (.q(y), a, b);
+endmodule
+
+--# s-twice | 12.3.6 | illegal | a port given twice | known #11959
+module c(input a, input b, output q);
+assign q = a & ~b;
+endmodule
+module t(input a, b, output y);
+c u (.a(a), .a(b), .b(b), .q(y));
+endmodule
+
+--# s-outreg | 12.3.9.2 | illegal | an output into a reg | known #11959
+module c(input a, input b, output q);
+assign q = a & ~b;
+endmodule
+module t(input a, b, output y);
+reg r; c u (a, b, r); assign y = r;
+endmodule
+
+--# s-genint | 12.4.1 | illegal | a generate loop with an integer | known #11960
+module t(input [3:0] a, output [3:0] y);
+integer i; generate for (i = 0; i < 4; i = i + 1) begin : g assign y[i] = a[i]; end endgenerate
+endmodule
+
+--# s-fun-stmt | 10.4.3 | illegal | a function as a statement | known #11961
+module t(input a, output reg y);
+function f(input x); f = x; endfunction always @* begin f(a); y = a; end
+endmodule
+
+--# s-fun-out | 10.4.4 | illegal | a function with an output | known #11961
+module t(input a, output y);
+reg z; function f(input x, output w); begin w = x; f = x; end endfunction assign y = f(a, z);
+endmodule
+
+--# s-fun-nba | 10.4.4 | illegal | <= in a function | known #11961
+module t(input a, output y);
+function f(input x); begin f <= x; end endfunction assign y = f(a);
+endmodule
+
+--# s-fun-task | 10.4.4 | illegal | a task in a function | known #11961
+module t(input a, output y);
+reg q; task k; q = 1; endtask function f(input x); begin k; f = x; end endfunction assign y = f(a);
+endmodule
+
+--# s-fun-noin | 10.4.4 | illegal | a function with no input | known #11961
+module t(input a, output y);
+function f; f = 1; endfunction assign y = f();
+endmodule
+
+--# s-memwhole | 4.9.3 | illegal | a memory copied | known #11960
+module t(input c, output [1:0] y);
+reg [1:0] m [0:1], n [0:1]; always @(posedge c) m = n; assign y = m[0];
+endmodule
+
+--# fmt0 | 17.1.1.2 | legal | %0 of each radix | known #11962
+module t; reg [7:0] a; initial begin a = 5; $display("%0b|%0o|%0h|%0d", a, a, a, a); $display("%b|%o|%h|%d", a, a, a, a); end endmodule
+--> sim print 101|5|5|5
+--> sim print 00000101|005|05|  5
+
+--# fmtsd | 17.1.1.2 | legal | %d of a narrow signed value | known #11962
+module t; reg signed [3:0] a; reg signed [4:0] b; reg signed [1:0] c; initial begin a = -8; b = -16; c = -2; $display("%d|%d|%d", a, b, c); end endmodule
+--> sim print -8|-16|-2
+
+--# r-ops | 1364 4.2.1 | legal | real arithmetic bits | known #11973
+module t; real a,b; initial begin
+ a=0.1; b=0.2; $display("%h", $realtobits(a+b)); $display("%h", $realtobits(a*b)); $display("%h", $realtobits(a/b)); $display("%h", $realtobits(a-b));
+ a=1.0/3.0; $display("%h", $realtobits(a)); a=4.9e-324; $display("%h", $realtobits(a)); $display("%h", $realtobits(a/2.0)); a=-0.0; $display("%h", $realtobits(a));
+ a=1.7976931348623157e308; $display("%h", $realtobits(a*2.0)); $display("%b", a==a*1.0); end endmodule
+--> sim print 3fd3333333333334
+--> sim print 3f947ae147ae147c
+--> sim print 3fe0000000000000
+--> sim print bfb999999999999a
+--> sim print 3fd5555555555555
+--> sim print 0000000000000001
+--> sim print 0000000000000000
+--> sim print 0000000000000000
+--> sim print 7ff0000000000000
+--> sim print 1
+
+--# r-int | 1364 4.8.1 | legal | real to integer rounds away from zero | known #11973
+module t; integer i; reg [7:0] r; reg [63:0] w; initial begin i=2.5; $display("%0d",i); i=-2.5; $display("%0d",i); i=3.5; $display("%0d",i); i=0.49999999999999994; $display("%0d",i); r=255.5; $display("%0d",r); i=$rtoi(-2.9); $display("%0d",i); w=1.0e15+0.5; $display("%0d",w); i=1.5e0+1; $display("%0d",i); r=-1.5; $display("%0d",r); end endmodule
+--> sim print 3
+--> sim print -3
+--> sim print 4
+--> sim print 0
+--> sim print 0
+--> sim print -2
+--> sim print 1000000000000001
+--> sim print 3
+--> sim print 254
+
+--# r-conv | 1364 17.8 | legal | itor, bitstoreal | known #11973
+module t; real a; reg signed [3:0] s; reg [3:0] u; reg [64:0] big; initial begin s=-3; u=13; a=s; $display("%f",a); a=u; $display("%f",a); a=$itor(-7); $display("%g",a); a=$bitstoreal(64'h3ff8000000000000); $display("%e",a); big=65'h1ffffffffffffffff; a=big; $display("%h",$realtobits(a)); a=4'bx01x; $display("%f",a); a=s/2; $display("%f",a); a=s/2.0; $display("%f",a); end endmodule
+--> sim print -3.000000
+--> sim print 13.000000
+--> sim print -7
+--> sim print 1.500000e+00
+--> sim print 4400000000000000
+--> sim print 2.000000
+--> sim print -1.000000
+--> sim print -1.500000
+
+--# r-nan | IEEE 754 5.11 | legal | NaN and infinity | known #11973
+module t; real n,i; initial begin i=$bitstoreal(64'h7ff0000000000000); n=i-i; $display("%b %b %b %b", n==n, n!=n, n<1.0, n>=1.0); $display("%b", i>1.0e308); $display("%h", $realtobits(-i)); end endmodule
+--> sim print 0 1 0 0
+--> sim print 1
+--> sim print fff0000000000000
+
+--# r-fmt | 1364 17.1.1.2 | legal | %e %f %g | known #10572
+module t; real a; initial begin a=123456.789; $display("%e|%f|%g|%0.2f|%10.3f|%.0f", a,a,a,a,a,a); a=1e-5; $display("%e|%f|%g",a,a,a); a=0.0001; $display("%g",a); a=1e20; $display("%g|%f",a,a); a=2.5; $display("%.0f",a); a=1e6; $display("%g",a); end endmodule
+--> sim print 1.234568e+05|123456.789000|123457|123456.79|123456.789|123457
+--> sim print 1.000000e-05|0.000010|1e-05
+--> sim print 0.0001
+--> sim print 1e+20|100000000000000000000.000000
+--> sim print 2
+--> sim print 1e+06
+
+--# r-and | 1364 5.1 | illegal | & of reals | known #11973
+module t; real a; initial a = 5.0 & 2.0; endmodule
+
+--# r-shift | 1364 5.1 | illegal | << of a real | known #11973
+module t; real a; initial begin a = 5.0; a = a << 1; end endmodule
+
+--# r-concat | 1364 5.1.14 | illegal | a real in a concatenation | known #11973
+module t; real a; reg [63:0] r; initial begin a = 1.0; r = {a}; end endmodule
+
+--# r-sel | 1364 5.2.1 | illegal | a bit of a real | known #11973
+module t; real a; reg r; initial begin a = 1.0; r = a[0]; end endmodule
+
+--# r-caseeq | 1364 5.1 | illegal | === of reals | known #11973
+module t; real a; initial begin a = 1.0; $display("%b", a === 1.0); end endmodule
+
+--# r-edge | 1364 4.2 | illegal | posedge of a real | known #11973
+module t; real a; initial begin a=0.0; end always @(posedge a) $display("e"); endmodule
+
+--# r-idx | 1364 5.2.1 | illegal | a real as an index | known #11973
+module t; reg [3:0] v; initial begin v=5; $display("%b", v[1.0]); end endmodule

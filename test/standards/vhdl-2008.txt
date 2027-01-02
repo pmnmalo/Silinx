@@ -1,0 +1,657 @@
+--# all | 11.3 | legal | process (all)
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal x, y, z : std_logic := '1';
+begin
+process (all) begin z <= x and y; end process; process begin wait for 1 ns; report to_string(z); x <= '0'; wait for 1 ns; report to_string(z); wait; end process;
+end a;
+--> sim note 1
+--> sim note 0
+
+--# out-read | 6.5.2 | legal | an out port read
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is port (x : in std_logic; y, z : out std_logic); end t;
+architecture a of t is
+begin
+y <= not x; z <= y;
+end a;
+--> synth taken
+
+--# case-q | 10.9 | legal | case? with -
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+constant v : std_logic_vector(3 downto 0) := "0110"; constant u : unsigned(3 downto 0) := "1001"; constant s : signed(3 downto 0) := "1001";
+begin
+process
+begin
+case? v is when "1---" => report "a"; when "01--" => report "b"; when others => report "c"; end case?;
+wait;
+end process;
+end a;
+--> sim note b
+--> synth taken
+
+--# sel-q | 10.5.4 | legal | with … select?
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal r : std_logic_vector(3 downto 0) := "0100"; signal y : std_logic;
+begin
+with r select? y <= '1' when "1---", '0' when others; process begin wait for 1 ns; report to_string(y); wait; end process;
+end a;
+--> sim note 0
+
+--# cond-seq | 10.5.3 | legal | when … else and with … select in a process
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal y : integer; signal c : boolean := true;
+begin
+process
+begin
+y <= 1 when c else 2; wait for 0 ns; report integer'image(y); with c select y <= 5 when true, 6 when false; wait for 0 ns; report integer'image(y);
+wait;
+end process;
+end a;
+--> check info 4: Signal <y> is an integer without a range: synthesis makes it 32 bits wide.
+--> sim note 1
+--> sim note 5
+
+--# cond-var | 10.6.3 | legal | a variable given with when … else
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal c : boolean := false;
+begin
+process
+variable x : integer;
+begin
+x := 1 when c else 2; report integer'image(x);
+wait;
+end process;
+end a;
+--> check info 7: Variable <x> is an integer without a range: synthesis makes it 32 bits wide.
+--> sim note 2
+--> synth taken
+
+--# cond-return | 10.13 | illegal | return … when, VHDL-2019 only
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+function f(c : boolean) return integer is begin return 1 when c else 2; end;
+begin
+process
+begin
+report integer'image(f(true));
+wait;
+end process;
+end a;
+--> check error 4: expected ';' but found 'else'
+
+--# gen-else | 11.8 | legal | if generate with elsif and else, case generate
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+constant k : integer := 2; signal x, y : integer;
+begin
+g : if k = 1 generate x <= 1; elsif k = 2 generate x <= 2; else generate x <= 3; end generate; h : case k generate when 1 => y <= 7; when others => y <= 8; end generate; process begin wait for 1 ns; report integer'image(x);report integer'image(y); wait; end process;
+end a;
+--> check info 4: Signal <x> is an integer without a range: synthesis makes it 32 bits wide.
+--> check info 4: Signal <y> is an integer without a range: synthesis makes it 32 bits wide.
+--> sim note 2
+--> sim note 8
+
+--# cond-op | 9.2.9 | legal | ?? and a std_logic as a condition
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal x : std_logic := '1';
+begin
+process
+begin
+if x then report "y"; end if; if x and not '0' then report "z"; end if; report boolean'image(?? x);while x loop report "w"; exit; end loop; assert x report "no";
+wait;
+end process;
+end a;
+--> sim note y
+--> sim note z
+--> sim note true
+--> sim note w
+--> synth taken
+
+--# cond-vec | 9.2.9 | illegal | a vector as a condition
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+constant v : std_logic_vector(3 downto 0) := "0110"; constant u : unsigned(3 downto 0) := "1001"; constant s : signed(3 downto 0) := "1001";
+begin
+process
+begin
+if v then report "y"; end if;
+wait;
+end process;
+end a;
+--> check error 8: A condition is a boolean, and v is a std_logic_vector: compare it, as in v = "…".
+
+--# cond-int | 9.2.9 | illegal | an integer as a condition
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal i : integer;
+begin
+process
+begin
+if i then report "y"; end if;
+wait;
+end process;
+end a;
+--> check error 8: A condition is a boolean, and i is an integer: compare it, as in i = 1.
+--> check warning 4: Signal <i> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+--> check info 4: Signal <i> is an integer without a range: synthesis makes it 32 bits wide.
+
+--# reduce | 9.2.2 | legal | reductions
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+constant v : std_logic_vector(3 downto 0) := "0110"; constant u : unsigned(3 downto 0) := "1001"; constant s : signed(3 downto 0) := "1001";
+begin
+process
+begin
+report to_string(and v);report to_string(or v);report to_string(xor v);report to_string(nand v);report to_string(nor v);report to_string(xnor v);report to_string(or (v(3 downto 2)));
+wait;
+end process;
+end a;
+--> sim note 0
+--> sim note 1
+--> sim note 0
+--> sim note 1
+--> sim note 0
+--> sim note 1
+--> sim note 1
+--> synth taken
+
+--# logic-mix | 9.2.2 | legal | a vector and a std_logic
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+constant v : std_logic_vector(3 downto 0) := "0110"; constant u : unsigned(3 downto 0) := "1001"; constant s : signed(3 downto 0) := "1001";
+begin
+process
+begin
+report to_string(v and '1');report to_string('0' or v);report to_string(v xor '1');
+wait;
+end process;
+end a;
+--> sim note 0110
+--> sim note 0110
+--> sim note 1001
+--> synth taken
+
+--# add-bit | 16.8 | legal | an unsigned and a std_logic added
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+constant v : std_logic_vector(3 downto 0) := "0110"; constant u : unsigned(3 downto 0) := "1001"; constant s : signed(3 downto 0) := "1001";
+begin
+process
+begin
+report to_string(u + '1');report to_string(s - '1');
+wait;
+end process;
+end a;
+--> sim note 1010
+--> sim note 1000
+--> synth taken
+
+--# comment | 15.9 | legal | block comments
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+/* a
+ b */ signal x : integer := 4; -- c /* d
+begin
+process
+begin
+report integer'image(x);
+wait;
+end process;
+end a;
+--> check info 5: Signal <x> is an integer without a range: synthesis makes it 32 bits wide.
+--> sim note 4
+--> synth taken
+
+--# rec-unc | 5.3.3 | legal | records and arrays of unconstrained elements
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+type m is array (natural range <>) of std_logic_vector; signal x : m(0 to 1)(3 downto 0) := ("0011", "1100"); type r is record d : std_logic_vector; end record; signal y : r(d(1 downto 0)) := (d => "10");
+begin
+process
+begin
+report to_string(x(1));report to_string(y.d);report integer'image(x'length);report integer'image(x(0)'length);
+wait;
+end process;
+end a;
+--> sim note 1100
+--> sim note 10
+--> sim note 2
+--> sim note 4
+--> synth taken
+
+--# agg-slice | 9.3.3 | legal | an aggregate with slices, as a value and as a target
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal v2 : std_logic_vector(3 downto 0) := ("01", "10"); signal c : std_logic; signal q : std_logic_vector(3 downto 0);
+begin
+process
+begin
+report to_string(v2);(c, q) <= std_logic_vector'("10101"); wait for 0 ns; report to_string(c);report to_string(q);
+wait;
+end process;
+end a;
+--> sim note 0110
+--> sim note 1
+--> sim note 0101
+
+--# ctx | 13.3 | legal | a context
+context c1 is library ieee; use ieee.std_logic_1164.all; end context c1;
+context work.c1;
+entity t is end t; architecture a of t is signal x : std_logic := '1'; begin process begin report to_string(x); wait; end process; end a;
+--> sim note 1
+
+--# std-env | 16.5 | legal | std.env: finish, stop, resolution_limit
+use std.env.all;
+entity t is end t; architecture a of t is begin process begin report "a"; finish; report "b"; wait; end process; end a;
+--> sim note a
+
+--# numstd-u | 16.7 | legal | numeric_std_unsigned
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std_unsigned.all;
+entity t is end t; architecture a of t is signal x : std_logic_vector(3 downto 0) := "0110"; begin process begin report to_string(x + 1) & integer'image(to_integer(x)) & boolean'image(x > 5); wait; end process; end a;
+--> sim note 01116true
+
+--# tern-assert | 10.3 | legal | PSL default clock not needed: assert as before
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+begin
+process
+begin
+assert 1 = 1; report "k";
+wait;
+end process;
+end a;
+--> sim note k
+--> synth taken
+
+--# sll-slv | 16.4 | legal | sll of a std_logic_vector
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+constant v : std_logic_vector(3 downto 0) := "0110"; constant u : unsigned(3 downto 0) := "1001"; constant s : signed(3 downto 0) := "1001";
+begin
+process
+begin
+report to_string(v sll 1);report to_string(v srl 1);report to_string(v rol 1);report to_string(v ror 1);
+wait;
+end process;
+end a;
+--> sim note 1100
+--> sim note 0011
+--> sim note 1100
+--> sim note 0011
+--> synth taken
+
+--# null-case | 10.9 | legal | case of a concatenation
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal x, y : std_logic := '1';
+begin
+process
+begin
+case std_logic_vector'(x & y) is when "11" => report "11"; when others => report "o"; end case;
+wait;
+end process;
+end a;
+--> check warning 8: the subtype of the case expression is not locally static (XST: HDLCompiler:803): qualify it with a constrained subtype (subtype t is std_logic_vector(1 downto 0); … case t'(a & b) is)
+--> sim note 11
+--> synth taken
+
+--# case-expr | 10.9 | legal | a case of x & y with no qualification, one array type visible
+library ieee; use ieee.std_logic_1164.all;
+entity t is end t;
+architecture a of t is
+signal x, y : std_logic := '1';
+begin
+process
+begin
+case x & y is when "11" => report "11"; when others => report "o"; end case;
+wait;
+end process;
+end a;
+--> check warning 8: the subtype of the case expression is not locally static (XST: HDLCompiler:803): qualify it with a constrained subtype (subtype t is std_logic_vector(1 downto 0); … case t'(a & b) is)
+--> sim note 11
+--> synth taken
+
+--# in-assigned | 6.5.2 | illegal | an in port assigned
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is port (x, y : in bit); end t;
+architecture a of t is
+begin
+x <= y;
+end a;
+--> check error 5: Object <x> of mode IN can not be updated.
+--> check warning 2: Input <x> is never used.
+
+--# u-slv | 9.2 | illegal | an unsigned given to a std_logic_vector
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal v : std_logic_vector(1 downto 0); signal b : unsigned(1 downto 0);
+begin
+process
+begin
+v <= b;
+wait;
+end process;
+end a;
+--> check error 8: Type error near b ; current type unsigned; expected type std_logic_vector
+--> check warning 4: Signal <v> is assigned but never used. This unconnected signal will be trimmed during the optimization process.
+--> check warning 4: Signal <b> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+
+--# v2019 | 6.8 | illegal | interface views, VHDL-2019
+package pk is type r is record a : bit; end record; view v of r is a : in; end view; end pk;
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+begin
+end a;
+--> check error 1: unexpected 'view' in declarative part
+--> check error 1: unexpected 'end' at design-unit level
+
+--# mixed | 9.2 | illegal | and with or, no brackets
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal a1, b, c : boolean;
+begin
+process
+begin
+a1 <= a1 and b or c;
+wait;
+end process;
+end a;
+--> check error 8: 'and' and 'or' have the same precedence in VHDL: put brackets, as in (a and b) or c.
+--> check warning 4: Signal <b> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+--> check warning 4: Signal <c> is used but never assigned. This sourceless signal will be automatically connected to value GND.
+
+--# case-q-overlap | 10.9 | illegal | case? whose choices overlap | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+constant v : std_logic_vector(3 downto 0) := "0110"; constant u : unsigned(3 downto 0) := "1001"; constant s : signed(3 downto 0) := "1001";
+begin
+process
+begin
+case? v is when "1---" => report "a"; when "11--" => report "b"; when others => report "c"; end case?;
+wait;
+end process;
+end a;
+
+--# match-ops | 9.2.3 | legal | the matching relations, whose result is a std_ulogic | known #11992
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal v : std_logic_vector(3 downto 0) := "0110"; signal u : unsigned(3 downto 0) := "1001"; signal w : unsigned(3 downto 0) := "1000"; signal h : std_logic := 'H'; signal x : std_logic := 'X'; signal q : std_logic;
+begin
+process
+begin
+wait for 1 ns; report to_string(v ?= "01--"); report to_string(v ?/= "0110"); report to_string('1' ?= h); report to_string(x ?= '1'); report to_string(u ?< 10); report to_string(w ?> u);
+wait;
+end process;
+end a;
+--> sim note 1
+--> sim note 0
+--> sim note 1
+--> sim note X
+--> sim note 1
+--> sim note 0
+
+--# match-ops-sig | 9.2.3 | legal | the matching relations given to a std_logic | known #11992
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal v : std_logic_vector(3 downto 0) := "0110"; signal u : unsigned(3 downto 0) := "1001"; signal w : unsigned(3 downto 0) := "1000"; signal h : std_logic := 'H'; signal x : std_logic := 'X'; signal q : std_logic;
+begin
+process
+begin
+wait for 1 ns; q <= v ?= "01--"; wait for 1 ns; report std_logic'image(q); q <= v ?/= "0110"; wait for 1 ns; report std_logic'image(q); q <= x ?= '1'; wait for 1 ns; report std_logic'image(q); q <= u ?< w; wait for 1 ns; report std_logic'image(q); if v ?= "01--" then report "m"; end if;
+wait;
+end process;
+end a;
+--> sim note '1'
+--> sim note '0'
+--> sim note 'X'
+--> sim note '0'
+--> sim note m
+
+--# minmax | 5.2.6 | legal | minimum, maximum, of scalars and arrays | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal u : unsigned(3 downto 0) := "1001"; signal v : std_logic_vector(3 downto 0) := "0110";
+begin
+process
+begin
+wait for 1 ns; report integer'image(maximum(3, 8));report integer'image(minimum(3, 8));report to_string(maximum(u, 3));report to_string(maximum(v));
+wait;
+end process;
+end a;
+--> sim note 8
+--> sim note 3
+--> sim note 1001
+--> sim note 1
+
+--# to-string | 5.2.6 | legal | to_string, to_hstring, to_ostring | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+constant v : std_logic_vector(3 downto 0) := "0110"; constant u : unsigned(3 downto 0) := "1001"; constant s : signed(3 downto 0) := "1001";
+begin
+process
+begin
+report to_string(v);report to_hstring(v); report to_ostring(v); report to_string(12); report to_string(2.5, 2); report to_string(true); report to_hstring(std_logic_vector'("10110")); report to_string(5 ns);
+wait;
+end process;
+end a;
+--> sim note 0110
+--> sim note 6
+--> sim note 06
+--> sim note 12
+--> sim note 2.50
+--> sim note true
+--> sim note 16
+--> sim note 5000000 fs
+
+--# bitstr-cut | 15.8 | illegal | a bit string cut of a 1 | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal x : std_logic_vector(3 downto 0) := 4X"FF";
+begin
+process
+begin
+wait;
+end process;
+end a;
+
+--# elem-attr | 16.2 | legal | 'element and 'subtype | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal x : std_logic_vector(4 downto 0) := "00111"; signal y : x'subtype := "10000"; signal z : x'element := '1';
+begin
+process
+begin
+report to_string(y);report to_string(z);
+wait;
+end process;
+end a;
+--> sim note 10000
+--> sim note 1
+
+--# port-expr | 6.5.6.3 | legal | an expression in a port map | known #11967
+entity e is port (x : in bit; y : out bit); end e; architecture a of e is begin y <= x; end a;
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal i, j : bit := '1'; signal o : bit;
+begin
+u : entity work.e port map (i and not j, o); process begin wait for 1 ns; report to_string(o); wait; end process;
+end a;
+--> sim note 0
+
+--# pkg-generic | 4.7, 4.9 | legal | a package with generics | known #11967
+package gp is generic (n : integer := 4); constant k : integer := n * 2; function f(a : integer) return integer; end gp;
+package body gp is function f(a : integer) return integer is begin return a + n; end; end gp;
+package g5 is new work.gp generic map (n => 5);
+entity t is end t; architecture a of t is begin process begin report integer'image(work.g5.k) & integer'image(work.g5.f(1)); wait; end process; end a;
+--> sim note 106
+
+--# sub-generic | 4.2 | legal | a subprogram with a generic type | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+procedure sw generic (type tt) parameter (x, y : inout tt) is variable k : tt; begin k := x; x := y; y := k; end procedure; procedure swi is new sw generic map (tt => integer);
+begin
+process
+variable i, j : integer;
+begin
+i := 1; j := 2; swi(i, j); report integer'image(i);report integer'image(j);
+wait;
+end process;
+end a;
+--> sim note 2
+--> sim note 1
+
+--# ent-type | 6.5.3 | legal | an entity with a generic type | known #11967
+entity e is generic (type tt); port (x : in tt; y : out tt); end e; architecture a of e is begin y <= x; end a;
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal i : integer := 6; signal o : integer;
+begin
+u : entity work.e generic map (tt => integer) port map (i, o); process begin wait for 1 ns; report integer'image(o); wait; end process;
+end a;
+
+--# ext-name | 8.7 | legal | an external name | known #11967
+entity e is end e; architecture a of e is signal k : integer := 9; begin end a;
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+begin
+u : entity work.e; process begin wait for 1 ns; report integer'image(<<signal u.k : integer>>); wait; end process;
+end a;
+--> sim note 9
+
+--# force | 10.5.2 | legal | force and release | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal k : integer := 1;
+begin
+process
+begin
+k <= force 5; wait for 0 ns; report integer'image(k); k <= release; wait for 0 ns; report integer'image(k);
+wait;
+end process;
+end a;
+--> sim note 5
+--> sim note 1
+
+--# protected | 5.6 | legal | a protected type | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+type c is protected procedure inc; impure function v return integer; end protected; type c is protected body variable n : integer := 0; procedure inc is begin n := n + 1; end; impure function v return integer is begin return n; end; end protected body; shared variable x : c;
+begin
+process
+begin
+x.inc; x.inc; report integer'image(x.v);
+wait;
+end process;
+end a;
+--> sim note 2
+
+--# shared-plain | 6.4.2.4 | illegal | a shared variable of an ordinary type | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+shared variable x : integer := 1;
+begin
+process
+begin
+report integer'image(x);
+wait;
+end process;
+end a;
+
+--# fixed | 16.10 | legal | fixed_pkg | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.fixed_pkg.all;
+entity t is end t; architecture a of t is signal x : ufixed(3 downto -2) := to_ufixed(2.75, 3, -2); begin process begin report to_string(to_slv(x)); wait; end process; end a;
+--> sim note 001011
+
+--# float | 16.11 | legal | float_pkg | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.float_pkg.all;
+entity t is end t; architecture a of t is signal x : float32 := to_float(1.5); begin process begin report to_hstring(to_slv(x)); wait; end process; end a;
+--> sim note 3FC00000
+
+--# math | 16.9 | legal | math_real | known #11975
+library ieee; use ieee.math_real.all;
+entity t is end t; architecture a of t is begin process variable s1, s2 : positive := 1; variable r : real; begin report integer'image(integer(ceil(log2(100.0)))) & integer'image(integer(sqrt(144.0))) & integer'image(integer(floor(-1.5))) & integer'image(integer(1000.0 * sin(MATH_PI / 6.0))) & integer'image(integer(round(2.5))) & integer'image(integer(trunc(-2.7))) & boolean'image(realmax(1.0, 2.0) = 2.0); uniform(s1, s2, r); report integer'image(integer(r * 1000000.0)) & " " & integer'image(s1) & " " & integer'image(s2); wait; end process; end a;
+--> sim note 712-25003-2true
+--> sim note 1000000 40014 40692
+
+--# synced | 16.3 | legal | rising_edge of bit and boolean | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal b : bit; signal c : boolean;
+begin
+process
+begin
+b <= '1'; c <= true; wait for 0 ns; report boolean'image(rising_edge(b));report boolean'image(rising_edge(c));
+wait;
+end process;
+end a;
+--> sim note true
+--> sim note true
+
+--# is-x | 16.4 | legal | to_01 and is_x | known #11187
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+begin
+process
+begin
+report boolean'image(is_x(std_logic_vector'("0X")));
+wait;
+end process;
+end a;
+--> sim note true
+
+--# case-expr-amb | 10.9 | illegal | a case of x & y, three array types visible | known #11967
+library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is end t;
+architecture a of t is
+signal x, y : std_logic := '1';
+begin
+process
+begin
+case x & y is when "11" => report "11"; when others => report "o"; end case;
+wait;
+end process;
+end a;
