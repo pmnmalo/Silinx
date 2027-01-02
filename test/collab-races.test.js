@@ -7,7 +7,7 @@ import './races/env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { play, sequence } from './races/search.mjs';
+import { Run, play, sequence } from './races/search.mjs';
 import { moduleOf, patched } from './races/pages.mjs';
 
 const COUNT = Number(process.env.SILINX_RACES) || 12;
@@ -16,6 +16,43 @@ const told = r => r.faults.map(f => `${f.kind}: ${f.text.slice(0, 300)}`);
 test('a page\'s module is read by its name on every system, Windows included (#12038)', () => {
   for (const at of ['file:///D:/a/Silinx/Silinx/', 'file:///srv/Silinx/', 'file:///opt/My%20files/Silinx/']) assert.equal(moduleOf(`${at}web/js/state-docs.js?page=3`), 'state-docs.js', at);
 });
+
+// (the owner is asked about another program's change; two seconds after it, the question still there, an editor deletes or renames the file)
+for (const op of ['Delete', 'Rename']) {
+  test(`an editor's ${op} while the owner is asked which version to keep: the editors' changes still reach the folder, the tab still saves (#12295)`, async () => {
+    const path = 'notes.txt', after = ms => new Promise(r => globalThis.setTimeout(r, ms));
+    let twice = 0, open = 0, early = 0;
+    for (let i = 0; i < 8; i++) {
+      const run = new Run(`asked-${op}-${i}`, [], {});
+      try {
+        await run.start();
+        const ana = run.people.get('Ana'), rui = run.people.get('Rui');
+        await run.go(() => run.editorOn(ana, path));
+        await run.go(null, 5000);
+        const tab = () => ana.page.docs().find(d => d.path === path), disk = () => run.world.disk();
+        run.file = () => path;
+        // (neither question's answer gives the tab its save back while the other is still on the screen)
+        const write = ana.page.api.writeFile, asking = () => run.world.dialogs.some(d => d.page === 'Ana' && d.open && d.title === 'File Changed on Disk');
+        ana.page.api.writeFile = (...a) => { if (a[1] === path && asking()) early++; return write(...a); };
+        await run.go(() => Promise.all([
+          after(900).then(() => tab().editor.type(0, 0, 'typed ', 'input.type')),
+          after(1000).then(async () => run.world.write(path, (await disk())[path].replace('here', 'pulled here'))),
+          after(3000).then(() => run[op === 'Delete' ? '_remove' : '_rename']({ id: 5, op, who: 'Rui' }, () => 0.9, rui, () => {})),
+        ]), 60000);
+        await run.go(null, 90000);
+        twice += run.world.dialogs.filter(d => d.page === 'Ana' && d.title === 'File Changed on Disk').length > 1;
+        await run.go(() => rui.page.api.writeFile('lab', 'notes/theirs.txt', 'theirs\n'), 5000);
+        if (tab()) { open++; tab().editor.type(0, 0, 'later ', 'input.type'); }
+        await run.go(null, 40000);
+        const files = await disk();
+        assert.equal(files['notes/theirs.txt'], 'theirs\n', `${op} ${i}: an editor's new file is not in the folder`);
+        if (tab()) assert.match(files[path] ?? '', /later/, `${op} ${i}: the owner's tab does not save`);
+      } finally { run.world?.close(); }
+    }
+    assert.equal(early, 0, 'the file written with a question about it unanswered');
+    assert.ok(op === 'Delete' ? twice > 1 : open > 1, `${twice} asked twice, ${open} tabs left open`);
+  });
+}
 
 for (const mix of ['texts', 'drawings', 'programs']) {
   test(`sequences of several people at once: ${mix}`, async () => {

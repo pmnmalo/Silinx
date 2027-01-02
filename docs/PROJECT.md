@@ -2211,7 +2211,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   text of that file as it is, and puts the other files in. When it is that same file that the other program wrote, the
   owner is asked which version to keep, as in a project not shared. What an editor writes while the owner is asked is
   in the version kept, and merged into the one loaded from the disk; where both changed the same lines, the disk's is
-  loaded and the console says so.
+  loaded and the console says so. An editor who deletes or renames that file meanwhile has the owner asked about that too: whatever
+  the answers, the editors' changes go on being written, and a tab left open goes on saving (#12295).
   An editor's change that is refused is undone all the same, with what the owner had not saved in that file.
 - **An editor's change of the project's description** (a source added, removed or renamed, the top, a setting: #4418, #5064,
   #11495): the editor's side has its own change at once, and its next one is made on it, until the owner's side answers by

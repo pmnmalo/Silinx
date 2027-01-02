@@ -288,7 +288,9 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
     if (d._keptOver === text) { letGo(d); await keepEditors(d); return; }
     // (not saved over the disk's while the user chooses)
     clearTimeout(d._autosave);
-    const save = d.save;
+    // (given back once the last question about it is answered: an editor's deletion may be asked while this one is still on the screen)
+    const mute = d._mute ??= { save: d.save, n: 0 };
+    mute.n++;
     d.save = null;
     let keep, asked = ed?.getValue();
     try {
@@ -304,11 +306,12 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
       }
       keep = await askKeep(path, gone, where);
       // (those that came meanwhile looked at before the answer is carried out: held, never merged with what was not chosen)
-      if (d._asking) await collab.settled?.();
+      // (an editor's own rename or deletion asked about: this runs in the owner's line of changes, which would wait for itself, #12295)
+      if (d._asking && !by) await collab.settled?.();
       // (the disk's as it is at the answer, not as it was read for the question: a line written there meanwhile is in it,
       // #11393; deleted meanwhile: told next)
       if (!keep && !gone && !left()) text = await readNow(d, path).catch(() => text);
-    } finally { d.save = save; }
+    } finally { if (!--mute.n) { d.save = mute.save; delete d._mute; } }
     if (left()) return;
     if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text;
       // (taken back to what it was while it was asked: kept all the same, over the disk's)
