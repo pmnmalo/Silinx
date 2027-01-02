@@ -1,5 +1,6 @@
 // An editor's change over another program's of the same file (core/collab-disk.js, #9516; a drawing's, #9532), through applyEdits and a disk
 // that a Git pull changed when the shared document had not read it yet: both kept, or the disk's and the other apart.
+import { mergedDrawing } from '../core/collab-late.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
@@ -102,7 +103,7 @@ test('#9516 the disk\'s text the same but for its line ends or its byte order ma
   assert.deepEqual([r.gone, r.written], [[F], []]);
 });
 
-test('#9516 an editor\'s rename, then a change of its text before it is written: the pulled one kept in the renamed file; in the same line, not renamed, said', async () => {
+test('#9516 an editor\'s rename, then a change of its text before it is written: the pulled one kept in the renamed file; in the same line, not renamed, the editor\'s kept beside it, said', async () => {
   const s = setup(), G = 'src/tick.vhd';
   s.disk[F] = PULLED;
   await s.edit(d => { renameFile(d, F, G); editFile(d, G, LINE(T)); });
@@ -112,8 +113,22 @@ test('#9516 an editor\'s rename, then a change of its text before it is written:
   const c = setup();
   c.disk[F] = PULLED;
   const r = await c.edit(d => { renameFile(d, F, G); editFile(d, G, T.replace(':= 5', ':= 7')); });
-  assert.deepEqual([r.refused, c.disk], [true, { [F]: PULLED }]);
-  assert.deepEqual(c.warns, [`${G}: an editor's change not written: another program changed the same lines of ${F}`]);
+  const LATE = F.replace('.vhd', '.late.vhd'), theirs = T.replace(':= 5', ':= 7');
+  assert.deepEqual([r.refused, c.disk, r.apart], [true, { [F]: PULLED, [LATE]: theirs }, [LATE]]);
+  assert.deepEqual(c.warns, [`${G}: an editor's change not written: another program changed the same lines of ${F}`, `${F}: an editor's change, in the same lines as another program's, is kept in ${LATE}`]);
+  // (renamed only: nothing of theirs to keep, and nothing refused)
+  const o = setup();
+  o.disk[F] = PULLED;
+  await o.edit(d => renameFile(d, F, G));
+  assert.deepEqual([o.disk, o.warns], [{ [G]: PULLED }, []]);
+});
+
+test('#12287 a drawing an editor renamed, another program\'s change of other objects of it merged, the same part kept beside', async () => {
+  const text = m => JSON.stringify(m, null, 2), model = { name: 'm', generatedFile: 'src/m.vhd', inputs: [], outputs: [], states: [{ id: 's1', name: 'A', x: 0, y: 0 }, { id: 's2', name: 'B', x: 9, y: 0 }], transitions: [] };
+  const as = (...names) => text({ ...model, states: model.states.map((s, i) => ({ ...s, name: names[i] })) });
+  assert.deepEqual(JSON.parse(mergedDrawing('src/m.fsm.json', as('A', 'B'), as('MINE', 'B'), as('A', 'PULLED'))).states.map(s => s.name), ['MINE', 'PULLED']);
+  assert.equal(mergedDrawing('src/m.fsm.json', as('A', 'B'), as('MINE', 'B'), as('PULLED', 'B')), null, 'one part both changed');
+  assert.equal(mergedDrawing('src/m.fsm.json', as('A', 'B'), as('MINE', 'B'), 'no drawing'), null);
 });
 
 test('#9516 diskText: the text published, not that of a file kept for the owner\'s typing', () => {
@@ -152,7 +167,8 @@ const CIRC = 'bench.circ.json', CM = { version: 1, name: 'bench', parts: [{ id: 
 test('#9532 drawingFromDisk: another program\'s change of other objects, or other fields of one, put into the structure; the text read tagged; nothing said', async () => {
   const a = await drawn(FSM, FM, m => { m.states[0].name = 'PULLED'; }, m => { m.states[1].name = 'MINE'; m.states[0].x = 40; });
   assert.deepEqual(a.model.states.map(s => [s.name, s.x]), [['PULLED', 40], ['MINE', 100]]);
-  assert.deepEqual([a.r, a.warns, a.base], [{ ifMatch: textTag(a.now) }, [], a.now]);
+  assert.deepEqual([a.r.ifMatch, a.r.apart, a.warns, a.base], [textTag(a.now), undefined, [], a.now]);
+  assert.deepEqual(JSON.parse(a.r.without).states.map(s => s.name), ['A', 'MINE'], 'the shared one without it');
   const b = await drawn(CIRC, CM, m => { m.parts[0].x = 9; }, m => { m.parts.push({ id: 'S3', type: 'switch', x: 1, y: 1 }); });
   assert.deepEqual([b.model.parts.map(p => [p.id, p.x]), b.r.apart, b.warns], [[['S1', 9], ['S2', 50], ['S3', 1]], undefined, []]);
   assert.ok(!docFile(b.doc, CIRC).includes('S-1234') && !JSON.stringify(b.model).includes('S-1234'), 'no serial number shared');
