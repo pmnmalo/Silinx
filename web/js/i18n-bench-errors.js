@@ -189,6 +189,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): no C or assembly in its folder (\S+) \(a \.c or a \.s: write one\)$/, '$1: nenhum C nem assembly na sua pasta $2 (um .c ou um .s: escreva um)'],
   [/^([A-Za-z]\w*): XC16 has no device for its board (\S+)$/, '$1: o XC16 não tem dispositivo para a sua placa $2'],
   [/^a C function of XC16's is tried on a PIC24's or a dsPIC33's device \(not (\S+)\)$/, 'uma função em C do XC16 experimenta-se num dispositivo PIC24 ou dsPIC33 (não em $1)'],
+  [/^(\w+) is static: only (.+) can call it, take its static off to try it$/, '$1 é static: só $2 a pode chamar, tire-lhe o static para a experimentar'],
   [/^no function '(\w+)' of scalar parameters in (.+?) \(its functions: (.+)\)$/, (m, f, file, of) => `nenhuma função '${f}' de parâmetros escalares em ${file} (as suas funções: ${of === 'none' ? 'nenhuma' : of})`],
   [/^(\w+) takes (\d+) argument\(s\) \((.+)\), not (\d+)$/, (m, f, n, of, got) => `${f} recebe ${n} argumento(s) (${of === 'none' ? 'nenhum' : of}), não ${got}`],
   [/^its program does not build: (.+)$/, 'o seu programa não se constrói: $1'],

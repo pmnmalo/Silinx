@@ -1,6 +1,6 @@
 // UI (#11103): a PIC32's C built in the browser edition, on the real site (scripts/build-standalone.mjs): a new project's
 // starter program, its Implementation tab's Build by GNU GCC in the page's worker (@silinx/mips-gcc): the
-// console's exact lines, no warning; Try it on the bench lights its LED D3; an error in the C
+// console's exact lines, no warning; Try it on the bench lights its LED D3; Try it a C function, its result; an error in the C
 // said with its file and line, the build failed; Portuguese. The package as the tests' shared folder keeps it
 // (test/mips-gcc-lib.mjs), when it is there, put in the page's cache, else downloaded from npm's registry.
 import { before, after } from 'node:test';
@@ -43,8 +43,9 @@ const edit = (page, f, from, to) => page.eval(async (path, a, b) => {
 }, f, from, to);
 
 const SHARED = path.join(process.env.SILINX_MIPS_GCC_DIR ?? path.join(os.tmpdir(), 'silinx-mips-gcc-tests', MIPS_GCC.version), 'package.tgz');
+const P = `${ED} .try-routine`;
 
-uiTest('#11103 the browser edition: a PIC32 board\'s project made, its C built in the page, tried on its board; an error on its line; Portuguese', E, async (page) => {
+uiTest('#11103 the browser edition: a PIC32 board\'s project made, its C built in the page, tried on its board; a function called; an error on its line; Portuguese', E, async (page) => {
   await page.goto(site.url);
   await page.waitFor(() => window.SilinxApp && window.Silinx.devices, [], { what: 'site boot', timeout: 60000 });
   if (fs.existsSync(SHARED)) await page.eval(async (url, b64) => { await (await caches.open('silinx-mips-gcc')).put(url, new Response(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)))); }, MIPS_GCC.url, fs.readFileSync(SHARED).toString('base64'));
@@ -69,6 +70,17 @@ uiTest('#11103 the browser edition: a PIC32 board\'s project made, its C built i
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-board-art .circ-bd-led.circ-bd-on`)].some((l) => l.dataset.part === 'D3'), [ED], { what: 'D3 lit', timeout: 60000 });
   await page.click(`${ED} .circ-sim-btn`);
+  // Try it a C function: built with a caller in the page's worker, its result
+  await edit(page, 'pic32/main.c', 'int main(void) {', 'int twice(int x) { return 2 * x; }\n\nint main(void) {');
+  await page.click(`${ED} .try-routine-btn`);
+  await page.waitFor((p) => !!document.querySelector(`${p} .try-routine-pick option`), [P], { what: 'the Try it panel' });
+  await page.fill(`${P} .try-routine-pick`, 'twice');
+  await page.fill(`${P} .try-routine-regs`, '21');
+  assert.equal(await page.eval((p) => document.querySelector(`${p} .try-routine-call`).title, P), 'Build the program with a caller by mipsel-elf-gcc and call the function');
+  await page.click(`${P} .try-routine-call`);
+  await page.waitFor((p) => /^twice\(21\) returned 42 after \d+ cycle\(s\)\.$/.test(document.querySelector(`${p} .try-routine-line`)?.textContent ?? ''), [P], { what: 'its result', timeout: 120000 })
+    .catch(async (e) => { throw new Error(`${e.message}\n${(await lines(page)).slice(-6).join('\n')}`); });
+  assert.ok((await lines(page)).includes('Try it pic32/main.c: twice built by mipsel-elf-gcc…'));
   // an error, on its line
   await edit(page, 'pic32/main.c', 'LATAINV = 1;', 'LATAINV = y;');
   const at = await page.eval(() => window.Silinx.active.editor.view.state.doc.toString().split('\n').findIndex((l) => l.includes('LATAINV = y;')) + 1);
