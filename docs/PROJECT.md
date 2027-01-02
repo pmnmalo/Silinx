@@ -2257,6 +2257,9 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   where the same lines were changed the disk's text stays and the shared one's is kept in `<name>.late.<ext>`, said. What is typed in a document just opened is kept too when a page, the owner's or an editor's, is
   loaded again at once (#12009).
   A page loaded again before it is back, the owner's, an editor's or a follower's, comes back all the same.
+- **Following the owner to a file** (#12174) just renamed or made: the follower's page opens it once it has come. One that
+  has not in 5 s is not shared: the follower's console says so, once, and their page stays where it is until the owner goes to a shared file.
+  A document closed because the owner renamed or deleted its file is not the follower's choice: they go on following.
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
   restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*
   opened then has it (#11426).
