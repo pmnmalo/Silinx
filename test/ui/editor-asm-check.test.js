@@ -74,5 +74,17 @@ uiTest('#6465 a PIC24\'s assembly checked as typed: its error and its warning ma
   assert.equal(l[0], 'Analyzing PIC24 assembly file "pic/bad.s"');
   assert.match(l[1], /^ERROR:SilinxAsm - "pic\/bad\.s" Line 2: no instruction FROB/);
   assert.equal(l[2], 'WARNING:SilinxAsm - "pic/bad.s" Line 1: __reset is not .global: XC16\'s linker would not see the entry');
+  // in Portuguese: Check Syntax's lines and the marks, the source statement as written (#10421)
+  await page.eval(async () => { const i = await import('/js/i18n.js'); i.setLanguage('pt'); await i.lateDictionaries; });
+  try {
+    await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Verificar Sintaxe' });
+    // (the run before is drawn again in Portuguese too: this one's result is the second)
+    await page.waitConsole(/Processo "Verificar Sintaxe" falhou[\s\S]*Processo "Verificar Sintaxe" falhou/);
+    const pt = await lastCheck(page);
+    assert.match(pt[1], /^ERROR:SilinxAsm - "pic\/bad\.s" Line 2: a instrução FROB não existe: +frob W1$/);
+    assert.equal(pt[2], 'WARNING:SilinxAsm - "pic/bad.s" Line 1: __reset não é .global: o linker do XC16 não veria a entrada');
+    // (its entry of the Errors tab, in front)
+    await page.waitFor(() => [...document.querySelectorAll('#console-body span[data-no-i18n]')].some((s) => s.offsetParent && /a instrução FROB não existe/.test(s.textContent)), [], { what: 'the entry in Portuguese', timeout: 8000 });
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });

@@ -78,7 +78,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   the signal)…) keep their ISE-style
   message and get an *Explanation* and *How to fix* (English / Portuguese), expandable in the
   Errors / Warnings tabs and in the editor tooltip. With the interface in Portuguese, the messages are in
-  Portuguese too (syntax errors, the elaboration's and the simulator's errors, the design checks), the English original in the
+  Portuguese too (syntax errors, the elaboration's and the simulator's errors, the design checks, a PIC24's assembler's), the English original in the
   same help (*Em inglês*). Check Syntax and the live editor also run
   design checks: latch inferred, incomplete sensitivity list, combinational loop,
   output never assigned, input / signal never used, clock used as data / logic used as clock,

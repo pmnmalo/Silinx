@@ -124,6 +124,13 @@ export const BUILD_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its firmware is now (\S+); (.+), made outside Silinx, is left as it is$/, '$1: o seu firmware é agora $2; $3, feito fora do Silinx, fica como está'],   // (#10453)
   [/^([A-Za-z]\w*): (\S+), made outside Silinx, is left as it is$/, '$1: $2, feito fora do Silinx, fica como está'],
   [/^([A-Za-z]\w*): its firmware set to (\S+) in (\S+)\.$/, '$1: o seu firmware definido como $2 em $3.'],
+  // (a PIC24's assembler's errors and warnings, #10421: web/js/i18n-pic24-asm.js)
+  [/^(.+?\.(?:s|asm)): the watchdog is on \(its configuration word erased\): it resets a program that does not clear it \((config __FWDT, FWDTEN_OFF) turns it off\)$/i,
+    '$1: o watchdog está ligado (a sua palavra de configuração apagada): reinicia um programa que não o limpa ($2 desliga-o)'],
+  [/^(.+?\.(?:s|asm):\d+: )([\s\S]+)$/i, (m, at, e) => at + diagText(e)],
+  // (a refused Try it's, core/try-routine.js, after its name)
+  [/^(.+) does not assemble: (\d+) error\(s\), the first: line (\d+): ([\s\S]+)$/,
+    (m, f, n, line, e) => (diagText(e) === e ? m : `${f === 'the program' ? 'o programa' : f} não foi assemblado: ${n} erro(s), o primeiro: linha ${line}: ${diagText(e)}`)],   // (an AVR's, with no Portuguese yet: whole in English)
   [/^([A-Za-z]\w*): its (sketch|program) did not (compile|build|assemble) \((\d+) error\(s\), (\d+) warning\(s\)\)$/,
     (m, id, w, v, e, a) => `${id}: o seu ${w === 'sketch' ? 'sketch' : 'programa'} não ${{ compile: 'compilou', build: 'foi construído', assemble: 'foi assemblado' }[v]} (${e} erro(s), ${a} aviso(s))`],
   [/^([A-Za-z]\w*): (\1: .+)$/, (m, id, e) => `${id}: ${t(e)}`],   // (the reason names its device too)
