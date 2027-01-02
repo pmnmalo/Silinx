@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Run, play, sequence } from './races/search.mjs';
 import { PROJECT } from './races/world.mjs';
+import { CELLS, gridRun } from './races/rename-grid.mjs';
 
 test('#12231 what an editor types as they rename a text by its case alone is in the file, whenever the two meet', async () => {
   const actions = sequence('c180', { mix: 'files' }).filter(a => a.id <= 7), renamed = actions.find(a => a.id === 6).t;
@@ -91,4 +92,15 @@ test('#12255 another program changes the text as an editor renames it by its cas
       assert.deepEqual(run.world.faults, [], at);
     } finally { run.world.close(); }
   }
+});
+
+for (const [what, id, i] of [
+  ['the owner opens the text just as it is renamed and types in it: it is saved', 'text.edRename.opens.types.typedBefore.alone', 24],
+  ['the same, another program writing the text: everyone\'s words are in it', 'text.edRename.opens.types.plain.program', 42],
+  ['the owner stops sharing as it is renamed: their open text is saved again', 'text.edRename.follows.stops.plain.alone', 39],
+]) test(`#12231 a text renamed by its case alone: ${what}`, async () => {
+  const r = await gridRun(CELLS.find(c => c.id === id), i, { byCase: true }), made = { OTHA: r.did, OTHB: r.again, GITA: r.prog, REMA: true }, at = JSON.stringify(r);
+  assert.equal(r.did, true, at);
+  for (const [w, n] of Object.entries(r.words)) if (made[w]) assert.equal(n, 1, `${w}: ${at}`);
+  assert.deepEqual([r.files.filter(f => !/\.late\./.test(f)), r.ghost, r.asked, r.check, r.probe], [['notes.txt'], [], [], [], [1]], at);   // (the same line changed by two: beside it)
 });

@@ -1,7 +1,7 @@
 // The grid of renames and deletions while the other works in the file (#12001, #12287): who renames or deletes it (an editor, the owner,
 // both), what the other does in it at that moment (types, saves, types again, undoes, stops sharing), in an open tab or one just opened, something typed
 // before by the one who renames, another program writing the file, a text or a drawing; each at moments around the rename. gridRun(cell, i, {
-// moments }): one run, with how many times each word is on the disk. Imported after test/races/env.mjs.
+// moments, byCase (renamed by its case alone) }): one run, with how many times each word is on the disk. Imported after test/races/env.mjs.
 //   OTHA, OTHB, OTHK: the other's words (OTHB after a save or the end of the sharing, OTHK before the one undone); REMA: what the one who renames typed first; GITA: another program's.
 import { Run } from './search.mjs';
 import { drawingModel } from '../../core/collab-model.js';
@@ -52,9 +52,9 @@ async function found(c, run, words) {
   return { words: out, files };
 }
 
-async function removal(c, run, { rem, oth, path, gap, r }) {
+async function removal(c, run, { rem, oth, path, gap, r, byCase }) {
   const on = p => run.editorOn(p, path);
-  const command = (p, op, id) => { const was = run.file; run.file = () => path; const q = run[op]({ id, op, who: p.name }, () => 0.9, p, () => {}); run.file = was; return q; };
+  const command = (p, op, id) => { const was = run.file; run.file = () => path; const q = run[op]({ id, op, who: p.name }, () => (byCase && op === '_rename' ? 0.1 : 0.9), p, () => {}); run.file = was; return q; };
   const remove = async () => {
     if (c.before) put(c, rem, await on(rem), 'REMA', 1);
     await command(rem, /Delete/.test(c.act) ? '_remove' : '_rename', 5);
@@ -99,8 +99,8 @@ async function removal(c, run, { rem, oth, path, gap, r }) {
 /** One run of a cell (CELLS'), its moment `i` of `moments`, from 0.6 s before the rename to 1.2 s after: { did, kept, again, undid, prog (what was
  *  done), seen (the words a deletion was made with), words, files, after (the words once each tab left was typed in and saved again), probe (those
  *  new words), ghost (the owner's tabs of files that are not there), asked, said, check (the search's own faults), err }. */
-export async function gridRun(c, i, { moments = 48, seed = i } = {}) {
-  const run = new Run(`g-${c.id}-${seed}`, [], {}), path = c.kind === 'text' ? 'notes.txt' : 'src/m.fsm.json', gap = -600 + Math.round(1800 * i / (moments - 1));
+export async function gridRun(c, i, { moments = 48, seed = i, byCase = false } = {}) {
+  const run = new Run(`g-${c.id}-${seed}${byCase ? '-case' : ''}`, [], {}), path = c.kind === 'text' ? 'notes.txt' : 'src/m.fsm.json', gap = -600 + Math.round(1800 * i / (moments - 1));
   const r = { c: c.id, i, gap, did: false }, mine = f => f?.startsWith(c.kind === 'text' ? 'notes' : 'src/m') && NOT_HDL(f);
   try {
     await run.start();
@@ -115,7 +115,7 @@ export async function gridRun(c, i, { moments = 48, seed = i } = {}) {
       if (f === path) r.seen = WORDS.filter(w => String(text).includes(w));
       return deleteFile(name, f, ...rest);
     };
-    await removal(c, run, { rem, oth, path, gap, r });
+    await removal(c, run, { rem, oth, path, gap, r, byCase });
     const words = ['OTHA', c.does === 'undoes' && 'OTHK', /again|stops/.test(c.does) && 'OTHB', c.before && 'REMA', c.prog && 'GITA'].filter(Boolean), at = await found(c, run, words);
     Object.assign(r, { words: at.words, files: at.files.filter(mine), ghost: ana.page.docs().map(d => d.path).filter(f => f && NOT_HDL(f) && !at.files.includes(f)) });
     r.asked = run.world.dialogs.filter(d => d.title === 'File Changed on Disk').map(d => `${d.page}:${d.answer}`);
