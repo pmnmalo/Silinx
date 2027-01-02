@@ -85,8 +85,8 @@ test('#11129 the pins: filled in order, the rest on uio; chosen; the resets on r
   assert.deepEqual(errors(plan, { pins: { 'd[0]': 'ui[1]' } }), ['d[0] and d[1] are both on ui[1].']);
   assert.deepEqual(errors(plan, { pins: { clk: 'ui[7]', x: 'ui[7]' } }), ['The design has no port clk to place.', 'The design has no port x to place.']);
   assert.deepEqual([pinsFor('in').length, pinsFor('out').length], [18, 16]);
-  // registers with no initial value need no reset to be found: a one-bit input named as one is still on rst_n, at its name's level
-  for (const [name, pin] of [['rst', '!rst_n'], ['reset_n', 'rst_n'], ['nrst', 'rst_n'], ['load', 'ui[0]']]) {
+  // registers with no initial value need no reset to be found: a one-bit input named as one is still on rst_n, at its level (#12265)
+  for (const [name, pin] of [['rst', '!rst_n'], ['reset_n', '!rst_n'], ['nrst', '!rst_n'], ['load', 'ui[0]']]) {
     const r = run(verilog(`input clk, input ${name}, input d, output reg q`, `  always @(posedge clk) if (${name}) q <= 0; else q <= d;`), 'm');
     assert.deepEqual([r.plan.resets, defaultPins(r.plan).pins[name]], [[], pin], name);
   }
@@ -214,60 +214,88 @@ for (const lang of ['Verilog', 'VHDL']) for (const async_ of [false, true]) test
   }
 });
 
-// the level of an input on the reset pin that the check did not find (#11192): said, since a wrong one holds the chip in reset for ever
-const level = (name, high) => `Port <${name}> is taken as a reset active ${high ? 'high' : 'low'}, which the check did not find out. If it is active ${high ? 'low' : 'high'}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}: as it is, the design would stay in reset for ever.`;
+// ------------------------------------------------------------------ the level of a reset the check did not look for (#12265)
 const resetLine = p => file(p, 'README.md').split('\n').find(l => l.startsWith('- **Reset:**'));
-const reg = (name, active, init = '') => verilog(`input clk, input ${name}, input d, output reg q${init}`, `  always @(posedge clk) if (${active}${name}) q <= 0; else q <= d;`);
-
-test('#11192 a checked design whose reset was not looked for: the level its name gives is said to be a guess, right or wrong', () => {
-  for (const [name, active, high] of [['reset', '!', true], ['reset', '', true], ['rst', '!', true], ['clear', '!', true], ['rst_n', '', false], ['rst_n', '!', false]]) {
-    const r = run(reg(name, active), 'm'), p = projectOf(r.plan, WHO);
-    assert.deepEqual([r.ok, r.plan.resets, p.warnings, p.notes[0]], [true, [], [level(name, high)], level(name, high)], name);
-    assert.ok(resetLine(p).endsWith(` **\`${name}\` ${level(name, high).slice(name.length + 8)}**`), resetLine(p));
-    assert.match(file(p, 'src/project.v'), high ? /\(~reset_n\)/ : /\(reset_n\)/);
+const guess = (name, high) => `Port <${name}> is taken as a reset active ${high ? 'high' : 'low'}, which the design does not show. If it is active ${high ? 'low' : 'high'}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}: as it is, the design would stay in reset for ever.`;
+const shown = (name, high) => `Port <${name}> is a reset active ${high ? 'high' : 'low'}: at that level it sets registers that it does not set at the other.`;
+const other = (name, high) => `Port <${name}> is a reset active ${high ? 'high' : 'low'}: put it on ${high ? 'rst_n, inverted' : 'rst_n'}. On ${high ? 'rst_n' : 'rst_n, inverted'}, the design stays in reset for ever.`;
+const PIN = high => (high ? '!rst_n' : 'rst_n');
+/** A register that follows its input d, and its reset `name`, of either level, in step with the clock or not. */
+const REG = {
+  verilog: (name, high, async_, init = '', next = 'd') => verilog(`input clk, input ${name}, input d, output reg q${init}`, `  always @(posedge clk${async_ ? ` or ${high ? 'pos' : 'neg'}edge ${name}` : ''}) if (${high ? '' : '!'}${name}) q <= 0; else q <= ${next};`),
+  vhdl: (name, high, async_) => ({ path: 'src/m.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
+entity m is port (clk, ${name}, d : in std_logic; q : out std_logic); end m;
+architecture a of m is begin
+  ${async_ ? `process (clk, ${name}) begin if ${name} = '${+high}' then q <= '0'; elsif rising_edge(clk) then q <= d; end if; end process;`
+    : `process (clk) begin if rising_edge(clk) then if ${name} = '${+high}' then q <= '0'; else q <= d; end if; end if; end process;`}
+end a;
+` }),
+};
+/** The exported project simulated, d at 1: q while rst_n is low, and once it is released. */
+function inAndOut(project) {
+  const lib = compile([{ path: 'project.v', lang: 'verilog', text: file(project, 'src/project.v') }]), design = elaborate(lib, 'tt_um_m');
+  assert.deepEqual([...lib.errors, ...design.diags].map(d => d.message), []);
+  const sim = new Simulator(design, { maxWaveEvents: 0 }), port = n => design.top.ports.find(x => x.name === n).sig, out = [];
+  const set = (n, v) => sim.setSignal(port(n), V.mk(port(n).t.w, BigInt(v)));
+  let t = 0;
+  const step = f => { t += 1000; sim.at(t, f); sim.run(t); };
+  sim.run(0);
+  for (let i = 0; i < 12; i++) {
+    step(() => { set('clk', 0); set('ena', 1); set('ui_in', 255); set('uio_in', 0); set('rst_n', i < 5 ? 0 : 1); });
+    step(() => set('clk', 1));
+    if (i === 4 || i === 11) out.push(Number(port('uo_out').val.v) & 1);
   }
-  // put on the other pin, as the note says: the level it is now taken as; off the reset pin: nothing to say of it
-  const { plan } = run(reg('reset', '!'), 'm'), other = projectOf(plan, { ...WHO, pins: { reset: 'rst_n' } });
-  assert.deepEqual(other.warnings, [level('reset', false)]);
-  assert.match(file(other, 'src/project.v'), /\.reset\(reset_n\)/);
-  assert.deepEqual(projectOf(plan, { ...WHO, pins: { reset: 'ui[7]' } }).warnings, []);
+  return out;
+}
+
+for (const lang of ['verilog', 'vhdl']) test(`#12265 a ${lang} design whose registers need no initial value: its reset's level is the design's, whatever its name; the project leaves its reset`, () => {
+  for (const name of ['reset', 'rst', 'clear', 'rst_n', 'reset_n']) for (const high of [true, false]) for (const async_ of [false, true]) {
+    const what = `${name}, active ${high ? 'high' : 'low'}, ${async_ ? 'asynchronous' : 'synchronous'}`, r = run(REG[lang](name, high, async_), 'm'), p = projectOf(r.plan, WHO);
+    assert.deepEqual([r.ok, said(r), r.plan.resets, r.plan.levels], [true, [], [], [{ name, high }]], what);
+    assert.deepEqual([defaultPins(r.plan).pins[name], p.warnings, p.notes[0]], [PIN(high), [], shown(name, high)], what);
+    assert.ok(resetLine(p).endsWith(` \`${name}\` ${shown(name, high).slice(name.length + 8)}`), resetLine(p));
+    assert.deepEqual(inAndOut(p), [0, 1], what);
+  }
 });
 
-test('#11192 a reset the check found: its level is known, whatever its name, and no guess is said', () => {
-  for (const [name, active, net] of [['reset', '!', /\.reset\(reset_n\)/], ['rst_n', '', /\.rst_n\(~reset_n\)/]]) {
-    const src = reg(name, active, ' = 0'), r = run({ ...src, text: src.text.replace('q <= d', 'q <= q ^ d') }, 'm'), p = projectOf(r.plan, WHO);
-    assert.deepEqual([r.ok, r.plan.resets.length, p.warnings], [true, 1, []], name);
-    assert.ok(!/taken as/.test(resetLine(p)));
-    assert.match(file(p, 'src/project.v'), net);
+test('#12265 the other pin, chosen by hand or kept from another export: said, and it is so: the design stays in reset', () => {
+  for (const high of [true, false]) for (const src of [REG.verilog('reset', high), REG.verilog('reset', high, false, ' = 0', 'q | d')]) {
+    const { plan } = run(src, 'm'), p = projectOf(plan, { ...WHO, pins: { reset: PIN(!high) } });
+    assert.equal(plan.resets.length + plan.levels.length, 1);
+    assert.deepEqual([p.warnings, p.notes[0]], [[other('reset', high)], other('reset', high)]);
+    assert.ok(resetLine(p).endsWith(` **\`reset\` ${other('reset', high).slice(13)}**`), resetLine(p));
+    assert.deepEqual([inAndOut(p), inAndOut(projectOf(plan, WHO))], [[1, 0], [0, 1]]);
+    // (off the reset pin, nothing to say of it)
+    assert.deepEqual(projectOf(plan, { ...WHO, pins: { reset: 'ui[7]' } }).warnings, []);
   }
 });
 
-test('#11192 the reset not checked to the end: its level, a guess, is said with the mark', () => {
+test('#12265 a level the design does not show: its name\'s, said to be a guess in the README and the notes', () => {
+  // (an enable named as a reset; one that no register reads; one whose two levels both set a register, each its own)
+  for (const body of ['if (NAME) q <= d;', 'q <= d;', 'if (NAME) begin q <= 0; p <= d; end else begin p <= 0; q <= d; end']) for (const [name, high] of [['rst', true], ['rst_n', false]]) {
+    const r = run(verilog(`input clk, input ${name}, input d, output reg q, output reg p`, `  always @(posedge clk) begin ${body.replaceAll('NAME', name)}${body.includes('p <=') ? '' : ' p <= d;'} end`), 'm'), p = projectOf(r.plan, WHO);
+    assert.deepEqual([r.ok, r.plan.resets, r.plan.levels], [true, [], []], body);
+    assert.deepEqual([defaultPins(r.plan).pins[name], p.warnings, p.notes[0]], [PIN(high), [guess(name, high)], guess(name, high)], body);
+    assert.ok(resetLine(p).endsWith(` **\`${name}\` ${guess(name, high).slice(name.length + 8)}**`), resetLine(p));
+  }
+});
+
+test('#12265 a reset the check found keeps its level, with nothing to say of it', () => {
+  for (const [name, high] of [['reset', false], ['rst_n', true]]) {
+    const r = run(REG.verilog(name, high, false, ' = 0', 'q ^ d'), 'm'), p = projectOf(r.plan, WHO);
+    assert.deepEqual([r.ok, r.plan.resets, r.plan.levels, p.warnings], [true, [{ name, high }], [], []], name);
+    assert.ok(!/Port <|taken as/.test(p.notes.join() + resetLine(p)));
+  }
+});
+
+test('#12265 the reset not checked to the end: its level, not looked for, is said to be a guess, with the mark', () => {
   const now = Date.now;
   let looks = 0;
   Date.now = () => now() + 60000 * looks++;
   let r;
-  try { r = chipRun([reg('reset', '!', ' = 0')], 'm', { export: { kind: 'tinytapeout', evenUnchecked: true } }); } finally { Date.now = now; }
+  try { r = chipRun([REG.verilog('reset', false, false, ' = 0')], 'm', { export: { kind: 'tinytapeout', evenUnchecked: true } }); } finally { Date.now = now; }
   const p = projectOf(r.plan, WHO);
-  assert.equal(p.warnings.length, 2);
+  assert.deepEqual([p.warnings.length, p.warnings[1]], [2, guess('reset', true)]);
   assert.match(p.warnings[0], /^The project is marked "reset not checked"/);
-  assert.equal(p.warnings[1], level('reset', true));
   assert.match(resetLine(p), /was not checked\. \*\*`reset` is taken as a reset active high/);
-});
-
-test('#11192 what the note says is so: simulated, the wrong level holds the design in reset for ever, the other pin lets it run', () => {
-  const { plan } = run(reg('reset', '!'), 'm');
-  const q = pin => {
-    const p = projectOf(plan, { ...WHO, pins: { reset: pin, d: 'ui[0]', q: 'uo[0]' } });
-    const lib = compile([{ path: 'project.v', lang: 'verilog', text: file(p, 'src/project.v') }]), design = elaborate(lib, 'tt_um_m');
-    assert.deepEqual([...lib.errors, ...design.diags].map(d => d.message), []);
-    const sim = new Simulator(design, { maxWaveEvents: 0 }), port = n => design.top.ports.find(x => x.name === n).sig;
-    const set = (n, v) => sim.setSignal(port(n), V.mk(port(n).t.w, BigInt(v)));
-    let t = 0;
-    const step = f => { t += 1000; sim.at(t, f); sim.run(t); };
-    sim.run(0);
-    for (let i = 0; i < 12; i++) { step(() => { set('clk', 0); set('ena', 1); set('ui_in', 1); set('uio_in', 0); set('rst_n', i < 4 ? 0 : 1); }); step(() => set('clk', 1)); }
-    return Number(port('uo_out').val.v) & 1;
-  };
-  assert.deepEqual([q('!rst_n'), q('rst_n')], [0, 1]);
 });

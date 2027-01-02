@@ -30,12 +30,12 @@ const ones = w => (1n << BigInt(w)) - 1n;
 
 // ------------------------------------------------------------------ values
 /** A generator of 32-bit numbers, the same at every run. */
-function numbers(seed) {
+export function numbers(seed) {
   let s = seed >>> 0;
   return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; };
 }
 /** A power-up's value in place of `v`, of type t: random, or (flip) its complement; of an enumeration or a range, one of its values. */
-function powerUp(t, v, next, flip) {
+export function powerUp(t, v, next, flip) {
   if (Array.isArray(v)) return v.map((x, i) => powerUp(t?.fields ? t.fields[i]?.t : t?.elem, x, next, flip));
   if (!v || typeof v !== 'object' || v.v === undefined || !(v.w > 0)) return v;   // (a real, a string: no register)
   let x = 0n;
@@ -45,10 +45,10 @@ function powerUp(t, v, next, flip) {
   x = (x & ones(v.w)) % (hi - lo + 1n);
   return V.mk(v.w, (flip ? hi - x : lo + x) & ones(v.w), 0n, v.s);
 }
-const copyOf = v => (Array.isArray(v) ? v.map(copyOf) : v);
+export const copyOf = v => (Array.isArray(v) ? v.map(copyOf) : v);
 // (a known bit of `ref` is another in v)
 const differs = (ref, v) => (Array.isArray(ref) ? ref.some((x, i) => differs(x, v[i])) : ref?.v === undefined ? !same(ref, v) : (((ref.v ^ v.v) | v.x) & ~ref.x) !== 0n);
-const same = (a, b) => (Array.isArray(a) ? a.every((x, i) => same(x, b[i])) : a === b || (a?.v !== undefined ? a.v === b?.v && a.x === b.x : a?.str !== undefined ? a.str === b?.str : false));
+export const same = (a, b) => (Array.isArray(a) ? a.every((x, i) => same(x, b[i])) : a === b || (a?.v !== undefined ? a.v === b?.v && a.x === b.x : a?.str !== undefined ? a.str === b?.str : false));
 const unknown = v => (Array.isArray(v) ? v.some(unknown) : v?.v !== undefined && v.x !== 0n);
 
 // ------------------------------------------------------------------ the design's registers
@@ -90,7 +90,7 @@ function keptVariables(p) {
 }
 
 /** The clocked processes of a design (its models of primitives apart), its registers and the inputs its clocks come from. */
-function registersOf(design) {
+export function registersOf(design) {
   const regs = new Map(), clocks = new Set(), procs = [], makers = new Map();
   for (const p of design.procs) {
     if (p.mode === 'initial' || p.mode === 'loop') continue;

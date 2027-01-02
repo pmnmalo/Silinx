@@ -24,7 +24,7 @@ const MAKERS = { librelane: librelaneProject };
 function chipExport(given, top, { kind = 'librelane', period = PERIOD, process = 'sky130', evenUnchecked = false } = {}) {
   // (the flat Verilog names its sources' paths in its comments: a line break in one would end the comment)
   const sources = given.map(s => ({ ...s, path: String(s.path).replace(/[\x00-\x1f\x7f\u2028\u2029]+/g, ' ') }));
-  const { input, ports, ...r } = chipCheck(sources, top, { evenUnchecked }), clock = r.clocks[0]?.name ?? null;
+  const { input, ports, ...r } = chipCheck(sources, top, { evenUnchecked, levels: kind === 'tinytapeout' }), clock = r.clocks[0]?.name ?? null;
   const refuse = (check, at, message) => { r.diags.push({ severity: 'error', file: at?.file || sources[0]?.path || '', line: at?.line || 1, col: 1, message, check, tool: 'Silinx' }); r.ok = false; };
   const may = () => r.ok || (evenUnchecked && !!r.unchecked && !r.diags.some(d => d.severity === 'error'));
   const why = r.unchecked && (r.why ?? r.unchecked);
@@ -57,7 +57,7 @@ function tinyTapeoutPlan({ input, ports, clock, period, r, sources, refuse }) {
     else if (!p.bits.length) refuse('chip-ports', null, `Port <${p.name}> is not of bits: no pin takes it.`);
   }
   if (flat.length !== ports.length) { if (!r.diags.some(d => d.severity === 'error')) throw new Error(`the flat module has ${flat.length} ports of the design's ${ports.length}`); return null; }
-  return { top: input.top, text: chipText(input.text), clock, period, unchecked: r.unchecked && (r.why ?? r.unchecked), resets: r.resets.map(({ name, high }) => ({ name, high })), ports: ports.map((p, i) => ({ ...p, bits: p.bits.slice(0, flat[i].w), flat: flat[i].flat })),
+  return { top: input.top, text: chipText(input.text), clock, period, unchecked: r.unchecked && (r.why ?? r.unchecked), resets: r.resets.map(({ name, high }) => ({ name, high })), levels: r.levels, ports: ports.map((p, i) => ({ ...p, bits: p.bits.slice(0, flat[i].w), flat: flat[i].flat })),
     files: [...new Set(sources.map(s => s.path).filter(p => !p.startsWith('<')))], licences: sourceLicences(sources),
     said: [...r.diags.map(d => `Warning, ${code(d.file)} line ${d.line}: ${code(d.message)}`), ...r.notes.map(code)] };
 }

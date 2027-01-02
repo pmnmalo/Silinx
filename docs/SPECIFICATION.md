@@ -4368,11 +4368,14 @@ same with `flow: tinytapeout`.
   licence given to it cannot be withdrawn. When a source file names another licence in a comment, no `LICENSE` is written: the console says
   which file and which licence, and that Tiny Tapeout asks for terms compatible with Apache-2.0. Silinx does not say whether they are.
 - **The reset:** Tiny Tapeout has one reset pin, `rst_n`. It drives every reset the check found, each at its level; with none found, a
-  one-bit input named as a reset is put on it, and can be moved. Its level is then its name's, a guess (no register was seen to need a reset, or the
-  check did not finish, #11192): the README, the console and the MCP's answer say which level each port on `rst_n` is taken as when the check did
-  not find it, and that a wrong one holds the design in reset for ever. **Tiny Tapeout's pages do not say whether `rst_n` is in step with the
-  clock, so this is Silinx's choice:** a button can drive it, so it is taken as coming at any time. It acts at once, and is released through
-  two flip-flops, at the second clock edge after it rises, for synchronous and asynchronous resets alike.
+  one-bit input named as a reset is put on it, and can be moved.
+  - **Its level is the design's, not its name's** (#12265, `core/chip-reset-level.js`): the design is simulated with the input held at each level, the
+    others changing at random, from several power-ups. The level that sets all the registers the other sets, and more, is the reset's; the
+    console, the MCP's answer and the README say it.
+  - **Where the design does not show it** (neither level sets more, or the simulation does not run), the name's is taken, and the same three say that it is a guess, and
+    which pin to choose if it is wrong. A port put on the pin of the other level than its own is said too: the design would stay in reset for ever.
+  - **Tiny Tapeout's pages do not say whether `rst_n` is in step with the clock, so this is Silinx's choice:** a button can drive it, so it is taken
+    as coming at any time. It acts at once, and is released through two flip-flops, at the second clock edge after it rises, for synchronous and asynchronous resets alike.
 - **Initial values** of the registers are left out of the design's text, as a chip has none, and a constant is given in an `always_comb`: in
   Icarus, which simulates the project on GitHub, the logic that reads them would otherwise stay unknown.
 - **Output:** `<module>-tinytapeout.zip`, downloaded; the MCP server never replaces a file.
