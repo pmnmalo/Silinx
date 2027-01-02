@@ -216,9 +216,11 @@ for (const lang of ['Verilog', 'VHDL']) for (const async_ of [false, true]) test
 
 // ------------------------------------------------------------------ the level of a reset the check did not look for (#12265)
 const resetLine = p => file(p, 'README.md').split('\n').find(l => l.startsWith('- **Reset:**'));
-const guess = (name, high) => `Port <${name}> is taken as a reset active ${high ? 'high' : 'low'}, which the design does not show. If it is active ${high ? 'low' : 'high'}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}: as it is, the design would stay in reset for ever.`;
+const taken = (name, high, why) => `Port <${name}> is taken as a reset active ${high ? 'high' : 'low'}, ${why}. If it is active ${high ? 'low' : 'high'}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}; if it is no reset, on another pin. Connected wrongly, the design stays in reset for ever.`;
+const guess = (name, high) => taken(name, high, 'which the design does not show'), against = (name, high) => taken(name, high, 'as the design shows, though its name suggests the other level');
 const shown = (name, high) => `Port <${name}> is a reset active ${high ? 'high' : 'low'}: at that level it sets registers that it does not set at the other.`;
-const other = (name, high) => `Port <${name}> is a reset active ${high ? 'high' : 'low'}: put it on ${high ? 'rst_n, inverted' : 'rst_n'}. On ${high ? 'rst_n' : 'rst_n, inverted'}, the design stays in reset for ever.`;
+const other = (name, high) => taken(name, !high, 'but the design shows the other level');
+const nameSays = (name, high) => /_n$/.test(name) !== high;
 const PIN = high => (high ? '!rst_n' : 'rst_n');
 /** A register that follows its input d, and its reset `name`, of either level, in step with the clock or not. */
 const REG = {
@@ -252,8 +254,9 @@ for (const lang of ['verilog', 'vhdl']) test(`#12265 a ${lang} design whose regi
   for (const name of ['reset', 'rst', 'clear', 'rst_n', 'reset_n']) for (const high of [true, false]) for (const async_ of [false, true]) {
     const what = `${name}, active ${high ? 'high' : 'low'}, ${async_ ? 'asynchronous' : 'synchronous'}`, r = run(REG[lang](name, high, async_), 'm'), p = projectOf(r.plan, WHO);
     assert.deepEqual([r.ok, said(r), r.plan.resets, r.plan.levels], [true, [], [], [{ name, high }]], what);
-    assert.deepEqual([defaultPins(r.plan).pins[name], p.warnings, p.notes[0]], [PIN(high), [], shown(name, high)], what);
-    assert.ok(resetLine(p).endsWith(` \`${name}\` ${shown(name, high).slice(name.length + 8)}`), resetLine(p));
+    const note = nameSays(name, high) ? shown(name, high) : against(name, high);
+    assert.deepEqual([defaultPins(r.plan).pins[name], p.warnings, p.notes[0]], [PIN(high), nameSays(name, high) ? [] : [note], note], what);
+    assert.ok(resetLine(p).includes(` ${nameSays(name, high) ? '' : '**'}\`${name}\` ${note.slice(name.length + 8)}`), resetLine(p));
     assert.deepEqual(inAndOut(p), [0, 1], what);
   }
 });
@@ -270,20 +273,80 @@ test('#12265 the other pin, chosen by hand or kept from another export: said, an
   }
 });
 
+// designs that set registers by running too: what the first cycles show is the reset's, not what the last do (the rest of a timer)
+const RUNS = {
+  'a one-shot timer': ['output reg [3:0] c, output reg q', 'c <= 0;', 'begin if (c != 15) c <= c + 1; q <= c == 15; end'],
+  'a timer its reset loads': ['input [3:0] d, output q', 'c <= d;', 'if (c != 0) c <= c - 1;', 'reg [3:0] c; assign q = c == 0;'],
+  'a lockout': ['input d, output reg q', 'q <= 0;', 'if (d) q <= 1;'],
+  'a flag set by running': ['output reg q, output reg [7:0] c', 'c <= 0;', 'begin q <= 1; c <= c + 1; end'],
+  'a pipeline with no reset': ['input d, output reg q', 'begin c <= 0; end', 'begin q <= d; c <= c ^ d; end', 'reg c;'],
+  'a state machine that ends': ['input d, output q', 's <= 0;', 'case (s) 0: if (d) s <= 1; 1: s <= 2; default: s <= 3; endcase', 'reg [1:0] s; assign q = s == 3;'],
+};
+for (const [what, [ports, reset, runs, more = '']] of Object.entries(RUNS)) test(`#12265 ${what}: its reset's level, of either level and through a synchronizer too`, () => {
+  for (const name of ['rst', 'rst_n']) for (const high of [true, false]) for (const sync of [false, true]) {
+    const on = `${high ? '' : '!'}${name}`, src = verilog(`input clk, input ${name}, ${ports}`, `  ${more}\n${sync ? `  reg [1:0] sy; always @(posedge clk) sy <= {sy[0], ${on}};\n` : ''}  always @(posedge clk) if (${sync ? 'sy[1]' : on}) ${reset} else ${runs}`);
+    const r = run(src, 'm'), label = `${name}, active ${high ? 'high' : 'low'}${sync ? ', synchronized' : ''}`;
+    assert.deepEqual([r.ok, said(r)], [true, []], label);
+    assert.equal(defaultPins(r.plan).pins[name], PIN(high), label);
+  }
+});
+
+test('#12265 a one-shot timer\'s project, simulated: out of its reset it runs to its end', () => {
+  const [ports, reset, runs] = RUNS['a one-shot timer'];
+  for (const [name, high] of [['rst', true], ['rst', false], ['rst_n', false], ['rst_n', true]]) {
+    const r = run(verilog(`input clk, input ${name}, ${ports.replace('[3:0]', '[1:0]')}`, `  always @(posedge clk) if (${high ? '' : '!'}${name}) ${reset} else ${runs.replaceAll('15', '3')}`), 'm');
+    assert.equal(inAndOut(projectOf(r.plan, { ...WHO, pins: { q: 'uo[0]', 'c[0]': 'uo[1]', 'c[1]': 'uo[2]' } }))[1], 1, `${name} ${high}`);
+  }
+});
+
+// a reset through a register, and a register with no reset (#12271): the check itself took the level that leaves fewer unknown
+const STAGED = (name, high) => verilog(`input clk, input ${name}, input [3:0] a, input [3:0] b, output q, output y`, `  reg q0, r1;
+  reg [1:0] sy;
+  always @(posedge clk) sy <= {sy[0], ${high ? '' : '!'}${name}};
+  always @(posedge clk) if (sy[0]) q0 <= 0; else begin q0 <= a[1]; r1 <= a[3] ^ b[0]; end
+  assign q = q0;
+  assign y = q0 ^ r1;`);
+test('#12271 a reset through a register, beside a register with none: not accepted at the wrong level; that register reset too, its level is right and the project leaves its reset', () => {
+  for (const name of ['rst', 'rst_n']) for (const high of [true, false]) {
+    const src = STAGED(name, high), none = run(src, 'm');
+    // (the simulation knows r1, loaded while sy is still unknown; a chip does not, and no reset sets it)
+    assert.deepEqual([none.ok, none.plan, said(none).length], [false, null, 1]);
+    assert.match(said(none)[0], /^error chip-no-reset .*Register <r1> has a known value at the start of the simulation, and an unknown one on a chip/);
+    const r = run({ ...src, text: src.text.replace('q0 <= 0;', 'begin q0 <= 0; r1 <= 0; end') }, 'm'), p = projectOf(r.plan, WHO);
+    assert.deepEqual([r.ok, said(r)], [true, []]);
+    assert.deepEqual([...r.plan.resets, ...r.plan.levels].map(x => [x.name, x.high, x.sure ?? true]), [[name, high, true]]);
+    assert.deepEqual(p.warnings, nameSays(name, high) ? [] : [against(name, high)]);
+    assert.deepEqual(inAndOut(p), [0, 1], `${name} ${high}`);
+  }
+});
+
+test('#12271 a level the check cannot tell is said as a doubt, by the check and in the project', () => {
+  // (in reset st is 0, out of it 1: either could be the reset)
+  const r = run(verilog('input clk, input rst, input [3:0] a, input [3:0] b, output y', `  reg st, r1;
+  reg [1:0] sy;
+  always @(posedge clk) sy <= {sy[0], rst};
+  always @(posedge clk) if (sy[0]) st <= 0; else begin st <= 1; r1 <= a[3] ^ b[0]; end
+  assign y = st ^ r1;`), 'm');
+  assert.equal(r.ok, true);
+  const p = projectOf(r.plan, WHO), pin = defaultPins(r.plan).pins.rst;
+  assert.deepEqual(p.warnings, [guess('rst', pin === '!rst_n')]);
+  for (const x of r.plan.resets) assert.ok(!x.sure && r.notes.includes(`The reset is taken to be ${x.name}, active ${x.high ? 'high' : 'low'}, which the design does not show: look for it in the source.`), r.notes.join());
+});
+
 test('#12265 a level the design does not show: its name\'s, said to be a guess in the README and the notes', () => {
-  // (an enable named as a reset; one that no register reads; one whose two levels both set a register, each its own)
-  for (const body of ['if (NAME) q <= d;', 'q <= d;', 'if (NAME) begin q <= 0; p <= d; end else begin p <= 0; q <= d; end']) for (const [name, high] of [['rst', true], ['rst_n', false]]) {
-    const r = run(verilog(`input clk, input ${name}, input d, output reg q, output reg p`, `  always @(posedge clk) begin ${body.replaceAll('NAME', name)}${body.includes('p <=') ? '' : ' p <= d;'} end`), 'm'), p = projectOf(r.plan, WHO);
+  // (an enable named as a reset; one that no register reads; one whose two levels both set the register)
+  for (const body of ['if (NAME) q <= d;', 'q <= d;', 'if (NAME) q <= 0; else q <= 1;']) for (const [name, high] of [['rst', true], ['rst_n', false]]) {
+    const r = run(verilog(`input clk, input ${name}, input d, output reg q`, `  always @(posedge clk) ${body.replaceAll('NAME', name)}`), 'm'), p = projectOf(r.plan, WHO);
     assert.deepEqual([r.ok, r.plan.resets, r.plan.levels], [true, [], []], body);
     assert.deepEqual([defaultPins(r.plan).pins[name], p.warnings, p.notes[0]], [PIN(high), [guess(name, high)], guess(name, high)], body);
     assert.ok(resetLine(p).endsWith(` **\`${name}\` ${guess(name, high).slice(name.length + 8)}**`), resetLine(p));
   }
 });
 
-test('#12265 a reset the check found keeps its level, with nothing to say of it', () => {
-  for (const [name, high] of [['reset', false], ['rst_n', true]]) {
+test('#12265 a reset the check found, at its name\'s level: nothing to say of it', () => {
+  for (const [name, high] of [['reset', true], ['rst_n', false]]) {
     const r = run(REG.verilog(name, high, false, ' = 0', 'q ^ d'), 'm'), p = projectOf(r.plan, WHO);
-    assert.deepEqual([r.ok, r.plan.resets, r.plan.levels, p.warnings], [true, [{ name, high }], [], []], name);
+    assert.deepEqual([r.ok, r.plan.resets, r.plan.levels, p.warnings], [true, [{ name, high, sure: true }], [], []], name);
     assert.ok(!/Port <|taken as/.test(p.notes.join() + resetLine(p)));
   }
 });

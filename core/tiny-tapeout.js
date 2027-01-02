@@ -28,6 +28,7 @@ export const PUBLIC_NOTE = 'A design submitted to Tiny Tapeout is published, and
 /** The bits placed: every port's but the clock's. */
 export const bitsOf = plan => plan.ports.filter(p => p.name !== plan.clock).flatMap(p => p.bits.map((name, bit) => ({ name, bit, port: p, dir: p.dir })));
 
+const RESET_NAME = /^(n_?)?a?(rst|reset|clr|clear)(_?n)?(_i)?$/i;
 /** What a reset's name says of its level: rst_n, resetn, nreset are active low. */
 const lowByName = n => /(_n|rstn|resetn|clrn)$|^n_?(rst|reset|clr)/i.test(n);
 /** The pins filled in order: the inputs on ui, the outputs on uo, what is left of each on uio; the resets the check found on
@@ -35,7 +36,7 @@ const lowByName = n => /(_n|rstn|resetn|clrn)$|^n_?(rst|reset|clr)/i.test(n);
  *  design shows (plan.levels, #12265), else its name's, which is a guess and is said. */
 export function defaultPins(plan) {
   const pins = {}, bits = bitsOf(plan), found = new Map(plan.resets.map(r => [r.name, r.high]));
-  if (!found.size && plan.clock) for (const b of bits) if (b.dir === 'in' && b.port.bits.length === 1 && /^(n_?)?a?(rst|reset|clr|clear)(_?n)?(_i)?$/i.test(b.name)) found.set(b.name, plan.levels.find(l => l.name === b.name)?.high ?? !lowByName(b.name));
+  if (!found.size && plan.clock) for (const b of bits) if (b.dir === 'in' && b.port.bits.length === 1 && RESET_NAME.test(b.name)) found.set(b.name, plan.levels.find(l => l.name === b.name)?.high ?? !lowByName(b.name));
   const ins = bits.filter(b => b.dir === 'in' && !found.has(b.name)), outs = bits.filter(b => b.dir !== 'in');
   const spare = Math.max(0, ins.length - 8) + Math.max(0, outs.length - 8);
   if (spare > 8) return { error: `The design has ${ins.length} input bits and ${outs.length} output bits besides its clock and its reset: Tiny Tapeout has 8 input pins, 8 output pins and 8 of either.` };
@@ -68,12 +69,12 @@ function wrong(plan, f, pins) {
   return out;
 }
 
-/** The ports on the reset pin that may hold the chip in reset for ever, each with why: its level is not the one the design shows (a
- *  pin chosen by hand, or kept from another export), or the design shows none and its name's is a guess. */
+/** The ports on the reset pin that may hold the chip in reset for ever, each with why: a level the design does not show, its name's or
+ *  the check's guess; one it shows, against its name; the other one than it shows (a pin chosen by hand, or kept from another export). */
 const doubtfulLevels = (plan, pins) => bitsOf(plan).filter(b => RESET_PINS.includes(pins[b.name])).flatMap(b => {
-  const high = pins[b.name] === '!rst_n', at = h => (h ? 'high' : 'low'), pin = h => (h ? 'rst_n, inverted' : 'rst_n'), known = [...plan.resets, ...plan.levels].find(r => r.name === b.name);
-  if (known) return known.high === high ? [] : [{ name: b.name, rest: `is a reset active ${at(!high)}: put it on ${pin(!high)}. On ${pin(high)}, the design stays in reset for ever.` }];
-  return [{ name: b.name, rest: `is taken as a reset active ${at(high)}, which the design does not show. If it is active ${at(!high)}, put it on ${pin(!high)}: as it is, the design would stay in reset for ever.` }];
+  const high = pins[b.name] === '!rst_n', at = h => (h ? 'high' : 'low'), known = [...plan.resets.filter(r => r.sure), ...plan.levels].find(r => r.name === b.name);
+  const why = !known ? 'which the design does not show' : known.high !== high ? 'but the design shows the other level' : RESET_NAME.test(b.name) && lowByName(b.name) === high ? 'as the design shows, though its name suggests the other level' : null;
+  return why ? [{ name: b.name, rest: `is taken as a reset active ${at(high)}, ${why}. If it is active ${at(!high)}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}; if it is no reset, on another pin. Connected wrongly, the design stays in reset for ever.` }] : [];
 });
 
 export function projectOf(plan, fields) {
@@ -85,7 +86,7 @@ export function projectOf(plan, fields) {
   for (const k of ['title', 'author', 'description']) f[k] = line(f[k]);
   const foreign = plan.licences.filter(l => !isApache(l.licence)), apache = f.licence === 'apache-2.0' && !foreign.length;
   const levels = doubtfulLevels(plan, pins), warnings = [...(plan.unchecked ? [UNCHECKED_NOTE] : []), ...levels.map(l => `Port <${l.name}> ${l.rest}`)];
-  const shown = plan.levels.filter(l => pins[l.name] === (l.high ? '!rst_n' : 'rst_n')).map(l => ({ name: l.name, rest: `is a reset active ${l.high ? 'high' : 'low'}: at that level it sets registers that it does not set at the other.` }));
+  const shown = plan.levels.filter(l => pins[l.name] === (l.high ? '!rst_n' : 'rst_n') && !levels.some(d => d.name === l.name)).map(l => ({ name: l.name, rest: `is a reset active ${l.high ? 'high' : 'low'}: at that level it sets registers that it does not set at the other.` }));
   const notes = [
     ...warnings, ...shown.map(l => `Port <${l.name}> ${l.rest}`),
     ...foreign.map(l => `"${l.file}" Line ${l.line}: the file names a licence of its own (${l.licence}): the project has no LICENSE file. Tiny Tapeout asks for terms compatible with Apache-2.0; whether they are is for you to find out.`),

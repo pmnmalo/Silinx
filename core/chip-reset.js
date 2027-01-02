@@ -7,12 +7,13 @@
 // no register to say, the outputs are compared too (#11229), from power-ups aimed at the values the design compares those
 // registers with as well (#11230, core/chip-aim.js). Isomorphic (no DOM, no Node APIs).
 //
-//   resetCheck(design, { reset, budget }) = { reset, resets, dead, causes, outputs, failed }
+//   resetCheck(design, { reset, budget, levelOf }) = { reset, resets, dead, causes, outputs, failed }
 //     budget: the ms it may take (BUDGET_MS); reset: { port, high } asked ('rst', 'btn(0)', high left out: either); none: the input that sets the most registers
+//     levelOf: (sig, bit) => the level an input shows as a reset, or null (core/chip-reset-level.js levelFinder, #12271)
 //     -> reset: { name, sig, bit, high } used, or null (none sets a register, or none is needed); dead: [{ name, sig?, line, file, mem }] the registers left unknown;
 //        outputs: [{ name, file, line, of: [name] }] with none dead, the outputs the simulation knows and a chip does not, of: the unknown registers they depend on;
 //        causes: [{ name, file, line, of: [name] }] the registers that make the others' reset by counting from their own initial
-//        value; resets: [{ name, high, of: [name] }] the inputs held, `reset` first, each with the registers it sets that those
+//        value; resets: [{ name, high, sure, of: [name] }] the inputs held, `reset` first, each with the registers it sets that those
 //        before it leave (a design with more than one: held together; null for one alone); failed: why the simulation did not run (nothing said of the registers then), or null
 import { Simulator } from './simulator.js';
 import { clocksOf } from './schematic.js';
@@ -120,7 +121,7 @@ export const clockInputsOf = design => registersOf(design).clocks;
 // ------------------------------------------------------------------ the runs
 const known = v => (Array.isArray(v) ? v.some(known) : v?.v !== undefined && v.w > 0 && v.x !== ones(v.w));
 
-export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
+export function resetCheck(design, { reset = null, budget = BUDGET_MS, levelOf = () => null } = {}) {
   const { state, procs, inputs, clocks } = registersOf(design), outs = design.top.ports.filter(p => p.dir !== 'in');
   const until = Date.now() + budget;
   let failure = null;
@@ -240,33 +241,35 @@ export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
   } else {
     const none = deadWith([], { pairs: 1, wide: true });
     if (!none) return failed();
-    if (none.dead.size) rst = findReset(bits, none.dead, w => deadWith([w], { pairs: 1 }));
+    if (none.dead.size) rst = findReset(bits, none.dead, w => deadWith([w], { pairs: 1 }), levelOf);
     else {
       r = leftWith([]);
       if (!r) return failed();
-      if (r.outputs.size) rst = findReset(bits, r.left, w => leaves([w], true));
+      if (r.outputs.size) rst = findReset(bits, r.left, w => leaves([w], true), levelOf);
       if (rst) r = null;
     }
   }
+  // (its level also the one it shows in its first cycles, or asked for)
+  const sure = b => !!reset || levelOf(b.sig, b.bit) === b.high;
   const held = rst ? [rst] : [], resets = [];
   r ||= leftWith(held);
   if (!r) return failed();
   // (a design with more than one reset, none asked for: those that set what the first leaves, held with it)
   while (rst && !reset && r.left.size && held.length < RESETS) {
-    const next = findReset(bits.filter(b => !held.some(h => h.sig === b.sig && h.bit === b.bit)), r.left, w => leaves([...held, w], r.outputs.size > 0));
+    const next = findReset(bits.filter(b => !held.some(h => h.sig === b.sig && h.bit === b.bit)), r.left, w => leaves([...held, w], r.outputs.size > 0), levelOf);
     const both = next && leftWith([...held, next]);
     const of = both ? [...r.left].filter(i => !both.dead.has(i) && !(r.outputs.size && both.unset.has(i))) : [];
     if (!of.length) break;
     held.push(next);
-    resets.push({ name: next.name, high: next.high, of: of.map(i => said(state[i]).name) });
+    resets.push({ name: next.name, high: next.high, sure: sure(next), of: of.map(i => said(state[i]).name) });
     r = both;
   }
   const causes = r.dead.size ? countersOf(r.dead) : [];
   const caused = new Set(causes.flatMap(c => c.of));
   if (resets.length) {
     const none = deadWith([], { wide: true, pairs: 1 }), one = deadWith([rst], { wide: true }) ?? none, was = none?.dead.size ? none.dead : none?.unset ?? [];
-    resets.unshift({ name: rst.name, high: rst.high, of: [...was].filter(i => !one.dead.has(i) && !(none.dead.size ? false : one.unset.has(i))).map(i => said(state[i]).name) });
-  } else if (rst) resets.push({ name: rst.name, high: rst.high, of: null });
+    resets.unshift({ name: rst.name, high: rst.high, sure: sure(rst), of: [...was].filter(i => !one.dead.has(i) && !(none.dead.size ? false : one.unset.has(i))).map(i => said(state[i]).name) });
+  } else if (rst) resets.push({ name: rst.name, high: rst.high, sure: sure(rst), of: null });
   if (failure === LATE) return failed();   // (a second reset, or what each sets, not looked for to the end: nothing said of the registers)
   new Simulator(design, { maxWaveEvents: 0 });   // (the design's signals at their initial values again)
   return { reset: rst, resets, dead: [...r.dead].filter(i => !caused.has(i)).map(i => said(state[i])), causes: causes.map(c => ({ ...said(state[c.i]), of: c.of.map(i => said(state[i]).name) })), outputs: [...r.outputs].map(i => hiding(outs[i], r.unset)), failed: null };
@@ -302,18 +305,27 @@ export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
 }
 
 /** The input that is the design's reset: the one that leaves the fewest registers unknown, those it sets at values that
- *  are not the other inputs'. */
-function findReset(bits, none, dead) {
+ *  are not the other inputs'. Its level is what it shows in its first cycles (#12271), where that is known: out of reset a design
+ *  gives registers their values too (one with no reset, a pipeline's), and may leave fewer unknown than in reset. */
+function findReset(bits, none, dead, levelOf) {
   let best = null;
   const names = b => (/rst|reset|clr|clear/i.test(b.name) ? 0 : 1);
-  for (const b of [...bits].sort((x, y) => names(x) - names(y)).slice(0, 64)) for (const high of /_?n$/i.test(b.sig.name) ? [false, true] : [true, false]) {
-    const r = dead({ ...b, high });
-    if (!r) continue;
-    const set = [...none].filter(i => !r.dead.has(i));
-    // (one that sets few of them, and is not named as one, is only an input a register looks at: a serial line)
-    if (!set.length || (names(b) && set.length * 5 < none.size) || set.some(i => !same(r.values[0][i], r.values[1][i]))) continue;
-    if (!best || r.dead.size < best.size) best = { size: r.dead.size, rst: { ...b, high } };
-    if (!r.dead.size) return best.rst;
+  for (const b of [...bits].sort((x, y) => names(x) - names(y)).slice(0, 64)) {
+    let ways = [];
+    for (const high of /_?n$/i.test(b.sig.name) ? [false, true] : [true, false]) {
+      const r = dead({ ...b, high });
+      if (!r) continue;
+      const set = [...none].filter(i => !r.dead.has(i));
+      // (one that sets few of them, and is not named as one, is only an input a register looks at: a serial line)
+      if (!set.length || (names(b) && set.length * 5 < none.size) || set.some(i => !same(r.values[0][i], r.values[1][i]))) continue;
+      ways.push({ size: r.dead.size, set, rst: { ...b, high } });
+    }
+    const level = ways.length ? levelOf(b.sig, b.bit) : null;
+    if (level != null) ways = ways.filter(w => w.rst.high === level);
+    // (an input whose two levels set the same registers, each at its own value, is data: `q <= d`)
+    else if (names(b) && ways.length === 2 && ways[0].set.join() === ways[1].set.join()) continue;
+    for (const w of ways) if (!best || w.size < best.size) best = w;
+    if (best && !best.size) return best.rst;
   }
   return best?.rst ?? null;
 }

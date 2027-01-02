@@ -10,7 +10,7 @@
 //     at: { file, line } the top's declaration
 //     diags: [{ severity: 'error' | 'warning', file, line, col, message, check: 'chip-…', tool: 'Silinx' }]
 //     notes: [message] what is only said (the reset used, a multiplier's area); reset: { name, high } or null;
-//     resets: [{ name, high, of }] all of them, a design with several (core/chip-reset.js)
+//     resets: [{ name, high, sure, of }] all of them (sure: its first clock cycles show that level), a design with several (core/chip-reset.js)
 //     clocks: [{ name, w, file, line }] the inputs its clocks come from
 //     ports: [{ name, dir: 'in' | 'out' | 'inout', bits: [name] }] the top's, in order, each bit as its language names it, the lowest first
 //     input: the flat Verilog of an accepted design (core/synth-front.js synthesisInput), else null;
@@ -24,7 +24,7 @@ import { primitiveSources } from './unisim.js';
 import { synthesisInput } from './synth-front.js';
 import { synthesisSources } from './translate-off.js';
 import { bitName, clockInputsOf, nameOf, resetCheck } from './chip-reset.js';
-import { resetLevels } from './chip-reset-level.js';
+import { levelFinder, resetLevels } from './chip-reset-level.js';
 
 /** What the figures are of, and the bits of written memories a design may have in all: 1 KB, the most the study measured (0.31 mm2). */
 const CHIP_PROCESS = 'SKY130';
@@ -78,7 +78,7 @@ export function chipCheck(sources, top, { reset = null, budget, evenUnchecked = 
 
   let used = null;
   if (!primitives.some(i => i.blackbox || !BUFFERS.test(i.module.toUpperCase()))) {
-    const r = resetCheck(design, { reset, budget });
+    const r = resetCheck(design, { reset, budget, levelOf: levelFinder(design) });
     used = r.reset;
     resets = r.resets;
     if (!r.failed) unchecked = null;
@@ -87,8 +87,9 @@ export function chipCheck(sources, top, { reset = null, budget, evenUnchecked = 
     registers(r, add);
     // (each reset on a chip's pin held at its power-up: the design starts)
     if (resets.length > 1) add('warning', 'chip-resets', { file: design.top.file, line: design.top.mod?.loc?.line }, `The design has ${resets.length} resets: ${resets.map(x => `${x.name}, active ${x.high ? 'high' : 'low'}, sets ${list(x.of)}`).join('; ')}. Hold ${resets.length > 2 ? 'them all' : 'both'} at power-up; Tiny Tapeout has one reset pin.`);
-    else if (used) notes.push(`The reset is ${used.name}, active ${used.high ? 'high' : 'low'}.`);
-    else if (!r.failed && !r.dead.length && !r.causes.length && !r.outputs.length) notes.push('No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.');
+    else if (used && resets[0].sure) notes.push(`The reset is ${used.name}, active ${used.high ? 'high' : 'low'}.`);
+    else if (!used && !r.failed && !r.dead.length && !r.causes.length && !r.outputs.length) notes.push('No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.');
+    for (const x of resets) if (!x.sure) notes.push(`The reset is taken to be ${x.name}, active ${x.high ? 'high' : 'low'}, which the design does not show: look for it in the source.`);
   }
   if (diags.some(d => d.severity === 'error')) return result(used);
   if (wantLevels && !resets.length) levels = resetLevels(design);

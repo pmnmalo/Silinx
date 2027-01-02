@@ -4369,11 +4369,13 @@ same with `flow: tinytapeout`.
   which file and which licence, and that Tiny Tapeout asks for terms compatible with Apache-2.0. Silinx does not say whether they are.
 - **The reset:** Tiny Tapeout has one reset pin, `rst_n`. It drives every reset the check found, each at its level; with none found, a
   one-bit input named as a reset is put on it, and can be moved.
-  - **Its level is the design's, not its name's** (#12265, `core/chip-reset-level.js`): the design is simulated with the input held at each level, the
-    others changing at random, from several power-ups. The level that sets all the registers the other sets, and more, is the reset's; the
-    console, the MCP's answer and the README say it.
-  - **Where the design does not show it** (neither level sets more, or the simulation does not run), the name's is taken, and the same three say that it is a guess, and
-    which pin to choose if it is wrong. A port put on the pin of the other level than its own is said too: the design would stay in reset for ever.
+  - **Its level is the design's, not its name's** (#12265, #12271, `core/chip-reset-level.js`): the design is simulated with the input held at each level, the
+    others changing at random, from several power-ups. The first clock cycle in which the two levels differ decides: the reset's has by then set all the
+    registers that the other has. Later cycles do not count, since a design also sets registers by running (a one-shot timer that comes to rest), nor do
+    registers that one level leaves as they are. The check's own search for a reset takes the same level. It is what the design suggests, not a proof.
+  - **A doubt is said**, in the README, the console and the MCP's answer, with the pin to choose instead: when the design does not show the level (the
+    name's, or the check's, is then taken); when it shows the one its name does not suggest; and when a port is put on the pin of the other level than it
+    shows. Check for a Chip says too when the reset it takes is not shown, and so does the LibreLane project's README.
   - **Tiny Tapeout's pages do not say whether `rst_n` is in step with the clock, so this is Silinx's choice:** a button can drive it, so it is taken
     as coming at any time. It acts at once, and is released through two flip-flops, at the second clock edge after it rises, for synchronous and asynchronous resets alike.
 - **Initial values** of the registers are left out of the design's text, as a chip has none, and a constant is given in an `always_comb`: in

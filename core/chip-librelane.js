@@ -107,7 +107,7 @@ antenna rules and the timing are met.
 ## The design
 
 - Clock: ${clock ? `\`${clock}\`, ${period} ns (\`CLOCK_PERIOD\` in \`config.json\`).` : `none. Its paths from input to output are timed against ${period} ns (\`CLOCK_PERIOD\` in \`config.json\`).`}
-- Reset: ${resets.length ? `${reset}. A register of a chip has no initial value: hold the reset${resets.length > 1 ? 's' : ''} at power-up, with the clock running.${unchecked ? ' Whether it sets every register was not checked.' : ''}` : unchecked ? 'not known: the check that finds it did not finish.' : 'none found.'}
+- Reset: ${resets.length ? `${reset}. A register of a chip has no initial value: hold the reset${resets.length > 1 ? 's' : ''} at power-up, with the clock running.${resets.some(r => r.sure === false) ? ' The design does not show this level: look for it in the source.' : ''}${unchecked ? ' Whether it sets every register was not checked.' : ''}` : unchecked ? 'not known: the check that finds it did not finish.' : 'none found.'}
 ${warnings.length || notes.length ? `
 ## What Silinx's Check for a Chip said
 

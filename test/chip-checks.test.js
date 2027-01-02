@@ -361,7 +361,7 @@ test('#11127 the answer a Worker posts: chipCheck\'s as plain data, the flat des
   const posted = chipResult(src, 'm');
   assert.deepEqual(posted, JSON.parse(JSON.stringify(r)));
   assert.deepEqual(structuredClone(posted), posted);
-  assert.deepEqual(posted.resets, [{ name: 'rst_a', high: true, of: ['a'] }, { name: 'rst_b', high: true, of: ['b'] }]);
+  assert.deepEqual(posted.resets, [{ name: 'rst_a', high: true, sure: true, of: ['a'] }, { name: 'rst_b', high: true, sure: true, of: ['b'] }]);
 });
 
 test('#11127 what the check cannot see (the specification says it): a register with no initial value and no reset, a power-up state too rare to be drawn', () => {
