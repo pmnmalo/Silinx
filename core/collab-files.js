@@ -286,6 +286,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
 
 const textOnly = ev => Array.isArray(ev?.changes) && ev.changes.length > 0 && ev.changes.every(c => c.kind === 'changed') && !ev.project && !ev.renames && !ev.description && !ev.proposals;
 
+const noAnswer = () => Object.assign(new Error('the Silinx server does not answer'), { offline: true });
 /** The owner's queue of the editors' changes (watchDoc's callback, `push`): each one applied after the one before (#4110:
  *  `apply(ev)`, its result whether the project is to be published again from the disk), and the project published
  *  again (`publish()`) only once none is waiting (#4418: a change still to be written, a file an editor deleted after
@@ -300,24 +301,39 @@ const textOnly = ev => Array.isArray(ev?.changes) && ev.changes.length > 0 && ev
  *  again after the save. A change that finds the server not running (the error's `offline`) waits in
  *  its place, tried again until it is back (#12152). `behind()`: for how long (ms) the oldest change has waited, 0 with none. `ended()`: once
  *  nothing waits, the owner's saves ended too (Stop Sharing's; the server not running is tried once more, no longer): the changes not made.
+ *  A server that is there and answers nothing for `silent` ms is then taken for one that is not running, and what it answers later goes no
+ *  further (`unanswered()`); one that is only slow is waited for.
  *  `patient(fn, made)`: one request of such a change, `fn()`, made again until the server is back, so that the change goes on where it
  *  stopped; `made()`: whether the folder has it already, the answer alone lost. `own(paths)`: a write of the editors' changes outside the line
  *  (a drawing's), counted as one that waits; ended with an error that says offline, among those not made.
  *  The changes of files' text that wait together are made as one (#12152: each key is a change of its own, and the disk would fall behind
  *  a class). */
-export function editQueue(apply, publish, { retry = 2000 } = {}) {
+export function editQueue(apply, publish, { retry = 2000, silent = 30000 } = {}) {
   const events = new Map();   // (the changes not dealt with yet, #12008: since when)
   let chain = Promise.resolve(), waiting = 0, due = false, saving = 0, saved = 0;   // (saving: the owner's saves on their way; saved: those ended)
   const writes = new Map();   // (the drawings' writes, outside the line: since when)
   let ending = false, wake = [], left = [];   // (wake: what waits for the server, or for a save to end)
   let last = null;   // (the change at the end of the line, not begun yet, of files' text only)
+  const hung = new Set(), owns = new Set();   // (what waits for an answer: how each is given up; the writes outside the line, not ended)
+  let cut = false, moved = 0;   // (given up; the last answer)
+  const answer = async fn => {
+    if (cut) throw noAnswer();
+    let give;
+    const given = new Promise((_, no) => { give = no; hung.add(no); });
+    try { return await Promise.race([fn(), given]); } finally { hung.delete(give); moved = Date.now(); }
+  };
+  const giveUp = () => {
+    cut = true;
+    for (const no of [...hung]) no(noAnswer());
+    for (const end of [...owns]) end(noAnswer());
+  };
   const awake = () => { for (const f of wake.splice(0)) f(); };
   const idle = () => waiting === 0 && saving === 0;
   const flush = async () => {
     while (idle() && due) {
       due = false;
-      const n = saved, fresh = () => idle() && saved === n;
-      await publish(fresh);
+      const n = saved, fresh = () => !cut && idle() && saved === n;
+      await answer(() => publish(fresh));
       if (!fresh()) due = true;
     }
   };
@@ -325,7 +341,8 @@ export function editQueue(apply, publish, { retry = 2000 } = {}) {
   const patient = async (fn, made = async () => false) => {
     for (let lost = false; ;) {
       const last = ending;
-      try { return await fn(); } catch (e) {
+      try { return await answer(fn); } catch (e) {
+        if (cut) throw e;
         if (!e?.offline) { if (lost && await made().catch(() => false)) return undefined; throw e; }
         if (last) throw e;
         lost = true;
@@ -335,7 +352,7 @@ export function editQueue(apply, publish, { retry = 2000 } = {}) {
   };
   const made = async ev => {
     for (;;) {
-      try { if (await apply(ev)) due = true; return; } catch (e) {
+      try { if (await answer(() => apply(ev))) due = true; return; } catch (e) {
         due = true;
         if (!e?.offline) return;
         if (ending) { left.push(ev); return; }
@@ -371,7 +388,7 @@ export function editQueue(apply, publish, { retry = 2000 } = {}) {
       last = null;
       waiting++;
       chain = chain.then(async () => {
-        try { if (await fn()) due = true; } catch { due = true; }
+        try { if (await answer(fn)) due = true; } catch { due = true; }
         finally { waiting--; }
         await flush();
       }).catch(() => { /* the next change */ });
@@ -382,27 +399,36 @@ export function editQueue(apply, publish, { retry = 2000 } = {}) {
       let on = true;
       const ev = paths && { changes: paths.map(path => ({ path, kind: 'changed' })) };
       if (ev) writes.set(ev, Date.now());
-      return (e = null) => {
+      const end = (e = null) => {
         if (!on) return;
+        owns.delete(end);
+        moved = Date.now();
         if (ev) { writes.delete(ev); if (e?.offline) left.push(ev); }
         on = false; saving--; saved++; last = null;
         chain = chain.then(flush).catch(() => {});
         awake();
       };
+      owns.add(end);
+      return end;
     },
     busy: () => waiting > 0,
     patient,
     behind: () => (events.size || writes.size ? Math.max(1, Date.now() - Math.min(...events.values(), ...writes.values())) : 0),
     async ended() {
       ending = true;
+      moved = Date.now();
       awake();
-      for (let c; c !== chain || !idle();) {
-        if (c === chain) await new Promise(r => wake.push(r));
-        c = chain;
-        await c;
-      }
+      const look = setInterval(() => { if (!cut && Date.now() - moved >= silent) giveUp(); }, Math.min(500, silent));
+      try {
+        for (let c; c !== chain || !idle();) {
+          if (c === chain) await new Promise(r => wake.push(r));
+          c = chain;
+          await c;
+        }
+      } finally { clearInterval(look); }
       return left.splice(0);
     },
+    unanswered: () => cut,
     /** The changes of `push` not dealt with yet, in their order: what a page loaded again takes up (core/collab-waiting.js, #12008). */
     waiting: () => [...events.keys()],
   };

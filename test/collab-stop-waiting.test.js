@@ -165,3 +165,108 @@ test('an editor\'s rename, the server gone in the middle of it or before an answ
     } finally { run.world.close(); }
   }
 });
+
+// (a server that is there and answers nothing: each request held from now on, until `free()`)
+const silent = (run, only = () => true) => {
+  const held = [], ops = run.world.ops, real = {};
+  for (const k of ['project', 'readFile', 'writeFile', 'saveProject', 'sources']) {
+    real[k] = ops[k];
+    ops[k] = async (...a) => { if (only(k, a)) await new Promise(r => held.push(r)); return real[k].apply(ops, a); };
+  }
+  return { held, free: () => { Object.assign(ops, real); for (const f of held.splice(0)) f(); } };
+};
+const MAYBE = f => `WARNING: Sharing "lab": your editors' last changes of ${f} may not be in the project's folder: the Silinx server does not answer. Your editors have them while their pages are open (Keep a Copy).`;
+/** Stop Sharing with nothing answered: it ends in about 30 s, the page asks no more before it is left. */
+async function stopped(run, ana) {
+  const at = clock(), { stopSharing, sharedLink } = ana.m['collab-share'];
+  let over = false;
+  stopSharing().then(() => { over = true; });
+  await run.go(null, 25000);
+  assert.equal(over, false, 'a slow server is waited for');
+  await run.go(null, 15000);
+  assert.ok(over, `ended after ${clock() - at} ms`);
+  assert.equal(sharedLink(), null);
+  assert.equal(leaves(ana), false);
+}
+
+test('Stop Sharing with a server that never answers, a text waiting: it ends, says it, and the project is shared again once the server answers; the answer that comes after is no fault', async () => {
+  const run = new Run('silent-text', [], {});
+  try {
+    await run.start();
+    const ana = run.people.get('Ana').page, rui = run.people.get('Rui').page, ed = (await run.go(() => run.editorOn({ page: rui }, 'src/a.vhd'))).editor;
+    for (const d of [...ana.docs()]) await run.go(() => ana.m.documents.closeDoc(d));
+    await run.go(null, 2000);
+    const s = silent(run);
+    ed.type(4, 4, 'TYPED');
+    await run.go(null, 2000);
+    ed.type(9, 9, 'AFTER');
+    await run.go(null, 2000);
+    assert.ok(docFile(ana.doc(), 'src/a.vhd').includes('TYPEDAFTER'));
+    await stopped(run, ana);
+    assert.equal(ana.said.filter(x => x.text === MAYBE('src/a.vhd')).length, 1, ana.said.map(x => x.text).join('\n'));
+    assert.equal(ana.said.filter(x => x.text.startsWith('ERROR')).length, 0);
+    s.free();
+    await run.go(null, 5000);
+    await run.go(() => ana.m['collab-share'].startSharing('Ana'), 60000, 'shared again');
+    assert.ok(ana.m['collab-share'].sharedLink());
+    await run.go(null, 5000);
+    assert.equal(docFile(ana.doc(), 'src/a.vhd'), (await run.world.disk())['src/a.vhd'], 'what is shared is the folder\'s');
+    assert.deepEqual(run.world.faults, []);
+  } finally { run.world.close(); }
+});
+
+test('Stop Sharing with a server that never answers, a drawing waiting, open at the owner\'s: put back there, said once, not in the owner\'s next save', async () => {
+  const run = new Run('silent-drawing', [], {});
+  try {
+    await run.start();
+    const ana = run.people.get('Ana').page, rui = run.people.get('Rui').page;
+    const own = await run.go(() => run.editorOn({ page: ana }, DRAWING)), d = await run.go(() => run.editorOn({ page: rui }, DRAWING));
+    await run.go(null, 3000);
+    const s = silent(run), e = rui.m['collab-editor'].editorOf(d), m = e.current(), mine = ana.m['collab-editor'].editorOf(own), name = m.states[0].name;
+    m.states[0].name = 'DRAWN';
+    e.commit(m);
+    await run.go(null, 3000);
+    assert.equal(mine.current().states[0].name, 'DRAWN', 'shown at the owner\'s');
+    await stopped(run, ana);
+    assert.equal(ana.said.filter(x => x.text.startsWith('WARNING') && x.text.includes(DRAWING)).map(x => x.text).join('\n'), MAYBE(DRAWING));
+    assert.equal(mine.current().states[0].name, name, 'put back');
+    s.free();
+    await run.go(null, 10000);
+    const now = mine.current();
+    now.states[1].name = 'BYANA';
+    mine.commit(now);
+    await run.go(() => ana.saveAll());
+    await run.go(null, 10000);
+    const disk = JSON.parse((await run.world.disk())[DRAWING]);
+    assert.deepEqual(disk.states.slice(0, 2).map(x => x.name), [name, 'BYANA']);
+    assert.deepEqual(run.world.faults, []);
+  } finally { run.world.close(); }
+});
+
+for (const at of ['project', 'writeFile']) test(`Stop Sharing with the owner's save of a drawing held at its ${at === 'project' ? 'check' : 'write'}: it ends, and the save answered after is of the drawing as it is then`, async () => {
+  const run = new Run(`silent-save-${at}`, [], {});
+  try {
+    await run.start();
+    const ana = run.people.get('Ana').page, rui = run.people.get('Rui').page;
+    const own = await run.go(() => run.editorOn({ page: ana }, DRAWING)), d = await run.go(() => run.editorOn({ page: rui }, DRAWING));
+    await run.go(null, 3000);
+    const s = silent(run, k => k === at), e = rui.m['collab-editor'].editorOf(d), m = e.current(), mine = ana.m['collab-editor'].editorOf(own), name = m.states[0].name;
+    if (at === 'project') { m.states[0].name = 'DRAWN'; e.commit(m); await run.go(null, 3000); assert.equal(mine.current().states[0].name, 'DRAWN'); }
+    const now = mine.current();
+    now.states[1].name = 'BYANA';
+    mine.commit(now);
+    const save = ana.saveAll();
+    await run.go(null, 2000);
+    if (at === 'writeFile') { m.states[0].name = 'DRAWN'; e.commit(m); await run.go(null, 3000); assert.equal(mine.current().states[0].name, 'DRAWN'); }
+    assert.ok(s.held.length, 'the save is held');
+    await stopped(run, ana);
+    assert.deepEqual(mine.current().states.slice(0, 2).map(x => x.name), [name, 'BYANA']);
+    s.free();
+    await run.go(() => save, 30000, 'the save');
+    await run.go(null, 10000);
+    await run.go(() => ana.saveAll());
+    const disk = JSON.parse((await run.world.disk())[DRAWING]);
+    assert.deepEqual(disk.states.slice(0, 2).map(x => x.name), [name, 'BYANA']);
+    assert.deepEqual(run.world.faults, []);
+  } finally { run.world.close(); }
+});

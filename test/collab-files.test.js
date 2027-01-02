@@ -290,6 +290,28 @@ test('#9189 editQueue.task: a drawing\'s writes in the same line as the reads of
   assert.deepEqual(log, ['publish later']);
 });
 
+test('#12152 editQueue: a server that answers nothing is given up once silent for a while, all that waits told; one that is slow is waited for; an answer that comes later goes no further', async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms)), ev = path => ({ changes: [{ path, kind: 'created' }], project: false }), paths = l => l.map(e => e.changes[0].path);
+  const wrote = [], late = [];
+  const q = editQueue(async e => { const p = e.changes[0].path; await q.patient(() => new Promise(r => late.push(r))); await q.patient(async () => wrote.push(p)); return true; }, async () => { wrote.push('published'); }, { silent: 120 });
+  q.push(ev('a'));
+  q.push(ev('b'));
+  q.own(['c.fsm.json']);
+  q.own();
+  assert.deepEqual(paths(await q.ended()).sort(), ['a', 'b', 'c.fsm.json']);
+  assert.ok(q.unanswered());
+  for (const r of late) r();
+  await sleep(50);
+  assert.deepEqual(wrote, []);
+  await assert.rejects(q.patient(async () => wrote.push('later')), { offline: true });
+  assert.deepEqual(wrote, []);
+  const made = [], slow = editQueue(async e => { await sleep(60); made.push(e.changes[0].path); }, async () => {}, { silent: 120 });
+  for (const p of ['a', 'b', 'c', 'd', 'e']) slow.push(ev(p));
+  assert.deepEqual(await slow.ended(), []);
+  assert.equal(slow.unanswered(), false);
+  assert.deepEqual(made, ['a', 'b', 'c', 'd', 'e']);
+});
+
 test('#12152 editQueue: the server not running, a change waits in its place, tried until it is back; how long the oldest has waited; ended() tries once more and tells what was not made', async () => {
   const log = [], wait = ms => new Promise(r => setTimeout(r, ms)), off = () => Object.assign(new Error('not running'), { offline: true });
   let down = true;

@@ -579,9 +579,10 @@ function gatedText(path, text) {
 // a share ended: its followers told, then what the editors had changed written on the disk (#12152)
 async function endShare(name, s) {
   await s.session.close().catch(() => {});
-  await s.written();
-  s.off();
-  if (shares.get(name) === s) shares.delete(name);
+  try { await s.written(); } finally {
+    s.off();
+    if (shares.get(name) === s) shares.delete(name);
+  }
 }
 
 /** The shares and follows of this MCP server, ended (its client gone). */

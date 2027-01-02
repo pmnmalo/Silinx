@@ -2262,6 +2262,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   first. The disk behind for 5 s is said in the owner's console, and so is the moment when it has everything. The server not running, a
   change, a text's or a drawing's, waits for it and is written once it is back, going on where it stopped (a rename made, the drawing linked to
   the file follows); *Stop Sharing* does not wait for it, and says which files the disk does not have.
+  A slow server is waited for, however long it takes; one that answers nothing for 30 s is taken for one that is not running: *Stop Sharing*
+  ends, and says which files the disk may not have. A save of the owner's answered after that is of the document as it is then.
   The changes of files' text that wait for the disk together are written as one, so that it follows a class that types.
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
   restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*

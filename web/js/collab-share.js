@@ -273,21 +273,25 @@ async function endSharing(s, why) {
   setPresenceRoles(null);
   await s.session.close().catch(() => {});
   s.meet?.then(m => m?.leave()).catch(() => {});   // (once the followers were told)
-  if (s.queue.behind()) collabLog(`Sharing "${s.project}": writing your editors' last changes in the project's folder…`, 'info');
-  const left = [...new Set((await s.queue.ended()).flatMap(ev => ev.changes.map(c => c.path)))];
-  if (left.length) collabLog(`WARNING: Sharing "${s.project}": your editors' last changes of ${left.join(', ')} are not in the project's folder: the Silinx server is not running. Your editors have them while their pages are open (Keep a Copy).`, 'warn');
-  if (S.project?.name === s.project) await lastChecks(s, left);
+  await lastWrites(s).catch(e => collabLog(`ERROR: Sharing "${s.project}": ${e.message}.`, 'err'));   // (it ends all the same)
   share = null;
   removeEventListener('beforeunload', leaving);
   removeEventListener('silinx:disk-changes', onDisk);
   s.unwatch();
   unbindAll(s.bound);
-  unbindDrawings(s.drawn);
   s.restore();
+  unbindDrawings(s.drawn);
   for (const o of docsState.docs) o.editor?.setPeers?.([]);
   Object.assign(collab, { role: null, owner: '', project: null, session: null, settled: null, checked: null, refusals: null, pulled: null, took: null });
   draw();
   collabLog(why || `Stopped sharing "${s.project}": its followers no longer see it.`, why ? 'warn' : 'info');
+}
+// (what the editors changed and the folder has not yet: written, or said; a server that answers nothing is given up, core/collab-files.js)
+async function lastWrites(s) {
+  if (s.queue.behind()) collabLog(`Sharing "${s.project}": writing your editors' last changes in the project's folder…`, 'info');
+  const left = [...new Set((await s.queue.ended()).flatMap(ev => ev.changes.map(c => c.path)))];
+  if (left.length) collabLog(`WARNING: Sharing "${s.project}": your editors' last changes of ${left.join(', ')} ${s.queue.unanswered() ? 'may not be in the project\'s folder: the Silinx server does not answer' : 'are not in the project\'s folder: the Silinx server is not running'}. Your editors have them while their pages are open (Keep a Copy).`, 'warn');
+  if (S.project?.name === s.project) await lastChecks(s, left);
 }
 // (the tab closed with an editor's change not on the disk yet: asked by the browser; a page loaded again takes it up, #12008)
 const leaving = e => { if (share?.queue.behind()) { e.preventDefault(); e.returnValue = ''; } };
@@ -442,6 +446,7 @@ function hookApi(project, doc, s) {
       const read = opts?.ifMatch ? docsState.docs.filter(d => d.path === path).flatMap(d => [d.editor?.cleanText(), d.had]).find(t => typeof t === 'string' && textTag(t) === opts.ifMatch) : null;
       if (liveDrawing(path)) await checkedSave(s, path, text);
       const r = await orig.writeFile(name, path, text, opts);
+      if (share !== s) return r;   // (answered after the sharing ended)
       const was = diskText(doc, path) ?? null;
       noteDisk(doc, path, text);   // (#11389: the disk's from now on, also when the write below fails)
       // (#5739: a bound text editor's save, its text read before an editor's change arrived: the document's text, which
@@ -470,7 +475,16 @@ function hookApi(project, doc, s) {
   api.renameFile = async (name, from, to) => { const r = await orig.renameFile(name, from, to); if (mine(name)) resync(); return r; };
   api.deleteFile = async (name, path, opts) => { const r = await orig.deleteFile(name, path, opts); if (mine(name)) resync(); return r; };
   api.commitChange = undefined;   // (Rename Module's one request, #11544: made step by step, each into the document)
-  return { restore: () => Object.assign(api, real), orig };
+  // (a save under way as the sharing ends, its text made before a change was put back: made again, of the drawing as it is then, as while it is shared)
+  const restore = () => {
+    Object.assign(api, real);
+    const under = new Map([...s.drawn.keys()].filter(d => d._saving && s.refusals.get(d.path)).map(d => [d, d._saving]));
+    if (!under.size) return;
+    const older = (name, path) => mine(name) && [...under].some(([d, save]) => d.path === path && d._saving === save && s.refusals.get(path).n !== (d._refusals ?? 0));
+    const write = api.writeFile = (name, path, text, opts) => (older(name, path) ? Promise.reject(putBackSince('put back')) : real.writeFile(name, path, text, opts));
+    Promise.allSettled([...under.values()]).then(() => { under.clear(); if (api.writeFile === write) api.writeFile = real.writeFile; });
+  };
+  return { restore, orig };
 }
 
 // the files an editor may change here: a text file of the project's that no drawing generates; a drawing edited live
@@ -649,7 +663,7 @@ function drawingEdits(s, paths) {
 // could not be, the server not running, which its open editor shows, put back. `said`: the files told already)
 async function lastChecks(s, said) {
   const busy = () => [...s.unchecked].some(p => s.waiting.get(p)) || [...s.drawn.keys()].some(d => d._saving);
-  for (const end = Date.now() + 5000; busy() && Date.now() < end;) await new Promise(r => setTimeout(r, 50));
+  for (const end = Date.now() + 5000; busy() && !s.queue.unanswered() && Date.now() < end;) await new Promise(r => setTimeout(r, 50));
   for (const path of [...s.unchecked]) {
     putBack(s, path, { alone: true });
     checkedNow(s, path);
@@ -670,9 +684,10 @@ async function notAllowed(s, path, text, read = () => asIs(s.project)) {
 // project untrusted first. Not allowed, or its text made before such a change was put back: an error, `uncheckedEdit`, the document saved
 // again as it is then (web/js/documents.js flushDoc); a write of no document's save, its text's moment not known: checked for a while after
 const REFUSED_MS = 30000;
+const putBackSince = why => Object.assign(new Error(`an editor's change in it is not allowed: ${why}`), { uncheckedEdit: true });
 async function checkedSave(s, path, text) {
   const d = docsState.docs.find(x => x.path === path && x._saving), refused = s.refusals.get(path);
-  const no = why => { throw Object.assign(new Error(`an editor's change in it is not allowed: ${why}`), { uncheckedEdit: true }); };
+  const no = why => { throw putBackSince(why); };
   if (d && (refused?.n ?? 0) !== (d._refusals ?? 0)) no('put back');
   const late = !d && refused && Date.now() - refused.at < REFUSED_MS;
   if (!late && !s.unchecked.has(path)) return;
@@ -680,6 +695,7 @@ async function checkedSave(s, path, text) {
   const own = s.mine.get(path), model = own && drawingModel(own.alone ?? own.doc, path)?.model;
   if (model && sameDrawing(text, drawingText(path, withView(path, model, text)))) return;
   const why = await notAllowed(s, path, text);
+  if (share !== s) no('the sharing ended');   // (the server's answer came after: that change was put back)
   if (why && s.unchecked.has(path) && !s.waiting.get(path)) drawingEdits(s, [path]);   // (its turn failed: another puts it back)
   if (why) no(why);
   if (!s.unchecked.has(path)) return;
