@@ -3,13 +3,13 @@
 // subprogram it calls (constant ones evaluated).
 import {
   BIT, BOOL, ElabError, FrameBuilder, INT, REAL, STR, Scope, TIME, bindBlock, bindDecl, bindLvalue, cI, collectRW, constOf,
-  containsKind, ctxSize, defaultValue, diag, dimsOf, elabType, enumChar, evalRange, fitVal, fold, isConstNode, isLvalueExpr, stdTypeName, strVec,
-  vecT, walk,
+  containsKind, ctxSize, defaultValue, diag, dimsOf, elabType, enumChar, evalRange, fitVal, fold, isConstNode, isLvalueExpr, stdTypeName, strVec, vecT, walk,
 } from './elaborate.js';
 import { SimError, opposed } from './interp.js';
 import * as V from './values.js';
 import { mapBits } from './vhdl/nodes.js';
 import { asText, bindExpr, bindTo, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
+import { looseString, strBounds, stringFor } from './vhdl-strings.js';
 import { edgeOperand } from './bound-walk.js';
 import { namedTask } from './elab-disable.js';
 import { aliasBounds } from './elab-instance.js';
@@ -609,12 +609,13 @@ export const openParam = entry => k => {
 // index range and direction (an unconstrained parameter takes them: 'range, 'left, indexing)
 const argTypeKey = t => `${t.kind}${t.w}${t.s ? 's' : ''}${t.moving ? 'm' : ''}`
   + (t.kind === 'array' ? `[${t.left}:${t.right}${t.desc ? 'd' : ''}x${t.len}]{${t.elem ? argTypeKey(t.elem) : ''}}`
-    : t.kind === 'logic' && t.left !== undefined ? `[${t.left}:${t.right}${t.desc ? 'd' : ''}]` : '');
+    : t.sleft !== undefined ? `[${strBounds(t)}]` : t.kind === 'logic' && t.left !== undefined ? `[${t.left}:${t.right}${t.desc ? 'd' : ''}]` : '');
 
 /** (exact: bound for the values of its constant integer arguments, whatever its generic binding.) */
 export function boundFunction(entry, args, loc, sigActuals = null, exact = false) {
   const decl = entry.decl;
-  const key = args.map(a => argTypeKey(a.t) + (entry.E.lang === 'vhdl' ? ownKey(a) : '')).join(',');
+  const keyOf = as => as.map(a => argTypeKey(a.t) + (entry.E.lang === 'vhdl' ? ownKey(a) : '')).join(',');
+  let key = keyOf(args); if (entry.turn && entry.E.lang === 'vhdl' && !entry.cache.has(key)) key = keyOf(args = args.map(looseString));
   const consts = new Map();
   if (entry.E.lang === 'vhdl') {
     decl.params.forEach((p, k) => {
@@ -652,8 +653,7 @@ export function boundFunction(entry, args, loc, sigActuals = null, exact = false
 }
 
 function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
-  const decl = entry.decl;
-  const DE = entry.E;
+  const { decl, E: DE } = entry;
   const fb = new FrameBuilder(DE.outerFb);
   const sc = new Scope(DE.sc);
   // inTask: a Verilog task or a VHDL procedure, which may assign the signals it sees (a function should not)
@@ -683,7 +683,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
         fn.params.push({ alias: true, dir: p.dir, name: p.name, lv: own(a.lv) });
         return;
       }
-      let t = elabType(FE, p.type, true), own = null;
+      let t = stringFor(elabType(FE, p.type, true), args[k]?.t), own = null;
       if (DE.lang === 'vhdl' && args[k]) elementsFit(t, args[k].t, `the parameter '${p.name}' of '${decl.name}'`, p.loc);
       if (t.partial) t = settled(t, args[k]?.t ?? t, `the parameter '${p.name}' of '${decl.name}'`, p.loc);   // (#11966)
       else if ((t.unconstrained || (t.kind === 'logic' && t.w === 1 && p.type.kind === 'logic' && !p.type.range && args[k] && args[k].t.w > 1 && DE.lang === 'vhdl')) && args[k]) {
