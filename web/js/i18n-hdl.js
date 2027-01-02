@@ -133,6 +133,7 @@ const HDL_PT_PATTERNS = [
   [/^'(.*)' is not a value of type '(.*)'$/, "'$1' não é um valor do tipo '$2'"],
   [/^index (.*) out of range for a string of length (\S*)$/, 'índice $1 fora dos limites de uma string de comprimento $2'],
   [/^slice (.*) to (.*) out of range for a string of length (\S*)$/, 'fatia $1 a $2 fora dos limites de uma string de comprimento $3'],
+  [/^a string of length (\S*) given to a slice of (\S*)$/, 'uma string de comprimento $1 dada a uma fatia de $2'],
   [/^index (.*) out of range for '(.*)'$/, (m, i, n) => `índice ${i} fora dos limites ${of(n)}`],
   [/^slice out of range for '(.*)'$/, (m, n) => `fatia fora dos limites ${of(n)}`],
   [/^slice (.*) of '(.*)' against its direction \((.*)\)$/, (m, s, n, d) => `fatia ${s} de '${UNNAMED[n] ?? n}' no sentido contrário ao seu (${d})`],
