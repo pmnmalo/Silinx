@@ -143,8 +143,8 @@ export const valueMethods = {
     for (const [p, a] of this.associate(f, args) || []) if (a.e && bare(a.e).k === 'agg') this.expect(a.e, p.t, scope, 'argument', { name: f.name, param: p.name });
   },
   /** The report of a call no declaration of the name takes. */
-  badCall(e, fns, scope) {
-    const name = e.p.s || e.p.n;
+  badCall(e, all, scope) {
+    const name = e.p.s || e.p.n, fns = all.filter(f => !f.own);   // (not each type's own minimum, #12256)
     const near = fns.map(f => ({ f, pairs: this.associate(f, e.args) })).filter(x => x.pairs);
     const bad = near.map(({ pairs }) => pairs.filter(([p, a]) => a.e && !goes(this.value(a.e, scope), p.t)));
     if (!near.length) { this.report('argument-count', e, { name, given: e.args.length }); return; }

@@ -944,6 +944,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     project with such code, which Silinx simulated before, is refused until it is corrected.
   - The MCP's `run_process` runs the top's Check Syntax before `synthesize`, `implement`, `bitstream` and the others of an
     FPGA's flow, as the interface does, and gives its errors as the process's.
+  - **VHDL-2008's `minimum` and `maximum`** (#12256) are also each scalar type's, and each array's of one, as the language declares them: `minimum(4, 3)`
+    of two integers beside those of `numeric_std` (#12256).
 * **The synthesis's log says the design's warnings** (#11158): those of its elaboration (an input left unconnected, an
   implicit net, an index out of range…), each once, with its file and line, `WARNING:Silinx - "src/top.v" line 5: …`, before
   Yosys's own, and its report counts them: the bench's devices' built together (Implement Bench, Build All), the MCP's `run_process`, the grader's and the

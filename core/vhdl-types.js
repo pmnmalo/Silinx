@@ -48,6 +48,7 @@ export class Pass {
     this.declarer = new Declarer(this);
     this.resolver = new Resolver(this);
     this.called = new Called(this);
+    this.ordered = [];   // (the types whose minimum and maximum VHDL-2008 declares with them, core/vhdl-types-scope.js)
     this.instances = [];   // (each instance read, with its declarations, for core/lint-port-lengths.js)
     this.maybe = 0;   // (in how many conditional generates: what they hold may not be in the design)
     this.units = new Map();
