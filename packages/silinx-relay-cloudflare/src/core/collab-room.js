@@ -210,7 +210,9 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
             const list = msg.list;
             r.listing = r.listing.then(async () => {
               if (list.n <= (r.list?.n ?? 0) || !await checkList(await r.ownerVerify.catch(() => null), me.room, list)) return;
-              r.keys = await editorKeys(list);
+              const keys = await editorKeys(list);
+              if (rooms.get(me.room) !== r) return;   // (the room ended as its list was checked, #12212)
+              r.keys = keys;
               r.list = list;
               keepList?.(me.room, list);
               kept(ws, me);
