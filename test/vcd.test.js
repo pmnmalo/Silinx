@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readVcd } from '../core/vcd.js';
+import { simulate } from '../core/compile.js';
 import { toVCD } from '../core/simulator.js';
 import * as V from '../core/values.js';
 
@@ -47,4 +48,36 @@ test('not a VCD', () => {
   assert.throws(() => readVcd('$enddefinitions $end #x'), /^Error: not a VCD time: '#x'$/);
   assert.throws(() => readVcd('$enddefinitions $end ?!'), /^Error: not a VCD value: '\?!'$/);
   assert.deepEqual([...readVcd('$enddefinitions $end').signals], []);
+});
+
+const wavesOf = (path, text) => {
+  const r = simulate([{ path, lang: path.endsWith('.vhd') ? 'vhdl' : 'verilog', text }], 't', { until: 1e6 });
+  assert.deepEqual([...(r.errors ?? []), ...r.design.diags].map(d => d.message), []);
+  const text2 = toVCD(r.design, r.sim);
+  return { text: text2, signals: readVcd(text2).signals };
+};
+
+test('#11974 a real is written as one, with its own value, in VHDL and in Verilog', () => {
+  const vhdl = wavesOf('t.vhd', `entity t is end; architecture a of t is signal r : real := 1.5; signal n : integer := 3; begin
+process begin wait for 1 ns; r <= 0.1; n <= 4; wait for 1 ns; r <= -2.5e-3; wait; end process; end;`);
+  assert.match(vhdl.text, /^\$var real 64 ! r \$end$/m);
+  assert.deepEqual(vhdl.signals.get('t.r'), { width: 64, type: 'real', changes: [0, '1.5', 1000, '0.1', 2000, '-0.0025'] });
+  assert.equal(vhdl.signals.get('t.n').type, 'integer');
+  const verilog = wavesOf('t.v', '`timescale 1ps/1ps\nmodule t; real r = 1.5; reg [3:0] q = 2; initial begin #1 r = 0.1; q = 3; #1 r = 1.0 / 0.0; end endmodule');
+  assert.deepEqual(verilog.signals.get('t.r').changes, [0, '1.5', 1, '0.1', 2, 'inf']);
+  assert.deepEqual(verilog.signals.get('t.q'), { width: 4, type: 'reg', changes: [0, '10', 1, '11'] });
+});
+
+test('#11974 a Verilog event is written as one, a 1 at each time it is triggered', () => {
+  const { signals } = wavesOf('t.v', '`timescale 1ps/1ps\nmodule t; event e, f; initial begin #1 -> e; #2 -> e; -> f; #1 -> e; end endmodule');
+  assert.deepEqual(signals.get('t.e'), { width: 1, type: 'event', changes: [1, 1, 3, 1, 4, 1] });
+  assert.deepEqual(signals.get('t.f').changes, [3, 1]);
+});
+
+test('#11974 a string is read back; the arrays and the records not written are named', () => {
+  const { text, signals } = wavesOf('t.vhd', `entity t is end; architecture a of t is type m is array (0 to 1) of bit_vector(3 downto 0); type rc is record a, b : bit; end record;
+signal s : string(1 to 2) := "ab"; signal x : m; signal c : rc; begin process begin wait for 1 ns; s <= "c "; wait; end process; end;`);
+  assert.deepEqual(signals.get('t.s'), { width: 1, type: 'string', changes: [0, '"ab"', 1000, '"c\\x20"'] });
+  assert.match(text, /^\$comment Not written, arrays or records: x, c \$end$/m);
+  assert.deepEqual([...signals.keys()], ['t.s']);
 });

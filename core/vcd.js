@@ -1,5 +1,5 @@
 // Silinx - a VCD file read back (#4699): its timescale, its signals by their scopes' path ('system.links.uart_avr_tx')
-// and their changes. A bit's value: 0, 1, or null (x, z); a vector's: its binary digits as written ('b1010'). For the
+// and their changes. A bit's value: 0, 1, or null (x, z); a vector's: its binary digits as written ('b1010'), and so a real's and a string's text. For the
 // System's VCD (core/bench-waves.js) and the simulator's (toVCD). Isomorphic ES module.
 
 /** A VCD's text read: { timescale, signals: Map(path → { width, type, changes: [t, value, t, value…] }) } or throws. */
@@ -28,7 +28,7 @@ export function readVcd(text) {
       continue;
     }
     if (tok.startsWith('#')) { t = Number(tok.slice(1)); if (!Number.isFinite(t)) throw new Error(`not a VCD time: '${tok}'`); }
-    else if (/^[bBrR]/.test(tok)) set(tokens[i++], tok.slice(1));
+    else if (/^[bBrRsS]/.test(tok)) set(tokens[i++], tok.slice(1));   // (s: a string, as Silinx and some viewers write one, #11974)
     else if (/^[01xXzZ]/.test(tok)) set(tok.slice(1), bit(tok[0]));
     else if (tok.startsWith('$')) { if (tok !== '$dumpvars' && tok !== '$end') until(); }
     else throw new Error(`not a VCD value: '${tok}'`);

@@ -899,28 +899,32 @@ export function toVCD(design, sim, { signals = design.signals, timescale = '1ps'
   const lines = [`$date ${new Date().toISOString()} $end`, '$version Silinx $end', `$timescale ${timescale} $end`];
   const emitScope = inst => {
     lines.push(`$scope module ${inst.name} $end`);
-    const seen = new Set();
+    const seen = new Set(), out = [];
     for (const p of inst.ports) { if (signals.includes(p.sig) && p.sig.wave) { decl(p.name, p.sig); seen.add(p.sig); } }
-    for (const s of inst.signals) if (!seen.has(s) && signals.includes(s) && s.wave) decl(s.name, s);
+    for (const s of inst.signals) if (!seen.has(s) && signals.includes(s)) { if (s.wave) decl(s.name, s); else if (Array.isArray(s.init)) out.push(s.name); }
+    if (out.length) lines.push(`$comment Not written, arrays or records: ${out.join(', ')} $end`);   // (not recorded, #11974)
     for (const c of inst.children) emitScope(c);
     lines.push('$upscope $end');
   };
   const decl = (name, s) => {
     if (!ids.has(s)) ids.set(s, idOf());
     // (a test bench's string, queue or associative array: a VCD string, its text svText's, #8782)
-    const ty = V.isSvType(s.t) ? 'string' : s.t.kind === 'int' ? 'integer' : s.kind === 'var' || s.net === 'reg' ? 'reg' : 'wire';
+    const ty = V.isSvType(s.t) ? 'string' : s.t.kind === 'real' ? 'real' : s.t.event ? 'event' : s.t.kind === 'int' ? 'integer' : s.kind === 'var' || s.net === 'reg' ? 'reg' : 'wire';
     lines.push(`$var ${ty} ${V.isSvType(s.t) ? 1 : s.t.w} ${ids.get(s)} ${name.replace(/\s/g, '_')} $end`);
   };
   emitScope(design.top);
   lines.push('$enddefinitions $end');
   const evs = [];
-  for (const [s, id] of ids) s.wave.t.forEach((t, i) => evs.push([t, id, s.wave.v[i], V.isSvType(s.t) ? s.t : s.t.w]));
+  for (const [s, id] of ids) s.wave.t.forEach((t, i) => evs.push([t, id, s.wave.v[i], V.isSvType(s.t) ? s.t : s.t.w, s.t, i]));
   evs.sort((a, b) => a[0] - b[0]);
   let cur = -1;
-  for (const [t, id, v, w] of evs) {
+  for (const [t, id, v, w, type, i] of evs) {
+    if (type.event && !i && v.v !== 1n) continue;   // (its start: no trigger)
     if (t !== cur) { lines.push(`#${t}`); cur = t; }
     // (a string's value: its text, a backslash and white space escaped as \xNN)
     if (typeof w === 'object') lines.push(`s${V.svText(v, w).replace(/[\\\s]/g, c => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`)} ${id}`);
+    else if (type.kind === 'real') lines.push(`r${v.x ? 0 : String(V.toReal(v)).replace('Infinity', 'inf').replace('NaN', 'nan')} ${id}`);   // (IEEE 1364-2005, 18.2: its own value, #11974)
+    else if (type.event) lines.push(`1${id}`);
     // (its leading zeros left out, but the last one before an x or a z: a reader extends those on the left, #11110)
     else lines.push(w === 1 ? `${V.toBin(v)}${id}` : `b${V.toBin(v).replace(/^0+(?=[01])/, '')} ${id}`);
   }
