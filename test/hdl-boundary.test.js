@@ -33,6 +33,7 @@ const FRONT_END = new Set([
   'elab-packed.js',   // (a packed array's elements and parts, out of elab-expr.js: #11133)
   'interp-format.js', 'interp-textio.js', 'interp.js', 'simulator.js',
   'interp-locals.js',   // (a local variable waited on: #8895)
+  'static-frame.js',   // (the variables of a Verilog task that is not automatic: #11963)
   'interp-assign.js',   // (the interpreter's assignments, out of interp.js: #9110)
   'native.js', 'util.js', 'values.js',
   'sv-queue.js',   // (SystemVerilog's dynamic arrays and queues: #8782)
@@ -149,7 +150,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 129);
+  assert.equal(FRONT_END.size, 130);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710): an old path in core/, where one is left (#11032), re-exports its module
   for (const f of FRONT_END) { const old = `core/${f.slice(HDL.length)}`; assert.equal(moved(old), fs.existsSync(path.join(ROOT, old)) ? f : old); }

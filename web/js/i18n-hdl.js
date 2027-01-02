@@ -209,6 +209,10 @@ const HDL_PT_PATTERNS = [
   [/^'(.*)' is a variable: use ':='$/, "'$1' é uma variável: use ':='"],
   [/^function assigns signal '(.*)'$/, "a função atribui um valor ao sinal '$1'"],
   // declarations and types (elaborate.js)
+  [/^function '(.*)' calls itself and is not automatic: all its calls share its variables, so the circuit may not do as the simulation; declare it automatic$/,
+    "a função '$1' chama-se a si própria e não é automatic: todas as suas chamadas partilham as suas variáveis, pelo que o circuito pode não fazer o que a simulação faz; declare-a automatic"],
+  [/^task '(.*)' calls itself and is not automatic: all its calls share its variables, so the circuit may not do as the simulation; declare it automatic$/,
+    "a tarefa '$1' chama-se a si própria e não é automatic: todas as suas chamadas partilham as suas variáveis, pelo que o circuito pode não fazer o que a simulação faz; declare-a automatic"],
   [/^'(.*)': a static variable of a block or a subprogram is initialized once, before time 0: its initializer must be constant; declare it automatic to initialize it at each entry \(IEEE 1800-2017 6\.21\)$/,
     "'$1': uma variável estática de um bloco ou de um subprograma é inicializada uma só vez, antes do instante 0: o seu valor inicial tem de ser constante; declare-a automatic para a inicializar em cada entrada (IEEE 1800-2017 6.21)"],
   [/^package '(.*)' not found$/, "package '$1' não encontrado"],

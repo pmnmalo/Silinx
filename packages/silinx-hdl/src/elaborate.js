@@ -21,7 +21,7 @@ import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
 import { arrayOf, constrain, elementsFit, noBounds, partly, recordOf, settled, withBounds } from './elab-bounds.js';
-import { outsideErrors, valueWithin } from './elab-turns.js';
+import { outsideErrors, selfCallWarnings, valueWithin } from './elab-turns.js';
 import { boundType, defLiterals, enumOf, indexOf, literalsUse, markType, usedBoth, wholeType } from './elab-literal.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
@@ -220,7 +220,7 @@ export function elaborate(lib, topName, opts = {}) {
     if (!(e instanceof ElabError)) throw e;
     design.diags.push({ file: top.file, line: e.loc?.line || 1, col: e.loc?.col || 1, severity: 'error', message: e.message });
   }
-  return settleDefparams(outsideErrors(portStarts(design)), opts, o => elaborate(lib, topName, o));   // (#11210, #11179)
+  return settleDefparams(outsideErrors(portStarts(selfCallWarnings(design))), opts, o => elaborate(lib, topName, o));   // (#11210, #11179)
 }
 
 export function diag(E, msg, loc, sev = 'error', tool) {

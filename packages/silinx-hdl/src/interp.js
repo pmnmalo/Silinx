@@ -3,6 +3,7 @@
 //
 // Bound expression nodes (produced by elaborate.js) all carry `t` (ElType) and optionally `ew`
 // (evaluation width from Verilog context sizing). See elaborate.js for the node catalogue.
+import { calleeFrame } from './static-frame.js';
 import { stdPosition, weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
@@ -77,19 +78,6 @@ export const isStr = v => v && v.str !== undefined;
 // The frame of a variable: the running process's or subprogram's own, or (up: a subprogram declared
 // in a process or in another subprogram using their variables, #182) that of the enclosing one
 export const locFrame = (n, ctx) => (n.fk ? ctx.fk[n.fk] : n.up == null ? ctx.frame : ctx.outer[n.up]);   // (a fork's variable: its run's frame, #9062)
-
-// A subprogram's frame: a new one, at its declarations' initial values, for each call; that of a
-// Verilog task or function that is not automatic is static (kept by the simulator from one call to
-// the next), except in a call while it runs (recursion, another process), which gets its own
-function calleeFrame(f, ctx) {
-  const st = f.static && ctx.sim?.statics;
-  if (!st) return { frame: f.frameInit() };
-  let s = st.get(f.static);
-  if (!s) st.set(f.static, s = { frame: f.frameInit(), busy: false });
-  if (s.busy) return { frame: f.frameInit() };
-  s.busy = true;
-  return { frame: s.frame, done: () => { s.busy = false; } };
-}
 
 // A subprogram's context: its frame, and the frames of the process and subprograms it is declared
 // in (outer, by level: those of the caller's chain, the caller being declared inside them)
@@ -647,12 +635,13 @@ export function runSync(gen) {
 
 function callFunction(n, ctx) {
   const f = n.fn; // { frameInit(), params:[{i, t}], body, retSlot, retT }
+  if (ctx.fold && f.keeps) throw new Error('a kept variable');   // (not folded, #11963)
   const { frame, done } = calleeFrame(f, ctx);
-  n.args.forEach((a, k) => {
+  // (every argument worked out before the first is given: one may call f itself, whose variables they are)
+  const given = n.args.map((a, k) => (f.params[k] ? evalE(a, ctx) : null));
+  given.forEach((v, k) => {
     const p = f.params[k];
-    if (!p) return;
-    const v = evalE(a, ctx);
-    frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
+    if (p) frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
   });
   // (the depth counts in the callee's context too: it was copied before the increment, so a function
   // calling itself without end overflowed the JavaScript stack instead of this error)
@@ -850,12 +839,10 @@ export function* exec(s, ctx) {
       tick(ctx, s);
       const { frame, done } = calleeFrame(f, ctx);
       try {
-        s.args.forEach((a, k) => {
+        const given = s.args.map((a, k) => { const p = f.params[k]; return p && !p.alias && p.dir !== 'out' && a ? evalE(a, ctx) : null; });
+        given.forEach((v, k) => {
           const p = f.params[k];
-          if (p && !p.alias && p.dir !== 'out' && a) {
-            const v = evalE(a, ctx);
-            frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (isStr(v) || p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
-          }
+          if (v != null) frame[p.i] = Array.isArray(v) ? v.slice() : v instanceof Map ? mapCopy(v) : (isStr(v) || p.t.kind === 'str' || V.isObj(v) ? v : fit(v, p.t.w, p.t.s));
         });
         const sub = calleeCtx(f, frame, ctx);
         // (its call, a debugger's call stack and steps', #6650)
