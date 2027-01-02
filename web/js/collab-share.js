@@ -35,7 +35,7 @@ import { trustAction } from './console.js';
 import { selectionOfDoc } from './collab-select-draw.js';
 import { keepBound, unbindAll } from './collab-bind.js';
 import { keepDrawingsBound, unbindDrawings, editorOf, modelOf } from './collab-drawing.js';
-import { liveDrawing, drawingText, sameDrawing, drawingModel, drawingPathsOf, pruneDrawing, syncDrawing, revertDrawing, withView } from '/core/collab-model.js';
+import { liveDrawing, drawingText, sameDrawing, drawingModel, drawingPathsOf, pruneDrawing, syncDrawing, revertDrawing, withView, putDrawing } from '/core/collab-model.js';
 import { shareRoom, colorOf } from '/core/collab-client.js';
 import { followLink, relayUrl, relayAddress, withTop, workersRelay } from '/core/collab-link.js';
 import { shareMode, hostedPaths, withPaths } from '/core/collab-paths.js';
@@ -205,14 +205,14 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   const base = location.origin + location.pathname, pub = hostKey?.pub ?? null;
   // (#4643: the way chosen; a relay of the browser edition's is the Cloudflare one: hosted, Live's choice, or a Worker's)
   const mode = shareMode({ hosted: !!host, relay: other, cloudflare: !!other && (!!host || workersRelay(other)) });
-  share = { name, project, session, doc, theirs: new Set(), made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late, sent: new Map() };
-  Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), pulled, took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
+  share = { name, project, session, doc, theirs: new Set(), waiting: new Map(), unchecked: new Set(), touched: new Set(), mine: new Map(), refusals: new Map(), made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late, sent: new Map() };
+  Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), refusals: path => share?.refusals?.get(path)?.n ?? 0, checked: path => (share?.waiting.get(path) && share.unchecked.has(path) ? decided(share, path) : null), pulled, took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
   share.saves = ownSaves();   // (#11389)
   ({ restore: share.restore, orig: share.orig } = hookApi(project, doc, share));
   const s0 = share;
   share.queue = editQueue(ev => onEdits(s0, ev), fresh => publishDisk(s0, fresh));   // (#4110, #4418)
   const offFiles = watchDoc(doc, ev => s0.queue.push(ev)), offDrawings = watchDrawings(s0);
-  writeLate = (path, kind) => { if (kind === 'changed' && drawingModel(doc, path)) drawingWrite(s0, () => onDrawingEdits(s0, [path])); else s0.queue.push({ changes: [{ path, kind }], project: false }); };
+  writeLate = (path, kind) => { if (kind === 'changed' && drawingModel(doc, path)) drawingEdits(s0, [path]); else s0.queue.push({ changes: [{ path, kind }], project: false }); };
   share.unwatch = () => { offFiles(); offDrawings(); late.off(); };
   for (const off of offCame) off();
   if (todo) resumeWaiting(s0, todo, came);
@@ -261,6 +261,8 @@ const kept = () => {
 export async function stopSharing(why = null) {
   if (!share) return;
   const s = share;
+  if (S.project?.name === s.project) await lastChecks(s);
+  if (share !== s) return;
   share = null;
   forgetRecord();   // (#4850: a reload resumes nothing)
   s.hosted = null;
@@ -275,7 +277,7 @@ export async function stopSharing(why = null) {
   unbindDrawings(s.drawn);
   s.restore();
   for (const o of docsState.docs) o.editor?.setPeers?.([]);
-  Object.assign(collab, { role: null, owner: '', project: null, session: null, settled: null, pulled: null, took: null });
+  Object.assign(collab, { role: null, owner: '', project: null, session: null, settled: null, checked: null, refusals: null, pulled: null, took: null });
   setPresenceRoles(null);
   await s.session.close().catch(() => {});
   s.meet?.then(m => m?.leave()).catch(() => {});   // (once the followers were told)
@@ -365,7 +367,7 @@ function ready(d) {
 // its open text editors, live (#3182), and its drawings (#3183)
 function bindOpen() {
   keepBound(share.bound, docsState.docs, share.doc.getMap('files'), editableHere, { mine: true, ready });
-  keepDrawingsBound(share.drawn, docsState.docs, share.doc, drawingHere, { mine: true, say: sayLine, ready });
+  keepDrawingsBound(share.drawn, docsState.docs, share.doc, p => drawingHere(p) && isShared(share.doc, p), { mine: true, say: sayLine, ready });
 }
 
 // the editor in front and its cursor, and the owner's activity (#4002), for the followers; another project opened:
@@ -423,6 +425,7 @@ function hookApi(project, doc, s) {
       if (s.theirs.has(path) && docsState.docs.some(d => d.path === path && d._saving)) { await untrustEdited(s); s.theirs.delete(path); }
       // (what this save was made over: the text its document read, which may have an editor's change written a moment ago and not noted yet, #11983, or another program's not shared yet, #11985)
       const read = opts?.ifMatch ? docsState.docs.filter(d => d.path === path).flatMap(d => [d.editor?.cleanText(), d.had]).find(t => typeof t === 'string' && textTag(t) === opts.ifMatch) : null;
+      if (liveDrawing(path)) await checkedSave(s, path, text);
       const r = await orig.writeFile(name, path, text, opts);
       const was = diskText(doc, path) ?? null;
       noteDisk(doc, path, text);   // (#11389: the disk's from now on, also when the write below fails)
@@ -536,15 +539,17 @@ function resumeWaiting(s, { events, texts, own, drawings, ownDrawings, refused, 
     } catch (e) { (s.refused ||= new Set()).add(path); collabLog(`WARNING: ${path}: changed before the page was loaded again, and not saved: ${e.reason || e.message}.`, 'warn'); }
     return true;
   });
-  if (drawings.length) drawingWrite(s, () => onDrawingEdits(s, drawings));
+  if (drawings.length) drawingEdits(s, drawings);
   for (const path of ownDrawings) drawingWrite(s, async () => { if (await writeMerged(s, path, { edited })) saved(path); else { revertDrawing(s.doc, path, s.bases); resync(); } });
-  for (const ev of came) if (!ev.drawings) s.queue.push(ev); else drawingWrite(s, () => onDrawingEdits(s, ev.drawings));
+  for (const ev of came) if (!ev.drawings) s.queue.push(ev); else drawingEdits(s, ev.drawings);
   s.queue.again();
 }
 
 // the shared project, untrusted by an editor's change (#3355): its description saved so (madeBy 'editor'), said in the
 // console with the Trust Project button, as an imported project's when it opens
-async function untrustEdited(s) {
+// (one at a time: a save of the owner's and an editor's change's turn may both ask for it)
+const untrustEdited = s => (s.untrusting ??= markEdited(s).finally(() => { s.untrusting = null; }));
+async function markEdited(s) {
   if (S.project?.name === s.project && !isTrusted(S.project)) return;
   const { fileTree, ...pj } = await asIs(s.project);   // eslint-disable-line no-unused-vars
   if (!isTrusted(pj)) return;
@@ -556,13 +561,96 @@ async function untrustEdited(s) {
 
 // what the editors change in the drawings (#3183): the document's remote transactions, each drawing's merged model
 // written to the disk, one write after the other (the newest model each time), its HDL generated again from it
-// (`s.waiting`: the drawings with an editor's change that waits for that write, the only one that checks it)
-const watchDrawings = s => drawingsWatched(s.doc, paths => {
-  if (share !== s) return;
-  const waiting = (s.waiting ??= new Map()), count = n => paths.forEach(p => waiting.set(p, (waiting.get(p) ?? 0) + n));
+// (`s.waiting`: the drawings with an editor's change that waits for that write; `s.unchecked`: those whose change was not checked yet, that write
+// waited for, or failed, the server not running)
+// (`s.mine`: an open drawing without that change, { doc, base }: as it was before it, in a document of its own that what the owner draws meanwhile
+// goes into too, over the text put last: what the owner drew stays when the change is put back)
+// (what the owner draws, or undoes: its editor's own transactions, web/js/collab-drawing.js; an undo may bring back what an editor wrote where the
+// owner drew after: in a drawing an editor changed, `s.touched`, checked as an editor's change, what the owner drew without it kept, `alone`)
+const undid = tr => tr.local && !!tr.origin?.trackedOrigins, drew = tr => undid(tr) || (tr.local && !!tr.origin?.path);
+function watchDrawings(s) {
+  // (`copies`: made again only once that drawing changes, not at each letter typed in a text)
+  const was = new Map(), copies = new Map(), modelNow = path => structuredClone(drawingModel(s.doc, path)?.model ?? null);
+  const before = tr => {
+    was.clear();
+    if (drew(tr)) for (const path of s.mine.keys()) was.set(path, modelNow(path));
+    if (tr.local && !undid(tr)) return;
+    for (const { path } of s.drawn.keys()) if (!s.unchecked.has(path) && (!tr.local || s.touched.has(path))) {
+      const base = s.bases.get(path), kept = copies.get(path), model = kept?.base === base ? null : modelNow(path);
+      if (model && base) { const doc = projectDoc(); putDrawing(doc, path, model); copies.set(path, { doc, base }); } else if (kept?.base !== base) copies.delete(path);
+      if (copies.has(path)) s.mine.set(path, { ...copies.get(path) });
+    }
+  };
+  const after = tr => {
+    const paths = drawingPathsOf(tr);
+    for (const path of paths) copies.delete(path);
+    // (kept for the drawings this change is of alone: an editor's later one may come by a transaction of this page's, core/collab-late.js)
+    if (!drew(tr)) { for (const path of s.mine.keys()) if (!s.unchecked.has(path) && (tr.local || !paths.includes(path))) s.mine.delete(path); return; }
+    for (const path of paths) {
+      const m = s.mine.get(path), model = modelNow(path), base = was.get(path);
+      if (!m || !base || !model) continue;
+      if (undid(tr)) { if (!m.alone) { m.alone = projectDoc(); putDrawing(m.alone, path, drawingModel(m.doc, path).model); } } else if (m.alone) putDrawing(m.alone, path, model, { base });
+      putDrawing(m.doc, path, model, { base });
+    }
+    const undone = undid(tr) ? paths.filter(p => s.touched.has(p)) : [];
+    for (const path of undid(tr) ? [...s.mine.keys()] : []) if (!s.unchecked.has(path) && !undone.includes(path)) s.mine.delete(path);
+    if (undone.length && share === s) drawingEdits(s, undone);
+  };
+  s.doc.on('beforeTransaction', before);
+  s.doc.on('afterTransaction', after);
+  const off = drawingsWatched(s.doc, paths => {
+    if (share === s) drawingEdits(s, paths);
+  });
+  return () => { s.doc.off('beforeTransaction', before); s.doc.off('afterTransaction', after); off(); };
+}
+// the editors' changes of these drawings checked and written, in their turn
+function drawingEdits(s, paths) {
+  const count = n => { for (const p of paths) s.waiting.set(p, (s.waiting.get(p) ?? 0) + n); };
   count(1);
-  drawingWrite(s, () => { count(-1); return onDrawingEdits(s, paths); });
-});
+  for (const p of paths) { s.unchecked.add(p); s.touched.add(p); }
+  drawingWrite(s, () => onDrawingEdits(s, paths).then(() => { for (const p of paths) if (s.waiting.get(p) === 1) checkedNow(s, p); }).finally(() => count(-1)));
+}
+// (before the sharing ends, no save being checked after it: the editors' last changes of the drawings checked and written, a few seconds at most;
+// one still not checked then, which its open editor shows, put back)
+async function lastChecks(s) {
+  const busy = () => s.unchecked.size || [...s.drawn.keys()].some(d => d._saving);
+  for (const end = Date.now() + 5000; share === s && busy() && Date.now() < end;) await new Promise(r => setTimeout(r, 50));
+  if (share !== s) return;
+  for (const path of [...s.unchecked]) {
+    putBack(s, path, { alone: true });
+    checkedNow(s, path);
+    collabLog(`WARNING: ${path}: an editor's change not written: the sharing ended before it was checked.`, 'warn');
+  }
+}
+const checkedNow = (s, path) => { s.unchecked.delete(path); s.mine.delete(path); };
+// (a save of the owner's waits for this: that change checked, written or put back; not for its HDL made after, which a rename holds)
+const decided = async (s, path) => { for (let k = 0; k < 100 && share === s && s.waiting.get(path) && s.unchecked.has(path); k++) await new Promise(r => setTimeout(r, 50)); };
+// why a drawing's text with an editor's change may not be written (null: it may)
+async function notAllowed(s, path, text) {
+  const why = whyNotWritten(s.doc, path, text, { files: (await asIs(s.project)).fileTree ?? [], was: s.bases.get(path) });
+  if (why) return why;
+  try { gateEdit(path, text); return null; } catch (e) { return e.reason || e.message; }
+}
+// a save of the owner's of a drawing, its open editor showing an editor's change before that change's turn has checked it: checked here, the
+// project untrusted first. Not allowed, or its text made before such a change was put back: an error, `uncheckedEdit`, the document saved
+// again as it is then (web/js/documents.js flushDoc); a write of no document's save, its text's moment not known: checked for a while after
+const REFUSED_MS = 30000;
+async function checkedSave(s, path, text) {
+  const d = docsState.docs.find(x => x.path === path && x._saving), refused = s.refusals.get(path);
+  const no = why => { throw Object.assign(new Error(`an editor's change in it is not allowed: ${why}`), { uncheckedEdit: true }); };
+  if (d && (refused?.n ?? 0) !== (d._refusals ?? 0)) no('put back');
+  const late = !d && refused && Date.now() - refused.at < REFUSED_MS;
+  if (!late && !s.unchecked.has(path)) return;
+  // (what the owner drew alone, made before that change came: as any save)
+  const own = s.mine.get(path), model = own && drawingModel(own.alone ?? own.doc, path)?.model;
+  if (model && sameDrawing(text, drawingText(path, withView(path, model, text)))) return;
+  const why = await notAllowed(s, path, text);
+  if (why && s.unchecked.has(path) && !s.waiting.get(path)) drawingEdits(s, [path]);   // (its turn failed: another puts it back)
+  if (why) no(why);
+  if (!s.unchecked.has(path)) return;
+  await untrustEdited(s);
+  if (!s.waiting.get(path)) checkedNow(s, path);
+}
 function drawingsWatched(doc, onPaths) {
   const fn = tr => { const paths = tr.local ? [] : drawingPathsOf(tr); if (paths.length) onPaths(paths); };
   doc.on('afterTransaction', fn);
@@ -581,13 +669,26 @@ async function onDrawingEdits(s, paths) {
     // (its file gone from the disk meanwhile: core/collab-late.js puts the change where it is, once published again, #9376)
     if (!drawingHere(path) && s.bases.has(path)) { gone = true; continue; }
     if (!drawingHere(path) || !drawingModel(s.doc, path)) { undo = true; continue; }
-    if (!isShared(s.doc, path)) { collabLog(`WARNING: ${path}: an editor's change not written: the file is not shared.`, 'warn'); gone = true; continue; }
-    if (!await writeMerged(s, path, { edited: true })) { revertDrawing(s.doc, path, s.bases); s.late.written(path); }
+    if (!isShared(s.doc, path)) { collabLog(`WARNING: ${path}: an editor's change not written: the file is not shared.`, 'warn'); if (s.mine.has(path)) putBack(s, path); gone = true; continue; }
+    if (!await writeMerged(s, path, { edited: true })) { putBack(s, path); s.late.written(path); }
   }
   if (undo) {
     collabLog(`WARNING: An editor's change undone (an editor changes the project's text files and drawings only): ${paths.filter(p => !drawingHere(p)).join(', ') || paths.join(', ')}.`, 'warn');
   }
   if (undo || gone) resync();   // (not waited for: what comes before it there, an editor's rename, waits for the drawings' writes, #12004)
+}
+// an editor's change of a drawing not written, put back: as the disk has it, with what the owner drew (their own step, so that they can undo it);
+// with what they undid too, checked in a turn of its own, or not (`alone`)
+function putBack(s, path, { alone = false } = {}) {
+  s.refusals.set(path, { n: (s.refusals.get(path)?.n ?? 0) + 1, at: Date.now() });
+  const mine = s.mine.get(path), again = !alone && mine?.alone, drawn = mine && drawingModel((alone && mine.alone) || mine.doc, path)?.model;
+  s.mine.delete(path);
+  revertDrawing(s.doc, path, s.bases);
+  if (drawn) {
+    const base = JSON.parse(mine.base), b = [...s.drawn].find(([d]) => d.path === path)?.[1];
+    if (b) b.put(drawn, base); else putDrawing(s.doc, path, drawn, { base });
+  }
+  if (again) { s.mine.set(path, { doc: again, base: mine.base }); drawingEdits(s, [path]); }
 }
 // a drawing's merged model written to the disk when it is not what the disk has (its last text put, bases), through
 // the import gate (an editor's change: the project untrusted first), its open editor clean, its HDL generated again;
@@ -628,13 +729,14 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null, last = as
   const r = drawingModel(s.doc, path);
   if (!r || share !== s) return true;
   // (after a save of the owner's, an editor's change come since: written in its own turn, checked there and the project untrusted first)
-  if (!edited && s.waiting?.get(path)) return true;
+  if (!edited && s.waiting.get(path)) return true;
+  edited ||= s.unchecked.has(path);
   if (r.dropped.length) pruneDrawing(s.doc, path);
   const text = drawingText(path, withView(path, r.model, s.bases.get(path)));   // (the owner's own wires' style kept, #4239)
   if (sameDrawing(text, s.bases.get(path))) { if (edited) { await untrustEdited(s); s.late.written(path); } return true; }   // (the disk has it, by a save of the owner's: #11391)
   let gated;
   try {
-    const why = edited ? whyNotWritten(s.doc, path, text, { files: (await asIs(s.project)).fileTree ?? [], was: s.bases.get(path) }) : null;
+    const why = edited ? await notAllowed(s, path, text) : null;
     if (why) throw new Error(why);
     gated = gateEdit(path, text);
   } catch (e) { collabLog(`WARNING: ${path}: an editor's change not written: ${e.reason || e.message}.`, 'warn'); return false; }
@@ -644,8 +746,11 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null, last = as
   try {
     await quietly(() => s.orig.writeFile(s.project, path, gated, { ifMatch }));
     // (#11391: a save of the owner's written over it, answered first: its text the disk's, the structure's written again)
-    if (!await last(gated)) { drawingWrite(s, () => onDrawingEdits(s, [path])); return true; }
+    if (!await last(gated)) { drawingEdits(s, [path]); return true; }
     s.bases.set(path, gated);
+    const mine = s.mine.get(path);
+    if (mine) { for (const doc of [mine.doc, mine.alone]) if (doc) putDrawing(doc, path, JSON.parse(gated), { base: JSON.parse(mine.base) }); mine.base = gated; }
+    if (edited && s.waiting.get(path) === 1) checkedNow(s, path);
     s.late.written(path);
     putFile(s.doc, path, gated);
     // (the shared one another meanwhile, the disk's version chosen while this was on its way: written over it, #11986)
