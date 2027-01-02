@@ -2028,7 +2028,7 @@ document in front at once.
   its notes, written on the owner's computer through the import gate, the project untrusted from then on, a drawing's change that comes as
   the owner draws or saves it too (never written before it is checked; one not written is put back, what the owner drew kept; an Undo or
   Redo of the owner's in a drawing an editor changed is checked as an editor's change, since it may bring one back; Stop Sharing
-  waits for the last ones, 5 s at most, and puts back what is not checked by then), and an
+  waits for the last ones, below, #12152, and puts back what could not be checked, the server not running), and an
   editor's in the owner's version of a deleted file they keep; not a `.hex` nor a `.mem`.
 
 ## Files changed outside Silinx
