@@ -31,6 +31,7 @@
 import * as V from './values.js';
 import { bitpos, psliceLo, exec, evalE, sameDeep } from './interp.js';
 import { writeModule } from './synth-module.js';
+import { edgeAlone } from './synth-enable.js';
 import { unusedPads } from './pad-attrs.js';
 import { mountStatements } from './synth-stmts.js';
 import { mountTables } from './synth-tables.js';
@@ -166,6 +167,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   // out of the port, or into it when the signal is an input of the design
   const inputs = new Set(top.ports.filter(p => p.dir === 'in').map(p => p.sig));
   for (const p of design.procs) if (p.part && p.part.way === (inputs.has(p.part.of) ? 'out' : 'in')) skipProc.add(p);
+  design = { ...design, procs: design.procs.map(p => (skipProc.has(p) ? p : edgeAlone(p, fail))) };   // (rising_edge(clk) and en = '1', #12184; not a primitive's model)
   for (const p of top.ports) sigName.set(p.sig, esc(uniq(p.name)));
   // the variable of a for loop gets a plain name: Yosys 0.68 does not unroll a loop on an escaped
   // name holding a dot (`for (\u.j = 3; …)` in an instance's process: the loop and the logic it

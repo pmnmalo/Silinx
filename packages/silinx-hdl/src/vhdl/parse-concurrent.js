@@ -2,7 +2,7 @@
 // assignments, generate (for, if, case), blocks, instances, waveforms and choices, the labels' regions (#192), as
 // methods of the parser (Object.assign(Parser.prototype, concurrentMethods) in parser.js).
 import { baseName, bin } from './nodes.js';
-import { block, waveAssigns } from './parse-defs.js';
+import { block, waveBranches } from './parse-defs.js';
 import { declaredNames, labelErrors } from './labels.js';
 import { forRangeParts, guardItems } from './parse-helpers.js';
 
@@ -377,30 +377,22 @@ export const concurrentMethods = {
     const mech = this.parseDelayMechanism();
     const branches = this.parseConditionalWaveforms();
     this.expectOp(';');
-    if (branches.length === 1 && branches[0].wave.length > 1) {
-      // multi-element waveform -> process with one assignment per element
-      const stmts = waveAssigns(branches[0].wave, target, mech, loc);
-      return [{ kind: 'process', label, sens: 'all', initial: false, decls: [], body: [block(stmts, loc)], loc }];
-    }
-    const { value, delay } = this.foldConditional(branches, target, tok);
+    const own = waveBranches(branches, target, mech, loc);
+    if (own) return [{ kind: 'process', label, sens: 'all', initial: false, decls: [], body: [own], loc }];
+    const { value, delay } = this.foldConditional(branches, target);
     const a = { kind: 'assign', target, value, delay, loc };
     if (mech) a.mech = mech;
     if (label) a.label = label;
     return [a];
   },
 
-  /** Fold [{wave, cond}] (when/else chain) into a single cond expression. */
-  foldConditional(branches, target, tok) {
-    let first = null;
-    for (const b of branches) {
-      if (b.wave.length > 1) this.warn('multi-element waveform in conditional assignment: only the first element is used', tok);
-      if (first === null && b.wave[0].delay) first = b.wave[0].delay;
-    }
-    // each branch's value and its own delay, folded alike (#6784: not the first branch's delay for all; none is 0 ns;
-    // the old value kept when no condition holds, with the first delay as before)
-    const valOf = (b) => (b.wave[0].unaffected ? target : b.wave[0].value);
+  /** Fold [{wave, cond}] (when/else chain, one value each: waveBranches has the others) into a single cond expression. */
+  foldConditional(branches, target) {
+    const first = branches.find((b) => b.wave[0].delay)?.wave[0].delay ?? null;
+    // each branch's value and its own delay, folded alike (#6784: not the first branch's delay for all; none is 0 ns; a variable's old
+    // value kept when no condition holds)
     const zero = { op: 'phys', value: 0, unit: 'ns' };
-    const delayOf = (b) => (b.wave[0].unaffected ? first : b.wave[0].delay) || zero;
+    const valOf = (b) => b.wave[0].value, delayOf = (b) => b.wave[0].delay || zero;
     const last = branches[branches.length - 1];
     let value = valOf(last), delay = delayOf(last);
     if (last.cond) {
@@ -413,7 +405,7 @@ export const concurrentMethods = {
       delay = { op: 'cond', cond: branches[k].cond, then: delayOf(branches[k]), else: delay };
     }
     // one delay for every branch (or none): kept as it was
-    if (branches.every((b) => b.wave[0].unaffected || sameDelay(b.wave[0].delay, first))) delay = first;
+    if (branches.every((b) => sameDelay(b.wave[0].delay, first))) delay = first;
     return { value, delay };
   },
 
