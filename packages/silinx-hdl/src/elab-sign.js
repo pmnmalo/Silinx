@@ -232,10 +232,25 @@ function boundsAt(rets, w) {
   return rets.length && rets.some(x => x.t.w !== w) ? boundsAt(rets.filter(x => x.t.w === w), w) : {};
 }
 
+// the few values that the length len can have, a function's result's or made of one's (a sum's, a concatenation's…); null: not known, or many
+function fewOf(len, depth = 0) {
+  if (len.lengths || len.k === 'c') return len.lengths ?? [V.toNum(len.val)];
+  const [a, b] = depth < 20 && (len.k === 'cond' || (len.k === 'bin' && len.o === '+')) ? [len.a, len.b].map(x => fewOf(x, depth + 1)) : [];
+  const all = a && b && [...new Set(len.k === 'cond' ? [...a, ...b] : a.flatMap(x => b.map(y => x + y)))];
+  return all && all.length <= 64 ? all : null;
+}
+
+// the arguments of fn's length function: a vector that it never reads, a constant, so that a signal there does not hide the length
+function forLength(fn, args) {
+  const read = new Set();
+  walk(fn.lengthFn.body, x => { if (x.k === 'loc') read.add(x.i); });
+  return args.map((a, k) => (!fn.lengths || a.k === 'c' || a.t.kind !== 'logic' || read.has(fn.params[k].i) ? a : { k: 'c', val: V.mk(a.t.w, 0n, 0n), t: a.t }));
+}
+
 /** The call of fn: its result of its own length, where that is known (#10517), or with it (#10547). */
 export function resultOf(fn, args) {
-  const len = fn.lengthFn && fold({ k: 'call', fn: fn.lengthFn, args, t: INT }), t = resultType(fn, args);
-  if (len && fn.lengths) len.lengths = fn.lengths;   // (the few it can be: perLength)
+  const len = fn.lengthFn && fold({ k: 'call', fn: fn.lengthFn, args: forLength(fn, args), t: INT }), t = resultType(fn, args);
+  if (len && fn.lengths) len.lengths = fn.lengths;   // (the few it can be: fewOf)
   const n = fold({ k: 'call', fn, args, t, ...(len && { len }) });
   return fn.lengths && len?.k === 'c' ? exactly(n, V.toNum(len.val), boundsAt(fn.returned, V.toNum(len.val))) : n;
 }
@@ -243,8 +258,9 @@ const exactly = ({ len: _l, ...n }, w, bounds) => fold({ k: 'conv', a: n, ext: f
 
 /** What f makes of n, whose length is one of a few (a function's result, #10517): of each of them. */
 export function perLength(n, f, o, loc) {
-  if (!n.len?.lengths) return noLength(o, loc);
-  const t = vecT(n.t.w, n.t.s), each = n.len.lengths.map(w => ({ w, v: fold({ k: 'conv', a: f(exactly(n, w)), ext: !!t.s, t }) }));
+  const few = n.len && fewOf(n.len);
+  if (!few) return noLength(o, loc);
+  const t = vecT(n.t.w, n.t.s), each = few.filter(w => w <= n.t.w).map(w => ({ w, v: fold({ k: 'conv', a: f(exactly(n, w)), ext: !!t.s, t }) }));
   return ofLength(each.slice(1).reduce((e, x) => fold({ k: 'cond', c: { k: 'bin', o: '==', a: n.len, b: cint(x.w), t: BOOL }, a: x.v, b: e, t, vh: true }), each[0].v), n.len, t, n.t);
 }
 
@@ -261,7 +277,8 @@ export function movingResult(fn, rets, t) {
     if (x.k === 'ret' && x.value.dyn && x.value.t.s) { const v = x.value; x.value = castSlice({ ...v, t: { ...v.t, s: false } }, vecT(v.t.w, true)); }
   });
   if (!again || rets.some(ofMoving)) return;
-  if (!rets.some(hasLength)) Object.assign(fn, { lengths: [...new Set(rets.map(x => x.t.w))], returned: rets });
+  const few = rets.map(x => fewOf(lengthOf(x)));
+  if (few.every(Boolean)) Object.assign(fn, { lengths: [...new Set(few.flat())], returned: rets });
   const { _rw, _part, _low, ...same } = fn;
   fn.lengthFn = { ...same, name: `${fn.name}_length`, body: withReturns(fn.body, lengthOf), retT: INT, retType: INT, lengthOf: fn };
 }

@@ -25,6 +25,9 @@ function three(v : std_logic_vector) return std_logic_vector is begin if v = "00
 constant k1 : std_logic_vector := f(true);
 constant k2 : std_logic_vector := f(false);
 constant k4 : std_logic_vector(3 downto 0) := f(false);
+function part(v : std_logic_vector; b : boolean) return std_logic_vector is begin if b then return v(1 downto 0); end if; return v; end;
+function whole(v : std_logic_vector) return std_logic_vector is begin return part(v, false); end;
+function chosen(v : std_logic_vector) return std_logic_vector is begin return h(v, v(0) = '1'); end;
 `;
 const wide = e => `std_logic_vector(resize(unsigned(${e}), 8))`, int = e => `std_logic_vector(to_unsigned(${e}, 8))`, is = e => `x"01" when ${e} else x"00"`;
 
@@ -41,6 +44,10 @@ const LOST = [   // (wrong before, most with no message)
   ["std_logic_vector(resize(sg(true), 8))", 255, 255], ["std_logic_vector(resize(sg(a(0) = '1'), 8))", 248, 255], [wide("rotate_left(un(unsigned(a), a(0) = '1'), 1)"), 1, 2],
   [wide("rotate_right(unsigned(h(a, a(0) = '1')), 1)"), 4, 2], ['"0000" & longer("01", "1000")', 8, 8],
 ];
+const MADE = [   // (rotated, what is made of such a result: a sum, a concatenation, the result of a function that returns it)
+  ["rotate_left(unsigned(part(a, false)) + 1, 1)", 2, 4], ['rotate_left(unsigned(whole(a)), 1)', 0, 2], ["rotate_left(unsigned(part(a, a(0) = '1')) + 1, 1)", 2, 1],
+  ["rotate_right(unsigned(h(a, a(0) = '1') & '1'), 1)", 24, 5], ["rotate_right(unsigned(chosen(a)), 1)", 4, 2], ["rotate_left(unsigned(not h(a, a(0) = '1')), 1)", 14, 1],
+].map(([e, ...w]) => [wide(e), ...w]);
 const KEPT = [   // (right before: the first argument as long as the result, or the only one returned)
   ['"0000" & h(a, false)', 8, 8], ['"0000" & (h(a, false) and "1100")', 8, 8], ['"0000" & (not h(a, false))', 7, 7], ['"0000" & std_logic_vector(un(unsigned(a), false) + unsigned(a))', 8, 9],
   ['"0000" & std_logic_vector(rotate_left(un(unsigned(a), false), 1))', 1, 1], ['"0000" & std_logic_vector(un(unsigned(a), false) ror 1)', 4, 4],
@@ -54,7 +61,7 @@ ${FUNCTIONS}begin
 ${cases.map(([e], i) => `y${i} <= ${e};`).join('\n')}
 end;` }];
 
-for (const [what, cases] of [['a value of its own length, where its bits were lost', LOST], ['what was right stays right', KEPT]]) {
+for (const [what, cases] of [['a value of its own length, where its bits were lost', LOST], ['a rotation of what is made of one', MADE], ['what was right stays right', KEPT]]) {
   const sources = design(cases), outs = cases.map((_, i) => `y${i}`), want = [1, 2].map(k => cases.map(c => `${c[0]}: ${c[k]}`));
   test(`#10517 the simulation: ${what}; no warnings`, () => {
     assert.deepEqual(hdlCheck({ path: 't.vhd', sources, lint: false }).diags.map(d => `${d.line} ${d.severity}: ${d.message}`), []);
@@ -79,7 +86,8 @@ architecture r of t is
 ${FUNCTIONS}begin
 y(${target} downto 0) <= ${e};
 end;` }] }).diags.map(d => `${d.severity}: ${d.message}`);
-  for (const e of ["h(a, a(0) = '1')", 'h(a, true)', "f(a(0) = '1')"]) {
+  assert.deepEqual([7, 3, 1].map(n => said(n, 'h(a, true)')), [[`warning: width mismatch: target is 8 bits, value is 2 bits`], [`warning: width mismatch: target is 4 bits, value is 2 bits`], []]);
+  for (const e of ["h(a, a(0) = '1')", "f(a(0) = '1')"]) {
     assert.deepEqual([said(7, e), said(2, e)], [8, 3].map(w => [`warning: width mismatch: target is ${w} bits, value is 4 bits`]), e);
     assert.deepEqual([said(3, e), said(1, e)], [[], []], e);
   }
