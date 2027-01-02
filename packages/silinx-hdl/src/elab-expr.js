@@ -464,7 +464,10 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   if (base.t.kind === 'queue') return svClasses(ElabError, loc).queueSlice(E, base, leftE, rightE, loc);   // (#8782)
   const ix = boundType(E, leftE, rightE, base.t.ix, loc), left = vsize(E, bindExpr(E, leftE, ix, loc)), right = vsize(E, bindExpr(E, rightE, ix, loc));
   // a slice of a string (s(1 to n), n known at run time too): a string
-  if (base.t.kind === 'str') return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: STR };
+  if (base.t.kind === 'str') {
+    const known = left.k === 'c' && right.k === 'c' && !left.val.x && !right.val.x;   // (its length: an aggregate's with others, #12087)
+    return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: known ? { ...STR, slen: dir === 'downto' ? 0 : Math.max(0, V.toNum(right.val) - V.toNum(left.val) + 1) } : STR };
+  }
   if (base.t.kind === 'array') return arraySliceNode(E, base, left, right, loc, dir);
   if (base.own) return ownSlice(E, base, left, right, loc, dir, () => [leftE, rightE].map(exprText));
   const inPrefix = ofPrefix(base, b => sliceNode(E, b, leftE, rightE, loc, dir), left, right, dir);
