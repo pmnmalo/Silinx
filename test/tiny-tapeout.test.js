@@ -213,3 +213,61 @@ for (const lang of ['Verilog', 'VHDL']) for (const async_ of [false, true]) test
     assert.deepEqual(out, counts.slice(1), `${at}`);
   }
 });
+
+// the level of an input on the reset pin that the check did not find (#11192): said, since a wrong one holds the chip in reset for ever
+const level = (name, high) => `Port <${name}> is taken as a reset active ${high ? 'high' : 'low'}, which the check did not find out. If it is active ${high ? 'low' : 'high'}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}: as it is, the design would stay in reset for ever.`;
+const resetLine = p => file(p, 'README.md').split('\n').find(l => l.startsWith('- **Reset:**'));
+const reg = (name, active, init = '') => verilog(`input clk, input ${name}, input d, output reg q${init}`, `  always @(posedge clk) if (${active}${name}) q <= 0; else q <= d;`);
+
+test('#11192 a checked design whose reset was not looked for: the level its name gives is said to be a guess, right or wrong', () => {
+  for (const [name, active, high] of [['reset', '!', true], ['reset', '', true], ['rst', '!', true], ['clear', '!', true], ['rst_n', '', false], ['rst_n', '!', false]]) {
+    const r = run(reg(name, active), 'm'), p = projectOf(r.plan, WHO);
+    assert.deepEqual([r.ok, r.plan.resets, p.warnings, p.notes[0]], [true, [], [level(name, high)], level(name, high)], name);
+    assert.ok(resetLine(p).endsWith(` **\`${name}\` ${level(name, high).slice(name.length + 8)}**`), resetLine(p));
+    assert.match(file(p, 'src/project.v'), high ? /\(~reset_n\)/ : /\(reset_n\)/);
+  }
+  // put on the other pin, as the note says: the level it is now taken as; off the reset pin: nothing to say of it
+  const { plan } = run(reg('reset', '!'), 'm'), other = projectOf(plan, { ...WHO, pins: { reset: 'rst_n' } });
+  assert.deepEqual(other.warnings, [level('reset', false)]);
+  assert.match(file(other, 'src/project.v'), /\.reset\(reset_n\)/);
+  assert.deepEqual(projectOf(plan, { ...WHO, pins: { reset: 'ui[7]' } }).warnings, []);
+});
+
+test('#11192 a reset the check found: its level is known, whatever its name, and no guess is said', () => {
+  for (const [name, active, net] of [['reset', '!', /\.reset\(reset_n\)/], ['rst_n', '', /\.rst_n\(~reset_n\)/]]) {
+    const src = reg(name, active, ' = 0'), r = run({ ...src, text: src.text.replace('q <= d', 'q <= q ^ d') }, 'm'), p = projectOf(r.plan, WHO);
+    assert.deepEqual([r.ok, r.plan.resets.length, p.warnings], [true, 1, []], name);
+    assert.ok(!/taken as/.test(resetLine(p)));
+    assert.match(file(p, 'src/project.v'), net);
+  }
+});
+
+test('#11192 the reset not checked to the end: its level, a guess, is said with the mark', () => {
+  const now = Date.now;
+  let looks = 0;
+  Date.now = () => now() + 60000 * looks++;
+  let r;
+  try { r = chipRun([reg('reset', '!', ' = 0')], 'm', { export: { kind: 'tinytapeout', evenUnchecked: true } }); } finally { Date.now = now; }
+  const p = projectOf(r.plan, WHO);
+  assert.equal(p.warnings.length, 2);
+  assert.match(p.warnings[0], /^The project is marked "reset not checked"/);
+  assert.equal(p.warnings[1], level('reset', true));
+  assert.match(resetLine(p), /was not checked\. \*\*`reset` is taken as a reset active high/);
+});
+
+test('#11192 what the note says is so: simulated, the wrong level holds the design in reset for ever, the other pin lets it run', () => {
+  const { plan } = run(reg('reset', '!'), 'm');
+  const q = pin => {
+    const p = projectOf(plan, { ...WHO, pins: { reset: pin, d: 'ui[0]', q: 'uo[0]' } });
+    const lib = compile([{ path: 'project.v', lang: 'verilog', text: file(p, 'src/project.v') }]), design = elaborate(lib, 'tt_um_m');
+    assert.deepEqual([...lib.errors, ...design.diags].map(d => d.message), []);
+    const sim = new Simulator(design, { maxWaveEvents: 0 }), port = n => design.top.ports.find(x => x.name === n).sig;
+    const set = (n, v) => sim.setSignal(port(n), V.mk(port(n).t.w, BigInt(v)));
+    let t = 0;
+    const step = f => { t += 1000; sim.at(t, f); sim.run(t); };
+    sim.run(0);
+    for (let i = 0; i < 12; i++) { step(() => { set('clk', 0); set('ena', 1); set('ui_in', 1); set('uio_in', 0); set('rst_n', i < 4 ? 0 : 1); }); step(() => set('clk', 1)); }
+    return Number(port('uo_out').val.v) & 1;
+  };
+  assert.deepEqual([q('!rst_n'), q('rst_n')], [0, 1]);
+});

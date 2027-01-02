@@ -64,13 +64,13 @@ export async function exportChip({ top, period, process, kind = 'librelane' }) {
     if (kind === 'tinytapeout' && !r?.plan || kind === 'librelane' && !r?.files?.length) return;
     if (r.unchecked && !await askUnchecked(top, r.why)) return;
     // (Tiny Tapeout's: what the check cannot know asked for now, #11129)
-    const made = r.plan ? await (await import('./chip-tiny-tapeout.js')).tinyTapeoutDialog(r.plan) : { errors: [], notes: [...(r.unchecked ? [UNCHECKED_NOTE] : []), ...(r.clock ? [periodNote(period)] : [])], files: r.files };
+    const made = r.plan ? await (await import('./chip-tiny-tapeout.js')).tinyTapeoutDialog(r.plan) : { errors: [], warnings: [UNCHECKED_NOTE], notes: [...(r.unchecked ? [UNCHECKED_NOTE] : []), ...(r.clock ? [periodNote(period)] : [])], files: r.files };
     if (!made) return;
     if (made.errors.length) { commandError('Export Project', made.errors[0]); return; }
     const { createZip, browserCodec } = await import('/core/zip.js');
     const blob = new Blob([await createZip(made.files.map(f => ({ path: f.path, data: f.text })), browserCodec())], { type: 'application/zip' }), name = `${top}-${kind}.zip`;
     downloadBlob(name, blob);
     appLog(`Exported ${name}: ${kind === 'librelane' ? 'LibreLane' : 'Tiny Tapeout'} project of ${top} (${Math.max(1, Math.round(blob.size / 1024))} KB)${r.unchecked ? ', reset not checked' : ''}.`, 'ok');
-    for (const n of made.notes) appLog(n, n === UNCHECKED_NOTE ? 'warn' : undefined);
+    for (const n of made.notes) appLog(n, made.warnings.includes(n) ? 'warn' : undefined);
   } catch (e) { commandError('Export Project', e.message); }
 }

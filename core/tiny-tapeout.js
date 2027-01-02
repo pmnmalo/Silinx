@@ -4,7 +4,8 @@
 //
 //   tinyTapeoutPlan({ design, ... }) (core/chip-export.js): what a design's project is made from, once it is checked; plain data
 //   defaultPins(plan) = { pins: { 'btn[0]': 'ui[0]', … } }, or { error } a design with more ports than there are pins
-//   projectOf(plan, { title, author, description, name, tiles, licence, pins }) = { errors: [message], notes: [message], files: [{ path, text }] }
+//   projectOf(plan, { title, author, description, name, tiles, licence, pins }) = { errors: [message], notes: [message], warnings, files: [{ path, text }] }
+//     warnings: the notes that say what may not work
 //     name: the wrapper's module, tt_um_…; licence: LICENCES' id; pins: a bit of a port -> its pin (the default's for those left out)
 //     the pins: ui[0..7] (in), uo[0..7] (out), uio[0..7] (either), and, for an input, rst_n and !rst_n (its inverse): the reset pin
 // The interface's window (web/js/chip-tiny-tapeout.js) and the MCP's export_chip call both. Isomorphic (no DOM, no Node APIs).
@@ -66,6 +67,13 @@ function wrong(plan, f, pins) {
   return out;
 }
 
+/** The ports on the reset pin whose level the check did not find (no register was seen to need a reset, or the check did not
+ *  finish), each with what it is taken as: a wrong level holds the chip in reset for ever. */
+const unknownLevels = (plan, pins) => bitsOf(plan).filter(b => RESET_PINS.includes(pins[b.name]) && !plan.resets.some(r => r.name === b.name)).map(b => {
+  const high = pins[b.name] === '!rst_n';
+  return { name: b.name, rest: `is taken as a reset active ${high ? 'high' : 'low'}, which the check did not find out. If it is active ${high ? 'low' : 'high'}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}: as it is, the design would stay in reset for ever.` };
+});
+
 export function projectOf(plan, fields) {
   const f = { tiles: '1x1', licence: LICENCES[0].id, name: `tt_um_${plan.top}`, ...fields };
   const first = defaultPins(plan);
@@ -74,14 +82,15 @@ export function projectOf(plan, fields) {
   if (errors.length) return { errors, notes: [], files: [] };
   for (const k of ['title', 'author', 'description']) f[k] = line(f[k]);
   const foreign = plan.licences.filter(l => !isApache(l.licence)), apache = f.licence === 'apache-2.0' && !foreign.length;
+  const levels = unknownLevels(plan, pins), warnings = [...(plan.unchecked ? [UNCHECKED_NOTE] : []), ...levels.map(l => `Port <${l.name}> ${l.rest}`)];
   const notes = [
-    ...(plan.unchecked ? [UNCHECKED_NOTE] : []),
+    ...warnings,
     ...foreign.map(l => `"${l.file}" Line ${l.line}: the file names a licence of its own (${l.licence}): the project has no LICENSE file. Tiny Tapeout asks for terms compatible with Apache-2.0; whether they are is for you to find out.`),
     ...(!foreign.length && !apache ? ['The project has no LICENSE file: add one before you submit it. Tiny Tapeout asks for terms compatible with Apache-2.0.'] : []),
     ...(plan.clock && !Object.values(pins).some(p => RESET_PINS.includes(p)) ? ['No port of the design is on rst_n: nothing resets it when the chip starts.'] : []),
     PUBLIC_NOTE, ...(plan.clock ? [periodNote(plan.period)] : []),
   ];
-  return { errors: [], notes, files: [
+  return { errors: [], notes, warnings, files: [
     { path: 'src/project.v', text: `${uncheckedComment(plan.unchecked)}${wrapper(plan, f, pins, apache)}\n${plan.text}` },
     { path: 'src/config.json', text: +plan.period === PERIOD ? TEMPLATE['src/config.json'] : put(TEMPLATE['src/config.json'], '"CLOCK_PERIOD": 20,', `"CLOCK_PERIOD": ${+plan.period},`) },
     { path: 'info.yaml', text: info(plan, f, pins) },
@@ -92,7 +101,7 @@ export function projectOf(plan, fields) {
     { path: '.gitignore', text: 'runs/\ntt_submission/\nsrc/user_config.json\nsrc/config_merged.json\ntest/sim_build/\ntest/__pycache__/\ntest/results.xml\ntest/gate_level_netlist.v\n*.fst\n*.vcd\n' },
     // (the template's files keep their licence, and its text goes with them: the project's own, or beside it)
     { path: apache ? 'LICENSE' : 'LICENSES/Apache-2.0.txt', text: TEMPLATE.LICENSE },
-    { path: 'README.md', text: readme(plan, f, pins, { apache, foreign }) },
+    { path: 'README.md', text: readme(plan, f, pins, { apache, foreign, levels }) },
   ] };
 }
 
@@ -191,7 +200,7 @@ async def test_reset(dut):
         assert value.is_resolvable, f"{name} is unknown after the reset: {value}"${plan.clock ? '' : '\n    # (the design has no clock: give its inputs values, wait with Timer, and check its outputs)'}
 `;
 
-function readme(plan, f, pins, { apache, foreign }) {
+function readme(plan, f, pins, { apache, foreign, levels }) {
   const resets = Object.entries(pins).filter(([, p]) => RESET_PINS.includes(p));
   return `# ${f.title}${plan.unchecked ? ` (${MARK})` : ''}
 
@@ -215,7 +224,7 @@ ${uncheckedSection(plan.unchecked)}
 ${plan.clock ? `| \`${plan.clock}\` | \`clk\` |\n` : ''}${bitsOf(plan).map(b => `| ${code(b.name).replaceAll('|', '\\|')} | \`${pins[b.name] === '!rst_n' ? 'rst_n` (inverted)' : `${pins[b.name]}\``} |`).join('\n')}
 
 - **Clock:** ${plan.clock ? `${+plan.period} ns, \`CLOCK_PERIOD\` in \`src/config.json\`${+plan.period === PERIOD ? '' : ` (Silinx changed it from ${PERIOD}, the only change to that file)`}. When the layout stops with a setup violation, give it a longer one there, and \`clock_hz\` in \`info.yaml\`.` : 'none.'}
-- **Reset:** ${resets.length && plan.clock ? `\`rst_n\` drives ${resets.map(([b]) => code(b)).join(', ')}. It acts at once and is released with the clock, through two flip-flops in \`src/project.v\`. A register of a chip has no initial value: hold it low at power-up.` : resets.length ? `\`rst_n\` drives ${resets.map(([b]) => code(b)).join(', ')}.` : plan.unchecked ? 'none on `rst_n`.' : 'none.'}${plan.unchecked ? ' Whether it sets every register was not checked.' : ''}
+- **Reset:** ${resets.length && plan.clock ? `\`rst_n\` drives ${resets.map(([b]) => code(b)).join(', ')}. It acts at once and is released with the clock, through two flip-flops in \`src/project.v\`. A register of a chip has no initial value: hold it low at power-up.` : resets.length ? `\`rst_n\` drives ${resets.map(([b]) => code(b)).join(', ')}.` : plan.unchecked ? 'none on `rst_n`.' : 'none.'}${plan.unchecked ? ' Whether it sets every register was not checked.' : ''}${levels.map(l => ` **${code(l.name)} ${l.rest}**`).join('')}
 
 ## Its files
 
