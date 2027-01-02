@@ -1,7 +1,7 @@
 // VHDL-2008's ?= and ?/= in the Verilog of a VHDL unit (#12190): a '-' of a literal or of a constant matches any value, so its bits are
 // left out of the comparison, (v & 4'b1100) == 4'b0100; `==` with an x is never true. What may be a '-' only as it runs (a table's row, a
 // signal given one), and a literal with an X, a Z, a W or a U, have no such form: an error. Isomorphic ES module.
-import { cannot } from './translate-util.js';
+import { cannot, intOf } from './translate-util.js';
 import { ATOM, binaryOf, bits, leaf, readAs } from './translate-verilog-width.js';
 
 const OPERATOR = { '==': '?=', '!=': '?/=' };
@@ -83,22 +83,47 @@ export function matchingV(cx, e, a, b, typeOfExpr) {
   return binaryOf(e.o, binaryOf('&', readAs(x, false), constant(lit.replace(/[^-]/g, '1').replace(/-/g, '0')), 'vec'), constant(lit.replace(/[-L]/g, '0').replace(/H/g, '1')), 'bool');
 }
 
-// the first character that is neither 0, 1, L nor H of what a value is written with: its literals, an aggregate's, a constant's; null: none
-function otherThanBits(cx, x, depth = 0) {
+// What is read at the place i of a constant's value v, of the type R: a table's row or an aggregate's bit, its node; a literal's character, its
+// text; undefined: not known here
+function placeOf(R, v, i) {
+  const left = intOf(R?.range?.left), right = intOf(R?.range?.right);
+  if (left == null || right == null || i == null) return undefined;
+  const k = R.range.dir === 'to' ? i - left : left - i;
+  if (v.op === 'lit') return written(v)[k];
+  if (v.op !== 'aggregate') return undefined;
+  const spans = (it) => it.choices.map((c) => (c === 'others' ? [-Infinity, Infinity] : c.range ? [intOf(c.range.left), intOf(c.range.right)] : [intOf(c), intOf(c)]));
+  const placed = v.items.filter((it) => !it.choices), named = v.items.filter((it) => it.choices && !it.choices.includes('others'));
+  if (named.some((it) => spans(it).flat().includes(null))) return undefined;
+  return (placed[k] ?? named.find((it) => spans(it).some(([a, b]) => i >= Math.min(a, b) && i <= Math.max(a, b))) ?? v.items.find((it) => it.choices?.includes('others')))?.value;
+}
+
+// the first character that is neither 0, 1, L nor H of what a value is written with: its literals, an aggregate's, a constant's, whole or the
+// part of it that is read; where that is not known here, a table's row k(i), any of it; null: none
+function otherThanBits(cx, x, typeOfExpr, depth = 0) {
+  const other = (s) => s.match(/[-XZWU]/)?.[0] ?? null, of = (y) => otherThanBits(cx, y, typeOfExpr, depth + 1);
   if (!x || depth > 50) return null;
-  if (x.op === 'lit') return written(x).match(/[-XZWU]/)?.[0] ?? null;
-  const of = x.op === 'qualified' ? [x.expr] : x.op === 'concat' ? x.parts : x.op === 'aggregate' ? x.items.map((i) => i.value) : [];
-  const d = x.op === 'ref' || x.op === 'apply' ? dashesOf(cx) : null, value = d?.consts.get(d.of(x));
-  // (a constant's element k(i): a table's row may be any; of a vector's bits and slices nothing is said)
-  const rows = x.op === 'apply' && !(value?.op === 'aggregate' && value.items.some((i) => i.value?.op === 'lit' && written(i.value).length > 1));
-  for (const y of d ? [rows ? null : value] : of) { const c = otherThanBits(cx, y, depth + 1); if (c) return c; }
-  return null;
+  if (x.op === 'lit') return other(written(x));
+  if (x.op === 'qualified') return of(x.expr);
+  if (x.op === 'concat' || x.op === 'aggregate') { for (const y of x.parts ?? x.items.map((i) => i.value)) { const c = of(y); if (c) return c; } return null; }
+  const base = x.op === 'apply' ? { op: 'ref', name: x.name, loc: x.loc } : x.op === 'index' || x.op === 'slice' ? x.base : x;
+  if (base?.op !== 'ref') return x === base || x.op === 'apply' ? null : of(base);
+  const { consts, of: declared } = dashesOf(cx), value = consts.get(declared(x.op === 'apply' ? x : base));
+  if (!value || x === base) return of(value);
+  const R = typeOfExpr(cx, base);
+  if (x.op === 'slice') {
+    const [l, r] = [x.left, x.right].map((y) => intOf(y)), ends = l == null || r == null ? null : [Math.min(l, r), Math.max(l, r)];
+    if (!ends || ends[1] - ends[0] > 4096) return of(value);
+    for (let i = ends[0]; i <= ends[1]; i++) { const p = placeOf(R, value, i); if (p === undefined) return of(value); const c = typeof p === 'string' ? other(p) : of(p); if (c) return c; }
+    return null;
+  }
+  const arg = x.op === 'index' ? x.index : x.args?.[0], p = placeOf(R, value, intOf(arg?.named !== undefined ? arg.value : arg));
+  return p === undefined ? of(value) : typeof p === 'string' ? other(p) : of(p);
 }
 
 /** Refuses the comparison e, of =, /=, <…, with a '-', an X, a Z, a W or a U (#12194): VHDL compares the characters as they are, `v /= "01--"`
  *  true for every v of 0 and 1, and Verilog's gives an x, taken as false. */
-export function plainCompare(cx, e) {
+export function plainCompare(cx, e, typeOfExpr) {
   if (!COMPARES.test(e.o)) return;
-  const c = otherThanBits(cx, e.a) ?? otherThanBits(cx, e.b), o = { '==': '=', '!=': '/=' }[e.o] ?? e.o;
+  const c = otherThanBits(cx, e.a, typeOfExpr) ?? otherThanBits(cx, e.b, typeOfExpr), o = { '==': '=', '!=': '/=' }[e.o] ?? e.o;
   if (c) cannot(c === '-' && OPERATOR[e.o] ? `a ${o} with a '-', which only ${OPERATOR[e.o]} takes as any value,` : `a ${o} with a '${c}'`, e);
 }

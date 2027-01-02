@@ -86,6 +86,10 @@ test('#12194 =, /=, < with a -, an X, a Z, a W or a U are refused: VHDL compares
     ['v(1 downto 0) & b /= "1-" & \'0\'', dash('/=')], ['v = std_logic_vector\'("0--1")', dash('=')], ["b = 'Z'", other('=', 'Z')], ["b /= 'X'", other('/=', 'X')], ['v /= "0U00"', other('/=', 'U')], ['v = "W000"', other('=', 'W')], ['v < "01--"', other('<', '-')]]) assert.equal(said(value), want, value);
   const table = 'type m is array (0 to 1) of std_logic_vector(3 downto 0); constant t2 : m := ("0000", "01--");';
   assert.equal(said('v /= t2(to_integer(u(0 downto 0)))', table), dash('/='));
+  // (a row, a bit or a slice at a known place: it alone counts; at one known as it runs, any)
+  const parts = `${table} constant k8 : std_logic_vector(7 downto 0) := "01--0101"; constant u8 : std_logic_vector(0 to 7) := "01--0101"; constant t3 : m := (1 => "1111", others => "--00"); constant g : std_logic_vector(3 downto 0) := (2 => '-', others => '0'); constant n : integer := 1;`;
+  for (const ok of ['v = t2(0)', 'v /= t3(1)', 'v = k8(3 downto 0)', 'v = u8(4 to 7)', 'v(1 downto 0) = k8(7 downto 6)', 'v(0) = k8(7)', 'v(0) /= u8(0)', 'v(0) = g(1)', 'v(1 downto 0) = g(1 downto 0)']) assert.equal(said(ok, parts), '', ok);
+  for (const [bad, op] of [['v = t2(1)', '='], ['v = t3(0)', '='], ['v /= k8(7 downto 4)', '/='], ['v = u8(0 to 3)', '='], ['v(0) /= k8(4)', '/='], ['v(0) = u8(2)', '='], ['v(0) = g(2)', '='], ['v(1 downto 0) = g(3 downto 2)', '='], ['v(0) = k8(to_integer(u))', '=']]) assert.equal(said(bad, parts), dash(op), bad);
   // the simulation, which the Verilog did not follow: always true
   assert.deepEqual(notes(vhdl(`${unit('v /= "01--"')}\n${LIB}entity b is end;\narchitecture a of b is signal v : std_logic_vector(3 downto 0) := "0101"; signal q : std_logic; begin u : entity work.t port map (v, v, '0', unsigned(v), q); process begin wait for 1 ns; report std_logic'image(q); wait; end process; end;`)), ["'1'"]);
 });
