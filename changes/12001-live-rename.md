@@ -14,3 +14,6 @@ In detail:
 - **A file the owner and an editor rename at the same moment (#12286, #12287):** it is two files, one of each name, everyone is told both names in
   the Console, and what the editor typed just before
   renaming it is in theirs, whatever the owner's open editor had.
+- **A drawing an editor renames as another program changes other objects of it (#12284):** the two are merged, as in a text, and the rename is made; it was
+  refused. Where both changed the same part, of a drawing or a text, the rename is refused as before, and what the editor had in it is now
+  kept in `<name>.late.<ext>`.

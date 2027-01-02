@@ -58,6 +58,20 @@ function asShared(path, text) {
   return live ? drawingText(path, live.model) : text;
 }
 
+/** `mine` and `now`, two texts of a drawing made from `base`, in one, by its objects' fields (#9532); null: one of them both changed, or a text is no drawing. */
+export function mergedDrawing(path, base, mine, now) {
+  const [was, ours, theirs] = [base, mine, now].map(t => parsed(asShared(path, t)));
+  if (!was || !ours || !theirs || bothChanged(path, was, ours, theirs)) return null;
+  const one = new Y.Doc();
+  putDrawing(one, path, was);
+  for (const m of [theirs, ours]) putDrawing(one, path, m, { base: was });
+  return drawingText(path, withView(path, drawingModel(one, path).model, parsed(now)));
+}
+/** Whether `there` has each line that `text` changed of `was` already: those it made, none of those it took out. */
+function hasChange(there, was, text) {
+  const lines = t => new Set(t.split('\n')), had = lines(was), now = lines(text), has = lines(there);
+  return [...now].every(l => had.has(l) || has.has(l)) && [...had].every(l => now.has(l) || !has.has(l));
+}
 const NAMED = new RegExp(`^(.*?)((?:\\.(?:${VIEW_KINDS}))?\\.[^./]+)?$`, 'is');   // (a file's stem and extension, a drawing's two)
 /** The path of a late change kept apart: src/top.late.vhd, src/m.late.fsm.json, then .late-2 … (`has(path)`: taken). */
 export function latePath(path, has) {
@@ -108,7 +122,8 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
         pruneDrawing(doc, to);
         return true;
       }
-      if (docFile(doc, to) !== base && !sameDrawing(asShared(to, docFile(doc, to)), base)) return false;
+      const there = docFile(doc, to);
+      if (there !== base && !sameDrawing(asShared(to, there), base)) { const both = mergedDrawing(to, base, mine, there); return both !== null && putFile(doc, to, both, { shared: false }); }
       return putFile(doc, to, drawingText(to, withView(to, parsed(mine), docFile(doc, to))), { shared: false });   // (its wires' style is not shared: the file's)
     }
     const there = docFile(doc, to);
@@ -170,11 +185,16 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     const was = Object.fromEntries(gone.map(p => [p, docFile(g.ghost, p)]).filter(([, t]) => t !== null)), is = Object.fromEntries(fresh.map(p => [p, docFile(doc, p)]));
     // (an editor's removal: each file as it had it, where that is not all there was)
     const seenBy = new Map(tr.local ? [] : gone.filter(p => !liveDrawing(p) && unseen(tr, files._map.get(p))).map(p => [p, seenOf(p, Object.values(is))]).filter(([, t]) => t !== null));
+    // (renamed with what the owner, or another editor, had just taken off it, an Undo's: off the copy too, when that is what it was there)
+    for (const p of tr.local ? [] : gone) if (!seenBy.has(p) && !liveDrawing(p) && typeof was[p] === 'string') {
+      const had = tookOff(tr, files._map.get(p)) ? seenOf(p, Object.values(is)) : null;
+      if (had !== null && had !== was[p] && Object.values(is).includes(had)) seenBy.set(p, had);
+    }
     const to = renamesOf(was, is, new Map([...dirty, ...seenBy]));
     // (a drawing, whose structure the owner alone takes out: its last text put, when it has more; written already, the copy that editor made as it renamed it, or its file's text as that editor had it)
     for (const p of tr.local ? [] : gone) if (liveDrawing(p) && drawings._map.has(p)) {
       const q = to.get(p), text = contentOf(g, p), put = dirty.get(p) ?? bases.get(p) ?? null, last = put === null ? null : asShared(p, put), waits = last !== null && text !== null && !sameDrawing(last, text);
-      const copy = waits ? last : q ? asShared(p, is[q]) : unseen(tr, files._map.get(p)) ? seenOf(p, []) : null;
+      const copy = q ? asShared(p, is[q]) : waits ? last : unseen(tr, files._map.get(p)) ? seenOf(p, []) : null;
       if (copy !== null && !sameDrawing(copy, contentOf(g, p) ?? copy)) seenBy.set(p, copy);
     }
     for (const p of gone) {
@@ -215,6 +235,8 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     const inside = t => { for (let i = t._start; i; i = i.right) if (has(i)) return true; return [...t._map.values()].some(has); };
     return items.some(i => i?.content instanceof Y.ContentType && inside(i.content.type));
   };
+  // whether it deletes what was deleted here already: that editor had it still
+  const tookOff = (tr, item) => { for (let i = item?.content?.type?._start; i; i = i.right) if (i.deleted && !Y.isDeleted(tr.deleteSet, i.id) && had(i)) return true; return false; };
   // a removed text as the editor that removed it had it: what its removal deletes. What others took off it since is known by its length
   // only: `copy`, the renamed file, when that is what it was (none of that editor's later changes in it), else without that
   const seenOf = (path, copies) => {
@@ -283,7 +305,10 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
       if (!g) return;
       if (typeof was !== 'string' || was === text) return;
       const yt = g.ghost.getMap('files').get(path);
-      if (drawingModel(g.ghost, path)) { const m = parsed(text); if (m) putDrawing(g.ghost, path, m, { base: parsed(was), apart: true }); } else if (yt instanceof Y.Text) mergeInto(yt, was, text); else return;
+      if (drawingModel(g.ghost, path)) { const m = parsed(text); if (m) putDrawing(g.ghost, path, m, { base: parsed(was), apart: true }); } else if (yt instanceof Y.Text) {
+        // (another program's, there already where the owner's document brought it: once)
+        if (had === null || !hasChange(yt.toString(), had, text)) mergeInto(yt, was, text);
+      } else return;
       if (had === null) g.entries.get(path).was = text;
       g.touched.clear();
       settle(g, path, had === null ? 'your change' : 'another program\'s change');

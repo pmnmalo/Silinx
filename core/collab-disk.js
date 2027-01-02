@@ -8,7 +8,7 @@
 import { docFile, editFile, putFile, gateEdit, diskText, noteDisk } from './collab-doc.js';
 import { liveDrawing } from './drawing-kinds.js';
 import { withoutSerials } from './usb-id.js';
-import { latePath, bothChanged, apartText } from './collab-late.js';
+import { latePath, bothChanged, apartText, mergedDrawing } from './collab-late.js';
 import { drawingModel, drawingText, sameDrawing, syncDrawing, putDrawing } from './collab-model.js';
 import { mergeText } from './text-merge.js';
 import { shown, textTag } from './text-tag.js';
@@ -40,7 +40,7 @@ export function withDisk(doc, path, mine, now) {
   const base = diskText(doc, path);
   now = withoutSerials(path, now);   // (a bench's boards' serial numbers: never shared, #8232)
   if (base === undefined || shown(now) === shown(base) || shown(now) === shown(mine)) return mine;
-  return liveDrawing(path) ? null : mergeText(base, mine, now).text;
+  return liveDrawing(path) ? mergedDrawing(path, base, mine, now) : mergeText(base, mine, now).text;
 }
 
 /** The document's text of `path` onto the disk. store { text(path), write(path, text, { ifMatch }) (a 412 when the file is
@@ -82,7 +82,7 @@ const parsed = t => { try { const m = JSON.parse(t); return m && typeof m === 'o
 /** A drawing edited live, before the shared structure of `path` is written on the disk: what another program changed in
  *  its file since `bases` (path -> the text last put or written, kept up to date) put into the structure, by its objects.
  *  store { text(path) }; has(path), warn(text): overDisk's. Returns { ifMatch } (the tag of the text read, for the write),
- *  with { apart } when both changed the same part, or the file is no drawing now: the structure is the disk's, the
+ *  with { without } (the shared one's text before, where another program's change was put into it), { apart } when both changed the same part, or the file is no drawing now: the structure is the disk's, the
  *  editors' drawing in the document under that path, still to be written; or { gone }: no such file. */
 export async function drawingFromDisk(doc, path, store, bases, { warn = () => {}, has = () => false } = {}) {
   let raw;
@@ -90,7 +90,7 @@ export async function drawingFromDisk(doc, path, store, bases, { warn = () => {}
   const mine = drawingModel(doc, path)?.model, now = withoutSerials(path, raw), base = withoutSerials(path, bases.get(path)), ifMatch = textTag(raw);
   if (!mine || base === undefined || now === base || sameDrawing(now, base)) return { ifMatch };
   const theirs = parsed(now), was = parsed(base);
-  if (theirs && was && !bothChanged(path, was, mine, theirs)) { syncDrawing(doc, path, now, bases); return { ifMatch }; }
+  if (theirs && was && !bothChanged(path, was, mine, theirs)) { const without = drawingText(path, mine); syncDrawing(doc, path, now, bases); return { ifMatch, without }; }
   const apart = latePath(path, has);
   if (!putFile(doc, apart, apartText(path, drawingText(path, mine)), { shared: false })) throw new Error('too large to be kept apart');
   if (theirs) { putDrawing(doc, path, theirs); bases.set(path, now); } else syncDrawing(doc, path, now, bases);
