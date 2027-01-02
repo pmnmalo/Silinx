@@ -62,6 +62,8 @@ export const SYNTH_PT_PATTERNS = [
   [/^Verilog's (pullup|pulldown) cannot be synthesized: a pin's pull is set in the constraints file, or by the device's own primitive$/, 'o $1 do Verilog não pode ser sintetizado: o pull de um pino define-se no ficheiro de restrições, ou com a primitiva do dispositivo'],
   // the line that carries one, its tag kept by the console
   [/^the net '(.+)' of the netlist is driven twice, in a design with no tri-state: the netlist is not the design's$/, "a net '$1' da netlist tem dois drivers, num projeto sem tri-state: a netlist não é a do projeto"],
+  [/^the net '(.+)' of the netlist is driven twice, by no tri-state: the netlist is not the design's$/, "a net '$1' da netlist tem dois drivers, nenhum deles tri-state: a netlist não é a do projeto"],
+  [/^(\d+) nets of the netlist are driven twice, (.+), by no tri-state: the netlist is not the design's$/, '$1 nets da netlist têm dois drivers, $2, nenhum deles tri-state: a netlist não é a do projeto'],
   [/^(\d+) nets of the netlist are driven twice, (.+), in a design with no tri-state: the netlist is not the design's$/, '$1 nets da netlist têm dois drivers, $2, num projeto sem tri-state: a netlist não é a do projeto'],
   [/^signal (.+): its tri-state drivers are made one, in logic: the OR of those that are on, 1 when none is$/, 'sinal $1: os seus drivers tri-state passam a um só, em lógica: o OU dos que estão ligados, 1 quando nenhum está'],
   [/^signal (.+): a tri-state net that logic reads is made of logic: it reads 1 when nothing drives it$/, 'sinal $1: uma net tri-state lida por lógica é feita em lógica: lê-se 1 quando nada a comanda'],

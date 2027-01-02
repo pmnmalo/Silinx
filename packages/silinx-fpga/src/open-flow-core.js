@@ -129,8 +129,8 @@ export async function runFlow(spec, io) {
       for (const l of e.lines || []) if (/ERROR/.test(l)) log(l);
       throw new StepError(`synthesis failed: ${e.message}`);
     }
-    const twice = netsDrivenTwice(r.files[`${r.top}_syn.v`] ?? '', r.warnings);   // (#10415)
-    if (twice.length) throw new StepError(`synthesis failed: ${twiceMessage(twice)}`);
+    const flat = r.files[`${r.top}_syn.v`] ?? '', twice = netsDrivenTwice(flat, r.warnings);   // (#10415, #11344)
+    if (twice.length) throw new StepError(`synthesis failed: ${twiceMessage(twice, flat)}`);
     // (Area: the two netlists' sizes, #2470)
     if (r.area) {
       const n = x => (x.slices != null ? `${x.slices} slices, ${x.luts} LUTs` : `${x.luts} LUTs`);

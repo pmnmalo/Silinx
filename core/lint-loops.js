@@ -3,7 +3,8 @@
 // check of a signal driven twice (lint-drivers.js).
 import * as V from './values.js';
 import { fitAny, fold } from './elaborate.js';
-import { walk } from './bound-walk.js';
+import { caseHit } from './interp.js';
+import { collectRW, walk } from './bound-walk.js';
 
 /** How many statements the check of a design follows in all its loops: Check Syntax's, run as the user types, and the build's. */
 export const MAX_TURNS = { check: 50000, build: 500000 };
@@ -11,12 +12,29 @@ class Unknown extends Error {}
 const isC = n => n?.k === 'c' && n.val && typeof n.val === 'object' && 'w' in n.val;
 // a variable's place: a signal, or one of a frame's own (a block's variable); null: another frame's
 const placeOf = n => (n?.k === 'sig' ? n.sig : n?.k === 'loc' && !n.up && !n.fk ? n.i : null);
+const rootOf = n => { while (n?.base) n = n.base; return n; };
+const assigned = s => (s?.k === 'blk' ? s.stmts : [s]).filter(x => x?.k === 'asg').map(x => x.target);
+const moving = new WeakMap();
+/** The places of the variables of the for loop s that its body changes too (#11344), itself or through what it calls. */
+function movedBy(s) {
+  if (!moving.has(s)) {
+    const own = new Set([...assigned(s.init), ...assigned(s.step)].map(placeOf).filter(at => at !== null)), moved = new Set();
+    const put = (at) => { if (at !== null && own.has(at)) moved.add(at); };
+    const hit = (L) => { if (L?.k === 'cat') L.parts.forEach(hit); else put(placeOf(rootOf(L))); };
+    walk(s.body, x => { if (x.k === 'asg') hit(x.target); x.outTargets?.forEach(hit); if (x.fn?.body) for (const sig of collectRW(x.fn.body).writes) put(sig); return true; });
+    moving.set(s, moved);
+  }
+  return moving.get(s);
+}
+// a case's choice against a known value, as the simulation does it: a casez's ?, a range, VHDL's case?
+const AT = { frame: [], sim: null, depth: 0, budget: { n: 0 } };
 const jumpEnds = (r, kind, label) => r.k === kind && (!r.label || r.label === label);
 
 class Turns {
   constructor(found, built, budget) { Object.assign(this, { found, built, budget, stack: [] }); }
 
-  /** The expression n with the loops' variables that have a value, a constant when it is one. env: { sigs, locs }, each Map(place -> value). */
+  /** The expression n with the loops' variables that have a value, a constant when it is one. env: { sigs, locs }, each Map(place -> value), and
+   *  own, the places of the variables that their loops' bodies change: followed through the body too. */
   value(n, env) {
     if (!n || typeof n !== 'object') return n;
     const put = (x) => {
@@ -52,14 +70,22 @@ class Turns {
   enter(x, env, line) {
     if (this.stack.includes(x.fn)) throw new Unknown();   // (one that calls itself)
     this.stack.push(x.fn);
-    this.run(x.fn.body, { sigs: env.sigs, locs: new Map() }, line);   // (its arguments are variables of the hardware, a constant's too)
+    this.run(x.fn.body, { sigs: env.sigs, locs: new Map(), own: new Set([...env.own].filter(at => typeof at !== 'number')) }, line);   // (its arguments are variables of the hardware, a constant's too)
     this.stack.pop();
-    for (const t of x.outTargets ?? []) if (t) this.found(this.target(t, env), line);
+    for (const t of x.outTargets ?? []) if (t) { this.found(this.target(t, env), line); this.forget(t, env); }
   }
+  forget(L, env) { if (L.k === 'cat') for (const p of L.parts) this.forget(p, env); else this.set(env, L, null); }
   /** Every way of a choice of the circuit; the jump that they all end with, or null. */
   each(bodies, env, line) {
-    const out = bodies.map(b => this.run(b, env, line));
-    return out.every(Boolean) ? out[0] : null;
+    if (!env.own.size) { const out = bodies.map(b => this.run(b, env, line)); return out.every(Boolean) ? out[0] : null; }
+    // (a loop's variable changed in its body: each way from the values of before, and after them those that are the same in all)
+    const ways = bodies.map(b => { const at = { ...env, sigs: new Map(env.sigs), locs: new Map(env.locs) }; return { at, r: this.run(b, at, line) }; }), [{ r }] = ways;
+    if (ways.some(w => w.r?.k !== r?.k || w.r?.label !== r?.label)) throw new Unknown();
+    for (const map of ['sigs', 'locs']) for (const [at, c] of ways[0].at[map]) {
+      if (ways.every(w => { const d = w.at[map].get(at); return d && V.toBin(d.val) === V.toBin(c.val); })) env[map].set(at, c); else env[map].delete(at);
+    }
+    for (const map of ['sigs', 'locs']) for (const at of [...env[map].keys()]) if (!ways[0].at[map].has(at)) env[map].delete(at);
+    return r ?? null;
   }
   /** A loop: go() is each turn, false when it has ended. Returns the jump out of it, or null. */
   loop(s, env, line, go) {
@@ -84,7 +110,8 @@ class Turns {
       case 'asg': {
         this.calls(s.value, env, line);
         this.found(this.target(s.target, env), line);
-        this.set(env, s.target, null);
+        const at = s.nb ? null : placeOf(s.target);
+        if (at !== null && env.own.has(at)) this.set(env, s.target, this.value(s.value, env)); else this.forget(s.target, env);
         return null;
       }
       case 'if': {
@@ -98,17 +125,20 @@ class Turns {
         if (!c) return this.each([...s.items.map(it => it.body), s.def], env, at);
         for (const it of s.items) {
           for (const x of it.choices) {
-            const d = x.range ? null : known(x);
-            if (!d || (s.variant && s.variant !== 'case') || s.match) throw new Unknown();
-            if (d.val.v === c.val.v) return this.run(it.body, env, at);
+            const d = x.range ? { range: { lo: known(x.range.lo), hi: known(x.range.hi) } } : this.value(x, env);
+            if (x.range ? !d.range.lo || !d.range.hi : !isC(d)) throw new Unknown();
+            if (caseHit(s, c.val, d, AT)) return this.run(it.body, env, at);
           }
         }
         return this.run(s.def, env, at);
       }
       case 'for': {
+        const own = new Set([...env.own, ...movedBy(s)]), outer = env.own;
+        env.own = own;
         this.advance(s.init, env);
         const r = this.loop({ ...s, after: () => this.advance(s.step, env) }, env, at, () => { const c = known(s.cond); if (!c) throw new Unknown(); return V.isTrue(c.val); });
         for (const x of s.init?.k === 'blk' ? s.init.stmts : [s.init]) if (x) this.set(env, x.target, null);
+        env.own = outer;
         return r;
       }
       case 'forrange': {
@@ -125,6 +155,7 @@ class Turns {
       }
       case 'exit': case 'next': case 'ret': case 'disable': {
         this.calls(s.value, env, line);
+        if (env.own.size && (this.built || (s.c && !known(s.c)))) throw new Unknown();   // (what follows may change the variable, or not)
         if (this.built) return null;   // (a flag of the hardware: what follows is there, and does nothing)
         if (!s.c) return { k: s.k, label: s.label };
         const c = known(s.c);
@@ -145,7 +176,7 @@ class Turns {
  *  return assigned too (#11343). */
 export function targetsOf(p, { built = false, budget = { left: MAX_TURNS.check } } = {}) {
   const out = [], turns = new Turns((target, line) => out.push({ target, line }), built, budget);
-  try { turns.run(p.body, { sigs: new Map(), locs: new Map() }, null); } catch (e) {
+  try { turns.run(p.body, { sigs: new Map(), locs: new Map(), own: new Set() }, null); } catch (e) {
     if (e instanceof Unknown || e.name === 'ElabError' || e.name === 'SimError') return null;
     throw e;
   }

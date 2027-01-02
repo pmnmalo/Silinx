@@ -1083,7 +1083,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   A signal assigned by a task, a function or a procedure that a process calls, or that those call, counts as assigned by the process, at the line of its call (#11324); a task's own variables and arguments are no signals. A function called
   in an expression has a variable of its own too where it gives it a value first, in an `always @*` as well; one read after such a call, which has changed it, keeps the error.
   The bits that a loop assigns are those of its turns, worked out from its bounds (#11336): two blocks whose loops have a bit or a word of a memory in common are in conflict, whatever their
-  loops' variables, and two halves (`i < 2` and `i >= 2`) are not. Where the turns cannot be worked out nothing is said of the loop, nor of those past the first
+  loops' variables, and two halves (`i < 2` and `i >= 2`) are not. So are those under a `casez`'s or a `casex`'s choice, a range of a `case`, and in a loop that changes its variable in its body by values
+  known at the synthesis (#11344). Where the turns cannot be worked out nothing is said of the loop, nor of those past the first
   50,000 statements that Check Syntax follows in the loops of a design, turn by turn (500,000 in the build). At an index that is not a loop's (a variable, a task's argument,
   a constant one too, #11341) a clocked process of the Silinx toolchain drives the whole vector, and it drives a bit that a turn left by a `next` or an `exit` does not assign (#11343): its build, not Check Syntax,
   refuses two blocks that do.
@@ -1094,9 +1095,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   concatenation, or in a VHDL port map by elements, each part as what drives its own bits of the port does (#10881). What XST builds is a warning, "Signal <s> of Unit <u> is driven twice (lines a
   and b), by the same thing: one of the two is enough." or "…, and nothing reads it.": the same constant, input, expression or
   clocked process written twice in one unit (in two instances: the error), and a net that nothing reads; the build
-  takes one of the two. A net that only the netlist drives twice, in a design with no tri-state, stops the synthesis:
+  takes one of the two. A net that only the netlist drives twice stops the synthesis:
   "synthesis failed: the net '<n>' of the netlist is driven twice, in a design with no tri-state: the netlist is not the
-  design's".
+  design's". In a design with a tri-state (an `inout`, a `Z`, a pad with an enable) so does one that no tri-state can drive, "…is driven twice, by no tri-state: the netlist is
+  not the design's" (#11344); one that a tri-state may drive goes on, with Yosys's warning.
 * **A tri-state (a Z) in the synthesis** (#10902, #10895), with the Silinx toolchain, in every family: a pin is off exactly when its source is Z, whatever the
   form of the source: one enable or a choice among several values, `if` or `case`, a loop, a function, a variable, a register (its enable is a register too), a
   record's field, an array's word, a task or a procedure, a module's inout. A net copied to several pins has a tri-state buffer on each. Inside the device there is no tri-state:
