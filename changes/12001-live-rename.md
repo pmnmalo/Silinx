@@ -17,3 +17,5 @@ In detail:
 - **A drawing an editor renames as another program changes other objects of it (#12284):** the two are merged, as in a text, and the rename is made; it was
   refused. Where both changed the same part, of a drawing or a text, the rename is refused as before, and what the editor had in it is now
   kept in `<name>.late.<ext>`.
+- **Stop Sharing as an editor renames or deletes a file the owner has open (#12001):** the owner's document of it goes on being saved, and a deletion
+  that comes after does not take what the owner changed since.

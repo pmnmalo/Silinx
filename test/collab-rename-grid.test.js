@@ -1,5 +1,5 @@
 // An editor renames or deletes a file, or the owner does, while the other works in it (#12001, #12287): a choice of the grid's runs
-// (test/races/rename-grid.mjs: 224 cells, each at many moments), one of each fault it found. Every word typed is on the disk once, one
+// (test/races/rename-grid.mjs: 256 cells, each at many moments), one of each fault it found. Every word typed is on the disk once, one
 // undone is not, no tab is left of a file that is not there, and each tab left is saved again. More by hand: SILINX_GRID=<moments> (the
 // whole grid, 48 of each cell: hours).
 import './races/env.mjs';
@@ -38,8 +38,12 @@ const FOUND = [
   ['both renamed a text: what the owner typed as it opened is in it once', 'text.bothRename.opens.types.typedBefore.alone', 19],
   ['a text deleted: what the owner typed twice is kept once', 'text.edDelete.opens.again.plain.program', 16],
   ['a text renamed: what the owner typed and saved as it opened is in it once', 'text.edRename.opens.saves.typedBefore.alone', 16],
+  ['the sharing ended as an editor renames a text: the owner\'s tab of it is saved again', 'text.edRename.follows.stops.typedBefore.alone', 39],
+  ['the sharing ended as an editor deletes a text: the owner\'s tab of it is saved again', 'text.edDelete.follows.stops.plain.alone', 39],
+  ['the sharing ended as an editor renames a drawing just opened: the owner\'s tab of it is saved again', 'drawing.edRename.opens.stops.typedBefore.alone', 27],
+  ['the sharing ended as an editor deletes a drawing: what the owner saves after it is not deleted', 'drawing.edDelete.opens.stops.plain.alone', 29],
 ];
 for (const [what, id, i] of FOUND) test(`${what} (${id})`, async () => { const r = await gridRun(cell(id), i); assert.deepEqual(wrong(r), [], JSON.stringify(r)); });
 
-test('the grid\'s cells: each is one of its own', () => { assert.equal(new Set(CELLS.map(c => c.id)).size, 224); });
+test('the grid\'s cells: each is one of its own', () => { assert.equal(new Set(CELLS.map(c => c.id)).size, 256); });
 if (ALL) for (const c of CELLS) test(`the grid: ${c.id}`, async () => { for (let i = 0; i < ALL; i++) { const r = await gridRun(c, i, { moments: Math.max(ALL, 2) }); assert.deepEqual(wrong(r), [], JSON.stringify(r)); } });
