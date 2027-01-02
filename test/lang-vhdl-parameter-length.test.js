@@ -3,6 +3,7 @@
 // and on the netlist, each value against the one worked out here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';
 import { compiledOf, designOf } from './compiled-diff.js';
@@ -131,4 +132,39 @@ begin y <= f(c(k downto 1)); end a;
   const sim = new Simulator(designOf([{ path: 't.vhd', lang: 'vhdl', text }], 't'), {});
   sim.run(1000);
   assert.deepEqual(sim.log.map((m) => [m.kind, m.text]), [['error', 'index 0 out of range 0 downto 1 (in t/assign_5)'], ['note', 'simulation finished ($error) at 0 ns']]);
+});
+
+// (c(k + 1 downto 0), d(0 to k + 1): of 2 bits at least; a body bound for each length is bound for 1 bit and for none too, where the index is outside)
+const INSIDE = `function w1(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin r(1) := '0'; return r; end w1;
+function w2(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin r(1 downto 0) := "01"; return r; end w2;
+function w3(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin for i in 0 to 1 loop r(i) := '1'; end loop; return r; end w3;
+function w4(v, w : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; variable s : std_logic_vector(w'range) := w; begin r(1) := '0'; if s(0) = '1' then return r; end if; return s; end w4;
+procedure p1(v : in std_logic_vector; signal o : out std_logic_vector(5 downto 0)) is variable r : std_logic_vector(v'range) := v; begin r(1) := '0'; o <= std_logic_vector(resize(unsigned(r), 6)); end p1;
+`;
+
+test("#12310 an index that the lengths a slice has do not put outside a variable of its range is taken: it is outside in some of the lengths the body is bound for", async () => {
+  const s = 'c(k + 1 downto 0)', of = (c, k) => low(c, k + 1), vector = true;
+  await check([
+    { decl: INSIDE, expr: `w1(${s})`, vector, want: (c, k) => of(c, k) & ~2 },
+    { decl: '', expr: `w2(${s})`, vector, want: (c, k) => (of(c, k) & ~3) | 1 },
+    { decl: '', expr: `w3(${s})`, vector, want: (c, k) => of(c, k) | 3 },
+    { decl: '', expr: 'w1(d(0 to k + 1))', vector, want: (c, k) => (c >> (3 - k)) & ~(1 << k) },
+    { decl: '', expr: `w4(${s}, ${s})`, vector, want: (c, k) => (c & 1 ? of(c, k) & ~2 : of(c, k)) },
+    { decl: '', stmt: (y) => `process (c, k) begin p1(${s}, ${y}); end process;`, want: (c, k) => of(c, k) & ~2 },
+  ]);
+});
+
+test('#12310 an index outside the variable with every length is an error, and so is one with a length that is known', () => {
+  const said = (expr) => elaborate(compile([{ path: 't.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is port (c : in std_logic_vector(4 downto 0); k : in integer range 0 to 3; y : out std_logic_vector(5 downto 0)); end t;
+architecture a of t is
+function w9(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin r(9) := '0'; return r; end w9;
+function w3(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin r(3) := '0'; return r; end w3;
+function r9(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin r(0) := v(9); return r; end r9;
+begin y <= ${expr}; end a;` }]), 't').diags.map((d) => `${d.severity} ${d.line}: ${d.message}`);
+  const wide = (x) => `std_logic_vector(resize(unsigned(${x}), 6))`;
+  assert.deepEqual(said(wide('w9(c(k downto 0))')), ["error 4: index 9 out of range for 'r'"]);
+  assert.deepEqual(said(wide('r9(c(k downto 0))')), ["error 6: index 9 out of range for 'v'"]);   // (not r(0), outside with no bits alone)
+  assert.deepEqual(said(wide('w3(c(k downto 0))')), []);
+  assert.deepEqual(said(wide('w3(c(k downto 0)) & w3(c(1 downto 0))')), ["error 5: index 3 out of range for 'r'"]);
 });

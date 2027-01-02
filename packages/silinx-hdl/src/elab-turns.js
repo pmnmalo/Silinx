@@ -80,7 +80,21 @@ export function markOutside(E, n, text, loc, diag) {
 /** The errors of a design: each index outside its vector that is reached. */
 export function outsideErrors(design) {
   const entered = new Set(), known = new Map();
-  const call = fn => { if (!entered.has(fn)) { entered.add(fn); enter(fn.body, fn.file); } };
+  const call = (fn, oneOf) => {
+    if (entered.has(fn) || (oneOf && !(fn === [...oneOf][0] && [...oneOf].every(outside)))) return;
+    entered.add(fn);
+    enter(fn.body, fn.file);
+  };
+  // whether fn, or one it calls, has such an index: of those bound for each length of an actual, the longest's are said, where they all have one
+  // (which lengths it has is not known, #12310)
+  const has = new Map();
+  const outside = fn => {
+    if (!has.has(fn)) {
+      has.set(fn, false);
+      if (fn.body && suspect(fn.body, known)) follow(fn.body, () => has.set(fn, true), (f, oneOf) => { if (oneOf ? [...oneOf].every(outside) : outside(f)) has.set(fn, true); });
+    }
+    return has.get(fn);
+  };
   const enter = (body, file) => { if (suspect(body, known)) follow(body, (text, loc) => say(design, text, loc, file), call); };
   for (const p of design.procs) if (p.body && (p.lang === 'vhdl' || p.kind === 'glue')) enter(p.body, p.file);
   return design;
@@ -92,7 +106,7 @@ export function valueWithin(E, n, val) {
 }
 
 /** Follows the body of a process or of a subprogram: tell(text, loc) for each index outside its vector in it, in a loop's turn too, that is
- *  reached, by what the loops' variables and the constants tell; call(fn) for each subprogram that is. Nothing is said where a variable decides
+ *  reached, by what the loops' variables and the constants tell; call(fn, oneOf) for each subprogram that is. Nothing is said where a variable decides
  *  it, whose value is not followed. */
 function follow(body, tell, call) {
   const at = new Map(), said = new Set();
@@ -121,7 +135,7 @@ function follow(body, tell, call) {
         if (c !== true) stack.push([n.b, unsure]);
         continue;
       }
-      if ((n.k === 'call' || n.k === 'task') && n.fn?.body && !d && !lost) call(n.fn);
+      if ((n.k === 'call' || n.k === 'task') && n.fn?.body && !d && !lost) call(n.fn, n.oneOf);
       if (isPart(n) && !d && !lost && !said.has(n)) {
         const text = outsideOf(n, at);
         if (text) { said.add(n); tell(text, n.outside ? n.loc : loc); }
