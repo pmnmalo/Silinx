@@ -2,7 +2,7 @@
 // string literal beside a signed is a signed (c = "1000", c + "111"), a concatenation with a signed among its parts is
 // one, and one of literals and bits alone (a & "000") is what its neighbour is. Out of elab-expr.js, which calls them.
 import * as V from './values.js';
-import { BIT, BOOL, ElabError, INT, collectRW, containsKind, diag, fold, vecT, walk } from './elaborate.js';
+import { BIT, BOOL, ElabError, INT, collectRW, containsKind, diag, fold, vecT, walk, REAL, ctxSize } from './elaborate.js';
 
 /** A bit; Verilog's `reg signed s` a signed one, which a wider expression extends with its sign (#9962). */
 export const bitOf = s => (s ? { ...BIT, s: true } : BIT);
@@ -287,3 +287,24 @@ export function orderedArrays(o, a, b, loc) {
   if (![x, y].every(t => t.kind === 'array' && !t.fields && discrete(t.elem)) || !sameType(x.elem, y.elem)) throw new ElabError(`operator '${o}' is not defined for these arrays: their elements are not of one discrete type`, loc);
   return { k: 'bin', o, a, b, t: BOOL, order: true };
 }
+
+// ---------------- reals
+// A Verilog real given to what holds bits (#11973): rounded to an integer, halves away from zero, which is then cut to the width of what
+// takes it (IEEE 1364-2005, 4.8.2); and $realtobits and $bitstoreal, a real's own 64 bits (17.8).
+const holdsBits = t => t?.kind === 'logic' || t?.kind === 'int' || t?.kind === 'enum';
+
+/** The Verilog value n as what has the type t takes it. */
+const realGiven = (n, t) => (n?.t?.kind === 'real' && holdsBits(t) && t.w > 0
+  ? fold({ k: 'conv', a: n, ext: true, rtoi: true, round: true, t: t.kind === 'int' ? t : vecT(t.w, !!t.s) }) : n);
+
+/** The same, sized by t (ctxSize) when it is none. */
+export function sizedFor(n, t, w = t.w) {
+  const r = realGiven(n, t);
+  if (r === n) ctxSize(n, w);
+  return r;
+}
+
+/** $realtobits(a) and $bitstoreal(a). */
+export const realBits = (name, a) => (name === '$realtobits'
+  ? fold({ k: 'conv', a: a.t.kind === 'real' ? a : fold({ k: 'conv', a, ext: !!a.t.s, t: REAL }), ext: false, raw: true, t: vecT(64) })
+  : fold({ k: 'conv', a: realGiven(a, vecT(64)), ext: false, raw: true, t: REAL }));

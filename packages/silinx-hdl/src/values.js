@@ -343,6 +343,12 @@ export function real(x) {
   const v = Math.abs(r) < 9.2e18 ? BigInt(r) : 0n;
   return { ...fromInt(v, 64, true), real: x };
 }
+/** The real x rounded to an integer, halves away from zero, in w bits. */
+export const roundReal = (x, w, s) => fromInt(Number.isFinite(x) ? Math.sign(x) * Math.round(Math.abs(x)) : 0, w, s);
+/** A real's 64 bits (IEEE 754), and the real that 64 bits are, an unknown one 0. */
+const word = new DataView(new ArrayBuffer(8));
+export const bitsOfReal = x => { word.setFloat64(0, x); return mk(64, word.getBigUint64(0), 0n, false); };
+export const realOfBits = a => { word.setBigUint64(0, BigInt.asUintN(64, a.v & ~a.x)); return real(word.getFloat64(0)); };
 export const toReal = a => a.real ?? Number(toBig(a));
 // A real's text of so many digits, C's: JavaScript's `text`, but a value just between two (0.25 with one) goes to the even one,
 // as C does it, not away from 0; full: the same text with 30 digits more

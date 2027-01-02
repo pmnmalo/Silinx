@@ -31,7 +31,7 @@ const LOOPS = 100_000;   // (a run with more turns of its loops than this: the i
 const KNOWN = new Map(Object.entries({
   c: 'val t name strText src ofInt turn bare', sig: 'sig t name', loc: 'i t name loop fk up', bit: 'base index t chk own name', elem: 'base index t chk name',
   slice: 'base lo t name', dslice: 'base left right t dir dyn name', un: 'o a t ew es fp keep bare', bin: 'o a b t ew es fp vh meta exact cut ov sc moved dz cw match fill vs bare',
-  cond: 'c a b t vh ew', cat: 'parts t bare', repl: 'count a t', conv: 'a ext t known strong arith sres round rtoi', call: 'fn args t outTargets',
+  cond: 'c a b t vh ew', cat: 'parts t bare', repl: 'count a t', conv: 'a ext t known strong arith sres round rtoi raw', call: 'fn args t outTargets',
   edge: 'sig pos t index bit', event: 'sig t index bit',
   null: 'loc', blk: 'stmts loc', asg: 'target value nb delay delayUnit reject intra gate nbl loc vh mech rng', if: 'c then else q loc',
   case: 'sel items def variant exact q ss loc', forrange: 'var varT from to body loc file down label', exit: 'c label loc', next: 'c label loc',
@@ -181,7 +181,7 @@ function value(n, C) {
       return as({ f: () => { const x = f(); let v = 0; for (let i = 0; i < c; i++) v = v * K + x; return v; }, w: c * a.w, s: false }, !!n.t.s);
     }
     case 'conv': {
-      if (!scalar(n.t) || n.round || n.rtoi) no('conversion');
+      if (!scalar(n.t) || n.round || n.rtoi || n.raw) no('conversion');
       const a = ex(n.a, C), w = n.t.w, s = !!n.t.s;
       if (n.sres && w < a.w) {   // (numeric_std's resize of a signed: its sign bit and its low bits)
         const f = bits(a).f, top = a.w - 1, m = mask(w - 1), g = wrap(w, true);

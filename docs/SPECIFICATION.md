@@ -3374,6 +3374,9 @@ including file's messages name the including file.
   struct's or the array's, keys and positions mixed, keys for a queue, positions for an associative array, a field the
   struct has not, two defaults, a target of no such type (a vector, `$display`'s argument). In a `.v` file Check
   Syntax warns that it is SystemVerilog.
+- **A Verilog real given to bits** (#11973, IEEE 1364-2005, 4.8.2): to a register, a net, a part, an argument, a port or a parameter that is
+  not a real, it is rounded to an integer, halves away from zero, which is cut to the width of what takes it (`255.5` in 8 bits is 0).
+  `$realtobits` gives the real's own 64 bits, and `$bitstoreal` the real that 64 bits are, an unknown bit 0.
 - **A real printed** (#10558, IEEE 1800 21.2.1): with no format of its own, in every radix's task, and with `%p` it is
   written as `%g`; `%g`, `%f` and `%e` write what C's do (six digits when none are said, a value just between two to the
   even one); `%d` writes the nearest integer, a half away from 0.
