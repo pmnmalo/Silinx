@@ -6,6 +6,7 @@
 // written in the same file and named after the circuit (<circuit>_sn74ls00: two circuits of a project never define the
 // same entity). A closed contact copies its driven side's net to its other side (one between two driven nets is an
 // error of the check, core/circuit-check.js). Isomorphic module.
+import { inLatin1 } from './latin1.js';
 import { switchNets, switchLines, wiredContacts } from './circuit-hdl-switches.js';
 import { partDef, supplyPins, partDefOf, pullAt } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
@@ -167,7 +168,7 @@ export function generateCircuit(model, lang, { source } = {}) {
     for (const [o, a, k] of lamps) L.push(`  assign ${o} = (${a} === 1'b1) && (${k} === 1'b0);`);
     L.push('`else', ...dig.decl.map((x) => `  ${x}`), ...dig.body.map((x) => `  ${x}`), '`endif', 'endmodule');
   }
-  return { filename: `${m.name}.${V ? 'vhd' : 'v'}`, code: L.join('\n') + '\n', module: m.name, probes: plan.probes };
+  return { filename: `${m.name}.${V ? 'vhd' : 'v'}`, code: `${inLatin1(L.join('\n'))}\n`, module: m.name, probes: plan.probes };
 }
 
 /**
