@@ -105,7 +105,7 @@ for (const [part, pkg] of [['xc3s100e', 'cp132'], ['xc3s250e', 'cp132'], ['xc3s5
 }
 
 // A DCM's clock on a pad that does not reach it on a dedicated path (#11219): the pad B8, which reaches another of the device's
-// DCMs, and the DCM on its site by the UCF. Said once, by nextpnr or by Silinx (nextpnr 1.7.0 misses some), with the site's own pads.
+// DCMs, and the DCM on its site by the UCF. Said once, by nextpnr or by Silinx (nextpnr 1.7.0 missed some), with the site's own pads.
 for (const [part, pkg, site, pads] of [['xc3s250e', 'cp132', 'DCM_X1Y1', 'B9, A9, A10, C9'], ['xc3s500e', 'fg320', 'DCM_X1Y1', 'B10, A10, D10, E10'], ['xc3s1200e', 'fg320', 'DCM_X0Y1', 'K3, K4, K6, K5']]) {
   test(`the open flow: a DCM of the ${part.toUpperCase()}-${pkg.toUpperCase()} on ${site}, its CLKIN from B8 through general routing, said once (#11219)`, { timeout: 300000 }, () => {
     const dir = path.join(tmp, `dcm-far-${part}`);
@@ -123,3 +123,24 @@ for (const [part, pkg, site, pads] of [['xc3s250e', 'cp132', 'DCM_X1Y1', 'B9, A9
     assert.match(padNet(routed, 'clk'), GENERAL);
   });
 }
+
+// Two DCMs of the XC3S100E, their clocks from the pads B8, with no dedicated path to either, and A10 (#11224): A10's DCM on the
+// site its dedicated path reaches, the other on the site left, said. nextpnr 1.7.0 took B8 as on a dedicated path to A10's site
+// and put the DCMs the other way round, both clocks through general routing.
+test('the open flow: two DCMs of the XC3S100E-CP132 with their clocks from B8 and A10, A10\'s on its dedicated path (#11224)', { timeout: 300000 }, () => {
+  const dir = path.join(tmp, 'dcm-pads-xc3s100e');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'test/fixtures/open-flow/feat_dcm_pads/top.vhd'), path.join(dir, 'top.vhd'));
+  fs.writeFileSync(path.join(dir, 'top.ucf'), 'NET "clk" LOC = "B8" | IOSTANDARD = LVCMOS33 ;\nNET "sclk" LOC = "A10" | IOSTANDARD = LVCMOS33 ;\n');
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ name: 'dcm-pads-xc3s100e', version: 1, device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' }, top: 'top',
+    files: [{ path: 'top.vhd', lang: 'vhdl', role: 'design' }], constraints: 'top.ucf' }));
+  const r = openFlow(dir, path.join(dir, 'out'));
+  assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assert.match(r.stdout, /top\.bit: complete \(every feature in the bit database\)/);
+  assert.deepEqual(r.warnings, ['WARNING:nextpnr - DCM u_dcma: its CLKIN comes from the pad B8 through general routing: only M6, N6, P6, P7 reach its CLKIN on a dedicated path.']);
+  const routed = fs.readFileSync(path.join(dir, 'out', 'routed.xdl'), 'utf8');
+  assert.match(routed, /^inst "u_dcma" "DCM",placed \S+ DCM_X0Y0 /m);
+  assert.match(routed, /^inst "u_dcmb" "DCM",placed \S+ DCM_X0Y1 /m);
+  assert.match(padNet(routed, 'clk'), GENERAL);
+  assert.doesNotMatch(padNet(routed, 'sclk'), GENERAL);
+});
