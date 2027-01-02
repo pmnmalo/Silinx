@@ -138,6 +138,7 @@ const HDL_PT_PATTERNS = [
   [/^a string of length (\S*) given to a slice of (\S*)$/, 'uma string de comprimento $1 dada a uma fatia de $2'],
   [/^index (.*) out of range for '(.*)'$/, (m, i, n) => `índice ${i} fora dos limites ${of(n)}`],
   [/^slice out of range for '(.*)'$/, (m, n) => `fatia fora dos limites ${of(n)}`],
+  [/^'(.*)' returns strings numbered upwards and downwards, to and downto: its result is numbered from 1$/, (m, n) => `'${n}' devolve cadeias numeradas a subir e a descer, to e downto: o seu resultado é numerado a partir de 1`],
   [/^slice (.*) of '(.*)' against its direction \((.*)\)$/, (m, s, n, d) => `fatia ${s} de '${UNNAMED[n] ?? n}' no sentido contrário ao seu (${d})`],
   [/^part-select (\[.*?\]) of '(.*)' in the opposite order of its range (\[.*\])$/, "seleção $1 de '$2' na ordem inversa à dos seus limites $3"],
   [/^aggregate has no element for index (.*)$/, 'o agregado não tem elemento para o índice $1'],

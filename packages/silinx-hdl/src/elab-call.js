@@ -16,7 +16,7 @@ import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
-import { commonBounds, elementsFit, ofParts, sameSize, settled, withBounds } from './elab-bounds.js';
+import { commonBounds, elementsFit, ofParts, sameSize, settled, stringResult, withBounds } from './elab-bounds.js';
 import { argumentType, boundType, enumOf, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
 import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
@@ -660,7 +660,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
   const FE = { ...DE, sc, fb, inProcess: true, inFunction: true, inTask: decl.kind === 'task' || !decl.returnType, subName: decl.name, entry: DE.lang === 'vhdl' ? [] : null,
     // (an automatic one's static variables, static T m;: one per declaration, every binding's, #9093)
     autoStatics: DE.lang === 'verilog' && decl.automatic ? (entry.autoStatics ??= new Map()) : null };
-  const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc, file: DE.file, task: decl.kind === 'task' };
+  const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc, file: DE.file, task: decl.kind === 'task', said: DE.ctx.design.diags.length };
   if (DE.lang === 'vhdl') { FE.boundFn = fn; FE.turn = exact || !!entry.turn; }   // (a turn of one that calls itself: elab-stmt.js)
   if (DE.inPackage) fn.scope = `${DE.inst.path}::${decl.name}`;   // (its %m: p::f, UVM's uvm_instance_scope, #8665)
   // a Verilog task or function that is not automatic: its variables are static (the simulator keeps
@@ -699,7 +699,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
     fn.params.push(...lengths);
     let retOpen = false, retArray = false;
     if (decl.returnType) {
-      let rt = elabType(FE, decl.returnType, true);
+      let rt = entry.results?.get(key) ?? elabType(FE, decl.returnType, true);
       FE.retArray = fn.retType = rt;   // (as declared: an & returned, #10396; an overload's argument, #10477)
       if (rt.partial) retArray = true;   // (its elements' bounds: the returned values', #11966)
       else if (rt.unconstrained) {
@@ -738,14 +738,13 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
         if (rets.length) fn.retT = fn.retT.partial ? settled(fn.retT, rets[0].value.t, `the result of '${decl.name}'`, decl.loc) : rets[0].value.t;
         for (const x of rets) x.value = turnTo(x.value, fn.retT);
       }
-      finishFn(fn, fb, fail);
+      stringResult(FE, entry, key, fn); finishFn(fn, fb, fail);
       if (open.some(hasLength) && open.every(x => x.t.kind === 'logic')) movingResult(fn, open, FE.retArray);
     };
     if (callDepth > DEFER_DEPTH && DE.lang === 'verilog' && !sigActuals && !consts) {
       fn.pending = fn.impure = true;   // (folded by no constant expression while it waits)
       deferred.push({ fn, body, depth: chainBase + callDepth, fail });
-    } else body();
-    ok = true;
+    } else body(); ok = true;
   } catch (e) {
     fail();
     throw e;
@@ -754,6 +753,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
     entry.turn--;
     if (!callDepth && !draining && (deferred.length || dirty.length)) { if (ok) drainDeferred(); else abandon(); }
   }
+  if (fn.again) { DE.ctx.design.diags.length = fn.said; fail(); return bindSubprogram(entry, args, key, sigActuals, consts, exact); }   // (#12196)
   return fn;
 }
 

@@ -6,9 +6,10 @@
 import { boundsOf as runtimeBounds, isSlice } from './elab-length.js';
 import { hasLength, lengthOf } from './elab-sign.js';
 import { bindExpr } from './elab-expr.js';
-import { ElabError, INT, STR, defaultValue, elabType, evalRange, fold, isConstNode, stdTypeName } from './elaborate.js';
+import { ElabError, INT, STR, defaultValue, diag, elabType, evalRange, fold, isConstNode, stdTypeName, walk } from './elaborate.js';
 import { bindStmt } from './elab-stmt.js';
 import * as V from './values.js';
+import { ownResult } from './vhdl-strings.js';
 
 const LOGIC = new Set(['&', '|', '^', '~^', 'nand', 'nor']);
 const AT = new WeakMap();   // expression -> { from }: from it up, by its length, or { left, right, desc }; with its type's mark
@@ -231,4 +232,18 @@ export function wholeAlias(E, d, n) {
 export function fillOf(length, chars, other, loc) {
   if (other === null) throw new ElabError('a string aggregate of a length known only as it runs needs others', loc);
   return { k: 'strfill', n: length, chars, other, t: STR };
+}
+
+/** The function fn, bound: a string that it returns with no bounds of its own keeps its value's (#12196). One that calls itself is bound again,
+ *  its calls of that type (fn.again). */
+export function stringResult(E, entry, key, fn) {
+  if (E.lang !== 'vhdl' || fn.retT?.kind !== 'str' || fn.retT.slen !== undefined || fn.retT.sleft !== undefined || fn.retT.char) return;
+  const rets = [], again = fn.recursive && !entry.results?.has(key);
+  walk(fn.body, x => { if (x.k === 'ret' && x.value?.t.kind === 'str') rets.push(x); });
+  const t = ownResult(rets, fn, again);
+  if (!t) return;
+  if (t.mixed) { diag(E, `'${fn.name}' returns strings numbered upwards and downwards, to and downto: its result is numbered from 1`, fn.loc, 'warning'); return; }
+  fn.retT = { ...STR, ...t };
+  for (const s of rets) s.own = true;
+  if (again) { (entry.results ??= new Map()).set(key, fn.retT); fn.again = true; }
 }

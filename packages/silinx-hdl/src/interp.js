@@ -7,7 +7,7 @@ import { stdPosition, weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
-import { strAt, strBound, strFill, strPart, withLeft } from './vhdl-strings.js';
+import { returned, strAt, strBound, strFill, strPart, withLeft } from './vhdl-strings.js';
 import { evalSvs, formatDisplay, imageOf, setTimeFormat, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
@@ -819,7 +819,7 @@ export function* exec(s, ctx) {
     case 'exit': case 'next':
       if (!s.c || V.truth(evalE(s.c, ctx)) === 1) return { brk: s.k, label: s.label };
       return;
-    case 'ret': return { brk: 'ret', value: s.value ? evalE(s.value, ctx) : null };
+    case 'ret': { const v = s.value ? evalE(s.value, ctx) : null; return { brk: 'ret', value: s.own ? returned(v, s.value.t) : v }; }   // (own: #12196)
     case 'null': return;
     case 'delay': {
       const amt = evalE(s.amount, ctx);

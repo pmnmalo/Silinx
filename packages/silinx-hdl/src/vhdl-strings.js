@@ -64,3 +64,16 @@ export function strFill(n, len, left) {
   if (n.chars.length > w) throw new SimError(`a string of length ${n.chars.length} given to a slice of ${w}`);
   return { str: Array.from({ length: w }, (_, i) => n.chars[i] ?? n.other).join(''), ...(left && { left: toNum(left) }) };
 }
+
+/** The type of the result of a function fn that returns a string with no bounds (#12196), by its return statements: each value keeps its own
+ *  bounds (IEEE 1076-1993 7.3.3); null: every one is numbered from 1. `mixed`: some to and some downto, which no type here says. `first`: its
+ *  calls of itself were bound before its type was known, and say no direction. */
+export function ownResult(rets, fn, first) {
+  const own = rets.map(s => s.value).filter(v => v.value !== '' && v.val?.str !== '' && v.fn !== fn);   // (a "" has no direction to keep)
+  if (!own.some(v => v.t.open || v.t.sleft !== undefined)) return null;
+  const others = first ? own.filter(v => v.fn?.loc !== fn.loc) : own, of = others.length ? others : own, sdesc = !!of[0].t.sdesc;
+  return of.some(v => !!v.t.sdesc !== sdesc) ? { mixed: true } : { open: true, sdesc };
+}
+
+/** The value v of type t that such a function returns. */
+export const returned = (v, t) => (v.str || v.right !== undefined || t.open || t.sleft !== undefined ? withLeft(v, t) : { ...v, left: 1, right: 0 });
