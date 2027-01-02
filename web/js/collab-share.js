@@ -778,11 +778,13 @@ const drawingWrite = (s, fn) => {
   const done = s.queue.own();
   s.drawing = s.drawing.then(fn).catch(e => collabLog(`WARNING: an editor's change of a drawing not written: ${e.message}.`, 'warn')).finally(done);
 };
+const byCase = (doc, path) => [...doc.getMap('files').keys()].some(f => f !== path && foldName(f) === foldName(path));
 async function onDrawingEdits(s, paths) {
   let undo = false, gone = false;
   for (const path of paths) {
     if (share !== s) return;
-    if (docFile(s.doc, path) === null && (isShared(s.doc, path) || s.away.has(path) || !drawingHere(path))) { gone = true; s.left.add(path); continue; }   // (renamed or deleted by an editor: its change is taken where it is, #12001)
+    // (renamed or deleted by an editor: its change is taken where it is, #12001; not by its case alone, which is undone: here, #12156)
+    if (docFile(s.doc, path) === null && !byCase(s.doc, path) && (isShared(s.doc, path) || s.away.has(path) || !drawingHere(path))) { gone = true; s.left.add(path); continue; }
     // (its file gone from the disk meanwhile: core/collab-late.js puts the change where it is, once published again, #9376)
     if (!drawingHere(path) && s.bases.has(path)) { gone = true; continue; }
     if (!drawingHere(path) || !drawingModel(s.doc, path)) { undo = true; continue; }
