@@ -14,6 +14,9 @@ import { renamePath } from '../core/file-rename.js';
 
 const F = 'src/m.fsm.json', BIG = 'src/big.vhd', OWN = `-- the owner's\n${'-'.repeat(FILE_MAX)}`;   // (too large to share)
 
+// (the folder behind for a while, a seed's server that takes seconds to answer: said, #12152, no matter of what is checked)
+const LATE = 'WARNING: Sharing "lab": your editors\' last changes are not in the project\'s folder yet: keep this page open until this console says that they are.';
+
 /** The owner draws BYANA and saves; the editor's BYRUI (`link`: its HDL's file too) comes as the owner's page makes its `at`-th request from that save on. */
 async function saved(at, link) {
   const run = new Run(`save${at}${link ?? ''}`, [], {});
@@ -49,7 +52,7 @@ async function saved(at, link) {
     await run.go(null, 15000);
     assert.ok(came, 'the change came');
     const disk = await run.world.disk();
-    return { disk, writes, drawing: disk[F], trusted: (await ops.project(PROJECT, { asIs: true })).trusted !== false, warnings: ana.said.filter(s => /^(WARNING|ERROR)/.test(s.text)).map(s => s.text) };
+    return { disk, writes, drawing: disk[F], trusted: (await ops.project(PROJECT, { asIs: true })).trusted !== false, warnings: ana.said.filter(s => /^(WARNING|ERROR)/.test(s.text) && s.text !== LATE).map(s => s.text) };
   } finally { run.world.close(); }
 }
 
@@ -95,7 +98,7 @@ async function drawn(gap, link) {
     putDrawing(rui.doc(), F, model);
     await run.go(null, 20000);
     const disk = await run.world.disk();
-    return { disk, early, drawing: disk[F], trusted: (await ops.project(PROJECT, { asIs: true })).trusted !== false, warnings: ana.said.filter(s => /^(WARNING|ERROR)/.test(s.text)).map(s => s.text) };
+    return { disk, early, drawing: disk[F], trusted: (await ops.project(PROJECT, { asIs: true })).trusted !== false, warnings: ana.said.filter(s => /^(WARNING|ERROR)/.test(s.text) && s.text !== LATE).map(s => s.text) };
   } finally { run.world.close(); }
 }
 
@@ -278,7 +281,7 @@ for (const gap of [0, 80, 150]) {
   });
 }
 
-test('#3355 Stop Sharing as the server does not answer: the change not checked is put back, said, and not in the owner\'s next save', async () => {
+test('#3355 Stop Sharing as the server is long to answer: the change is waited for, checked, put back, said, and not in the owner\'s next save', async () => {
   const disk = await shared('stopheld', async w => {
     const { project } = w.ops;
     let held = true;
@@ -286,9 +289,25 @@ test('#3355 Stop Sharing as the server does not answer: the change not checked i
     w.edit(LINKED);
     for (let k = 0; k < 800 && !w.came(F, 'BYRUI'); k++) await w.run.go(null, 3);
     await w.run.go(() => w.ana.m['collab-share'].stopSharing());
-    assert.ok(w.ana.said.some(s => s.text === `WARNING: ${F}: an editor's change not written: the sharing ended before it was checked.`));
+    assert.deepEqual(w.ana.said.filter(s => s.text.startsWith(`WARNING: ${F}`)).map(s => s.text), [`WARNING: ${F}: an editor's change not written: its HDL would be made in ${BIG}, which is not shared.`]);
     held = false;
     await w.draw(F, 'AFTER');
+    await w.run.go(() => w.ana.saveAll());
+  });
+  assert.deepEqual([JSON.parse(disk[F]).states.map(s => s.name), JSON.parse(disk[F]).generatedFile], [['IDLE', 'AFTER', 'DONE'], 'src/m.vhd']);
+});
+
+for (const link of [true, false]) test(`#3355 Stop Sharing with the server not running, ${link ? 'a change that is not allowed' : 'a good change'} not checked: at once put back, said once, and not in the owner's next save`, async () => {
+  const disk = await shared(`stopdown${link}`, async w => {
+    w.edit(link ? LINKED : m => { m.states[0].name = 'BYRUI'; });
+    for (let k = 0; k < 800 && !w.came(F, 'BYRUI'); k++) await w.run.go(null, 3);
+    w.run.world.down(w.ana, 20000);
+    const from = Date.now();
+    await w.run.go(() => w.ana.m['collab-share'].stopSharing());
+    assert.ok(Date.now() - from < 5000, 'not waited for');
+    assert.deepEqual(w.ana.said.filter(s => s.text.startsWith('WARNING') && s.text.includes(F)).map(s => s.text), [`WARNING: Sharing "lab": your editors' last changes of ${F} are not in the project's folder: the Silinx server is not running. Your editors have them while their pages are open (Keep a Copy).`]);
+    await w.draw(F, 'AFTER');
+    await w.run.go(null, 25000);
     await w.run.go(() => w.ana.saveAll());
   });
   assert.deepEqual([JSON.parse(disk[F]).states.map(s => s.name), JSON.parse(disk[F]).generatedFile], [['IDLE', 'AFTER', 'DONE'], 'src/m.vhd']);

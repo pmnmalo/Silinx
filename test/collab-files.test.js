@@ -290,6 +290,86 @@ test('#9189 editQueue.task: a drawing\'s writes in the same line as the reads of
   assert.deepEqual(log, ['publish later']);
 });
 
+test('#12152 editQueue: a server that answers nothing is given up once silent for a while, all that waits told; one that is slow is waited for; an answer that comes later goes no further', async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms)), ev = path => ({ changes: [{ path, kind: 'created' }], project: false }), paths = l => l.map(e => e.changes[0].path);
+  const wrote = [], late = [];
+  const q = editQueue(async e => { const p = e.changes[0].path; await q.patient(() => new Promise(r => late.push(r))); await q.patient(async () => wrote.push(p)); return true; }, async () => { wrote.push('published'); }, { silent: 120 });
+  q.push(ev('a'));
+  q.push(ev('b'));
+  q.own(['c.fsm.json']);
+  q.own();
+  assert.deepEqual(paths(await q.ended()).sort(), ['a', 'b', 'c.fsm.json']);
+  assert.ok(q.unanswered());
+  for (const r of late) r();
+  await sleep(50);
+  assert.deepEqual(wrote, []);
+  await assert.rejects(q.patient(async () => wrote.push('later')), { offline: true });
+  assert.deepEqual(wrote, []);
+  const made = [], slow = editQueue(async e => { await sleep(60); made.push(e.changes[0].path); }, async () => {}, { silent: 120 });
+  for (const p of ['a', 'b', 'c', 'd', 'e']) slow.push(ev(p));
+  assert.deepEqual(await slow.ended(), []);
+  assert.equal(slow.unanswered(), false);
+  assert.deepEqual(made, ['a', 'b', 'c', 'd', 'e']);
+});
+
+test('#12152 editQueue: the server not running, a change waits in its place, tried until it is back; how long the oldest has waited; ended() tries once more and tells what was not made', async () => {
+  const log = [], wait = ms => new Promise(r => setTimeout(r, ms)), off = () => Object.assign(new Error('not running'), { offline: true });
+  let down = true;
+  const q = editQueue(async ev => { log.push(`${ev}${down ? ' no' : ''}`); if (ev === 'bad') throw new Error('refused'); if (down) throw off(); return true; }, async () => { log.push('publish'); }, { retry: 15 });
+  assert.equal(q.behind(), 0);
+  q.push('a'); q.push('b');
+  await wait(50);
+  assert.ok(log.length >= 2 && log.every(l => l === 'a no'), log.join());
+  assert.ok(q.behind() >= 40 && q.behind() < 2000);
+  assert.deepEqual(q.waiting(), ['a', 'b']);
+  down = false;
+  await wait(40);
+  assert.deepEqual(log.filter(l => !/no$/.test(l)), ['a', 'b', 'publish'], 'in their order');
+  assert.deepEqual([q.behind(), q.busy(), q.waiting()], [0, false, []]);
+  assert.deepEqual(await q.ended(), []);
+  const q2 = editQueue(async ev => { if (ev === 'bad') throw new Error('refused'); throw off(); }, async () => {}, { retry: 60000 });
+  q2.push('c'); q2.push('bad'); q2.push('d');
+  await wait(5);
+  assert.deepEqual(await q2.ended(), ['c', 'd'], 'the server is not waited for; what was refused is not of these');
+  const q3 = editQueue(async () => false, async () => {}), done = q3.own();   // (a save of the owner's on its way: waited for)
+  let over = false;
+  q3.ended().then(() => { over = true; });
+  await wait(5); assert.equal(over, false);
+  done(); await wait(5); assert.equal(over, true);
+});
+
+test('#12152 applyEdits: the server not running is not a change refused: the whole of it is for later', async () => {
+  const doc = projectDoc(); publishProject(doc, { project: { version: 1, name: 'p', files: [], fileTree: ['a.vhd'] }, files: { 'a.vhd': 'a\n' }, owner: 'Ana' });
+  const warned = [], off = async () => { throw Object.assign(new Error('not running'), { offline: true }); };
+  const store = { read: async () => ({ json: {}, fileTree: ['a.vhd'] }), write: off, remove: off, saveJson: off, untrust: async () => {} };
+  const made = kind => applyEdits(doc, { changes: [{ path: 'a.vhd', kind }] }, store, { warn: w => warned.push(w) });
+  await assert.rejects(made('changed'), /not running/);
+  assert.equal(docFile(doc, 'a.vhd'), 'a\n');
+  doc.getMap('files').delete('a.vhd');
+  await assert.rejects(made('deleted'), /not running/);
+  assert.deepEqual(warned, []);
+});
+
+test('#12152 editQueue: the changes of files\' text that wait together made as one, never across another kind of change; the waiting ones told as they are', async () => {
+  const log = [], gates = [];
+  const q = editQueue(ev => { log.push(ev.changes.map(c => `${c.kind} ${c.path}`).join(', ')); return new Promise(r => gates.push(r)); }, async () => { log.push('publish'); });
+  const turn = () => new Promise(r => setTimeout(r, 5)), text = (...p) => q.push({ changes: p.map(path => ({ path, kind: 'changed' })), project: false });
+  text('a'); await turn();   // (begun)
+  text('a'); text('b'); text('a', 'c');
+  assert.deepEqual(q.waiting().map(e => e.changes.map(c => c.path)), [['a'], ['a', 'b', 'c']]);
+  q.push({ changes: [{ path: 'd', kind: 'created' }], project: false });
+  text('d'); text('a');
+  q.push({ changes: [{ path: 'a', kind: 'changed' }], project: true });
+  text('b');
+  q.task(async () => { log.push('task'); return false; });
+  text('b');
+  let over = false;
+  q.ended().then(() => { over = true; });
+  for (let i = 0; i < 8; i++) { await turn(); assert.equal(over, i === 7, `after ${i}`); gates.shift()?.(false); }
+  assert.deepEqual(log, ['changed a', 'changed a, changed b, changed c', 'created d', 'changed d, changed a', 'changed a', 'changed b', 'task', 'changed b']);
+  assert.deepEqual([q.busy(), q.waiting()], [false, []]);
+});
+
 test('#9489 editQueue.own: a read of the disk that a save of the owner\'s overlaps, begun before it or during it, never published over the document\'s text; read again after it; a save alone reads nothing', async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let disk = 'both', doc = 'both', reads = 0;

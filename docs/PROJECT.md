@@ -2028,7 +2028,7 @@ document in front at once.
   its notes, written on the owner's computer through the import gate, the project untrusted from then on, a drawing's change that comes as
   the owner draws or saves it too (never written before it is checked; one not written is put back, what the owner drew kept; an Undo or
   Redo of the owner's in a drawing an editor changed is checked as an editor's change, since it may bring one back; Stop Sharing
-  waits for the last ones, 5 s at most, and puts back what is not checked by then), and an
+  waits for the last ones, below, #12152, and puts back what could not be checked, the server not running), and an
   editor's in the owner's version of a deleted file they keep; not a `.hex` nor a `.mem`.
 
 ## Files changed outside Silinx
@@ -2257,6 +2257,14 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   where the same lines were changed the disk's text stays and the shared one's is kept in `<name>.late.<ext>`, said. What is typed in a document just opened is kept too when a page, the owner's or an editor's, is
   loaded again at once (#12009).
   A page loaded again before it is back, the owner's, an editor's or a follower's, comes back all the same.
+- **What the editors changed and the owner's disk has not yet** (#12152): *Stop Sharing* lets the followers go at once, then writes it, then
+  ends; a room that ends on its own and the MCP's `share_project` do the same. While there is any, closing the owner's page is asked
+  first. The disk behind for 5 s is said in the owner's console, and so is the moment when it has everything. The server not running, a
+  change, a text's or a drawing's, waits for it and is written once it is back, going on where it stopped (a rename made, the drawing linked to
+  the file follows); *Stop Sharing* does not wait for it, and says which files the disk does not have.
+  A slow server is waited for as long as it goes on answering; 30 s with no answer, or one request or reading of the project that takes
+  longer, and it is taken for one that is not running: *Stop Sharing* ends, and says which files the disk may not have. A save of the owner's answered after that is of the document as it is then.
+  The changes of files' text that wait for the disk together are written as one, so that it follows a class that types.
 - **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
   restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*
   opened then has it (#11426).

@@ -290,15 +290,13 @@ export const COLLAB_TOOLS = [
       const cur = shares.get(name);
       if (action === 'stop') {
         if (!cur) throw toolError(`'${name}' is not shared`);
-        shares.delete(name);
-        cur.off();
-        await cur.session.close();
+        await endShare(name, cur);
         return { text: `Stopped sharing '${name}': its followers no longer see it.`, data: { project: name, shared: false } };
       }
       if (action === 'promote' || action === 'demote') return setRole(name, cur, action, user);
       if (action === 'renew') return renewLink(name, cur);
       if (action === 'status') {
-        if (!cur || cur.session.closed()) { if (cur) { shares.delete(name); cur.off(); } return { text: `'${name}' is not shared.`, data: { project: name, shared: false } }; }
+        if (!cur || cur.session.closed()) { if (cur) await endShare(name, cur); return { text: `'${name}' is not shared.`, data: { project: name, shared: false } }; }
         const peers = withPaths(cur.session.peers());   // (#4643: each follower's path: a relay's room's, through it)
         const warns = cur.warnings.map(w => `\nWARNING: ${w}`).join('');
         // (#3835: its connection to the relay lost, being made again: said)
@@ -351,7 +349,7 @@ export const COLLAB_TOOLS = [
       const editLink = session.editKey ? followLink(base, session.room, session.key, 'relay', session.editKey, meetAt, null, session.ownerKey) : null;
       // (#4643: the Cloudflare relay's or a Silinx server's room: every follower through the relay)
       const mode = shareMode({ relay: origin, cloudflare: !!own });
-      shares.set(name, { session, link, editLink, server: origin, mode, off, warnings });
+      shares.set(name, { session, link, editLink, server: origin, mode, off, written: () => writes?.queue.ended(), warnings });
       return {
         text: `Sharing '${name}' live ${MODE_WORDS[mode]}${editLink ? '' : ', read only,'} as ${owner}${at}. Anyone with this link follows it (until share_project stop)${qr ? '; its QR code: qr, an SVG' : ''}:\n${on(link)}${editLink ? `\nAnyone with this one edits its text files and drawings too${qr ? ' (its QR code: editQr)' : ''}:\n${on(editLink)}` : ''}${warnings.map(w => `\nWARNING: ${w}`).join('')}`,
         data: { project: name, shared: true, link: on(link), ...withQr(on(link)), ...(editLink ? { editLink: on(editLink), ...withEditQr(on(editLink)) } : {}), ...(top !== undefined ? { top } : {}), mode, followers: [], ...(warnings.length ? { warnings: [...warnings] } : {}) },
@@ -578,9 +576,18 @@ function gatedText(path, text) {
   try { return { text: gateEdit(path, text) }; } catch (e) { return { reason: e.reason || e.message }; }
 }
 
+// a share ended: its followers told, then what the editors had changed written on the disk (#12152)
+async function endShare(name, s) {
+  await s.session.close().catch(() => {});
+  try { await s.written(); } finally {
+    s.off();
+    if (shares.get(name) === s) shares.delete(name);
+  }
+}
+
 /** The shares and follows of this MCP server, ended (its client gone). */
 export async function endCollab() {
-  for (const s of shares.values()) { s.off(); await s.session.close().catch(() => {}); }
+  for (const [name, s] of [...shares]) await endShare(name, s).catch(() => {});
   for (const f of follows.values()) await f.session.close().catch(() => {});
   await theClass.close().catch(() => {});
   shares.clear();
