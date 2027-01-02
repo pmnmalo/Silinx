@@ -3572,7 +3572,8 @@ including file's messages name the including file.
   (`early-read`) and in synthesis, in Verilog and in VHDL: the simulation reads the value of the block's run before, the circuit the one assigned
   after. None for one that some path leaves unassigned or that keeps its value through copies (a latch, with its own warning), in a clocked block, for a loop's
   variable, for a call's own variable (it starts afresh, or as its argument), nor for one
-  given on every path, or under the same conditions, before the read. The circuit is the same with and without the warning.
+  given before the read on every path, or in the `then` of an `if` when the read is in the `then` of an `if` with the same condition, written the same. Another
+  way of writing that condition (an `else`, a `?:`, a `case`) still has the warning, though the circuit may be right there. The circuit is the same with and without the warning.
 - **An output argument of a static Verilog task keeps its value from one call to the next** (#12149), as the task's own variables do: one that the
   task may read before it assigns it is, in synthesis, one register or latch for all the calls of a block, copied to each call's own after it.
   Two blocks that call the task have one each, and a warning says so. In a combinational block, one that is read and then assigned on
