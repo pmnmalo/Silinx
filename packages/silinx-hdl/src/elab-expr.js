@@ -773,9 +773,10 @@ function bindAttr(E, e, loc) {
     case 'pos': return fold({ k: 'conv', a: bindExpr(E, e.args[0], t, loc), ext: false, t: INT });
     case 'val': return fold({ k: 'conv', a: bindExpr(E, e.args[0], wholeType(E, e.args[0]), loc), ext: true, t });
     case 'succ': case 'pred': case 'leftof': case 'rightof': {
-      // ('leftof is 'pred, 'rightof is 'succ; the other way round for a descending integer subtype)
+      // ('succ the next position and 'pred the one before, whatever the direction, #11955; 'rightof is 'succ and 'leftof 'pred, the
+      // other way round for a descending integer subtype)
       const a = bindExpr(E, e.args[0], sharedLiteral(E, e.args[0]) ? t : wantedOf(E, e.args[0], t), loc);
-      const up = at === 'succ' || (at === 'rightof') !== !!t.rdown;
+      const up = at === 'succ' || (at !== 'pred' && (at === 'rightof') !== !!t.rdown);
       if (t.kind === 'int') return fold({ k: 'bin', o: up ? '+' : '-', a, b: cint(1), t: INT });
       return fold({ k: 'bin', o: up ? '+' : '-', a, b: { k: 'c', val: V.fromInt(1, a.t.w, false), t: vecT(a.t.w) }, t });
     }
