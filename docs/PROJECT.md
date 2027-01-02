@@ -181,6 +181,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   so the interface's Rename is never undone). Remove and Delete Files of a module (the Design pane's Remove, the MCP's
   `remove_from_project` with `files: delete`) deletes its constraints files too, each device's `<module>.<ext>`, into the
   workspace's .trash, the console saying it (the maintainer's decision of 2026-12-13); Remove from Project leaves them.
+  What is typed or drawn in an open file while its Rename runs is in the renamed file, a drawing's HDL made of it; the rename of a module, whose
+  files' new texts are made by then, renames nothing and says so, also when a key comes as its documents close: those closed by then open again (#12144).
   Rename of a module (the interface's, the MCP's `rename_module`, `core/rename-module.js`, phase 3) renames its
   constraints files with it, each device's `<folder>/constraints/<module>.<ext>` (`basys2/constraints/a.ucf` →
   `basys2/constraints/alpha.ucf`, in its message's moves), the bench's parts and the project's description that name
