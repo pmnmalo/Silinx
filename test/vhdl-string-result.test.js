@@ -2,9 +2,13 @@
 // IEEE 1076-1993 7.3.3, 3.2.1. The expected values are GHDL's.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { simulate } from '../core/compile.js';
+import { compile, elaborate, simulate } from '../core/compile.js';
 import { hdlCheck } from '../core/hdl-check.js';
 import { hdlText } from '../web/js/i18n-hdl.js';
+import { synthesizeOpen } from '../core/synth-front.js';
+import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
+import { readYosysJson } from '../packages/silinx-fpga/src/fpga/netlist.js';
+import { runCells } from './diff-synth.js';
 
 const sources = text => [{ path: 't.vhd', lang: 'vhdl', text }];
 // (b: a string's left and right bounds, whether it goes upwards, and its text)
@@ -258,6 +262,25 @@ if q('1') = "1" then report "eq"; end if;
 wait;
 end process;
 end;`), ['bad 1 0', 'q 1 0', 'c 1 0', 'hx X L', 'w HL high', 't 1A', '01', 'x', '01', 'zz-', 'eq']);
+});
+
+test('#12270 the circuit: the netlist gives the strings their text and their length, no warnings', { timeout: 300000 }, async () => {
+  const text = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity t is port (a : in std_logic_vector(3 downto 0); y, z : out std_logic_vector(7 downto 0)); end;
+architecture r of t is
+function f(b : boolean) return string is begin if b then return "1"; end if; return "01"; end;
+function n(s : string) return integer is begin if s = "1" then return 1; elsif s = "01" then return 2; end if; return 7; end;
+begin
+y <= std_logic_vector(to_unsigned(n(f(true)) * 16 + n(f(false)), 8));
+g : if f(true) = "1" generate z <= std_logic_vector(to_unsigned(f(true)'length * 16 + f(false)'length, 8)); end generate;
+h : if f(true) /= "1" generate z <= x"FF"; end generate;
+end;`;
+  const d = elaborate(compile(sources(text)), 't');
+  assert.deepEqual(d.diags.map(x => x.message), []);
+  const r = await synthesizeOpen(d, { family: 'spartan3e', run: yosysNode });
+  assert.deepEqual(r.warnings, []);
+  const out = runCells(readYosysJson(r.files[`${r.top}.json`], { top: r.top }), { clocks: [], sim: {}, stim: [{ a: 0n }, { a: 15n }], outs: ['y', 'z'] });
+  assert.deepEqual(out.map(o => [o.y, o.z].map(s => [s.v, s.x])), [[[0x12n, 0n], [0x12n, 0n]], [[0x12n, 0n], [0x12n, 0n]]]);
 });
 
 test('#12196 a variable with the range of one that goes either way is refused, in Portuguese too', () => {
