@@ -696,7 +696,7 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
       if (!capped(c, m.bytes.length, outside)) {
         const whole = Y.parseUpdateMeta(m.bytes).from.get(owner) === 0;
         if (whole) await early.whole(c);
-        if (!left && !ended) { if (again || whole) { anew.whole(again); synced(); } if (!outside) catchUp(c, m.bytes, again); }
+        if (!left && !ended) { if (again || whole) { anew.whole(again, whole ? m.bytes : null); synced(); } if (!outside) catchUp(c, m.bytes, again); }
       }
     }
     else if (m.kind === KIND.awareness) applyAwarenessFrom(awareness, m.bytes);   // (the owner's: who is in)
@@ -730,8 +730,8 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
     } else if (msg?.role === 'viewer' && signer) {
       signer = null;
       signText = null;
-      listen(false); mine.length = 0;
-      const refused = anew.viewer(waiters.length > 0);
+      listen(false);
+      const refused = anew.viewer(waiters.length > 0, mine.splice(0));
       for (const w of waiters.splice(0)) w(false);   // (#4745: its edits waiting, dropped)
       awareness.setLocalStateField('role', 'follower');
       onEvent({ type: 'role', role: 'viewer', refused });
