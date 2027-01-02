@@ -32,13 +32,12 @@ const ABOUT_PROGRAM = ' the board programmed from the browser over USB too.';
 const ABOUT_TOOLS = 'Synthesis, place & route and bitstream generation use the Silinx toolchain (Yosys, nextpnr and Silinx\'s bitstream writers; icepack, ecppack and gmpack for the iCE40, ECP5 and GateMate), or, if installed, Xilinx ISE 14.7, AMD Vivado or Intel Quartus. Xilinx, ISE, ISim, iMPACT, Spartan and Vivado are trademarks of AMD; Quartus is Intel\'s; Silinx is an independent project, not affiliated with or endorsed by AMD or Intel.';
 const aboutText = () => [ABOUT_LAB, ABOUT_SYSTEMS, ABOUT_PROGRAM];
 // the browser edition's toolchain (#8556: no Toolchain Settings there): the families the Silinx toolchain implements, from the
-// device database (filled in when it answers), and where Vivado and Quartus run
+// device database (filled in when it answers)
 function aboutToolchainRow() {
   const families = h('span', { 'data-no-i18n': '' });
   (S.devices ? Promise.resolve(S.devices) : api.devices()).then(db => { S.devices ||= db; families.textContent = ` ${supportedFamilies(db).silinx.join(', ')}.`; }).catch(() => {});
   return h('tr', { class: 'about-toolchain' }, h('td', { style: { paddingRight: '10px', verticalAlign: 'top', fontWeight: 'bold' } }, 'Toolchain:'),
-    h('td', {}, h('div', { class: 'tc-supported' }, h('b', {}, 'Silinx toolchain:'), families),
-      h('div', { class: 'hint' }, 'The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).')));
+    h('td', {}, h('div', { class: 'tc-supported' }, h('b', {}, 'Silinx toolchain:'), families)));
 }
 
 export function aboutDialog() {
@@ -49,7 +48,6 @@ export function aboutDialog() {
       h('div', {}, h('div', { style: { fontSize: '16px', fontWeight: 'bold' } }, PRODUCT_FULL), h('div', {}, `Version ${VERSION}`),
         // what Silinx is (#6329, as the README and the user's guide say it, #6131); Systems only where the build has them
         h('p', {}, ...aboutText()),
-        h('p', { style: { fontStyle: 'italic' } }, 'Silinx was developed for educational purposes, specifically to support the teaching of Digital Systems, because AMD/Xilinx discontinued support for Xilinx ISE a long time ago.'),
         h('table', { class: 'about-info', style: { borderSpacing: '0 3px', margin: '6px 0 10px' } },
           h('tr', {}, h('td', { style: { paddingRight: '10px', verticalAlign: 'top', fontWeight: 'bold' } }, 'Project:'),
             h('td', {}, link(`https://github.com/${REPOSITORY}`, `github.com/${REPOSITORY}`))),

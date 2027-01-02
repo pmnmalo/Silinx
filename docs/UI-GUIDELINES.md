@@ -664,8 +664,7 @@ and their places (`test/ui/emu-boards.test.js`).
 - **A command with nothing to do in an edition is not in it** (#8556): the browser edition has no Toolchain Settings (not in
   the Settings menu, the Tools menu, the toolbar nor the command palette), the Silinx toolchain its only toolchain and no
   programmer tool to choose; its About says what it has instead (a Toolchain row: the families the Silinx toolchain
-  implements, and that AMD Vivado and Intel Quartus Prime run in the Silinx application), and the Design Summary's tip
-  points at no gear. The local application keeps Toolchain Settings, where ISE, Vivado and Quartus are set up.
+  implements), and the Design Summary's tip points at no gear. The local application keeps Toolchain Settings, where ISE, Vivado and Quartus are set up.
 - **Device, not node** (#10567, #10939): a label or a message says *device* for a board or a chip of the bench, or its kind (an
   FPGA, a microcontroller, a terminal, a circuit), never *node*, the word of the code, of the files' formats and of the MCP's
   argument `node`. An analog circuit's nodes are nodes.
