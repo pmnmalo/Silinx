@@ -162,3 +162,11 @@ export function formalType(E, mod, formal, e) {
   if (!formal?.type || (!char && !sharedLiteral(E, e))) return null;
   try { return enumOf(elabType({ ...E, sc: new Scope(usesScope(E.ctx, mod, 'vhdl')), file: mod.file }, formal.type, true)); } catch (x) { if (!(x instanceof ElabError)) throw x; return null; }
 }
+
+// the second parameter's name of IEEE's functions of two (arctan(y, x), log(x, base), resize(arg, new_size))
+const SECOND = { __proto__: null, log: ['base'], arctan: ['x'], realmax: ['y'], realmin: ['y'], std_match: ['r'], minimum: ['r'], maximum: ['r'], resize: ['new_size', 'size_res'],
+  ...Object.fromEntries(['to_unsigned', 'to_signed', 'conv_unsigned', 'conv_signed', 'conv_std_logic_vector', 'ext', 'sxt'].map(f => [f, ['size', 'size_res']])),
+  ...Object.fromEntries(['shift_left', 'shift_right', 'rotate_left', 'rotate_right', 'shl', 'shr'].map(f => [f, ['count']])) };
+
+/** A built-in function's two arguments in its parameters' order: log(base => 2.0, x => v). */
+export const inOrder = (name, args) => (args.length === 2 && SECOND[name]?.includes(String(args[0]?.named?.name ?? args[0]?.named).toLowerCase()) ? [args[1], args[0]] : args);

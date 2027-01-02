@@ -17,7 +17,7 @@ import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNest
 import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, elementsFit, ofParts, sameSize, settled, withBounds } from './elab-bounds.js';
-import { argumentType, boundType, enumOf, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
+import { argumentType, boundType, enumOf, inOrder, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
 import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -92,7 +92,7 @@ export function given(args, i, name, loc) {
 }
 
 export function bindBuiltin(E, name, rawArgs, expect, loc) {
-  const args = positional(rawArgs);
+  const args = positional(inOrder(name, rawArgs));
   const A = i => bindExpr(E, given(args, i, name, loc), argumentType(E, name, i, args[i], expect), loc);
   const C = i => V.toNum(constOf(E, A(i), loc));
   const conv = (a, w, s, ext = a.t.s, kind) => fold({ k: 'conv', a, ext, t: kind === 'int' ? INT : vecT(w, s) });
@@ -167,9 +167,9 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     case 'to_string': case 'to_bstring': return { k: 'image', a: A(0), t: STR, ts: true };
     case 'endfile': return { k: 'textio_eof', file: textioFile(E, args[0], loc), t: BOOL };
     case 'to_hstring': return { k: 'image', a: A(0), t: STR, hex: true };
-    // ieee.math_real: ceil, floor, round, trunc, sqrt, log2, log10, log (natural, or to a base), exp, sign,
-    // realmax, realmin (on reals; folded when constant, as in `constant W : natural := integer(ceil(log2(real(N))));`)
-    case 'ceil': case 'floor': case 'round': case 'trunc': case 'sqrt': case 'log2': case 'log10': case 'log': case 'exp': case 'sign': case 'realmax': case 'realmin': {
+    // ieee.math_real's functions (log: natural, or to a base; arctan: of one, or of y and x), (on reals; folded when constant, as in `constant W : natural := integer(ceil(log2(real(N))));`)
+    case 'ceil': case 'floor': case 'round': case 'trunc': case 'sqrt': case 'log2': case 'log10': case 'log': case 'exp': case 'sign': case 'realmax': case 'realmin':
+    case 'sin': case 'cos': case 'tan': case 'arcsin': case 'arccos': case 'arctan': case 'sinh': case 'cosh': case 'tanh': case 'arcsinh': case 'arccosh': case 'arctanh': case 'cbrt': {
       const ra = args.map((_, i) => { const a = A(i); return a.t.kind === 'real' ? a : fold({ k: 'conv', a, ext: !!a.t.s, t: REAL }); });
       if (!ra.length || ra.length > 2) throw new ElabError(`'${name}' takes one or two real arguments`, loc);
       return fold({ k: 'rfn', f: name, a: ra[0], b: ra[1], t: REAL });
