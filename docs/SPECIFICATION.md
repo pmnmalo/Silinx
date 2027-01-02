@@ -3377,6 +3377,7 @@ including file's messages name the including file.
 - **A real printed** (#10558, IEEE 1800 21.2.1): with no format of its own, in every radix's task, and with `%p` it is
   written as `%g`; `%g`, `%f` and `%e` write what C's do (six digits when none are said, a value just between two to the
   even one); `%d` writes the nearest integer, a half away from 0.
+- **A literal that a VHDL function returns as a string** (#12270) is its text, `return "01"`, in the simulation and in the circuit, whichever its characters.
 - **An associative array printed whole** (#10563), by `$display`, `%p` or `$sformatf`, is its pattern, `'{1:5, 3:7}`, in its
   keys' order, strings quoted.
 - **The array methods** (IEEE 1800 7.12), of queues, dynamic arrays, fixed arrays (low index first) and associative
