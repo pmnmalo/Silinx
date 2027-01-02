@@ -162,7 +162,7 @@ function ownerWrites(name, doc, owner, warn, bases, late, warnings) {
   // (#4110: one change written after the other, each file's text as the document has it then; #4418: the project
   // published again from the disk once none waits, the watcher's publishing too)
   const apply = async ev => {
-    const r = await applyEdits(doc, ev, store, { generated: generatedFiles(doc), warn, wrote: late.written });
+    const r = await applyEdits(doc, ev, store, { generated: generatedFiles(doc), warn, wrote: late.written, over: late.typed });
     if (r.undone.length) warn(`An editor's change undone (a file of the project folder that is not shared, or the text of a file an editor does not change as text): ${r.undone.join(', ')}`);
     const texts = ev.changes.filter(c => c.kind === 'changed' && r.written.includes(c.path)).length;
     return !!(r.undone.length || r.gone || r.refused || r.project || r.removed.length || r.written.length > texts);

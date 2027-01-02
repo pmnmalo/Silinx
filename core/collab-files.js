@@ -11,15 +11,17 @@
 // What the owner never takes: a new file over one of its folder's that is not shared (too large, unreadable), a change of
 // such a file (core/collab-shared.js: a text's and a drawing's one rule), a change of
 // a file an editor does not change as text (a drawing's generated HDL, a drawing edited live), what the gate refuses.
-import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, descriptionText, editKey, FILE_MAX } from './collab-doc.js';
+import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, descriptionText, editKey, baseKey, shareable, FILE_MAX, moveFile } from './collab-doc.js';
 import { liveDrawing, VIEW_RE, drawingText } from './drawing-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
-import { drawingModel, putDrawing } from './collab-model.js';
+import { drawingModel, putDrawing, sameDrawing } from './collab-model.js';
+import { mergeDescription } from './project-desc-merge.js';
 import { textTag } from './text-tag.js';
 import { BENCH_PATH } from './bench-doc.js';
 import { benchFollows, benchWithout } from './bench-paths.js';
 import { foldName } from './fold-name.js';
 import { overDisk, withDisk } from './collab-disk.js';
+import { latePath, apartText } from './collab-late.js';
 import { whyNotWritten } from './collab-shared.js';
 
 const fail = m => new Error(m);
@@ -57,7 +59,12 @@ export const setDescription = (doc, json) => {
   const { fileTree, ...pj } = json || {};   // eslint-disable-line no-unused-vars
   const text = JSON.stringify(pj);
   if (descriptionText(doc) === text) return;
-  doc.transact(() => { putProject(doc, json); doc.getMap('project').set(editKey(doc), text); });
+  // (#11999: what it was made from goes with it, so that the owner takes what it changes, and no more: the shared one, then this
+  // participant's own not answered yet, each made from the one before; the first and the last few)
+  const m = doc.getMap('project'), own = m.get(editKey(doc)), steps = m.get(baseKey(doc));
+  const was = typeof own === 'string' ? [...(Array.isArray(steps) ? steps : []), own] : [m.get('json')];
+  if (was.length > 16) was.splice(1, was.length - 16);
+  doc.transact(() => { putProject(doc, json); m.set(baseKey(doc), was.filter(x => typeof x === 'string')); m.set(editKey(doc), text); });
 };
 
 // the project's description as this participant has it (null: none, or not one)
@@ -117,6 +124,22 @@ export function editorDescription(owner, text) {
   if (out.excluded !== undefined) out.excluded = Array.isArray(out.excluded) ? out.excluded.filter(sharedPath) : [];
   return out;
 }
+// (#11999: an editor's change of it alone: against the last of the steps it was made from that the owner took already, else the first;
+// what the owner, or another editor, changed since stays; no steps, an older Silinx's: whole, as it came)
+const taken = new WeakMap();   // doc -> who -> the last description taken from them
+function proposed(doc, owner, { text, who, was }) {
+  const next = editorDescription(owner, text), steps = Array.isArray(was) ? was.filter(x => typeof x === 'string') : [];
+  const last = taken.get(doc)?.get(who);
+  let base = null;
+  try { base = JSON.parse((steps.includes(last) ? last : steps[0]) ?? 'null'); } catch { /* whole */ }
+  if (!next || !base || typeof base !== 'object' || Array.isArray(base)) return next;
+  return editorDescription(owner, JSON.stringify(mergeDescription(base, next, owner)));
+}
+function tookProposal(doc, { who, text }) {
+  if (who === undefined) return;
+  if (!taken.has(doc)) taken.set(doc, new Map());
+  taken.get(doc).set(who, text);
+}
 const fieldsOf = pj => { const { fileTree, ...rest } = pj || {}; return JSON.stringify(rest); };   // eslint-disable-line no-unused-vars
 
 /** Whether an editor changes `path`'s text at the owner's (a change of an existing file): a text file an editor
@@ -144,6 +167,7 @@ async function benchChanged(doc, store, change, disk) {
 // an editor's rename made on the owner's disk as the owner's own Rename (#9377): the file moved (its encoding kept, a
 // generated HDL's text its drawing's), what an editor changed in it before written, the drawings linked to it linked to
 // its new path (a drawing's structure, then its file from it)
+const sameFile = (path, a, b) => a === b || (liveDrawing(path) && typeof b === 'string' && sameDrawing(a, b));
 async function renameOnDisk(doc, [from, to], tree, store, gated) {
   const linked = [];   // (the drawings of the disk whose HDL it is; a drawing is no other's HDL)
   for (const path of /\.json$/i.test(from) ? [] : tree) {
@@ -158,8 +182,8 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
   if (!linked.length) {
     // (#9516: what another program wrote in it meanwhile kept too)
     const now = await store.text(from), text = withDisk(doc, from, gated, now);
-    if (text === null) throw fail(`another program changed the same lines of ${from}`);
-    if (text !== gated) { gated = gateEdit(to, text); putFile(doc, to, gated); }
+    if (text === null) throw Object.assign(fail(`another program changed the same lines of ${from}`), { clash: true });
+    if (text !== gated) { const was = gated; gated = gateEdit(to, text); putFile(doc, to, gated, { base: was }); }   // (what came in it meanwhile kept)
     if (now !== gated) await store.write(from, gated, { ifMatch: textTag(now) });
   }
   await store.rename(from, to);
@@ -169,6 +193,13 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
     if (live) { putDrawing(doc, path, { ...live.model, generatedFile: to }, { base: live.model }); await store.drawing(path); }
     else await store.write(path, drawingText(path, { ...d, generatedFile: to }));
   }
+  // (one of them renamed too, its own change not written yet: the shared one's link, #12001)
+  if (!/\.json$/i.test(from)) for (const [path] of [...doc.getMap('files')]) {
+    if (!VIEW_RE.test(path) || tree.includes(path)) continue;
+    let d = null;
+    try { d = JSON.parse(docFile(doc, path)); } catch { continue; }
+    if (d?.generatedFile === from) putFile(doc, path, drawingText(path, { ...d, generatedFile: to }), { shared: false });
+  }
   if (bench) await benchChanged(doc, store, follow, bench);
   return gated;
 }
@@ -176,21 +207,24 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
 /** An editor's changes the owner received (core/collab-doc.js watchDoc's: { changes, project, description }), written to its disk:
  *  store { read() -> { json (its description), fileTree (its folder's files) }, write(path, text), remove(path),
  *  saveJson(json), untrust() (the project untrusted, said, once); where it has them, an editor's rename made as one,
+ *  ended() (whether the sharing has ended, a change then under way going on),
  *  #9377: rename(from, to), text(path), drawing(path) (a drawing's file written from its structure), alone(fn) (no
- *  drawing written meanwhile) }; opts { wrote(path, text) (a file's text on the disk now, #9376), generated (its drawings' HDL files: never an
+ *  drawing written meanwhile) }; opts { wrote(path, text) (a file's text on the disk now, #9376), over(path, text, had) (what another program
+ *  wrote in a file deleted, `had` before: core/collab-late.js typed), generated (its drawings' HDL files: never an
  *  editor's text to change), warn(text) }. A new or changed file through the import gate, the project untrusted before
  *  it is written; a file deleted (the caller's remove: into the .trash where there is one); the description as
  *  editorDescription takes it. Returns { written, removed, project (written), undone (paths: what was not taken, the
  *  caller publishes the project again from the disk), gone (when there are: paths changed that the disk no longer has: published again
  *  too, core/collab-late.js putting the change where the file is now), apart (when there are: the files made of the changes in
  *  the same lines as another program's, core/collab-disk.js), held (when there are: left to the owner's choice), refused (the gate refused one) }. */
-export async function applyEdits(doc, { changes = [], renames = [], project = false, description = null }, store, { generated = new Set(), warn = () => {}, wrote = () => {} } = {}) {
+export async function applyEdits(doc, { changes = [], renames = [], project = false, description = null, proposals = null }, store, { generated = new Set(), warn = () => {}, wrote = () => {}, over = () => {}, respelled = () => {} } = {}) {
   const out = { written: [], removed: [], project: false, undone: [], refused: false };
   let disk = await store.read();
   const onDisk = new Set(disk.fileTree || []);
   const deleted = new Set(changes.filter(x => x.kind === 'deleted').map(x => x.path)), kept = new Set();
   // (a rename first, as one: a file of the disk, to a path it does not have, in no other spelling, #6240; only a file the
   // owner shares is renamed)
+  const late = [];
   if (store.rename) for (const [from, to] of renames) {
     const text = docFile(doc, to);
     if (onDisk.has(from) && !isShared(doc, from)) { out.undone.push(from, to); changes = changes.filter(c => c.path !== from && c.path !== to); continue; }
@@ -206,29 +240,57 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
       wrote(to, gated);
       out.written.push(to);
       out.removed.push(from);
-    } catch (e) { warn(`${to}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; }
+    } catch (e) {
+      // (renamed or deleted by the owner meanwhile: the editor's a file of its own, as when the owner's came first, #12001)
+      if (!((await store.read()).fileTree ?? []).includes(from)) { onDisk.delete(from); continue; }
+      warn(`${to}: an editor's change not written: ${e.reason || e.message}`); out.refused = true;
+      // (what they typed or drew in it before, which goes with that name: kept whole beside the disk's, as when they only change it, #9516)
+      const theirs = e.clash ? docFile(doc, to) : null, apart = latePath(from, p => onDisk.has(p) || docFile(doc, p) !== null);
+      if (theirs !== null && !sameFile(from, theirs, diskText(doc, from)) && putFile(doc, apart, apartText(from, theirs), { shared: false })) {
+        (out.apart ||= []).push(apart); late.push({ path: apart, kind: 'created' });
+        warn(`${from}: an editor's change, in the same lines as another program's, is kept in ${apart}`);
+      }
+    }
     changes = changes.filter(c => c.path !== from && c.path !== to);
   }
   // (a new file and a changed one first, the deleted ones after: a rename the gate refuses keeps its old file)
-  const toWrite = changes.filter(x => x.kind !== 'deleted');
+  // (one made by the owner too since, its text here already: a change of it, #12139)
+  const since = c => c.kind === 'created' && onDisk.has(c.path) && isShared(doc, c.path) && textEditable(doc, c.path, generated);
+  const toWrite = [...changes, ...late].filter(x => x.kind !== 'deleted').map(c => (since(c) ? { ...c, kind: 'changed' } : c));
   for (const c of toWrite) {
     const text = docFile(doc, c.path);
     if (typeof text !== 'string') continue;   // (deleted since: its own change)
     // (#6240: a new file another spelling of one on the disk, src/COUNTER.vhd of src/counter.vhd, is that file to a
     // case-insensitive file system and to the owner's writes: a change of it, refused where that one's would be or when
-    // it is not shared; a case-only rename keeps it, its deletion not made)
-    const same = c.kind === 'created' && !onDisk.has(c.path) ? [...onDisk].find(f => foldName(f) === foldName(c.path)) : undefined;
+    // it is not shared; a case-only rename keeps it, its deletion not made; what is typed under the new spelling until the
+    // project is published again goes there too, #12231)
+    const same = !onDisk.has(c.path) ? [...onDisk].find(f => foldName(f) === foldName(c.path) && (c.kind === 'created' || docFile(doc, f) === null)) : undefined;
     const path = same ?? c.path;
-    const ok = c.kind === 'created'
+    const ok = c.kind === 'created' || same
       ? !onDisk.has(c.path) && (!same || (textEditable(doc, same, generated) && isShared(doc, same)))
       : onDisk.has(c.path) && isShared(doc, c.path) && textEditable(doc, c.path, generated);
+    // (a new file of a name the owner has just taken, not in the document yet: the owner's keeps it, this one beside it, #12139)
+    const twin = !ok && c.kind === 'created' && onDisk.has(c.path) && !isShared(doc, c.path) && !generated.has(c.path) && store.text ? await store.text(c.path).catch(() => null) : null;
+    if (shareable(c.path, twin)) {
+      (out.gone ||= []).push(c.path);
+      if (twin === text) continue;
+      const apart = latePath(c.path, p => onDisk.has(p) || docFile(doc, p) !== null);
+      if (putFile(doc, apart, apartText(c.path, text), { shared: false })) {
+        (out.apart ||= []).push(apart); toWrite.push({ path: apart, kind: 'created' });
+        warn(`${c.path}: an editor's new file, of the name of another just made, is kept in ${apart}`);
+        continue;
+      }
+    }
     // (not taken, a drawing's: its own file stays, never deleted for its new spelling, #12092)
     if (!ok) { if (same) kept.add(same); (c.kind === 'changed' && !onDisk.has(c.path) && textEditable(doc, c.path, generated) ? (out.gone ||= []) : out.undone).push(c.path); continue; }
     // (a drawing whose HDL would be made over a file that is not shared)
     const why = whyNotWritten(doc, path, text, { files: onDisk, was: diskText(doc, path) });
     if (why) { warn(`${c.path}: an editor's change not written: ${why}`); out.refused = true; continue; }
+    // (under another spelling: back under the disk's in the document, then a change of it as any other, #12255)
+    const back = !!same && !!store.text && docFile(doc, same) === null;
+    if (back) { moveFile(doc, c.path, same); respelled(same); kept.add(same); (out.gone ||= []).push(c.path); }
     // (#9516: a file of the disk that another program changed, Git's pull, and the document has not yet: never written over)
-    if (c.kind === 'changed' && store.text) {
+    if ((back || (c.kind === 'changed' && !same)) && store.text) {
       try {
         const r = await overDisk(doc, path, store, { warn, has: p => onDisk.has(p) || docFile(doc, p) !== null });
         if (r.gone) (out.gone ||= []).push(path);
@@ -247,7 +309,7 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
       noteShared(doc, path);
       noteDisk(doc, path, gated);
       wrote(path, gated);
-      if (same) kept.add(same);
+      if (same) { kept.add(same); (out.gone ||= []).push(c.path); }   // (the disk has it under its own spelling: published again)
     } catch (e) { warn(`${c.path}: an editor's change not written: ${e.message}`); out.refused = true; }
   }
   // (a write refused: the deletions of the same change undone, a rename's old file kept)
@@ -257,7 +319,15 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     // (only a file the owner shares is deleted by an editor: another of the folder stays, and the owner is told)
     if (!isShared(doc, c.path)) { warn(`${c.path}: an editor's deletion undone: the file is not shared`); continue; }
     if (out.refused) { out.undone.push(c.path); continue; }
-    try { await store.remove(c.path); dropFile(doc, c.path); out.removed.push(c.path); gone.push(c.path); } catch (e) { warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
+    // (what another program wrote in it since, which nobody has seen: put where the file is now, or beside it, #12001)
+    // (a save of the owner's ended during that read: read again, its text is theirs and what was read may be the one before it)
+    const follows = store.text && !generated.has(c.path) && diskText(doc, c.path) !== undefined;
+    let had, now, k = 0;
+    do { had = diskText(doc, c.path); now = follows ? await store.text(c.path).catch(() => undefined) : undefined; } while (now !== undefined && diskText(doc, c.path) !== had && ++k < 5);
+    const last = now ?? had;
+    // (the sharing ended meanwhile: what is in it since is nobody else's to delete)
+    if (last !== had && store.ended?.()) { warn(`${c.path}: an editor's deletion not made: it was changed after the sharing ended`); continue; }
+    try { await store.remove(c.path); dropFile(doc, c.path); if (last !== had) over(c.path, last, had); out.removed.push(c.path); gone.push(c.path); } catch (e) { warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
   }
   // (a device whose program set as its top is among them: none set, as the owner's own deletion, #11753)
   if (gone.length && store.text && onDisk.has(BENCH_PATH) && !gone.includes(BENCH_PATH)) {
@@ -267,16 +337,18 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
       if (bench) { await (store.alone ?? (fn => fn()))(() => benchChanged(doc, store, change, bench)); if (!out.written.includes(BENCH_PATH)) out.written.push(BENCH_PATH); }
     } catch (e) { warn(`${BENCH_PATH}: a program deleted by an editor is still set as its device's top: ${e.message}`); out.refused = true; }
   }
-  if (project) {
-    const next = editorDescription(disk.json, typeof description === 'string' ? description : doc.getMap('project').get('json') ?? '');
+  if (project) for (const one of proposals ?? [{ text: typeof description === 'string' ? description : doc.getMap('project').get('json') ?? '' }]) {
+    const next = proposed(doc, disk.json, one);
     if (!next) out.undone.push('silinx.json');
-    else if (fieldsOf(next) !== fieldsOf(disk.json)) {
+    else if (fieldsOf(next) === fieldsOf(disk.json)) tookProposal(doc, one);
+    else {
       try {
         await store.untrust();
         disk = await store.read();   // (its trust as untrust() left it)
-        const json = { ...next };
-        for (const k of OWNER_FIELDS) { delete json[k]; if (Object.hasOwn(disk.json, k)) json[k] = disk.json[k]; }
+        const json = proposed(doc, disk.json, one);
         await store.saveJson(json);
+        disk = { ...disk, json };
+        tookProposal(doc, one);
         out.project = true;
       } catch (e) { warn(`silinx.json: an editor's change not written: ${e.message}`); out.refused = true; }
     }

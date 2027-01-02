@@ -79,11 +79,16 @@ function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () =
     canRedo: () => um.canRedo(),
   });
   apply({ renamed: drawn });
+  // (what its editor had of the structure as that one went, before what is drawn in it until it is unbound, #12287)
+  const followed = () => (last ? structuredClone(withView(path, last, modelOf(ed))) : null);
+  const drawings = doc.getMap('drawings'), went = ev => { if (ev.keysChanged.has(path) && drawingMap(doc, path) !== ymap) d.followed ??= followed(); };
+  drawings.observe(went);
   const unbind = () => {
     if (closed) return;
     closed = true;
     clearTimeout(timer);
     ymap.unobserveDeep(observer);
+    drawings.unobserve(went);
     um.destroy();
     ed.setShared(null);
   };
@@ -101,19 +106,19 @@ function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () =
     um.stopCapturing();
     apply();
   };
-  return { unbind, flush, put };
+  return { unbind, flush, put, followed };
 }
 
 /** The open drawings kept bound, those `editable(path)` says, each to its structure (`bound`: d -> { ymap, unbind });
  *  one whose document closed, whose structure changed (the drawing put again) or that may no longer be edited,
  *  unbound. */
 export function keepDrawingsBound(bound, docs, doc, editable, opts = {}) {
-  for (const [d, b] of bound) if (!docs.includes(d) || drawingMap(doc, d.path) !== b.ymap || !editable(d.path) || !editorOf(d)) { b.unbind(); bound.delete(d); d.liveBound = false; }
+  for (const [d, b] of bound) if (!docs.includes(d) || drawingMap(doc, d.path) !== b.ymap || !editable(d.path) || !editorOf(d)) { d.followed ??= b.followed(); b.unbind(); bound.delete(d); d.liveBound = false; }
   for (const d of docs) {
     if (bound.has(d) || !d.path || !editorOf(d) || !editable(d.path) || !(opts.ready?.(d) ?? true)) continue;
     const b = bindDrawing(d, doc, d.path, opts);
     // (d.liveBound: its editor bound now, what it draws shared; the UI tests wait for it, as a text editor's, #6284)
-    if (b) { bound.set(d, { ymap: drawingMap(doc, d.path), ...b }); d.liveBound = true; }
+    if (b) { bound.set(d, { ymap: drawingMap(doc, d.path), ...b }); d.followed = null; d.liveBound = true; }
   }
 }
 /** Every drawing unbound. */

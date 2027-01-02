@@ -2211,8 +2211,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   text of that file as it is, and puts the other files in. When it is that same file that the other program wrote, the
   owner is asked which version to keep, as in a project not shared. What an editor writes while the owner is asked is
   in the version kept, and merged into the one loaded from the disk; where both changed the same lines, the disk's is
-  loaded and the console says so. An editor who deletes or renames that file meanwhile has the owner asked about that too: whatever
-  the answers, the editors' changes go on being written, and a tab left open goes on saving (#12295).
+  loaded and the console says so. An editor who deletes or renames that file meanwhile has nothing more asked of the owner: whatever
+  the answer, both changes are where the file is then, or beside it, the editors' changes go on being written, and a tab left open goes on saving (#12295, #12001).
   An editor's change that is refused is undone all the same, with what the owner had not saved in that file.
 - **An editor's change of the project's description** (a source added, removed or renamed, the top, a setting: #4418, #5064,
   #11495): the editor's side has its own change at once, and its next one is made on it, until the owner's side answers by
@@ -2226,7 +2226,7 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   then written over the save's. What another program (a Git pull) wrote there that the shared
   text does not have yet is merged with it by its lines, on the disk and for everyone. Where both changed the same lines, the disk's
   text stays and the editors' is kept whole in `<name>.late.<ext>`, as below, and it is said; an editor's rename of such a file is
-  refused, and said. While the owner is asked which version to keep, or has text not saved in the same lines, nothing is written: the answer decides. The owner is not asked when the merge left nothing to choose. After the owner's answer to which version to keep, the disk and the documents have the same text.
+  refused, and said, what they had typed or drawn in it kept so too (#12287). While the owner is asked which version to keep, or has text not saved in the same lines, nothing is written: the answer decides. The owner is not asked when the merge left nothing to choose. After the owner's answer to which version to keep, the disk and the documents have the same text.
   A drawing the same way (#9532), merged by its objects' fields: of two changes of one field, an object one deleted and the
   other changed, or two new parts of one id, the disk's drawing stays and the editors' is kept whole in `<name>.late.<ext>`, said.
 - **An edit of a text** replaces each part that differs on its own (`core/text-spans.js`): what another participant is
@@ -2237,11 +2237,15 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   the rest.
 - **The owner's save of a drawing** (#11984) made before an editor's change arrived takes nothing off the shared drawing: the two together are
   written after it.
+- **The owner's drawing saved before its editor is live** has the editors' additions since it was opened: what the owner drew is put into the
+  shared one, and that is written.
 - **Another program's change of a file the owner is opening or saving** (#11985): an editor of the owner's joins the shared file once that
   has what the disk had when it was opened; the write that follows a save, with the editors' changes, is made over that save only, else merged
   with the disk's as above; and a drawing the owner has open takes the change in place, what they are drawing kept.
   *Keep the Editor's* writes the editor's text over the disk's also when it was taken back meanwhile to what it was.
 - **Load from Disk of a drawing** (#11986): the disk's drawing is everyone's, in the shared project and in every editor.
+- **The project's settings** (`silinx.json`, #11999): an editor's change of them is merged field by field with what the owner or another editor
+  changed since; the same field set by two, the last to arrive at the owner's stays.
 - **A change that arrives before the one it builds on** (#11996), a connection lost between them: the owner's side keeps it, for at most two
   minutes, asks the editors for what is missing, and applies it once that has come; every participant then has both. Not that of an editor
   made a viewer meanwhile. What is missing not come by then: refused, and it is said.
@@ -2276,10 +2280,26 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   file), and it is said. The owner keeps what it needs for 10 minutes after each removal (the last 16; its page loaded
   again too), longer than an editor's reconnection lasts; a text that comes later cannot be kept, and it is said. What two editors changed of one
   drawing before they learnt that it was gone is both kept, as above (#9379).
+- **An editor renames or deletes a file without having seen what is in it** (#12001): what another editor or the owner changed and that editor
+  did not have yet, written on the disk already or not, is put in the renamed file, or kept in `<name>.late.<ext>`, as above. The owner's
+  document of that file is saved no more, which would make the file again; what the owner types or draws in it until it closes goes the
+  same way, and nothing is asked; so does what another program had just written in the file. What that editor typed itself before renaming
+  the file stays, also when both arrive together, the connection back; the same for a file the owner deletes as an editor renames it.
+  The same again when the owner opens that file before their folder has the rename or deletion (#12285). An editor's rename not taken (another
+  program wrote in the file meanwhile), the file stays under its name with what the editors had changed in it (#12284).
+  The sharing ended while one is under way, the owner's document of that file is saved again as any other, and an editor's deletion does not take a
+  file changed after the sharing ended; the Console says so.
+- **A file that the owner and an editor rename at once, each to a name of their own** (#12286), neither having seen the other's: both names stay, each a
+  file with the whole text, and everyone's console says so, with both names, to delete the one not wanted (an HDL module in both would be in the project twice).
+- **Two new files of one name at the same moment** (#12139, `core/collab-twins.js`), neither of the two people having seen the other's: the
+  first to reach the owner keeps the name, the other is kept whole in `<name>.late.<ext>`, as above, and it is said. Two with the same text are
+  one. A file an editor renames to a name just taken is kept so too.
 - **An editor's rename** (#9377) is made on the owner's disk as the owner's own: the file keeps its encoding, and a
   drawing whose generated HDL is renamed is linked to its new path. Only a file the owner shares is renamed.
   One to another spelling of the same name (`m` to `M`, one file on many disks, #6240) is not made: the file stays as it was, a
-  drawing with what was drawn in it (#12092).
+  drawing with what was drawn in it (#12092), its file on the owner's disk too, also what its editor drew with no network (#12156). A text just typed
+  in has those last characters too, the owner's open editor of it taking the shared text, never saved over it, with nothing asked, and so has it what the owner types meanwhile: both are in the file, under
+  the name that stays (#12231), also when the owner opens the text just then, or ends the sharing. So is what another program changes in it then, as under any other change of an editor's (#12255).
 - **Only a shared file is changed, renamed or deleted by an editor** (#9515, `core/collab-shared.js`): the owner's side
   checks it before each write, for a text and a drawing alike. Another file of the owner's folder (one too large to be
   shared) stays as it is, the editor's change undone, and the owner is told, in the console or `share_project`'s status. A

@@ -74,14 +74,21 @@ function bindEditor(editor, ytext) {
  *  unbind }); one whose document closed, whose file's Y.Text changed (a rename, the project published again) or that
  *  may no longer be edited, unbound (all its editor has is shared then, nothing left to put when it is bound again; mine: the owner's page, whose text not saved is kept; ready(d): whether it may be bound now). */
 export function keepBound(bound, docs, files, editable, { mine = false, ready = () => true } = {}) {
-  for (const [d, b] of bound) if (!docs.includes(d) || files.get(d.path) !== b.yt || !editable(d.path)) { b.unbind(); bound.delete(d); d.liveBound = false; if (!mine) d.editor?.markClean?.(); }
+  for (const [d, b] of bound) if (!docs.includes(d) || files.get(d.path) !== b.yt || !editable(d.path)) { b.unbind(); bound.delete(d); d.liveBound = false; d.followed ??= d.editor?.getValue(); if (!mine) d.editor?.markClean?.(); }
   for (const d of docs) {
     if (bound.has(d) || !d.editor?.view || !d.path || !editable(d.path) || !ready(d)) continue;
     const yt = files.get(d.path);
     // (d.liveBound: its editor bound now, what it types shared; the UI tests wait for it, #5790)
     // (only what was typed since its file's text is put into the shared one: an owner's text with nothing typed is the disk's as
     // it was read, which may not have an editor's latest change yet, #5792; an editor's may have been typed in already, #11983)
-    if (yt instanceof Y.Text) { bound.set(d, { yt, unbind: bindEditor(d.editor, yt) }); d.liveBound = true; }
+    if (!(yt instanceof Y.Text)) continue;
+    const unbind = bindEditor(d.editor, yt), path = d.path;
+    // (d.followed: what its editor had of the shared text as that one went, before what is typed in it until it is unbound, #12287)
+    const went = ev => { if (ev.keysChanged.has(path) && files.get(path) !== yt) d.followed ??= d.editor?.getValue(); };
+    files.observe(went);
+    bound.set(d, { yt, unbind: () => { files.unobserve(went); unbind(); } });
+    d.followed = null;
+    d.liveBound = true;
   }
 }
 /** Every editor unbound. */
