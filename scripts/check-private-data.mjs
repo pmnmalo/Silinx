@@ -81,6 +81,8 @@ const ALLOW = [
   ['scripts/licences/@silinx__mips-gcc.txt', 'eudcodcvder3104.internal', 'a copyright line of picolibc\'s (its COPYING.picolibc, kept as it is in @silinx/mips-gcc\'s notices, #11103)'],
   ['scripts/third-party.mjs', 'org.eclipse.emf.ecore.xml.type.internal', 'a Java package of Eclipse EMF, in elkjs\'s layout worker (#10422)'],
   ['test/corpus/vloghammer-gen.mjs', 'claire@yosyshq.com', 'the copyright notice of VlogHammer (ISC licence), which a port must keep'],
+  [/^docs\/audits\/2026-12-30-standards\/[\w-]+\.md$/, /^(1\.1\.1\.1|1\.1\.1\.2|2\.1\.1\.1|2\.1\.1\.2|3\.2\.1\.1|4\.3\.1\.1|4\.3\.1\.2|4\.3\.1\.3|4\.3\.2\.2|6\.4\.2\.4|6\.5\.6\.3|7\.3\.2\.2|9\.2\.2\.2|9\.2\.2\.4|12\.3\.9\.2|17\.1\.1\.2|23\.2\.2\.1|23\.3\.2\.4)$/,
+    'sections of the VHDL, Verilog and SystemVerilog standards: the clause of each design checked (#11957)'],
   ['test/lang-vhdl-types.test.js', '6.4.2.3', 'a section of the VHDL standard'],
   [/^((core|packages\/silinx-hdl\/src)\/(elab-expr|elab-aggregate|elaborate)\.js|test\/vhdl-unconstrained-const\.test\.js)$/, '9.3.3.3', 'a section of the VHDL standard (#2559; in the HDL front end package since #1710, elab-aggregate.js since #11599)'],
   [/^((packages\/silinx-hdl\/)?(src\/vhdl\/interface-refs\.js|changes\/3744-vhdl-interface-default-refs\.md|CHANGELOG\.md)|core\/translate-to-vhdl\.js|test\/(vhdl-interface-refs|translate)\.test\.js)$/, '4.3.2.1',
