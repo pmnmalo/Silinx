@@ -15,6 +15,7 @@ import { nextpnrGowinNode, installedPackageFile } from '../packages/silinx-fpga/
 import { apyculaDatabase } from '../packages/silinx-fpga/src/fpga/gowin/gowin-files.js';
 import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.js';
 import { routedSha } from './gowin-routed-sha.mjs';
+import { withoutClamp } from './gowin-fs-lib.mjs';
 
 const FIX = new URL('./fixtures/gowin-pack/', import.meta.url);
 const REF = JSON.parse(fs.readFileSync(new URL('apicula-0.32.json', FIX), 'utf8'));
@@ -71,7 +72,9 @@ test('gowin_pack on the gates example\'s routed design: Apicula 0.32\'s .fs, byt
   assert.equal(routedSha(routed), REF.examples['gates-fpga'].routed);
   const fsText = gowinPack(JSON.parse(routed), loadChipdb(await database()));
   assert.equal(fsText.length, REF.examples['gates-fpga'].fsBytes);
-  assert.equal(sha(fsText), REF.examples['gates-fpga'].fs);
+  // (#11835: its inputs' PCI clamp on, off in Apicula 0.32)
+  assert.notEqual(sha(fsText), REF.examples['gates-fpga'].fs);
+  assert.equal(sha(await withoutClamp(fsText, routed, 'GW1N-9C')), REF.examples['gates-fpga'].fs);
   const lines = fsText.trimEnd().split('\n');
   assert.ok(lines.every(l => /^[01]+$/.test(l)));
   assert.equal(lines[0], '1'.repeat(160));
@@ -90,7 +93,7 @@ test('gowin_pack on the GW2A-18C: a counter with its clock on a BUFG, Apicula 0.
   assert.deepEqual([db.rows, db.cols], [55, 56]);
   const fsText = gowinPack(json, db, 'GW2A-18C');
   assert.equal(fsText.length, 4618782);
-  assert.equal(sha(fsText), '5783b705ebee732ef5da1ec229a4ecaa37c5c0140a6cb36a2cc8042e3158f0d2');
+  assert.equal(sha(await withoutClamp(fsText, routed, 'GW2A-18C')), '5783b705ebee732ef5da1ec229a4ecaa37c5c0140a6cb36a2cc8042e3158f0d2');
   // (the GW1N's tile types on the GW2A's database: none of its tiles has their GSR table)
   const again = loadChipdb(await apyculaDatabase(i => installedPackageFile(NAME, gowinResourcePart(i)), 'GW2A-18C'));
   assert.throws(() => gowinPack(JSON.parse(routed), again, 'GW1N-9C'), /no fuse table GSR for the tile type 50/);
@@ -99,7 +102,7 @@ test('gowin_pack on the GW2A-18C: a counter with its clock on a BUFG, Apicula 0.
 test('io.nextpnr.gowin\'s pack: the same .fs from the routed text; a netlist not nextpnr-himbaechel-gowin\'s refused', async () => {
   const io = nextpnrGowinNode();
   const routed = fs.readFileSync(new URL('gates.routed.json', FIX), 'utf8');
-  assert.equal(sha(await io.pack(routed, 'GW1N-9C')), REF.examples['gates-fpga'].fs);
+  assert.equal(sha(await withoutClamp(await io.pack(routed, 'GW1N-9C'), routed, 'GW1N-9C')), REF.examples['gates-fpga'].fs);
   assert.throws(() => gowinPack({ modules: { top: { settings: {} } } }, null), /only netlists made by nextpnr-himbaechel-gowin/);
   await assert.rejects(io.pack(routed, 'GW9X-1'), /no chip database of the GW9X-1 in apycula-/);
 });

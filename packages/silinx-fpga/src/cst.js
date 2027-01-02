@@ -4,6 +4,7 @@
 //   IO_LOC "p" 62,61;                                          a differential pair's pins, on its P port: its N port's
 //                                                               the second (pairLoc; open-flow-gowin.js gives it the N port, #4351)
 //   IO_PORT "led[0]" IO_TYPE=LVCMOS18 PULL_MODE=NONE DRIVE=8;  its I/O standard, pull, drive and the rest
+//                                                               (PCI_CLAMP=OFF: an input without its clamp, #11835)
 //   // create_clock -name clk -period 37.037 [get_ports {clk}]   a clock's period: Silinx's, in a comment (a CST has none:
 //                                                               Gowin's tools read it from an SDC), given to nextpnr in an SDC (gowin-clocks.js)
 // '//' starts a comment, ';' ends a statement. The names are nextpnr's (led[0]). Another statement throws, naming its line:

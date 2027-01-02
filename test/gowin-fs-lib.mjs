@@ -119,6 +119,26 @@ export async function asBefore(name, text) {
   return v ? withoutBits(text, await chipDatabase(v.chip), v, v.chip === 'GW5A-25A') : text;
 }
 
+/** The fuses of the PCI clamp of a routed design's single-ended inputs (its JSON's text), [row, column] of the chip each: by the database
+ *  alone, the records of the pin's table that CLAMP=ON and PADDI ask for and nothing else (the GW1NZ-1's ask for PCI33 too: none). */
+export function clampFuses(routed, db) {
+  const code = (k, v) => db.logicinfo.get('IOB').get(id(k, v)), on = code('CLAMP', 'ON'), wanted = new Set([on, code('PADDI', 'PADDI')]), out = [];
+  for (const c of Object.values(JSON.parse(routed).modules.top.cells)) {
+    if (c.type !== 'IBUF' || c.parameters.DIFF || 'MIPI_IBUF' in c.parameters || '&PCI_CLAMP=OFF' in c.attributes) continue;
+    const [, x, y, ab] = /^X(\d+)Y(\d+)\/IOB([A-J])$/.exec(c.attributes.NEXTPNR_BEL);
+    for (const [key, fuses] of db.longval.get(db.grid[+y][+x]).get(`IOB${ab}`)) {
+      const codes = key.split(',').map(Number).filter(Boolean);
+      if (codes.includes(on) && codes.every(n => wanted.has(n))) out.push(...fuses.map(([r, k]) => [offset(db, 'y', +y) + r, offset(db, 'x', +x) + k]));
+    }
+  }
+  return out;
+}
+/** A .fs of the GW1N or GW2A without those (#11835: Apicula 0.32 leaves the inputs' clamp off): checked to be in it, taken out. */
+export const withoutClamp = async (text, routed, chip) => {
+  const db = await chipDatabase(chip);
+  return withoutBits(text, db, { set: clampFuses(routed, db).map(b => b.join(',')), clear: [] });
+};
+
 // Apicula's numbers (attrids.py) of what its gowin_pack 0.32 gives an unused configuration pin of the GW5A at LVCMOS33: IO_TYPE,
 // BANK_VCCIO 3.3, OPENDRAIN off, DRIVE 8, DRIVE_LEVEL 8, and by the pin's functions its input buffer, its pull or its output
 const id = (k, v) => `${ATTRIDS.iob.ids[k]},${ATTRIDS.iob.vals[v]}`;

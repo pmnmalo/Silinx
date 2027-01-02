@@ -25,7 +25,8 @@ const VCC_IOS = { LVCMOS10: '1.0', LVCMOS12: '1.2', LVCMOS15: '1.5', LVCMOS18: '
   HSTL18D_II: '1.8', LVCMOS12D: '1.2', LVCMOS15D: '1.5', LVCMOS18D: '1.8', LVCMOS25D: '2.5', MINILVDS: '2.5', PPLVDS: '2.5', RSDS: '2.5', RSDS25: '2.5', RSDS25E: '2.5',
   BLVDS25: '2.5', BLVDS25E: '2.5', MLVDS25: '2.5', MLVDS25E: '2.5', LVPECL33: '3.3', LVPECL33E: '3.3' };
 const INIT_IO_ATTRS = {
-  IBUF: { PADDI: 'PADDI', HYSTERESIS: 'NONE', PULLMODE: 'UP', SLEWRATE: 'SLOW', DRIVE: '0', CLAMP: 'OFF', OPENDRAIN: 'OFF', DIFFRESISTOR: 'OFF', VREF: 'OFF', LVDS_OUT: 'OFF' },
+  // (an input's PCI clamp on, as Gowin's tools write it: #11835, Apicula's caeca08, off in its 0.32; PCI_CLAMP=OFF turns it off)
+  IBUF: { PADDI: 'PADDI', HYSTERESIS: 'NONE', PULLMODE: 'UP', SLEWRATE: 'SLOW', DRIVE: '0', CLAMP: 'ON', OPENDRAIN: 'OFF', DIFFRESISTOR: 'OFF', VREF: 'OFF', LVDS_OUT: 'OFF' },
   OBUF: { ODMUX_1: '1', PULLMODE: 'UP', SLEWRATE: 'FAST', DRIVE: '8', HYSTERESIS: 'NONE', CLAMP: 'OFF', SINGLERESISTOR: 'OFF', BANK_VCCIO: '1.8', LVDS_OUT: 'OFF',
     DDR_DYNTERM: 'NA', TO: 'INV', OPENDRAIN: 'OFF' },
   TBUF: { ODMUX_1: 'UNKNOWN', PULLMODE: 'UP', SLEWRATE: 'FAST', DRIVE: '8', HYSTERESIS: 'NONE', CLAMP: 'OFF', SINGLERESISTOR: 'OFF', BANK_VCCIO: '1.8', LVDS_OUT: 'OFF',
@@ -37,9 +38,9 @@ const IOSTD_ALIAS = [[['BLVDS25E'], 'BLVDS_E'], [['LVTTL33'], 'LVCMOS33'], [['LV
   [['HSTL15', 'HSTL18_I', 'HSTL18_II'], 'HSTL'], [['SSTL15', 'SSTL18_I', 'SSTL18_II', 'SSTL25_I', 'SSTL25_II', 'SSTL33_I', 'SSTL33_II'], 'SSTL'], [['MLVDS25E'], 'MLVDS_E'],
   [['SSTL15D', 'SSTL18D_I', 'SSTL18D_II', 'SSTL25D_I', 'SSTL25D_II', 'SSTL33D_I', 'SSTL33D_II'], 'SSTL_D'], [['HSTL15D', 'HSTL18D_I', 'HSTL18D_II'], 'HSTL_D'],
   [['RSDS'], 'RSDS25'], [['RSDS25E'], 'RSDS_E']];
-// (the GW5A's: its buffers' standard LVCMOS33 and their pull's strength medium, as gowin_pack's main sets them)
+// (the GW5A's: its buffers' standard LVCMOS33, their pull's strength medium and no clamp, as gowin_pack's main sets them)
 const GW5_IOSTD = { ...DEFAULT_IOSTD, IBUF: 'LVCMOS33', OBUF: 'LVCMOS33', TBUF: 'LVCMOS33', IOBUF: 'LVCMOS33' };
-const GW5_INIT_IO_ATTRS = Object.fromEntries(Object.entries(INIT_IO_ATTRS).map(([k, v]) => [k, { ...v, PULL_STRENGTH: 'MEDIUM' }]));
+const GW5_INIT_IO_ATTRS = Object.fromEntries(Object.entries(INIT_IO_ATTRS).map(([k, v]) => [k, { ...v, CLAMP: 'OFF', PULL_STRENGTH: 'MEDIUM' }]));
 // the GW5A-25A's clock inputs on its bottom edge whose HCLK routing sets the fuses of another input too (gowin_pack's _hclk_io_pairs)
 const HCLK_IO_PAIRS = new Map([['36,11', [36, 30]], ['36,25', [36, 32]], ['36,53', [36, 28]], ['36,74', [36, 90]]]);
 // get_pullup_io: an unused configuration pin's pull (the GW5A's)
@@ -61,7 +62,7 @@ function iobFuseCell(ctx, row, col, iobIdx) {
   return [r, c, db.grid[r][c], row === 2 && col === 91 && iobIdx === 'B' ? 'A' : iobIdx];
 }
 const iostdAlias = s => IOSTD_ALIAS.find(([k]) => k.includes(s))?.[1] ?? s;
-const REFINE = { SLEW_RATE: 'SLEWRATE', PULL_MODE: 'PULLMODE', OPEN_DRAIN: 'OPENDRAIN' };
+const REFINE = { SLEW_RATE: 'SLEWRATE', PULL_MODE: 'PULLMODE', OPEN_DRAIN: 'OPENDRAIN', PCI_CLAMP: 'CLAMP' };
 const BSRAM_TYPES = new Set(['DP', 'SDP', 'SP', 'ROM']);
 const DSP_TYPES = new Set(['MULTADDALU18X18', 'MULTALU36X18', 'MULTALU18X18', 'MULT36X36', 'MULT18X18', 'MULT9X9', 'PADD18', 'PADD9', 'ALU54D', 'MULT12X12', 'MULTALU27X18', 'MULTADDALU12X12']);
 const UNSUPPORTED = /^(EMCU|BUFS|OSC|ADC|PLL|DLLDLY)/;
@@ -204,7 +205,7 @@ const TLVDS_OUT = new Set(['TLVDS_OBUF', 'TLVDS_TBUF', 'TLVDS_IOBUF']), ELVDS_OU
 function iobAttrs(ctx, iob, inBank) {
   const { mode } = iob.flags, [row] = iob.pos;
   let base = mode, lvds = null;
-  if (mode.startsWith('TLVDS_') || mode.startsWith('ELVDS_')) { base = mode.slice(6); lvds = { HYSTERESIS: 'NA', PULLMODE: 'NONE', OPENDRAIN: 'OFF' }; }
+  if (mode.startsWith('TLVDS_') || mode.startsWith('ELVDS_')) { base = mode.slice(6); lvds = { HYSTERESIS: 'NA', PULLMODE: 'NONE', OPENDRAIN: 'OFF', CLAMP: 'OFF' }; }
   const io = { ...(GW5A.has(ctx.device) ? GW5_INIT_IO_ATTRS : INIT_IO_ATTRS)[base], ...lvds };
   // (a constant output enable takes special fuses)
   if (mode !== 'IBUF' && !DIFF_IN.has(mode)) {

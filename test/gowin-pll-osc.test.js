@@ -12,6 +12,7 @@ import { runFlow, nextpnrGowinNode, yosysNode } from '../packages/silinx-fpga/sr
 import { pllPump, pllAttrs, pllAuxCols, oscAttrs } from '../packages/silinx-fpga/src/fpga/gowin/pll-osc.js';
 import { loadChipdb } from '../packages/silinx-fpga/src/fpga/gowin/chipdb.js';
 import { gowinPack } from '../packages/silinx-fpga/src/fpga/gowin/pack.js';
+import { withoutClamp } from './gowin-fs-lib.mjs';
 import { installedPackageFile } from '../packages/silinx-fpga/src/nextpnr-gowin-node.js';
 import { apyculaDatabase } from '../packages/silinx-fpga/src/fpga/gowin/gowin-files.js';
 import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.js';
@@ -74,7 +75,7 @@ describe('the rPLL and the oscillator from HDL to the .fs: Apicula\'s byte for b
       assert.equal(sha(files['open/routed.json']), REF[name].routed, `${name}: the routed design is not the reference's`);
       const fsText = files[`${name}.fs`];
       assert.equal(fsText.length, REF[name].fsBytes);
-      assert.equal(sha(fsText), REF[name].fs, `${name}: the .fs is not Apicula's`);
+      assert.equal(sha(await withoutClamp(fsText, files['open/routed.json'], 'GW1N-9C')), REF[name].fs, `${name}: the .fs is not Apicula's`);
       // its warnings: none, but the oscillator's clock's fallbacks, as many as listed
       const warnings = log.filter(l => /warning/i.test(l));
       assert.deepEqual(warnings.filter(l => !FALLBACK.test(l)), []);

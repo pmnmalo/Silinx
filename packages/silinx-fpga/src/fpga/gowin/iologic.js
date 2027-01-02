@@ -93,13 +93,13 @@ function in5a(a) {
 export function iologicAttrs(db, parms, param, gw5 = false) {
   upper(parms);
   if (gw5) return codes(db, gw5aAttrs(parms, param));
-  const type = param.IOLOGIC_TYPE, a = { ...DEFAULTS[type], ...parms };
+  const type = param.IOLOGIC_TYPE, a = { ...DEFAULTS[type], ...parms }, lsren = a.LSREN !== 'FALSE';
   modAttrs(a);
   if ('OUTMODE' in parms) {
     if (type === 'IOLOGICO_EMPTY') delete a.OUTMODE;
     else {
-      a.LSROMUX_0 = parms.OUTMODE !== 'ODDRX1' || type === 'ODDRC' ? '1' : '0';
-      if (parms.OUTMODE === 'ODDRX8' || parms.OUTMODE === 'DDRENABLE16') a.LSROMUX_0 = '0';
+      // (its reset, as Gowin's tools connect it, #11835: not with LSREN "FALSE" on these sites, and on a 16-bit serialiser's as on the others)
+      a.LSROMUX_0 = (parms.OUTMODE === 'ODDRX1' && type !== 'ODDRC') || (!lsren && ['ODDRX2', 'DDRENABLE', 'DDRENABLE16'].includes(parms.OUTMODE)) ? '0' : '1';
       if (parms.OUTMODE === 'DDRENABLE16') { a.OUTMODE = 'DDRENABLE'; a.ISI = 'ENABLE'; }
       if (parms.OUTMODE === 'DDRENABLE') a.ISI = 'ENABLE';
       a.LSRIMUX_0 = '0';
@@ -112,16 +112,19 @@ export function iologicAttrs(db, parms, param, gw5 = false) {
     else {
       if (type !== 'IDDR' && type !== 'IDDRC') {
         a.CLKIMUX_1 = '1';
-        a.LSRIMUX_0 = parms.INMODE === 'IDDRX8' || parms.INMODE === 'DDRENABLE16' ? '0' : '1';
+        a.LSRIMUX_0 = lsren ? '1' : '0';
         if (parms.INMODE === 'DDRENABLE16') { a.INMODE = 'DDRENABLE'; a.ISI = 'ENABLE'; }
         if (parms.INMODE === 'DDRENABLE') a.ISI = 'ENABLE';
         a.LSROMUX_0 = '0';
         a.CLKIMUX = 'ENABLE';
       }
+      a.CLKOMUX_1 = '1';
       fclk(a, parms, param, false);
     }
   }
   iodelay(a, param);
+  // (an input's delay with no I/O logic: the output's clock not enabled, no reset)
+  if (type === 'IOLOGICI_EMPTY' && param.IODELAY === 'IN') { delete a.CLKOMUX; Object.assign(a, { LSRIMUX_0: '0', LSROMUX_0: '0', CLKOMUX_1: '1' }); }
   return codes(db, a);
 }
 
@@ -159,8 +162,9 @@ export function placeIologic(ctx, cells, b) {
   const gw5 = GW5A.has(ctx.device);
   if (typ === 'IOLOGIC_DUMMY') {
     attrs.IOLOGIC_FCLK = cells[attrs.MAIN_CELL].attributes.IOLOGIC_FCLK;
-    // (the GW5A's aux cell: its main cell's mode)
+    // (its main cell's reset enable, #11835; the GW5A's aux cell: its main cell's mode)
     const main = cells[attrs.MAIN_CELL].parameters;
+    if (!gw5 && 'LSREN' in main) parms.LSREN ??= main.LSREN;
     if (gw5 && 'OUTMODE' in main) parms.MAIN_CELL_OUTMODE = main.OUTMODE;
     else if (gw5 && 'INMODE' in main) parms.MAIN_CELL_INMODE = main.INMODE;
   }

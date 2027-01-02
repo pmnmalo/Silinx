@@ -9,7 +9,7 @@ import { runFlow, nextpnrGowinNode, yosysNode } from '../packages/silinx-fpga/sr
 import { loadChipdb } from '../packages/silinx-fpga/src/fpga/gowin/chipdb.js';
 import { installedPackageFile } from '../packages/silinx-fpga/src/nextpnr-gowin-node.js';
 import { apyculaDatabase } from '../packages/silinx-fpga/src/fpga/gowin/gowin-files.js';
-import { asBefore } from './gowin-fs-lib.mjs';
+import { asBefore, withoutClamp } from './gowin-fs-lib.mjs';
 import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.js';
 
 export const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32.json', import.meta.url), 'utf8')).primitives;
@@ -37,7 +37,7 @@ export function cellCounts(routed, types) {
   return n;
 }
 
-/** A design built and checked against Apicula's .fs, byte for byte. */
+/** A design built and checked against Apicula's .fs, byte for byte (but the inputs' PCI clamp, on: #11835). */
 export async function checkDesign(name, d) {
   const { r, log, files } = await build(name, d);
   assert.ok(r.ok, r.error);
@@ -47,5 +47,5 @@ export async function checkDesign(name, d) {
   assert.equal(sha(routed), REF[name].routed, `${name}: the routed design is not the reference's`);
   const fsText = files[`${name}.fs`];
   assert.equal(fsText.length, REF[name].fsBytes);
-  assert.equal(sha(await asBefore(name, fsText)), REF[name].fs, `${name}: the .fs is not Apicula's`);
+  assert.equal(sha(await asBefore(name, await withoutClamp(fsText, routed, 'GW1N-9C'))), REF[name].fs, `${name}: the .fs is not Apicula's`);
 }

@@ -225,7 +225,7 @@ four-digit display on PMOD0 and PMOD1 and their UART on its USB's; its own digit
 active low); vga on the **Lattice Certus-NX Versa Evaluation Board + VGA** (its VGA on PMOD0 and PMOD1's pins 1 and 2). Programmed
 as the CrossLink-NX's board (`-b certusnx_versa_evn`).
 It takes **the Sipeed Tang Nano 9K** too (Gowin GW1NR-9C): Yosys's `synth_gowin`, nextpnr-himbaechel-gowin (Project Apicula)
-and gowin_pack, Silinx's JavaScript port of Apicula's (its `.fs` byte for byte Apicula's on the examples), to `build/<top>.fs`,
+and gowin_pack, Silinx's JavaScript port of Apicula's (its `.fs` Apicula 0.32's on the examples but for what a later Apicula corrects, such as the inputs' clamp), to `build/<top>.fs`,
 its pins written as a CST, loaded into the FPGA by *Configure Target Device* (the local server's openFPGALoader -b tangnano9k, or the browser over WebUSB, #2298). The examples run on it with
 their first six LEDs its own, the last two, their switches, buttons and display on its headers (every port needs a pin there); vga on the **Sipeed Tang Nano 9K + VGA**,
 where the other examples run too, their display on J7's other pins and pin 37 of J6 (#10933): leave the HDMI, the two LCD connectors and the
@@ -233,17 +233,19 @@ memory card's slot empty with it, whose lines these are.
 Its header J7's pins 79 to 86 are at 1.8 V, as its own LEDs and buttons (the FPGA's bank 3); its other header pins are at 3.3 V. The
 7-segment display's segments CB to CG, DP and AN0, and on the VGA board all the VGA but R0 and VSYNC, are on those: a part made for 3.3 V
 needs a level shifter there.
+On every Gowin but the Primer 25K's, the inputs have their PCI clamp on, as with Gowin's own tools (Silinx left it off before): never drive an
+input above its bank's voltage. `PCI_CLAMP=OFF` on the port's `IO_PORT` line of the CST turns it off.
 On every Gowin, wide functions are made of LUT4s, not of its MUX2_LUT5 to LUT8 multiplexers: smaller circuits, and on most of the
 examples faster ones; a design whose slowest path is a very wide multiplexer (64 inputs) is slower so.
 nextpnr did not check the timing of a dual-port block RAM's second address; as Silinx runs it, it does (#6847). A design with a
 dual-port memory may now report a lower clock frequency than it did, or a timing violation that was hidden before: the design has not
 changed, the report was wrong.
-It takes **the Sipeed Tang Nano 20K** too (Gowin GW2AR-18C, #6641), the same way (its `.fs` byte for byte Apicula's on the examples):
+It takes **the Sipeed Tang Nano 20K** too (Gowin GW2AR-18C, #6641), the same way (its `.fs` as the Tang Nano 9K's):
 the examples' first six LEDs are its own LED0…LED5, the last two on its header J5; their switches are on J5 (the last on J6), their
 display's segments on J6 and its anodes on J5 (pins 42, 41, 56 and 54), BTN0 and BTN1 its S1 and S2; vga on the **Sipeed Tang Nano 20K + VGA** (its VGA on J6's 1 to 5 and 8 to 10 and J5's 5 and 6; its LCD connector, HDMI and memory card's slot left empty; no display). Programming it (openFPGALoader -b tangnano20k) is not verified yet.
 
-It takes **the Sipeed Tang Primer 20K** too (Gowin GW2A-18C, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula's byte
-for byte on the examples), loaded by openFPGALoader -b tangprimer20k or the browser over WebUSB (the Dock's BL702). The examples run
+It takes **the Sipeed Tang Primer 20K** too (Gowin GW2A-18C, its SoM on its Dock, #6642): the same tools (its `.fs` as the
+Tang Nano 9K's), loaded by openFPGALoader -b tangprimer20k or the browser over WebUSB (the Dock's BL702). The examples run
 on it with their LEDs, switches, buttons and display on the Dock's four Pmods; vga on the **Sipeed Tang Primer 20K + VGA**.
 
 And **the Sipeed Tang Primer 25K** (Gowin GW5A-25A, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula 0.32's
@@ -253,7 +255,7 @@ its header J3; vga on the **Sipeed Tang Primer 25K + VGA**, where the other exam
 J3's pins 7 to 10 and 15 to 22 (#10933; no SDRAM module on J3 with it). The Dock's
 two LEDs are on the FPGA's READY and DONE pins, which its `.fs` makes I/O pins: that a design lights them is not verified on a board yet.
 
-And **the Sipeed Tang Nano 4K** (Gowin GW1NSR-4C, #6961): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded
+And **the Sipeed Tang Nano 4K** (Gowin GW1NSR-4C, #6961): the same tools (its `.fs` as the Tang Nano 9K's), loaded
 by openFPGALoader -b tangnano4k (the board's BL702; not from the browser). Its banks are at 1.8 V (the left header's pins, the keys),
 2.5 V (the HDMI's pins) and 3.3 V, and its constraints give each pin its bank's I/O standard. The examples run on it with their display
 on its header P7 (its DP on P6's pin 1), their LEDs (the first one the board's own, #9792, the others on P6), four switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys KEY1
@@ -261,7 +263,7 @@ and KEY2 (active low); vga on the **Sipeed Tang Nano 4K + VGA**; isqrt's switche
 LD7, there only while the design does not use those LEDs (#10932); not micro80 nor selftest (8 switches and 8 LEDs), nor uart (the board has no
 UART; the + VGA board has pins for a USB-UART adapter, P7's 14 and 15, for a design of yours: the examples' display has none there, so they do not build). Programming it is not verified yet.
 
-And **the Sipeed Tang Nano 1K** (Gowin GW1NZ-1, #6984): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded
+And **the Sipeed Tang Nano 1K** (Gowin GW1NZ-1, #6984): the same tools (its `.fs` as the Tang Nano 9K's), loaded
 by openFPGALoader -b tangnano1k (the board's BL702; not from the browser). The GW1NZ-1 has no DSP (Yosys puts the multipliers in the
 logic) and 1152 LUTs. The examples run on it with their first three LEDs the board's RGB LED (#9792), the others and four switches on its header P5, their display, BTN2 and BTN3 on P4,
 the display's AN0..AN2 on P5's pins 1 to 3, BTN0 and BTN1 its keys A and B (active

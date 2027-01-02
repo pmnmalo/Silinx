@@ -9,7 +9,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { DSP } from './fixtures/gowin-pack/designs.mjs';
 import { REF, sha, build, cellCounts, database } from './gowin-pack-lib.mjs';
-import { withoutAttribute } from './gowin-fs-lib.mjs';
+import { withoutAttribute, withoutClamp } from './gowin-fs-lib.mjs';
 import { gowinPack } from '../packages/silinx-fpga/src/fpga/gowin/pack.js';
 
 // Apicula 0.32 takes a reset mode left out as asynchronous, and writes neither value of a BSEL_MODE left out
@@ -31,7 +31,7 @@ describe('the DSPs from HDL to the .fs: Apicula\'s byte for byte', { concurrency
     }
     const fsText = departs ? gowinPack(routed, db) : files[`${name}.fs`];
     assert.equal(fsText.length, REF[name].fsBytes);
-    assert.equal(sha(fsText), REF[name].fs, `${name}: the .fs is not Apicula's`);
+    assert.equal(sha(await withoutClamp(fsText, text, 'GW1N-9C')), REF[name].fs, `${name}: the .fs is not Apicula's`);
   });
 });
 

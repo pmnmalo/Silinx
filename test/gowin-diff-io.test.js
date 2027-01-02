@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DIFF_IO } from './fixtures/gowin-pack/designs.mjs';
 import { REF, sha, cellCounts, checkDesign, build, database } from './gowin-pack-lib.mjs';
-import { readFs, tileFuses, withFuses } from './gowin-fs-lib.mjs';
+import { readFs, tileFuses, withFuses, withoutClamp } from './gowin-fs-lib.mjs';
 import { gowinPack } from '../packages/silinx-fpga/src/fpga/gowin/pack.js';
 
 // (#11460) the fuses of an unused LVCMOS12 pin, which Apicula 0.32 adds to a differential input's: the cell, the fuses
@@ -23,7 +23,7 @@ async function checkOutput(name, d) {
   assert.deepEqual(cellCounts(routed, Object.keys(d.cells)), d.cells);
   assert.deepEqual(log.filter(l => /warning/i.test(l)), d.warnings || []);
   assert.equal(sha(routed), REF[name].routed, `${name}: the routed design is not the reference's`);
-  let text = files[`${name}.fs`];
+  let text = await withoutClamp(files[`${name}.fs`], routed, 'GW1N-9C');
   for (const [tile, { set, clear }] of Object.entries(VENDOR[name].tiles)) {
     const [, row, col] = /^R(\d+)C(\d+)$/.exec(tile).map(Number);
     if (set.length) text = withFuses(text, db, row, col, set, '0');
@@ -41,7 +41,7 @@ async function check(name, d) {
   assert.equal(sha(routed), REF[name].routed, `${name}: the routed design is not the reference's`);
   const [row, col, fuses] = UNUSED[name], set = tileFuses(readFs(text, db), db, row, col);
   assert.deepEqual(fuses.filter(f => set.has(f)), []);
-  assert.equal(sha(withFuses(text, db, row, col, fuses)), REF[name].fs, `${name}: the .fs is not Apicula's but for the unused pin's fuses`);
+  assert.equal(sha(await withoutClamp(withFuses(text, db, row, col, fuses), routed, 'GW1N-9C')), REF[name].fs, `${name}: the .fs is not Apicula's but for the unused pin's fuses`);
 }
 
 describe('the differential, MIPI and I3C I/O from HDL to the .fs: Apicula\'s byte for byte', { concurrency: 2 }, () => {
