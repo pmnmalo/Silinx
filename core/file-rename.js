@@ -22,10 +22,19 @@ async function followers(P, name, move, bench_ = true) {
   return out;
 }
 
+// (a disk that does not tell the case apart finds `from` under another spelling, as a rename just made left it: what has it open, and what
+// names it, would not follow, #12172)
+function spelled(files, from) {
+  const within = (f, p) => f === p || f.startsWith(`${p}/`), low = from.toLowerCase();
+  const now = files.some((f) => within(f, from)) ? null : files.find((f) => within(f.toLowerCase(), low));
+  if (now) throw new Error(`'${from}' has the name '${now.slice(0, from.length)}' now: nothing was renamed`);
+}
+
 /** The file or the folder `from` of the project `name` renamed `to`, with what names it: { links: [drawings whose link follows], bench: whether
  *  its devices' paths did }. `before(paths)`: called with the files to be rewritten, once they are known. `follow`
  *  false: it alone (a followed project's, whose owner's page does the rest, core/collab-files.js); `bench` false: the bench left to the command this is part of. */
 export async function renamePath(P, name, from, to, { follow = true, bench = true, before = null } = {}) {
+  spelled(await P.fileTree(name), from);
   const move = { from, to }, first = follow ? await followers(P, name, move, bench) : new Map();
   await before?.([...first.keys()]);
   const run = async (W) => {
