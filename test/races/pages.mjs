@@ -96,7 +96,7 @@ export function newPage({ href, storage = null, session = null, over = {} }) {
   const listeners = { addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent: events.dispatchEvent.bind(events) };
   Object.assign(doc, { getElementById: () => blank(), querySelector: () => blank(), querySelectorAll: () => [], createElement: () => blank(), visibilityState: 'visible', body: blank() });
   const u = new URL(href);
-  const window = { document: doc, location: { href, hash: u.hash, search: u.search, origin: u.origin, pathname: u.pathname, protocol: u.protocol, host: u.host, reload() {} }, history: { replaceState() {}, pushState() {} }, localStorage: storage ?? memStorage(), sessionStorage: session ?? memStorage(), navigator: { onLine: true, userAgent: 'races' }, performance: { getEntriesByType: () => [{ type: 'reload' }], now: () => Date.now() }, ...listeners };
+  const window = { document: doc, location: { href, hash: u.hash, search: u.search, origin: u.origin, pathname: u.pathname, protocol: u.protocol, host: u.host, reload() { events.dispatchEvent(new Event('reload-asked')); } }, history: { replaceState() {}, pushState() {} }, localStorage: storage ?? memStorage(), sessionStorage: session ?? memStorage(), navigator: { onLine: true, userAgent: 'races' }, performance: { getEntriesByType: () => [{ type: 'reload' }], now: () => Date.now() }, ...listeners };
   window.window = window;
   const page = {
     n, window, over,

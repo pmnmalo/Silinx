@@ -98,7 +98,8 @@ export function followClass({ user, WebSocket: WS = globalThis.WebSocket, hosted
     if (ev.type === 'error') { if (ev.fatal) r.fatal = ev.message; return; }
     if (ev.type === 'closed') { if (r.session) over(r, r.fatal ?? ev.reason, r.fatal !== null); return; }
     if (!r.session) return;
-    if (ev.type === 'offline') set(r, 'reconnecting');
+    if (ev.type === 'anew') { const s = r.session; r.turn++; r.session = null; s.close(); ask(r); }   // (joined again, the project taken as its owner has it, #12003)
+    else if (ev.type === 'offline') set(r, 'reconnecting');
     else if (ev.type === 'away') set(r, 'away');
     else if (ev.type === 'online' || ev.type === 'back') { set(r, r.session.away() ? 'away' : 'following'); seen(r); }
     else if (ev.type === 'peers') seen(r);

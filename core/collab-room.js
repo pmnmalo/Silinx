@@ -36,7 +36,7 @@
 // before the owner's page that hosts the room loaded again) goes no further after it: `keepSeen(room, [[session, n],
 // …])` after each edit it forwards (null once the room ended), given back as `seen` (a Map: room -> those) when the
 // rooms are made again.
-import { KIND, PROTOCOL, OLDER_PROTOCOL, NOT_SHARED, NOT_PROVEN, fromFrame, senderOf } from './collab-wire.js';
+import { KIND, PROTOCOL, OLDER_PROTOCOL, NOT_SHARED, NOT_PROVEN, fromFrame, senderOf, NOT_EDITOR } from './collab-wire.js';
 import { b64url } from './collab-crypto.js';
 import { verifierOf, verifyFrame, editsSeen, PUB_RE } from './collab-sign.js';
 import { isList, checkList, editorKeys, verifyEdit } from './collab-editors.js';
@@ -209,11 +209,17 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
           else if (msg?.type === 'editors' && r.ownerKey && isList(msg.list)) {
             const list = msg.list;
             r.listing = r.listing.then(async () => {
-              if (list.n <= (r.list?.n ?? 0) || !await checkList(await r.ownerVerify.catch(() => null), me.room, list)) return;
-              r.keys = await editorKeys(list);
-              r.list = list;
-              keepList?.(me.room, list);
-              kept(ws, me);
+              if (list.n > (r.list?.n ?? 0) && await checkList(await r.ownerVerify.catch(() => null), me.room, list)) {
+                const now = await editorKeys(list);
+                // (the keys left out, the last ones: their edits still on the way are refused, but are no forgery, #12003)
+                r.left = new Map([...r.left ?? [], ...r.keys ?? []].filter(([k]) => !now.has(k)).slice(-64));
+                r.keys = now;
+                r.list = list;
+                keepList?.(me.room, list);
+                kept(ws, me);
+              }
+              // (#12003: its owner told, when it asks, that no edit of an editor left out is passed on from now)
+              if (msg.confirm === true && r.list && ws.readyState === 1) json(ws, { type: 'listed', n: r.list.n });
             });
           }
           return;
@@ -255,13 +261,13 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
         let ok;
         if (r.ownerKey) {
           // (#4745: the key it names the last list's)
-          await r.listing;
-          ok = (await verifyEdit(r.keys, me.room, frame))?.frame ?? null;
+          // (a list taken while it was checked, #12003: checked with that one)
+          for (let keys = null; keys !== r.keys;) { await r.listing; keys = r.keys; ok = (await verifyEdit(keys, me.room, frame))?.frame ?? null; }
         } else ok = await verifyFrame(await r.verify, me.room, frame).catch(() => null);
         pending--;
         if (!ok) {
-          if (++bad >= limits.editsBad) return fail(ws, EDITS_REFUSED);
-          return json(ws, { type: 'error', message: 'read only: this link cannot change the shared project (not an editor\'s)' });
+          if (!(r.left?.size && await verifyEdit(r.left, me.room, frame)) && ++bad >= limits.editsBad) return fail(ws, EDITS_REFUSED);
+          return json(ws, { type: 'error', message: NOT_EDITOR });
         }
         if (rooms.get(me.room) !== r || !r.seen(ok)) return;
         keepSeen?.(me.room, r.seen.kept());

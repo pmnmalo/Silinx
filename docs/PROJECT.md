@@ -2243,8 +2243,17 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   *Keep the Editor's* writes the editor's text over the disk's also when it was taken back meanwhile to what it was.
 - **Load from Disk of a drawing** (#11986): the disk's drawing is everyone's, in the shared project and in every editor.
 - **A change that arrives before the one it builds on** (#11996), a connection lost between them: the owner's side keeps it, for at most two
-  minutes, asks the editors for what is missing, and applies it once that has come; every participant then has both. Not that of an editor
-  made a viewer meanwhile. What is missing not come by then: refused, and it is said.
+  minutes, asks the editors for what is missing, and applies it once that has come; every participant then has both. That of an editor
+  made a viewer since too: it came while they were one. What is missing not come by then: refused, and it is said.
+- **When a change of role takes effect** (#12003): an editor made a viewer, or left out as the editors' link is renewed, edits until the relay takes
+  the owner's new list of editors. What the relay passed on before that, everybody has, and the owner takes too; nothing after, whatever that
+  person's page says of itself. The relay tells the owner when it took the list; with one that does not (an earlier Silinx's), the owner takes
+  what comes for five seconds more. A change of theirs that the relay no longer took: their page is loaded again as a viewer's, the
+  console saying that what they changed last was not taken. Where the others may have a change the owner never got (it came past the five
+  seconds, or the owner's connection was lost, or their page loaded again, before the relay's word), every page following or editing is loaded
+  again to take the project as the owner has it, an editor's own changes kept, and says so. What an editor typed inside such a change, which has no
+  place without it, is put in a file beside, `<name>.late.<ext>`, without the change not taken, and their console says so; in a drawing, what they
+  changed of a part that the owner does not have is not taken, and it is said. A page of an earlier Silinx stays as it is until it is loaded again.
 - **A name used again** (#12153): a file an editor makes, or renames, to a name the owner deleted or renamed before is a file created, or
   renamed, as any other.
 - **A page loaded again after its network went with no word** (#11997) waits for the relay to let its old connection go (a minute at most), says

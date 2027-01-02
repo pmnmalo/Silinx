@@ -405,6 +405,8 @@ export const COLLAB_TOOLS = [
         return { text: `Following ${owner}'s project '${project?.name}' ended: it is saved nowhere. follow_project keep: true keeps a copy of it in the workspace (untrusted); stop: true leaves it.`, data: { following: false, ended: true, owner, project: project?.name ?? null }, untrusted: 'the shared project\'s name' };
       }
       if (cur?.session.closed()) { follows.delete(slot); cur = null; }
+      // (#12003: a change in it that its owner does not have: joined again below, the project taken as the owner has it)
+      if (cur?.anew && !stop) { follows.delete(slot); await cur.session.close(); cur = null; }
       if (stop) {
         if (!cur) throw toolError('this link is not followed');
         follows.delete(slot);
@@ -413,16 +415,17 @@ export const COLLAB_TOOLS = [
       }
       if (!cur) {
         let session;
+        const state = { at: {} }, onEvent = ev => { if (ev.type === 'anew' || (ev.type === 'role' && ev.refused)) state.at.anew = true; };
         try {
           const user = { name: cleanName(who) || 'MCP agent' };
           if (l.via === 'host') {
-            session = await followRoom({ url: 'silinx-host:', room: l.room, key: l.key, sign: l.sign, owner: l.owner ?? null, user, ...await hostedWay(l) });
-          } else session = await followRoom({ url: relayUrl(origin, 'follow'), room: l.room, key: l.key, sign: l.sign, owner: l.owner ?? null, user, WebSocket: await WebSocketImpl() });
+            session = await followRoom({ url: 'silinx-host:', room: l.room, key: l.key, sign: l.sign, owner: l.owner ?? null, user, onEvent, ...await hostedWay(l) });
+          } else session = await followRoom({ url: relayUrl(origin, 'follow'), room: l.room, key: l.key, sign: l.sign, owner: l.owner ?? null, user, onEvent, WebSocket: await WebSocketImpl() });
           await Promise.race([session.ready, new Promise((_, no) => setTimeout(() => no(new Error('the project did not arrive (is its owner still sharing it?)')), ARRIVE_MS))]);
         } catch (e) { session?.close(); throw toolError(`cannot follow: ${e.message}`); }
         // (who is in it comes right after the project: the owner awaited a little)
         for (let t = 0; t < 40 && !session.owner(); t++) await new Promise(r => setTimeout(r, 25));
-        follows.set(slot, cur = { session, link, name: cleanName(who) || 'MCP agent', read: new Map() });
+        follows.set(slot, cur = state.at = { session, link, name: cleanName(who) || 'MCP agent', read: new Map() });
       }
       let wrote = [];
       if (write !== undefined) {

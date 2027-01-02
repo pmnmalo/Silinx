@@ -173,7 +173,9 @@ function followed(session, { hash, link, name, resumed = null }) {
   tracking.poke();   // (what arrived with the project: put now, not at the next look)
   draw();
   keepOnReload(kept);
-  if (resumed) collabLog(session.editor ? `Editing ${collab.owner}'s project "${project.name}" with them again after the page was reloaded.` : `Following ${collab.owner}'s project "${project.name}" again after the page was reloaded.`, 'ok');
+  if (resumed?.anew === 'all') collabLog(`WARNING: a change of an editor who is a viewer now did not reach ${collab.owner}: the page was loaded again, to take the project as ${collab.owner} has it.`, 'warn');
+  else if (resumed?.anew) collabLog(`WARNING: ${collab.owner} made you a viewer as you were changing the project: what you changed last was not taken. The page was loaded again: you follow the project, read only.`, 'warn');
+  else if (resumed) collabLog(session.editor ? `Editing ${collab.owner}'s project "${project.name}" with them again after the page was reloaded.` : `Following ${collab.owner}'s project "${project.name}" again after the page was reloaded.`, 'ok');
   else if (session.editor) collabLog(`Editing ${collab.owner}'s project "${project.name}" with them: its text files and drawings change as you all edit them (Following ${collab.owner}, in the toolbar).`, 'ok');
   else collabLog(`Following ${collab.owner}'s project "${project.name}", read only: their changes appear as they make them, and what they do (their documents, views and selection) while you follow them (Following ${collab.owner}, in the toolbar).`, 'ok');
   for (const ev of early.splice(0)) onEvent(ev);
@@ -232,8 +234,8 @@ async function stopFollowing() {
 // (the follow as its page keeps it for a reload, #4850)
 const kept = () => {
   if (!fol?.session || fol.session.closed()) return null;
-  bindOpen();   // (what was typed in a document just opened, not live yet: in what is kept, #12009)
-  return followerRecord({ hash: fol.hash, name: fol.name, session: fol.session.snapshot(), following: fol.following });
+  if (fol.anew !== 'viewer') bindOpen();   // (what was typed in a document just opened, not live yet: in what is kept, #12009)
+  return followerRecord({ hash: fol.hash, name: fol.name, session: fol.session.snapshot(), following: fol.following, anew: fol.anew ?? null });
 };
 
 function draw() {
@@ -244,7 +246,7 @@ function draw() {
 }
 
 function onEvent(ev) {
-  if (!fol) { if (ev.type === 'error') early.push(ev); return; }
+  if (!fol) { if (['error', 'own'].includes(ev.type)) early.push(ev); return; }
   if (ev.type === 'peers' || ev.type === 'activity') { draw(); track(); }
   else if (ev.type === 'offline') {
     collabLog(`WARNING: The connection to ${collab.owner}'s project "${collab.project}" was lost: reconnecting${collab.editor ? ' (your changes meanwhile are sent once it is back)' : ' (what you see is as it was then until it is back)'}.`, 'warn');
@@ -265,6 +267,11 @@ function onEvent(ev) {
     draw(); clearShown(); ended();
   }
   else if (ev.type === 'role') roleChanged(ev);
+  else if (ev.type === 'anew') anew('all');
+  else if (ev.type === 'own') {
+    for (const [path, apart] of ev.kept) collabLog(`WARNING: ${path}: what you typed inside the change that ${collab.owner} does not have is kept in ${apart}.`, 'warn');
+    if (ev.left.length) collabLog(`WARNING: what you changed in ${ev.left.join(', ')}, of a part that ${collab.owner} does not have, was not taken: change it again.`, 'warn');
+  }
   else if (ev.type === 'error') collabLog(`${ev.fatal ? 'ERROR' : 'WARNING'}: Follow a shared project: ${ev.message}.`, ev.fatal ? 'err' : 'warn');
 }
 
@@ -272,6 +279,7 @@ function onEvent(ev) {
 // the open documents opened again, editable or read only, the one in front kept in front
 async function roleChanged(ev) {
   if (ev.renewed) return;
+  if (ev.refused) { anew('viewer'); return; }
   const editor = ev.role === 'editor';
   if (collab.editor === editor) return;
   collab.editor = editor;
@@ -281,6 +289,17 @@ async function roleChanged(ev) {
   fol.front = undefined;
   draw();
   track();
+}
+
+// a change of this editor's not taken, the owner making it a viewer meanwhile (#12003): this page's document has it and the project
+// does not, so what it would change later would reach nobody; or another's the owner never had ('all'): the page is loaded again, to
+// take the project as it is, what this editor typed kept
+function anew(why) {
+  if (fol.anew) return;
+  fol.anew = why;
+  if (why === 'all') bindOpen();
+  for (const d of docsState.docs) if (docPath(d)) { d.dirty = false; clearTimeout(d._autosave); }
+  location.reload();
 }
 
 // the others' carets and the owner's selection, no longer shown (the connection lost, the sharing ended)

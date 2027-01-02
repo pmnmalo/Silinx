@@ -51,8 +51,9 @@ import { activityBytes, activityStore } from './collab-activity.js';
 import { activityOut, activityIn, addedFollowers } from './collab-added.js';
 import { keepBoth } from './collab-both.js';
 import { heldEdits } from './collab-held.js';
+import { leavingEditors, askAnew, takenAnew, LEAVE_MS } from './collab-leaving.js';
 import { selectionValue, selectionPacer } from './collab-select.js';
-import { PROTOCOL, SUBPROTOCOL, KIND, NOT_SHARED, fromFrame, toFrame, senderOf, roomUrl } from './collab-wire.js';
+import { PROTOCOL, SUBPROTOCOL, KIND, NOT_SHARED, NOT_EDITOR, fromFrame, toFrame, senderOf, roomUrl } from './collab-wire.js';
 import { VIEW_MS, OWNER_VIEW_MS } from './collab-pace.js';
 import { joinPacer, JOIN_LIMITS } from './collab-joins.js';
 import { editAuthors } from './collab-authors.js';
@@ -223,7 +224,7 @@ const byList = (room, keys) => async frame => (await verifyEdit(await keys(), ro
  *  opened again, the host naming it), clock (its awareness's) }, as snapshot() gave them; a room the relay no longer
  *  keeps: NOT_SHARED thrown. joins: its answers to joins paced (core/collab-joins.js, #6933). late: the editors' changes
  *  of a file no longer there, taken by it (core/collab-late.js, #9376). */
-export async function shareRoom({ url, token = null, doc, user, editors = false, WebSocket: WS = globalThis.WebSocket, onEvent = () => {}, limits = FOLLOW_LIMITS, reconnect = RECONNECT, viewMs = OWNER_VIEW_MS, resumed = null, joins = JOIN_LIMITS, proofWait = PROOF_WAIT, late = null }) {
+export async function shareRoom({ url, token = null, doc, user, editors = false, WebSocket: WS = globalThis.WebSocket, onEvent = () => {}, limits = FOLLOW_LIMITS, reconnect = RECONNECT, viewMs = OWNER_VIEW_MS, resumed = null, joins = JOIN_LIMITS, proofWait = PROOF_WAIT, late = null, leaveWait = LEAVE_MS }) {
   const { key, text } = resumed ? { key: await keyOf(resumed.key), text: resumed.key } : await newKey();
   let signer = !editors ? null : resumed?.sign ? { key: await signerOf(resumed.sign), text: resumed.sign, pub: pubOf(resumed.sign) } : await newSigner();
   // (#4745: the owner's own key, which signs its lists of the editors' keys; a page resumed from a record of before,
@@ -245,11 +246,15 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   };
   // (#4745: the editors' keys listed, signed, given to the room and to every participant)
   const publishList = async () => {
-    const list = await signList(ownerKey.key, room, ++listN, [...listed.keys()]);
+    const list = await signList(ownerKey.key, room, ++listN, [...listed.keys()]), old = doc.getMap('meta').get('editorsList')?.editors ?? [];
+    await leaving.leave(list.n, old.filter(k => !list.editors.includes(k)));
     keys = await editorKeys(list);
+    for (const id of keys.keys()) leaving.back(id);
     doc.getMap('meta').set('editorsList', list);
-    cur.control({ type: 'editors', list });
+    cur.control({ type: 'editors', list, ...leaving.confirm() });
   };
+  // (#12003: those the last list left out, until the relay took it)
+  const leaving = leavingEditors({ wait: leaveWait, again: () => { if (!ended) askAnew(doc); } });
   // (#3527: an editor's edit refused, said, when it changes another part than the files and the drawings, or would take
   // the document past what a follower takes)
   const meter = docMeter(doc);
@@ -259,14 +264,14 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   const kept = (bytes, apply) => (both ? both.take(bytes, apply) : apply()), take = (bytes, apply) => (late ? late.take(bytes, () => kept(bytes, apply)) : kept(bytes, apply));
   // (an edit that writes as the owner, or as another editor, refused: core/collab-authors.js)
   const authors = editAuthors(() => doc.clientID);
-  // (one that builds on another's not come yet, kept until it comes: core/collab-held.js, #11996; not one of an editor no
-  // longer listed, a viewer now)
+  // (one that builds on another's not come yet, kept until it comes: core/collab-held.js, #11996; that of an editor a viewer
+  // since too, #12003: it came while one)
   const refused = why => { onEvent({ type: 'error', message: `an editor's change was refused: ${why}` }); return false; }, out = new Set();   // (out: the editors with a change refused: what they build on it never comes)
   const wholeTo = which => { if (p && lostAt === null) for (const x of p.peers()) if (x.role !== 'owner' && which(x)) answers.join(x.client, cur); };
   const held = heldEdits({
-    apply: ({ bytes, editor }) => { if (!keys.has(editor)) return true; if (editOutside(doc, bytes) === MISSING) return false; if (admit(bytes, editor)) take(bytes, () => Y.applyUpdate(doc, bytes, 'remote')); return true; },
+    apply: ({ bytes, editor }) => { if (editOutside(doc, bytes) === MISSING) return false; if (admit(bytes, editor)) take(bytes, () => Y.applyUpdate(doc, bytes, 'remote')); return true; },
     ask: () => wholeTo(x => x.role === 'editor'),
-    refuse: () => refused(MISSING),
+    refuse: () => { refused(MISSING); if (leaving.any()) leaving.late(); },
   });
   const admit = (bytes, editor) => {
     const why = editOutside(doc, bytes) || meter.over(limits.total, bytes.length) || authors(bytes, editor);
@@ -313,7 +318,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
       // published while the connection was being lost never reached it, and the room would refuse that editor's edits;
       // a list it has already is left)
       const list = ownerKey && room !== null && msg.type === 'opened' ? doc.getMap('meta').get('editorsList') : null;
-      if (list) c.control({ type: 'editors', list });
+      if (list) c.control({ type: 'editors', list, ...leaving.confirm() });
       return;
     }
     if (msg.type === 'join') {   // (someone joined: the whole document and who is in, for them only, #3529; paced, #6933)
@@ -322,10 +327,11 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
       await proofs.join(client, c);
     } else if (msg.type === 'leave') { proofs.leave(Number(msg.client)); answers.leave(Number(msg.client)); followers.leave(Number(msg.client)); removeAwarenessStates(awareness, [Number(msg.client)], 'relay'); }
     else if (msg.type === 'closed') c.closedReason = msg.reason;
+    else if (msg.type === 'listed' && Number.isSafeInteger(msg.n)) leaving.listed(msg.n);
     else if (msg.type === 'error') onEvent({ type: 'error', message: String(msg.message || '') });
   };
   const frameIn = async frame => {
-    if (frame[0] === KIND.edit) { await applyEdit(doc, key, room, ownerKey ? byList(room, () => keys) : byKey(room, () => verifier), frame, admit, take).then(ok => { if (ok && held.retry()) wholeTo(() => true); })   // (the others left it out too)
+    if (frame[0] === KIND.edit) { await applyEdit(doc, key, room, ownerKey ? leaving.checked(room, () => keys) : byKey(room, () => verifier), frame, admit, take).then(ok => { if (ok && held.retry()) wholeTo(() => true); })   // (the others left it out too)
      .catch(() => false); return; }
     // (a follower's awareness, marked by the room with who sent it: that follower's own state only, #3360; a follower's
     // update: never applied)
@@ -371,6 +377,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     meter.stop();
     both?.off();
     held.close();
+    leaving.stop();
     answers.stop();
     proofs.stop();
     awareness.destroy();
@@ -383,6 +390,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
       const why = c.closedReason || 'the connection to the relay ended';
       if (stopped || c.closedReason || REFUSED.includes(e?.code) || !reconnect || !resume) { end(why); return; }
       lostAt = Date.now();
+      leaving.offline();
       followers.reset();
       onEvent({ type: 'offline', reason: 'the connection to the relay was lost' });
       later(0);
@@ -404,6 +412,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     lostAt = null;
     resumes++;
     use(j.c);
+    leaving.online();
     // (this participant's state, its clock past the one the followers knew: taken again where it timed out)
     awareness.setLocalState({ ...awareness.getLocalState() });
     onEvent({ type: 'online' });
@@ -412,6 +421,13 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   function now() { if (timer !== null) { clearTimeout(timer); timer = null; attempt(0); } }
   let first;
   if (resumed?.resume) room = resumed.room;
+  if (ownerKey && resumed?.resume) {
+    keys = await editorKeys(doc.getMap('meta').get('editorsList'));
+    // (its page loaded again before the relay's word, #12003: what came meanwhile was lost)
+    leaving.offline();
+    await leaving.leave(listN, resumed.leaving ?? []);
+    leaving.online();
+  }
   try { first = await connect(resumed?.resume ? { type: 'resume', room, resume: resumed.resume } : { type: 'open', ...(ownerKey ? { owner: ownerKey.pub } : signer ? { editors: signer.pub } : {}) }); } catch (e) { awareness.destroy(); meter.stop(); both?.off(); answers.stop(); throw e; }
   ({ room } = first.answer);
   resume = typeof first.answer.resume === 'string' ? first.answer.resume : null;
@@ -419,7 +435,6 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   use(first.c);
   // (#4745: a room opened, its first list; resumed, the relay has the last one, the document too)
   if (ownerKey && !resumed?.resume) await publishList();
-  else if (ownerKey) keys = await editorKeys(doc.getMap('meta').get('editorsList'));
   if (reconnect) globalThis.addEventListener?.('online', now);
   doc.on('update', onUpdate);
   // a participant's role changed (#3997): the editors' key given to one viewer (promote); or the room's signing key
@@ -494,7 +509,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     /** What resumes it once its page is loaded again (#4850: shareRoom's `resumed`, its document's state and client id
      *  too): { client, doc, key, sign, owner (#4745: the owner's key), n (its last list's number), editors (the keys it
      *  lists), room, resume, clock }. */
-    snapshot: () => ({ client: doc.clientID, doc: Y.encodeStateAsUpdate(doc), key: text, sign: signer?.text || null, owner: ownerKey?.text || null, n: listN, editors: [...listed.keys()], room, resume, clock: clockOf(awareness) }),
+    snapshot: () => ({ client: doc.clientID, doc: Y.encodeStateAsUpdate(doc), key: text, sign: signer?.text || null, owner: ownerKey?.text || null, n: listN, editors: [...listed.keys()], leaving: leaving.pubs(), room, resume, clock: clockOf(awareness) }),
     /** How many times its room was resumed (#4850: its connection lost, or its page reloaded: `resumed`). */
     resumes: () => resumes,
     closed: () => ended !== null,
@@ -592,6 +607,7 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
   // an editor's own changes, signed (what arrives is 'remote': never sent again), and kept (#3835: what of them the
   // owner lacks sent again at a rejoin, those sent into a connection that was already lost included)
   const mine = resumed?.mine ? [resumed.mine] : [];
+  const anew = takenAnew({ doc, resumed, mine, onEvent });   // (a change the owner does not have, in this document, #12003)
   // (#4736: sealed with this session's IVs, a counter in each, in the order they are sent)
   const nextIv = editIvs();
   // (#4745: each edit in its order, sent once this editor is listed, one frame each (a merge of many could pass a
@@ -601,7 +617,7 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
   const untilListed = () => new Promise(res => { waiters.push(res); onList().catch(() => {}); });
   const sendEdit = u => {
     edits = edits.then(async () => {
-      if (ownerPub && !(await untilListed() && signer)) return;
+      if (ownerPub && !(await untilListed() && signer)) { anew.notTaken(); return; }
       await cur.frame(async () => {
         const f = await seal(key, room, KIND.edit, u, nextIv());
         return ownerPub ? signEdit({ key: signer, id: signerId }, room, f) : signFrame(signer, room, f);
@@ -643,7 +659,7 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
     if (c.first?.(msg)) { c.first = null; return; }
     if (msg.type === 'leave') removeAwarenessStates(awareness, [Number(msg.client)], 'relay');
     else if (msg.type === 'closed') c.closedReason = msg.reason;
-    else if (msg.type === 'error') onEvent({ type: 'error', message: String(msg.message || '') });
+    else if (msg.type === 'error') { if (msg.message === NOT_EDITOR) anew.notTaken(); onEvent({ type: 'error', message: String(msg.message || '') }); }
     // (#4850: the owner's connection lost, its room kept for its resume (its page loaded again): its state forgotten,
     // its clock too (taken again as it comes back); back, the whole document comes again)
     else if (msg.type === 'away' && !away) {
@@ -673,14 +689,14 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
     if (m.kind === KIND.update) {
       // (#3527: an update that changes a root of no shared project's: left, not applied)
       const outside = updateOutside(doc, m.bytes);
-      if (!outside) Y.applyUpdate(doc, m.bytes, 'remote');
+      if (!outside) anew.take(m.bytes, arrived);
       const again = arrived;
       // (ready at the whole document, the join's answer, which comes once this follower showed the link's key: an
       // update of the owner's broadcast to the room meanwhile is not it)
       if (!capped(c, m.bytes.length, outside)) {
         const whole = Y.parseUpdateMeta(m.bytes).from.get(owner) === 0;
         if (whole) await early.whole(c);
-        if (!left && !ended) { if (again || whole) synced(); if (!outside) catchUp(c, m.bytes, again); }
+        if (!left && !ended) { if (again || whole) { anew.whole(again); synced(); } if (!outside) catchUp(c, m.bytes, again); }
       }
     }
     else if (m.kind === KIND.awareness) applyAwarenessFrom(awareness, m.bytes);   // (the owner's: who is in)
@@ -699,7 +715,7 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
     if (ownerPub && msg?.role === 'editor') {
       // (#4745: promoted, its own key listed)
       signer = own.key;
-      listen(true);
+      listen(true); anew.editor();
       awareness.setLocalStateField('role', 'editor');
       await onList();
       onEvent({ type: 'role', role: 'editor', sign: null, renewed: false });
@@ -707,18 +723,18 @@ export async function followRoom({ url, room, key: keyText, sign = null, owner: 
       const was = !!signer;
       signer = await signerOf(msg.sign);
       signText = msg.sign;
-      listen(true);
+      listen(true); anew.editor();
       awareness.setLocalStateField('role', 'editor');
       if (mine.length) sendEdit(Y.mergeUpdates(mine));
       onEvent({ type: 'role', role: 'editor', sign: msg.sign, renewed: was });
     } else if (msg?.role === 'viewer' && signer) {
       signer = null;
       signText = null;
-      listen(false);
-      mine.length = 0;
+      listen(false); mine.length = 0;
+      const refused = anew.viewer(waiters.length > 0);
       for (const w of waiters.splice(0)) w(false);   // (#4745: its edits waiting, dropped)
       awareness.setLocalStateField('role', 'follower');
-      onEvent({ type: 'role', role: 'viewer' });
+      onEvent({ type: 'role', role: 'viewer', refused });
       if (typeof msg.reason === 'string') onEvent({ type: 'error', message: msg.reason.slice(0, 200) });
     }
   };
