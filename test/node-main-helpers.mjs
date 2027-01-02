@@ -79,6 +79,24 @@ export function dspic33Main(id, units, { tickMs = TICK_MS, mark = '' } = {}) {
 }
 
 /**
+ * A PIC32 node's program calling its drawings' units ([{ module, file }]), as a student writes it (#12185): its main.c, the FRC's
+ * 8 MHz for the chip and its peripherals, each unit's init, then every TICK_MS milliseconds of Timer1 (1:8) each one's
+ * tick, its T1IF polled.
+ */
+export function pic32Main(id, units, { tickMs = TICK_MS, mark = '' } = {}) {
+  return [
+    `// ${id}: its program, ${mark} (${units.map((u) => u.file.split('/').pop()).join(', ')}).`,
+    '// main() calls each drawing\'s <module>_init(), then each one\'s <module>_tick() every TICK_MS milliseconds, timed by Timer1.',
+    '', '#include <xc.h>', '', '#pragma config FNOSC = FRC', '#pragma config FPBDIV = DIV_1', '#pragma config FWDTEN = OFF',
+    '', ...units.flatMap((u) => [`void ${u.module}_init(void);`, `void ${u.module}_tick(void);`]),
+    '', `#define TICK_MS ${tickMs}   // the tick's period`,
+    '', 'int main(void) {', ...units.map((u) => `  ${u.module}_init();`),
+    '  PR1 = 8000000 / 8 / 1000 * TICK_MS - 1;', '  TMR1 = 0;', '  IFS0CLR = _IFS0_T1IF_MASK;', '  T1CON = _T1CON_ON_MASK | 1 << _T1CON_TCKPS_POSITION;   // on, 1:8',
+    '  for (;;) {', '    if (IFS0bits.T1IF) {', '      IFS0CLR = _IFS0_T1IF_MASK;', ...units.map((u) => `      ${u.module}_tick();`), '    }', '  }', '}', '',
+  ].join('\n');
+}
+
+/**
  * An STM32 node's program calling its drawings' units ([{ module, file }]), as a student writes it (#7842): its main.c,
  * each unit's init, then every TICK_MS milliseconds of SysTick (the core's clock, SystemCoreClock: the internal
  * oscillator's at the reset) each one's tick, SysTick's COUNTFLAG polled.
