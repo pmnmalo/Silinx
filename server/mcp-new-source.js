@@ -25,6 +25,7 @@ import { benchLoneOf, benchNodesOf, pathProject } from '../core/bench-devices.js
 import { LIBRARY_NODE } from '../core/bench-layout.js';
 import { projectNames, takenMessage } from '../core/module-names.js';
 import { benchTexts } from './bench-texts.js';
+import { wholeCommand } from './command-store.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
  *  one device its own. { place (core/bench-layout.js sourcePlace's; null: not a multi-device project, or a location in no
@@ -154,8 +155,9 @@ export const NEW_SOURCE_TOOLS = [
       const loc = kind === 'bench' || kind === 'library' ? sourceLocation(location ?? place.location) : inDeviceLocation(pj, sourceLocation(location ?? place?.location ?? deviceSub(pj, t.dir)));
       const why = newSourceRefusal(file, loc, { lab: type === 'lab' });   // (the interface's check, #6271)
       if (why) throw toolError(why);
-      // (a Zynq board's PS's program, #4686: a single device project's, in its device's folder's ps/, #7200)
-      if (type === 'ps') { const why = (await import('../core/zynq-ps.js')).boardPsRefusal(pj, `${loc}/${file}${t.ext}`); if (why) throw toolError(why); }
+      // (a Zynq board's PS's program, #4686: in its device's folder's ps/, #7200, alone or beside others, #11686)
+      const Z = type === 'ps' ? await import('../core/zynq-ps-new.js') : null, files = Z && await P.fileTree(name), bench = Z && { files, texts: await benchTexts(name, files, benchFileOf(files)) };
+      if (Z) { const why = Z.newPsRefusal(pj, `${loc}/${file}${t.ext}`, bench); if (why) throw toolError(why); }
       // (the bench's and the Library's have no language: a module's comes when it is part of a device, #7483)
       if (language != null && (kind === 'bench' || kind === 'library')) throw toolError(`language: ${kind === 'bench' ? 'the bench\'s' : 'a Library'} source has no language: a module takes its device's when it is part of one`);
       // (the four choices, #6801: what it is given, else none of its own: its device's language, a multi-device project's
@@ -244,9 +246,9 @@ export const NEW_SOURCE_TOOLS = [
       // (a drawing of the bench, its lone FPGA's folder still empty: that folder made first, so the drawing is the bench's
       // and has no HDL file, #8939; a circuit there is the bench's already, #8391)
       const folder = kind === 'bench' && DRAWN.includes(type) && type !== 'circuit' ? await (await import('../core/bench-hdl.js')).giveLoneFolder(P, name) : null;
-      try { await P.writeFile(name, rel, text); } catch (e) { throw toolError(e.message); }
+      // (a PS program: its device's part of the bench too, in the same command, #11686)
+      try { await (Z ? wholeCommand(name, (W) => Z.newPsProgram(W, name, Z.psDevice(pj, rel, bench), rel, text)) : P.writeFile(name, rel, text)); } catch (e) { throw toolError(e.message); }
       if (['module', 'test_bench', 'package', ...DRAWN].includes(type)) await (await import('./drawing-sync.js')).keepSourceLanguage(P, name, rel, choice);   // (its own, #6801)
-      if (type === 'ps') { const { withBoardPs } = await import('../core/zynq-ps.js'); await P.updateProject(name, p => withBoardPs(p, rel)); }
       // a drawing: its HDL file, as the interface gives it (#3184; an empty state diagram or ASM chart has none yet)
       const adopted = DRAWN.includes(type) ? await (await import('./drawing-sync.js')).adoptDrawing(P, name, rel) : null;
       const entry = (await P.readProject(name)).files.find(f => f.path === (adopted?.target || rel));

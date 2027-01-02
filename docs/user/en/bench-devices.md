@@ -105,7 +105,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
 
   ![The uart-avr example's bench in parts and wires, its UART cable selected, its wiring pin by pin](../../images/bench-cable.webp)
 - **A Zynq board** (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7) is one FPGA device with its two sides: its programmable logic, the device's
-  module, and its processing system, a bare-metal C program in the device's `ps/` folder (its Properties' PS program).
+  module, and its processing system, a bare-metal C program in the device's `ps/` folder.
+  **Add Source**, PS Program (Zynq), on the device's row makes one: the first is the program the device runs, and its
+  Properties' PS program chooses another.
   **Compile PS Program** builds it: in the browser edition with clang, nothing to install; with the local server by the
   Arm GNU Toolchain's `arm-none-eabi-gcc`, installed by you. **Run PS Program** loads it over JTAG (the local server's,
   through OpenOCD, installed by you), and Simulate Bench simulates both sides together, the PS's UART on a

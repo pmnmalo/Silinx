@@ -1213,9 +1213,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   its device's folder's `ps/` (`zybo_z7/ps/main.c`, #7200), as any Zynq device's `ps` is on a bench (`<id>/ps/main.c`,
   `core/zynq-ps.js`; a project of before not moved into its folder yet, its `ps/` at its root); the PL's build leaves
   `ps/` out, and Silinx HLS does not take its C, the device's other files in `src/` or at its folder's root (#9683). New Source's PS Program (Zynq) writes one (its starter), the first
-  one the project's `ps`; the Design pane shows it under the PS (Cortex-A9), whose [Import] copies a program's files
-  into `ps/` (its `.c`, `.h`, `.s`, `.S`, `.ld`, #6100; the MCP's `import_source` with `ps`), the first `.c` the `ps` when
-  there is none. Absent: the PS is not used.
+  one the device's `ps`, alone or beside others (#11686); the Design pane shows it under the PS (Cortex-A9), whose [Add Source]'s Import Files copies a program's files
+  into `ps/` (its `.c`, `.h`, `.s`, `.S`, `.ld`, #6100; the MCP's `import_source` with `ps`), the first `.c` the device's `ps` when
+  there is none, alone or beside others (#11686). Absent: the PS is not used.
 * `psMap`, `psFn`, `psEmio` (#9683, #9246), `psMem` (#4692): a lone Zynq board's PS–PL register map, its PL function's source, its PS's EMIO lines and its
   program's memory (`ddr`; none: the on-chip memory), read from its bench's part and
   never written from the project (docs/SPECIFICATION.md).

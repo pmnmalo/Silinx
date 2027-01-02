@@ -7534,8 +7534,11 @@ What is done is marked so; the rest is still to do.
      project has none); a lone Zynq the same, its `ps` (its bench part's) in its device's folder
      (`zybo_z7/ps/main.c`, #7200);
      in the interface (part 2b) the device's Properties' PS program and New PS Program (its starter written when the
-     bench is saved), New Source's PS Program (Zynq) for a lone Zynq (the MCP's new_source `ps`), the Design pane's
-     PS (Cortex-A9) row with its program; a PS's C is never a Silinx HLS source; its program compiled by the user's
+     bench is saved), New Source's PS Program (Zynq), offered for every Zynq device, alone or beside others, as the
+     MCP's new_source `ps` (#11686, `core/zynq-ps-new.js`): its starter in the device's `ps/`, the first one made the device's `ps`
+     in the same command and the same Undo, a later one a file only, a `ps` set already never changed; the Design pane's
+     PS (Cortex-A9) row with its program, its [Add Source] New Source with PS Program chosen and Import Files,
+     whose first `.c` is the device's `ps` by the same rule (the MCP's import_source with `ps`); a PS's C is never a Silinx HLS source; its program compiled by the user's
      arm-none-eabi-gcc (#4687, part 1: Compile PS Program, the MCP's run_process `ps`), its ELF in the on-chip memory;
    - the PS–PL's AXI-Lite register map (done, #4688: the device's `psMap`, not a cable), the Zynq's processor engines as the scheduler's adapters;
    - #4396's soft cores as FPGA devices with the common instruction view.

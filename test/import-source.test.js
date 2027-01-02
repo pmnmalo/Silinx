@@ -60,14 +60,17 @@ test('assignImported: the association of the files written only; a constraints f
   assert.equal(assignImported({ files: [] }, ['f1/constraints/x.ucf'], 'design', [], 'f1').constraints, undefined);
 });
 
-test('#6100 a Zynq PS program\'s files: into ps/ (a single device project\'s, a System node\'s), the single device project\'s first .c its program when it has none, no constraints', () => {
+test('#6100 a Zynq PS program\'s files: into ps/ (a single device project\'s, a System node\'s), the single device project\'s first .c its program when it has none (core/zynq-ps-new.js importedPs), no constraints', async () => {
   assert.equal(importSourcePath('main.c', 'design', null, { ps: true }), 'ps/main.c');
   assert.equal(importSourcePath('ocm.ld', 'sim', 'zybo', { ps: true }), 'zybo/ps/ocm.ld');
   assert.equal(importSourceFile('led.h', new TextEncoder().encode('void led(int);\n'), 'design', null, { ps: true }).path, 'ps/led.h');
   const pj = assignImported({ constraints: 'constraints/top.xdc', files: [] }, ['ps/led.h', 'ps/main.c', 'ps/b.c'], 'design', [], null, { ps: true });
-  assert.deepEqual([pj.ps, pj.constraints], ['ps/main.c', 'constraints/top.xdc']);
-  assert.equal(assignImported({ ps: 'ps/old.c', files: [] }, ['ps/main.c'], 'design', [], null, { ps: true }).ps, 'ps/old.c');
-  assert.equal(assignImported({ files: [] }, ['zybo/ps/main.c'], 'design', [], 'zybo', { ps: true }).ps, undefined);   // (a node's: its Properties')
+  assert.equal(pj.constraints, 'constraints/top.xdc');
+  const { importedPs } = await import('../core/zynq-ps-new.js');
+  const after = async (before, written) => { let now = before; await importedPs({ readProject: async () => now, readFile: async () => { throw new Error('no bench'); }, updateProject: async (n, fn) => { now = fn(now); } }, 'z', written, before, {}); return now.ps; };
+  assert.equal(await after({ board: 'zybo-z7', files: [] }, ['ps/led.h', 'ps/main.c', 'ps/b.c']), 'ps/main.c');
+  assert.equal(await after({ board: 'zybo-z7', ps: 'ps/old.c', files: [] }, ['ps/main.c']), 'ps/old.c');
+  assert.equal(await after({ board: 'zybo-z7', files: [] }, ['ps/led.h']), undefined);
 });
 
 // #7427: a test bench of the bench's own module (src/ at the root of a project in its device's folder) in the root's sim/;

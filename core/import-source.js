@@ -5,7 +5,6 @@
 // MCP tool's.
 import { gateFile, GateError } from './import-gate.js';
 import { reservedError } from './reserved.js';
-import { withBoardPs } from './zynq-ps.js';
 import { CONSTRAINTS_FORMATS } from '../packages/silinx-fpga/src/parts.js';
 import { isName } from './ident.js';
 import { inLibrary, relInNode, RESERVED_NAMES } from './bench-layout.js';
@@ -92,17 +91,15 @@ export function importSourceFile(name, data, role, node = null, { ps = false, de
 
 /** The project's description (`pj`, changed) after the copies (`written`: their paths, in order; `tree`: the project's
  *  files before them): their association, and a constraints file copied the project's constraints when the project's
- *  own is not among its files (not a System node's: `node`, its own, #5873); `ps` (a PS's files, #6100): a Board
- *  project's first .c its PS program when it has none. */
+ *  own is not among its files (not a System node's: `node`, its own, #5873); `ps`: a PS's files (#6100; its program set by
+ *  core/zynq-ps-new.js importedPs). */
 export function assignImported(pj, written, role, tree, node = null, { ps = false } = {}) {
   for (const path of written) {
     if (!node && !ps && isConstraintsFile(path) && !tree.includes(pj.constraints)) pj.constraints = path;
     const e = (pj.files || []).find(x => x.path === path);
     if (e) e.role = role;
   }
-  // (a single device project's PS: its first .c its program when it has none, as New Source's PS Program, #6100)
-  const c = ps && !node ? written.find(p => /\.c$/i.test(p)) : null;
-  return c ? Object.assign(pj, withBoardPs(pj, c)) : pj;
+  return pj;
 }
 
 // A single device's folder read from its project (#7013, roadmap #6906's phase 3: each device's files in its own folder,
