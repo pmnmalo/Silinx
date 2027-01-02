@@ -14,7 +14,7 @@
 // the result or not.
 import { DEPTH_ABC2, abcPlain } from './synth-open.js';
 import { pathEnds } from './synth-open-path.js';
-import { netlistLevels } from './lut-resynth.js';
+import { LogicLoop, netlistLevels } from './lut-resynth.js';
 
 export const BDD_RULE = { leaves: 22, minLevel: 4, orders: 8, rounds: 8, margin: 0.05, tie: 0.05, visits: 5000, growth: 0.08, extraLuts: 16, checks: 512, nodes: 4096, cones: 64 };
 
@@ -120,7 +120,11 @@ function bddVerilog(cells, driver, cone, rank, name, maxNodes = Infinity) {
     return r;
   };
   const val = new Map(cone.leaves.map((b, i) => [b, mk(rank[i], 0, 1)]));
-  const sig = b => (typeof b === 'number' ? val.get(b) : b === '1' ? 1 : 0);
+  const sig = b => {
+    if (typeof b !== 'number') return b === '1' ? 1 : 0;
+    if (!val.has(b)) throw new LogicLoop();   // (read before it is made: the cone goes round a loop)
+    return val.get(b);
+  };
   try {
     for (const b of cone.order) {
       const c = cells[driver.get(b)], t = lutTable(c), xs = lutInputs(c).map(sig);
