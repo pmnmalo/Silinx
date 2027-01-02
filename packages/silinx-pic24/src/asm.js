@@ -209,7 +209,7 @@ function mov(c) {
     return movDto(ops);
   }
   // (WREG in MOV: MOV WREG, f and MOV f, WREG only, as xc16-as, #7910)
-  const [a, d] = ops;
+  const a = ops[0], d = ops.length > 1 ? ops[1] : null;
   if (ops.length === 1 ? a.wreg : (a.wreg && d.kind !== 'expr') || (d.wreg && a.kind !== 'expr')) fail('MOV: WREG only in MOV WREG, f and MOV f, WREG');
   if (ops.length === 1) return [0xbf8000 | (b << 14) | 0x2000 | fOf(c, ops[0])];
   if (a.kind === 'lit') {
@@ -262,18 +262,19 @@ function pushPop(c) {
 }
 
 // the program flow
-function branch(c, target) { const n = (value(target, c.env) - (c.pc + 2)) / 2; if (c.env.pass === 2) range(n, -32768, 32767, 'branch'); return n & 0xffff; }
+const target = (o) => (o.expr == null ? fail('a label or an address expected') : o.expr);   // (a branch's, a call's: no register)
+function branch(c, o) { const n = (value(target(o), c.env) - (c.pc + 2)) / 2; if (c.env.pass === 2) range(n, -32768, 32767, 'branch'); return n & 0xffff; }
 function flow(c) {
   const { ops } = c;
   switch (c.m) {
     case 'BRA':
-      if (ops.length === 2) { const k = BRA_COND[ops[0].expr?.toUpperCase()]; if (k == null) fail(`BRA ${ops[0].expr}: no such condition`); return [0x300000 | (k << 16) | branch(c, ops[1].expr)]; }
+      if (ops.length === 2) { if (ops[0].kind !== 'expr') fail('a condition expected (C, Z, GT…)'); const k = BRA_COND[ops[0].expr.toUpperCase()]; if (k == null) fail(`BRA ${ops[0].expr}: no such condition`); return [0x300000 | (k << 16) | branch(c, ops[1])]; }
       if (isW(ops[0])) return [0x016000 | ops[0].n];
-      return [0x370000 | branch(c, ops[0].expr)];
-    case 'RCALL': return isW(ops[0]) ? [0x012000 | ops[0].n] : [0x070000 | branch(c, ops[0].expr)];
+      return [0x370000 | branch(c, ops[0])];
+    case 'RCALL': return isW(ops[0]) ? [0x012000 | ops[0].n] : [0x070000 | branch(c, ops[0])];
     case 'CALL': case 'GOTO': {
       if (isW(ops[0])) return [(c.m === 'CALL' ? 0x010000 : 0x014000) | ops[0].n];
-      const a = value(ops[0].expr, c.env);
+      const a = value(target(ops[0]), c.env);
       return [(c.m === 'CALL' ? 0x020000 : 0x040000) | (a & 0xfffe), (a >> 16) & 0x7f];
     }
     case 'RETURN': return [0x060000];
@@ -475,9 +476,10 @@ function statement(s, raw, env, put) {
   if (repeated && (NOT_REPEATED.has(mn) || (mn === 'MOV' && sfx.includes('D')))) fail(`${head.toLowerCase()} cannot follow a REPEAT`);
   let out;
   try {
-    // (its operands as its form reads them: one it never reads is one too many, which xc16-as refuses, #8401)
+    // (its operands as its form reads them: one it never reads is one too many, which xc16-as refuses, #8401; one it reads
+    // and has not, missing, #12261)
     const all = rest ? split(rest) : [], read = new Set();
-    const ops = new Proxy(all, { get: (t, k) => { if (typeof k === 'string' && /^\d+$/.test(k)) read.add(+k); return t[k]; } });
+    const ops = new Proxy(all, { get: (t, k) => { if (typeof k === 'string' && /^\d+$/.test(k)) { if (+k >= t.length) fail('an operand is missing'); read.add(+k); } return t[k]; } });
     out = enc({ m: mn, sfx: sfx.filter((x) => x !== 'W'), wide: sfx.includes('W'), ops, env, pc: env.pc });
     const used = read.size ? Math.max(...read) + 1 : 0;
     if (all.length > used) fail(`${all.length - used === 1 ? 'one operand' : `${all.length - used} operands`} too many, its form takes ${used} (xc16-as refuses it)`);

@@ -4891,7 +4891,8 @@ below 0x8000) are known by name (#10685), and a program whose data leaves the st
 linker refuses it. New Source's Assembly sets the stack by these two names and turns the watchdog off. Its words are XC16's, word
 for word (`.org` an offset from the code's start, `.align`'s fill NOPs, `tblpage()` of a label, `clr WREG`), and it refuses
 what xc16-as refuses after a REPEAT, and an operand more than an instruction's form takes (`cp w1, w2, w3`: `one operand too
-many, its form takes 2 (xc16-as refuses it)`, #8401), never ignoring it, and a suffix a mnemonic or its form does not take,
+many, its form takes 2 (xc16-as refuses it)`, #8401), never ignoring it, one fewer (`cp w0`: `an operand is missing`, #12261),
+and a suffix a mnemonic or its form does not take,
 as xc16-as reads them (#8744): its mnemonic ends at a space or a comma (`add.b, w1, w2, w3`, `push.s,`; a comma after a space,
 or a second one, refused: ``rest of line ignored; first ignored character is `,'``), a suffix the mnemonic does not take is
 xc16-as's `Invalid mnemonic: 'add.q'` (none but .B or .W, except as XC16 has it: DAW .B only, DIV .S, .U, .SW, .SD, .UW or .UD

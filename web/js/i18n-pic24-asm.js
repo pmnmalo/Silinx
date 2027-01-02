@@ -10,6 +10,9 @@ const PIC24_ASM_PT = {
   'no value': 'falta o valor',
   'a division by 0': 'uma divisão por 0',
   // operands
+  'an operand is missing': 'falta um operando',
+  'a label or an address expected': 'esperava-se uma etiqueta ou um endereço',
+  'a condition expected (C, Z, GT…)': 'esperava-se uma condição (C, Z, GT…)',
   'a register expected': 'esperava-se um registo',
   'a register or an indirect operand expected': 'esperava-se um registo ou um operando indireto',
   'a file register expected': 'esperava-se um endereço da memória de dados (f)',
