@@ -239,6 +239,27 @@ end process;
 end;`), ["1", "10", "07", "1100", "1010", "1001", "0101", "10"]);
 });
 
+test('#12270 qualified, string\'("1"), through a constant, of H, L and X alone, and joined to another', () => {
+  assert.deepEqual(run(`entity tb is end;
+architecture a of tb is
+function bad(b : bit) return string is begin if b = '1' then return "1"; end if; return "0"; end;
+function q(b : bit) return string is begin if b = '1' then return string'("1"); end if; return string'("0"); end;
+function c(b : bit) return string is constant one : string := "1"; constant zero : string := "0"; begin if b = '1' then return one; end if; return zero; end;
+function hx(b : bit) return string is begin if b = '1' then return "X"; end if; return "L"; end;
+function w(b : bit) return string is begin if b = '1' then return "HL"; end if; return "high"; end;
+function t(b : bit) return string is begin return "1" & "A"; end;
+function qq(k : integer) return string is begin if k = 0 then return string'("01"); elsif k = 1 then return string'("x"); elsif k = 2 then return string'("0" & "1"); end if; return string'("zz-"); end;
+begin
+process begin
+wait for 1 ns;
+report "bad " & bad('1') & " " & bad('0'); report "q " & q('1') & " " & q('0'); report "c " & c('1') & " " & c('0'); report "hx " & hx('1') & " " & hx('0'); report "w " & w('1') & " " & w('0'); report "t " & t('1');
+for k in 0 to 3 loop report qq(k); end loop;
+if q('1') = "1" then report "eq"; end if;
+wait;
+end process;
+end;`), ['bad 1 0', 'q 1 0', 'c 1 0', 'hx X L', 'w HL high', 't 1A', '01', 'x', '01', 'zz-', 'eq']);
+});
+
 test('#12196 a variable with the range of one that goes either way is refused, in Portuguese too', () => {
   const message = "the range of 'x', a string numbered upwards or downwards as it runs, is not supported here";
   assert.deepEqual([...new Set(hdlCheck({ path: 't.vhd', sources: sources(HEAD + `function m(k : integer) return string is variable u : string(3 to 5) := "ups"; variable w : string(8 downto 6) := "dwn"; begin if k = 0 then return u; elsif k = 1 then return w; end if; return "z"; end;
