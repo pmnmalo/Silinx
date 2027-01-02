@@ -279,6 +279,13 @@ function bindReturn(E, s, loc) {
   return { k: 'ret', value: v && E.lang === 'verilog' && E.retT?.kind === 'str' ? stringOf(v) : v, loc };   // (a string function's: its text, #8812)
 }
 
+// whether a VHDL choice's range, lo to hi or lo downto hi, is a null one, 3 to 1, which covers no value (IEEE 1076-1993 3.1, 8.8; #12263)
+function nullRange(E, lo, hi, dir, loc) {
+  if (E.lang !== 'vhdl' || !dir || !isConstNode(lo) || !isConstNode(hi)) return false;
+  const [a, b] = [lo, hi].map(n => V.toNum(constOf(E, n, loc)));
+  return dir === 'downto' ? a < b : a > b;
+}
+
 function bindCase(E, s, loc) {
   const sel = bindExpr(E, s.expr, null, loc);
   if (E.lang === 'vhdl' && sel.t.kind === 'logic' && !caseStatic(E, s.expr)) {
@@ -287,17 +294,17 @@ function bindCase(E, s, loc) {
   const choicesOf = it => it.choices.flatMap(ch => {
     if (ch.range) {
       const r = ch.range;
-      if (r.of) { const er = evalRange(E, r); return { range: { lo: cI(er.left), hi: cI(er.right) } }; }
+      if (r.of) { const er = evalRange(E, r); return E.lang === 'vhdl' && er.isNull ? [] : { range: { lo: cI(er.left), hi: cI(er.right) } }; }
       const lo = bindExpr(E, r.left, enumOf(sel.t), loc), hi = bindExpr(E, r.right, enumOf(sel.t), loc);
       if (E.lang === 'vhdl' && [sel, lo, hi].every(n => n.t.kind === 'logic' && n.t.w === 1) && isConstNode(lo) && isConstNode(hi)) {
         return logicValues(constOf(E, lo, loc), constOf(E, hi, loc), r.dir === 'downto').map(val => ({ k: 'c', val, t: lo.t }));
       }
-      return { range: { lo, hi } };
+      return nullRange(E, lo, hi, r.dir, loc) ? [] : { range: { lo, hi } };
     }
     return bindExpr(E, ch, sel.t, loc);
   });
   if (E.turn && isConstNode(sel)) { const taken = turnCase(E, s, sel, choicesOf); return taken ? bindStmt(E, taken, loc) : { k: 'null', loc }; }
-  const items = s.items.map(it => ({ choices: choicesOf(it), body: bindStmt(E, it.body, loc) }));
+  const items = s.items.map(it => ({ choices: choicesOf(it), body: bindStmt(E, it.body, loc) })).filter(it => it.choices.length);   // (none: null ranges alone)
   if (E.lang === 'verilog') {
     // the case expression and the items are sized with each other, signed only when all are
     // (IEEE 1364-2005 9.5)
