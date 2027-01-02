@@ -26,19 +26,18 @@ function componentsNode() {
 
 // About's paragraphs (#6329): what Silinx is, the Systems' clause too (in every build, #9159), each a
 // text node of its own (translated one by one, web/js/i18n-general.js)
-const ABOUT_LAB = 'A digital and embedded systems lab for teaching, from logic gates on a breadboard to a design on a real board: VHDL and Verilog designs, or circuits with no device at all; schematics, FSM and ASM charts, truth tables and Karnaugh maps, Petri nets and breadboard circuits, each tried live and making its HDL; module and test bench wizards; simulation with waveforms; each design tried on its board; FPGA builds with the Silinx toolchain (Spartan-3E, Spartan-6, iCE40, ECP5, Gowin, GateMate, 7-series and Zynq) or, optionally, with AMD Vivado and Intel Quartus; processor boards: Arduino, Raspberry Pi Pico, ESP32, PIC24 and the Zynq\'s Cortex-A9;';
+const ABOUT_LAB = 'A digital and embedded systems lab for teaching, from logic gates on a breadboard to a design on a real board: VHDL and Verilog designs, or circuits with no device at all; schematics, FSM and ASM charts, truth tables and Karnaugh maps, Petri nets and breadboard circuits, each tried live and making its HDL; module and test bench wizards; simulation with waveforms; each design tried on its board; FPGA builds with the Silinx toolchain (Spartan-3E, Spartan-6, iCE40, ECP5, Gowin, GateMate, 7-series and Zynq); processor boards: Arduino, Raspberry Pi Pico, ESP32, PIC24 and the Zynq\'s Cortex-A9;';
 const ABOUT_SYSTEMS = ' several boards linked on one bench, simulated and tried together;';
 const ABOUT_PROGRAM = ' the board programmed from the browser over USB too.';
-const ABOUT_TOOLS = 'Synthesis, place & route and bitstream generation use the Silinx toolchain (Yosys, nextpnr and Silinx\'s bitstream writers; icepack, ecppack and gmpack for the iCE40, ECP5 and GateMate), or, if installed, Xilinx ISE 14.7, AMD Vivado or Intel Quartus. Xilinx, ISE, ISim, iMPACT, Spartan and Vivado are trademarks of AMD; Quartus is Intel\'s; Silinx is an independent project, not affiliated with or endorsed by AMD or Intel.';
+const ABOUT_TOOLS = 'Synthesis, place & route and bitstream generation use the Silinx toolchain (Yosys, nextpnr and Silinx\'s bitstream writers; icepack, ecppack and gmpack for the iCE40, ECP5 and GateMate). Xilinx, ISE, ISim, iMPACT, Spartan and Vivado are trademarks of AMD; Quartus is Intel\'s; Silinx is an independent project, not affiliated with or endorsed by AMD or Intel.';
 const aboutText = () => [ABOUT_LAB, ABOUT_SYSTEMS, ABOUT_PROGRAM];
 // the browser edition's toolchain (#8556: no Toolchain Settings there): the families the Silinx toolchain implements, from the
-// device database (filled in when it answers), and where Vivado and Quartus run
+// device database (filled in when it answers)
 function aboutToolchainRow() {
   const families = h('span', { 'data-no-i18n': '' });
   (S.devices ? Promise.resolve(S.devices) : api.devices()).then(db => { S.devices ||= db; families.textContent = ` ${supportedFamilies(db).silinx.join(', ')}.`; }).catch(() => {});
   return h('tr', { class: 'about-toolchain' }, h('td', { style: { paddingRight: '10px', verticalAlign: 'top', fontWeight: 'bold' } }, 'Toolchain:'),
-    h('td', {}, h('div', { class: 'tc-supported' }, h('b', {}, 'Silinx toolchain:'), families),
-      h('div', { class: 'hint' }, 'The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).')));
+    h('td', {}, h('div', { class: 'tc-supported' }, h('b', {}, 'Silinx toolchain:'), families)));
 }
 
 export function aboutDialog() {
@@ -49,7 +48,6 @@ export function aboutDialog() {
       h('div', {}, h('div', { style: { fontSize: '16px', fontWeight: 'bold' } }, PRODUCT_FULL), h('div', {}, `Version ${VERSION}`),
         // what Silinx is (#6329, as the README and the user's guide say it, #6131); Systems only where the build has them
         h('p', {}, ...aboutText()),
-        h('p', { style: { fontStyle: 'italic' } }, 'Silinx was developed for educational purposes, specifically to support the teaching of Digital Systems, because AMD/Xilinx discontinued support for Xilinx ISE a long time ago.'),
         h('table', { class: 'about-info', style: { borderSpacing: '0 3px', margin: '6px 0 10px' } },
           h('tr', {}, h('td', { style: { paddingRight: '10px', verticalAlign: 'top', fontWeight: 'bold' } }, 'Project:'),
             h('td', {}, link(`https://github.com/${REPOSITORY}`, `github.com/${REPOSITORY}`))),
