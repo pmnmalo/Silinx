@@ -248,11 +248,14 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
   const gone = kind === 'deleted';
   const ed = d.editor || d.fileText;   // (a text editor's, or I/O Pin Planning's model of its file, #5788)
   let text = null;
-  const left = () => d.closed || (d.project && S.project?.name !== d.project);   // (its project left meanwhile, #9391)
+  // (its project left meanwhile, #9391; its file renamed or deleted by an editor: another program's change of it goes where the file is now,
+  // core/collab-late.js, never into this editor, where it would be taken for the owner's own, #12001)
+  const left = () => d.closed || (d.project && S.project?.name !== d.project) || (!gone && !!d._went);
   if (left()) return;
   // (#12001: the owner's document of a file an editor renamed or deleted: what is typed or drawn in it and not in the shared one is put
   // where the file is now, or in a .late one, and said, core/collab-late.js; nothing left to ask)
-  if (gone && by && d._went) { d._went.typed(); d.dirty = false; }
+  if (gone && !by) collab.removed?.(path);   // (an editor's rename or deletion of it, told by the disk's watch first: a tab opened as it was made)
+  if (gone && d._went) { d._went.typed(); d.dirty = false; }
   // (a project shared live, #9516: a line of an editor's that comes while the file is read is in this editor, and may be
   // on the disk already: `before` is this editor's text without it; saved meanwhile, the file read again)
   const before = ed?.getValue();
@@ -291,8 +294,9 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
     if (d._keptOver === text) { letGo(d); await keepEditors(d); return; }
     // (not saved over the disk's while the user chooses)
     clearTimeout(d._autosave);
-    // (given back once the last question about it is answered: an editor's deletion may be asked while this one is still on the screen)
-    const mute = d._mute ??= { save: d.save, n: 0 };
+    // (given back once the last question about it is answered: an editor's deletion may be asked while this one is still on the screen;
+    // held by an editor's rename of it that waits too: by whichever ends last, #12285)
+    const mute = d._mute ??= { save: d._went?.save ?? d.save, n: 0 };
     mute.n++;
     d.save = null;
     let keep, asked = ed?.getValue();
@@ -314,7 +318,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
       // (the disk's as it is at the answer, not as it was read for the question: a line written there meanwhile is in it,
       // #11393; deleted meanwhile: told next)
       if (!keep && !gone && !left()) text = await readNow(d, path).catch(() => text);
-    } finally { if (!--mute.n) { d.save = mute.save; delete d._mute; } }
+    } finally { if (!--mute.n) { if (d._went) d._went.save = mute.save; else d.save = mute.save; delete d._mute; } }
     if (left()) return;
     if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text;
       // (taken back to what it was while it was asked: kept all the same, over the disk's)
