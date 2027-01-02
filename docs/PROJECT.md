@@ -1485,7 +1485,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   until that clock is locked (vga_sync.vhd's counters, the pulses and the colour); every other board's
   project is the example's; Design Properties and Change… put it in, change it for another family's or take it away with the
   board and say so, and leave both files as they are when the user changed one there), and in the
-  Preferred Language the user set (by default Settings ▸ Device Languages' FPGA one, #7192): its drawings follow it, their
+  Preferred Language the user set (by default Settings ▸ Device Languages' FPGA one, #7192,
+  taken from that dialog's OK on, every kind's, its save ended or not, and back to the ones before if the save is refused, #12214): its drawings follow it, their
   HDL made again in it, its HDL written by hand stays as the example has it, a VHDL file in the example's own standard
   (its files entry's `vhdlStandard`, #6801), and the console says it (`core/example-language.js` exampleInLanguage:
   "<project>: made from the example <example> in <language>, the project's Preferred Language (the example's own:

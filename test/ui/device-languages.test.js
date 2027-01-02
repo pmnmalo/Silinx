@@ -1,6 +1,8 @@
 // UI (#7192): Settings ▸ Device Languages… (web/js/device-languages.js): each kind of device's language chosen, kept by
 // the server (config.json's `languages`, as the MCP's set_device_languages), said in the console; a board placed on a
-// bench in the Circuit editor takes its kind's on its part; in Portuguese.
+// bench in the Circuit editor takes its kind's on its part; in Portuguese. A save refused: its error, the languages kept
+// before back; two OKs, the second while the first is being saved: one save after the other, the first's refusal not
+// undoing the second (#12214).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -43,4 +45,64 @@ uiTest('#7192 Settings ▸ Device Languages…: chosen, kept by the server, said
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
   await env.server.api('PUT', '/api/toolchain', { languages: { fpga: 'vhdl-93', python: 'micropython', c: 'c' } });
+});
+
+uiTest('#12214 Device Languages: a save refused says so and puts the languages back; a second OK meanwhile is kept, the first refused or not', E, async (page) => {
+  // (each save held until answered: kept by the server, or refused)
+  await page.eval(() => {
+    const real = window.__realFetch = window.fetch;
+    window.__saves = [];
+    window.fetch = (...a) => (a[1]?.method === 'PUT' && /\/api\/toolchain/.test(String(a[0]))
+      ? new Promise((done) => window.__saves.push({ keep: () => done(real(...a)), refuse: (error) => done(new Response(JSON.stringify({ error }), { status: 500, headers: { 'Content-Type': 'application/json' } })) }))
+      : real(...a));
+  });
+  const choose = async (v) => {
+    await page.eval(() => { import('/js/device-languages.js').then((m) => m.deviceLanguagesDialog()); });
+    await page.waitFor(() => document.querySelector('.device-languages-dialog select[data-kind=python]'), [], { what: 'the dialog' });
+    await page.eval((x) => { document.querySelector('.device-languages-dialog select[data-kind=python]').value = x; }, v);
+    await page.dialogButton('OK');
+    await page.waitNoDialog();
+  };
+  const now = () => page.eval(async () => (await (await import('/js/device-languages.js')).deviceLanguages()).python);
+  const server = async () => (await env.server.api('GET', '/api/toolchain')).config.languages?.python ?? 'micropython';
+  const saves = (n) => page.waitFor((k) => window.__saves.length === k, [n], { what: `${n} saves asked for` });
+  const said = async () => (await page.consoleText()).split('\n').filter((l) => /Device [Ll]anguages:|WARNING|ERROR/.test(l));
+  const before = (await said()).length;
+  try {
+    // one save, refused
+    await choose('c');
+    await saves(1);
+    assert.equal(await now(), 'c');
+    await page.eval(() => window.__saves[0].refuse('the disk is full'));
+    await page.waitConsole(/^ERROR: Device Languages: the disk is full$/m);
+    assert.equal(await now(), 'micropython');
+    assert.equal(await server(), 'micropython');
+    // a second OK while the first is being saved, the first then refused: the second's stays
+    await choose('c');
+    await saves(2);
+    await choose('circuitpython');
+    assert.equal(await page.eval(() => window.__saves.length), 2);   // (the second waits for the first)
+    await page.eval(() => window.__saves[1].refuse('the disk is full again'));
+    await saves(3);
+    assert.equal(await now(), 'circuitpython');
+    await page.eval(() => window.__saves[2].keep());
+    await page.waitConsole(/^Device languages: FPGA VHDL-93, MicroPython boards CircuitPython, C boards C\.$/m);
+    assert.equal(await now(), 'circuitpython');
+    assert.equal(await server(), 'circuitpython');
+    // both refused: back to the last ones kept, not to the first OK's
+    await choose('c');
+    await saves(4);
+    await choose('micropython');
+    await page.eval(() => window.__saves[3].refuse('one'));
+    await saves(5);
+    await page.eval(() => window.__saves[4].refuse('two'));
+    await page.waitConsole(/^ERROR: Device Languages: two$/m);
+    assert.equal(await now(), 'circuitpython');
+    assert.equal(await server(), 'circuitpython');
+    assert.deepEqual((await said()).slice(before), ['ERROR: Device Languages: the disk is full', 'ERROR: Device Languages: the disk is full again',
+      'Device languages: FPGA VHDL-93, MicroPython boards CircuitPython, C boards C.', 'ERROR: Device Languages: one', 'ERROR: Device Languages: two']);
+  } finally {
+    await page.eval(() => { window.fetch = window.__realFetch; });
+    await env.server.api('PUT', '/api/toolchain', { languages: { fpga: 'vhdl-93', python: 'micropython', c: 'c' } });
+  }
 });
