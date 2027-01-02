@@ -10,13 +10,14 @@
 import * as V from './values.js';
 import { walk } from './bound-walk.js';
 import { MAX_BITS, MAX_ELEMENTS, constMessage, walkItems, widthMessage } from './util.js';
+import { ownBounds, strBounds, stringFor } from './vhdl-strings.js';
 import { evalE, newBudget, runSync, exec, strToVal } from './interp.js';
 import { addArchitecture, configurationErrors, usedArchitectures } from './architectures.js';
 import { purityErrors } from './vhdl/purity.js';
 import { declaredNames, interfaceNames, labelErrors, declarationErrors } from './vhdl/labels.js';
 import {
   BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, ofPrefix, packedElem, partNode, positional, sliceNode, pickOverload } from './elab-expr.js';
-import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js';
+import { atEntry, bindBlock, cI, runString, stringChar, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, portStarts, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
@@ -301,7 +302,7 @@ export function usesScope(ctx, mod, lang) {
 
 // ---------------------------------------------------------------- declarations
 export function bindDecl(E, d) {
-  switch (d.kind) {
+  switch (runString(E, d) ? null : d.kind) {   // (null: a string of a length known as it runs, made there, #12171)
     case 'class': case 'classfwd': return svClasses(ElabError, d.loc).declareClass(E, d);   // (SystemVerilog's, #8804)
     case 'type': {
       if (d.type.kind === 'enum') {
@@ -326,7 +327,7 @@ export function bindDecl(E, d) {
       let t = d.type ? elabType(E, d.type, true) : null;
       if (d.specparam) E.ctx.specparams = true; else refuseSpecparam(E, d.value, d.loc);   // (#11232)
       let n = bindExpr(E, d.value, t, d.loc);
-      if (t?.partial) t = settled(t, n.t, `the constant '${d.name}'`, d.loc);   // (#11966)
+      t = t?.partial ? settled(t, n.t, `the constant '${d.name}'`, d.loc) : t && stringFor(t, n.t);   // (#11966, #12140)
       if (E.entry && !isConstNode(n)) { atEntry(E, d, t && !t.unconstrained && !t.signedOnly ? t : n.t, true); return; }
       if (t?.signedOnly) n = signedOnly(n);
       else if (E.lang === 'verilog' && t && t.kind !== 'str') { n = strVec(E, n); ctxSize(n, t.w); }   // (a string's: its text)
@@ -532,7 +533,7 @@ function typeOf(E, ts) {
     case 'string': {
       if (!ts.range) return STR;
       const r = evalRange(E, ts.range);
-      return { ...STR, slen: rangeLen(r) };
+      return { ...STR, slen: rangeLen(r), ...ownBounds(r) };
     }
     case 'character': return ts.range ? ranged(E, CHAR, ts.range) : CHAR;
     case 'vif': return svClasses(ElabError, ts.loc).vifType(E, ts);   // (a virtual interface, #8836)
@@ -629,7 +630,7 @@ function evalRange0(E, r, at) {
     const t = n.t;
     // a string of a known length (a constant's, string(1 to n)): 1 to its length (#2548)
     const slen = t.kind !== 'str' ? null : t.slen ?? (n.k === 'c' && typeof n.val?.str === 'string' ? n.val.str.length : null);
-    if (slen !== null) return r.reverse ? { left: slen, right: 1, desc: true } : { left: 1, right: slen, desc: false };
+    if (slen !== null) { const [a, b] = strBounds({ ...t, slen }); return r.reverse ? { left: b, right: a, desc: !t.sdesc } : { left: a, right: b, desc: !!t.sdesc }; }
     if (t.kind === 'str') throw new ElabError("'range of a string is not supported (use std_logic_vector)", r.of.loc);
     return r.reverse ? { left: t.right, right: t.left, desc: !t.desc, ix: t.ix } : { left: t.left, right: t.right, desc: t.desc, ix: t.ix };
   }

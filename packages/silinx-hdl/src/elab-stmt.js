@@ -18,6 +18,8 @@ import {
   BIT, BOOL, ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, constOf, containsKind, ctxSize, defaultValue, diag, evalRange, fitVal, fold, isConstNode,
   lroot, packageScope, probeCtx, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, vecT, vsize, walk
 } from './elaborate.js';
+import { openRange, wholeRun } from './elab-bounds.js';
+export { runString } from './elab-bounds.js';
 
 // ---------------------------------------------------------------- statements
 // A VHDL case's selector of a vector type: its subtype is not locally static (VHDL-93 10.8, XST's HDLCompiler:803,
@@ -105,7 +107,7 @@ function bindStmts(E, stmts, loc) {
 
 export const bindBlock = (E, stmts, loc) => ({ k: 'blk', stmts: bindStmts(E, stmts, loc), loc });
 
-function bindStmt(E, s, ploc) {
+export function bindStmt(E, s, ploc) {
   const loc = s.loc || ploc;
   try {
     return bindStmt0(E, s, loc);
@@ -223,7 +225,7 @@ function bindAssign(E, s, loc) {
   if (s.target.op === 'stream') return svClasses(ElabError, loc).bindUnstream(E, s, loc);   // ({>> {a, b}} = e, #8665)
   const aw = E.lang === 'verilog' && s.target.op === 'index' ? assocWrite(E, s, loc) : null;   // (m[k] = v of an associative array, #8782)
   if (aw) return aw;
-  const target = bindLvalue(s.target.op === 'index' ? { ...E, charOf: s.target } : E, s.target, loc);
+  const target = wholeRun(bindLvalue(s.target.op === 'index' ? { ...E, charOf: s.target } : E, s.target, loc));
   if (target.k === 'chr' && E.lang === 'verilog') return putChar(E, s, target, loc);
   // (others => v) into a slice of run-time bounds: v into each of its elements (#11)
   const evMsg = () => `event '${target.name}' is triggered by -> ${target.name}: it is not assigned another event or null`;
@@ -394,6 +396,7 @@ export function vhdlMech(E, s) {
 }
 
 function evalRangeDyn(E, r, loc) {
+  r = openRange(E, r);
   if (r.of) {
     const own = E.lang === 'vhdl' && !(r.of.op === 'ref' && E.sc.lookup(r.of.name)?.kind === 'type') && !(r.of.name && stdTypeName(r.of.name)) && ownRange(bindExpr(E, r.of, null, loc), r.reverse);
     if (own) return own;   // (a parameter's of a run-time length, #10694)
@@ -538,6 +541,8 @@ function taskNode(E, s, decl, fn, args, sigActuals, loc) {
     if (!a || !fn.params[k] || fn.params[k].t.kind === 'str') return;
     ctxSize(args[k] = strVec(E, a), fn.params[k].t.w || a.t.w);   // (sized by its parameter, as a function's, #9285)
   });
+  // (an out string given a slice of bounds known as it runs, #12182: its length and its bounds are the slice's)
+  outTargets.forEach((a, k) => { if (a && !args[k] && fn.params[k]?.t?.open) args[k] = a; });
   const node = { k: 'task', fn, args, outTargets, loc, file: E.file };
   // signals passed to `signal` parameters of mode in / inout are read by the call
   if (sigActuals) node.sigReads = sigActuals.flatMap((a, k) => (a && decl.params[k].dir !== 'out' ? [a.rv] : []));
