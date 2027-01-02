@@ -614,7 +614,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **VHDL-2008's `minimum` and `maximum` of two vectors of different lengths** (#12262): of `unsigned` or `signed`, compared as numbers, the result is as long as
   the longer, a slice's whose length is known at run time only (`b(n downto 0)`) too, and an integer beside one is first cut to its length, as numeric_std does:
   `maximum(20, b)` of four bits compares 4. Of `std_logic_vector` or `bit_vector` they are an error, and so is such a slice: the language gives back one of the two,
-  whose length would depend on the values. With `numeric_std_unsigned` too, for now (#12267).
+  whose length would depend on the values. With `numeric_std_unsigned`, a `std_logic_vector`'s are as an `unsigned`'s.
+* **VHDL-2008's `numeric_std_unsigned`** (#12267): a `std_logic_vector` is a number to `=` and `/=`, as an `unsigned` is to numeric_std's: two of different lengths are
+  equal when their numbers are (`"10" = "0010"`), and none is equal to one with an unknown bit. A `bit_vector` is not: two of different lengths are never equal.
 * **numeric_std's `/`, `mod` and `rem` of a vector and an integer** (#11206, `packages/silinx-hdl/src/elab-division.js`)
   are the package's when the integer does not fit the vector: computed at the wider of the two widths, the result then
   of the vector's (a signed one keeps its sign bit, as `resize`), so `e(1 downto 0) mod 5` is `e(1 downto 0)`, not 0.

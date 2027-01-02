@@ -43,7 +43,7 @@ export function divisionByInteger(E, o, a, b) {
   const vec = a.t.kind === 'logic' ? a : b, int = vec === a ? b : a;
   if (vec.t.kind !== 'logic' || int.t.kind !== 'int') return null;
   // (std_logic_unsigned and std_logic_signed have no division: as it was)
-  if (E.slvArith && vec.t.mark === 'std_logic_vector') return null;
+  if (E.slvArith && E.slvArith !== 'numeric' && vec.t.mark === 'std_logic_vector') return null;
   const s = !!vec.t.s, w = vec.t.w, [lo, hi] = spanOf(int);
   // (a negative one beside an unsigned is no natural: an error of the design, not counted)
   const need = s ? 1 + Math.max(bitsOf(lo), bitsOf(hi)) : hi < 0 ? 0 : bitsOf(hi);

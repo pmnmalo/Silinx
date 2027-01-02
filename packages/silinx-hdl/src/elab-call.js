@@ -143,7 +143,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     // std_logic_arith's, std_logic_unsigned's and std_logic_signed's (#11149): the count unsigned, whatever its type; shr of a signed
     // value, or of a std_logic_vector in std_logic_signed, brings in its leftmost bit
     case 'shl': case 'shr': {
-      if (!E.arith && !E.slvArith) throw new ElabError(`'${name}' is not declared`, loc);
+      if (!E.arith && (!E.slvArith || E.slvArith === 'numeric')) throw new ElabError(`'${name}' is not declared`, loc);
       const a = A(0), b = A(1), s = a.t.s || ((!!a.t.mark || openSigned(a)) && E.slvArith === 'signed'), t = { ...vecT(a.t.w, s), ...(a.t.mark ? { mark: a.t.mark } : {}) };
       if (a.t.kind !== 'logic' || b.t.kind !== 'logic') throw new ElabError(`${name}: the value and the count are vectors`, loc);
       if (hasLength(a) || hasLength(b)) noLength(name, loc);
@@ -379,7 +379,7 @@ export function argType(n) {
 export function vectorRule(E, a, b) {
   const t = [a, b].filter(x => x.t.kind === 'logic' && !untyped(x)).map(argType).find(Boolean);
   if (!t && E.slvArith === 'signed' && [a, b].some(x => x.t.kind === 'logic' && x.t.s)) return 'arith';   // (a literal beside an integer, #11670)
-  return !t || (t.mark && !E.slvArith) ? null : t.mark || E.arith ? 'arith' : true;
+  return !t || (t.mark && !E.slvArith) ? null : (t.mark && E.slvArith !== 'numeric') || E.arith ? 'arith' : true;
 }
 
 export const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');
