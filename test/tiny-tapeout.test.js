@@ -218,7 +218,7 @@ for (const lang of ['Verilog', 'VHDL']) for (const async_ of [false, true]) test
 const resetLine = p => file(p, 'README.md').split('\n').find(l => l.startsWith('- **Reset:**'));
 const taken = (name, high, why) => `Port <${name}> is taken as a reset active ${high ? 'high' : 'low'}, ${why}. If it is active ${high ? 'low' : 'high'}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}; if it is no reset, on another pin. Connected wrongly, the design stays in reset for ever.`;
 const guess = (name, high) => taken(name, high, 'which the design does not show');
-const ask = (name, high) => `Choose the pin of ${name}: the design shows a reset active ${high ? 'high' : 'low'}, its name suggests active ${high ? 'low' : 'high'}. Active low, it goes on rst_n; active high, on rst_n, inverted. Connected wrongly, the design stays in reset for ever.`;
+const ask = (name, high, shown = true) => `Choose the pin of ${name}: ${shown ? 'in the design it looks like' : 'the design does not show its level, the check took it as'} a reset active ${high ? 'high' : 'low'}, and its name suggests active ${high ? 'low' : 'high'}. Look in the source: active low, it goes on rst_n; active high, on rst_n, inverted. Connected wrongly, the design stays in reset for ever.`;
 const shown = (name, high) => `Port <${name}> is a reset active ${high ? 'high' : 'low'}: at that level it sets registers that it does not set at the other.`;
 const other = (name, high) => taken(name, !high, 'but the design shows the other level');
 const nameSays = (name, high) => /_n$/.test(name) !== high;
@@ -227,7 +227,8 @@ const PIN = high => (high ? '!rst_n' : 'rst_n');
 function answered(plan, name, high, fields = {}) {
   const first = projectOf(plan, { ...WHO, ...fields });
   if (nameSays(name, high)) { assert.deepEqual(first.errors, []); return first; }
-  assert.deepEqual([first.errors, first.files, defaultPins(plan).ask, defaultPins(plan).pins[name]], [[ask(name, high)], [], [{ name, high, ...(plan.resets.length ? { sure: true } : {}) }], undefined]);
+  const isShown = [...plan.resets, ...plan.levels].find(l => l.name === name).sure !== false;
+  assert.deepEqual([first.errors, first.files, defaultPins(plan).ask, defaultPins(plan).pins[name]], [[ask(name, high, isShown)], [], [{ name, high, shown: isShown }], undefined]);
   return projectOf(plan, { ...WHO, ...fields, pins: { ...fields.pins, [name]: PIN(high) } });
 }
 /** A register that follows its input d, and its reset `name`, of either level, in step with the clock or not. */
@@ -270,18 +271,19 @@ for (const lang of ['verilog', 'vhdl']) test(`#12265 a ${lang} design whose regi
 });
 
 test('#12265 the other pin, chosen by hand or kept from another export: said, and it is so: the design stays in reset', () => {
-  for (const high of [true, false]) for (const src of [REG.verilog('reset', high), REG.verilog('reset', high, false, ' = 0', 'q | d')]) {
+  // (the second, a latch: it comes to rest at 1 by running, so that its level is the check's and not shown)
+  for (const high of [true, false]) for (const [src, said] of [[REG.verilog('reset', high), other('reset', high)], [REG.verilog('reset', high, false, ' = 0', 'q | d'), guess('reset', !high)]]) {
     const { plan } = run(src, 'm'), p = projectOf(plan, { ...WHO, pins: { reset: PIN(!high) } });
     assert.equal(plan.resets.length + plan.levels.length, 1);
-    assert.deepEqual([p.warnings, p.notes[0]], [[other('reset', high)], other('reset', high)]);
-    assert.ok(resetLine(p).endsWith(` **\`reset\` ${other('reset', high).slice(13)}**`), resetLine(p));
+    assert.deepEqual([p.warnings, p.notes[0]], [[said], said]);
+    assert.ok(resetLine(p).endsWith(` **\`reset\` ${said.slice(13)}**`), resetLine(p));
     assert.deepEqual([inAndOut(p), inAndOut(answered(plan, 'reset', high))], [[1, 0], [0, 1]]);
     // (off the reset pin, nothing to say of it)
     assert.deepEqual(projectOf(plan, { ...WHO, pins: { reset: 'ui[7]' } }).warnings, []);
   }
 });
 
-// Fourteen designs, most of which set registers by running too (the rest of a timer): what the first cycles show is the reset's. q ends at 1
+// Fourteen designs, most of which set registers by running too (the rest of a timer): a level is stated only when it is the reset's. q ends at 1
 // once they run, the inputs at 1, and never while they stay in reset.
 const RUNS = {
   'a register': ['input d, output reg q', 'q <= 0;', 'q <= d;'],
@@ -319,15 +321,38 @@ for (const [what, [ports, reset, runs, more = '', kind = '']] of Object.entries(
     const outputs = { q: 'uo[0]', ...Object.fromEntries(r.plan.ports.filter(p => p.dir === 'out' && p.name !== 'q').flatMap(p => p.bits).map((b, i) => [b, `uo[${i + 1}]`]).filter(([, p]) => p !== 'uo[8]')) };
     const levels = [...r.plan.resets, ...r.plan.levels];
     if (levels.length) {
-      assert.deepEqual([levels.length, levels[0].name, levels[0].high, levels[0].sure ?? true], [1, name, high, true], label);
+      assert.deepEqual([levels.length, levels[0].name, levels[0].high], [1, name, high], label);
       const p = answered(r.plan, name, high, { pins: outputs });
-      assert.deepEqual([p.errors, p.warnings, ends(p)], [[], [], 1], label);
+      assert.deepEqual([p.errors, p.warnings, ends(p)], [[], levels[0].sure === false ? [guess(name, high)] : [], 1], label);
       assert.notEqual(ends(projectOf(r.plan, { ...WHO, pins: { ...outputs, [name]: PIN(!high) } })), 1, `${label}: the other pin holds it`);
     } else {   // (not shown: its name's, right when the name says it, and said to be a guess)
       const p = projectOf(r.plan, { ...WHO, pins: outputs });
       assert.deepEqual(p.warnings, [guess(name, !/_n$/.test(name))], label);
       assert.equal(ends(p) === 1, nameSays(name, high), label);
     }
+  }
+});
+
+// a reset that acts late: while the filter still holds, running settles the registers first (`q <= d`), which is no proof of its level
+const LATE = {
+  'a glitch filter': ['reg s1%, s2%;', 's1 <= ON; s2 <= s1;', 's1 & s2'],
+  'a filter of three': ['reg [2:0] s%;', 's <= {s[1:0], ON};', '&s'],
+  'a debouncing counter': ['reg [2:0] s%;', 'if (!(ON)) s <= 0; else if (s != 7) s <= s + 1;', 's == 7'],
+};
+for (const [what, [decl, filter, on]] of Object.entries(LATE)) test(`#12265 a reset through ${what}: accepted, and never connected at the wrong level as if it were known`, () => {
+  for (const name of ['rst', 'rst_n']) for (const high of [true, false]) for (const init of [' = 0', '']) {
+    const label = `${name}, active ${high ? 'high' : 'low'}${init}`, src = verilog(`input clk, input ${name}, input d, output reg q${init}, output reg [3:0] c${init}`, `  ${decl.replaceAll('%', init)}
+  always @(posedge clk) begin ${filter.replace('ON', `${high ? '' : '!'}${name}`)} if (${on}) begin q <= 0; c <= 0; end else begin q <= d; c <= c + 1; end end`);
+    const r = run(src, 'm'), lane = chipRun([src], 'm', { export: { kind: 'librelane', period: 20 } });
+    // (with no initial value, d held at 0 while the counter still counts clears q too: the check says both)
+    const both = what === 'a debouncing counter' && !init ? [`warning chip-resets src/m.v:1 The design has 2 resets: d, active low, sets q; ${name}, active ${high ? 'high' : 'low'}, sets c. Hold both at power-up; Tiny Tapeout has one reset pin.`] : [];
+    assert.deepEqual([r.ok, said(r), lane.ok], [true, both, true], label);
+    const found = [...r.plan.resets, ...r.plan.levels].filter(l => l.name === name);
+    assert.deepEqual(found.filter(l => l.sure !== false && l.high !== high), [], label);
+    const pins = { q: 'uo[0]', ...Object.fromEntries([0, 1, 2, 3].map(i => [`c[${i}]`, `uo[${i + 1}]`])) };
+    const p = found.length ? answered(r.plan, name, high, { pins }) : projectOf(r.plan, { ...WHO, pins });
+    assert.deepEqual([p.errors, p.warnings], [[], found.length && found[0].sure !== false ? [] : [guess(name, found.length ? high : !/_n$/.test(name))]], label);
+    assert.equal(ends(p) === 1, found.length ? true : nameSays(name, high), label);
   }
 });
 
@@ -360,9 +385,9 @@ test('#12271 a level the check cannot tell is said as a doubt, by the check and 
   always @(posedge clk) if (sy[0]) st <= 0; else begin st <= 1; r1 <= a[3] ^ b[0]; end
   assign y = st ^ r1;`), 'm');
   assert.equal(r.ok, true);
-  const p = projectOf(r.plan, WHO);
-  // (its name's, whatever the check took)
-  assert.deepEqual([defaultPins(r.plan).pins.rst, p.warnings], ['!rst_n', [guess('rst', true)]]);
+  // (the check took the other level than the name's: asked, without saying that the design shows it)
+  assert.deepEqual([defaultPins(r.plan).ask, projectOf(r.plan, WHO).errors], [[{ name: 'rst', high: false, shown: false }], [ask('rst', false, false)]]);
+  assert.deepEqual(projectOf(r.plan, { ...WHO, pins: { rst: '!rst_n' } }).warnings, [guess('rst', true)]);
   for (const x of r.plan.resets) assert.ok(!x.sure && r.notes.includes(`The reset is taken to be ${x.name}, active ${x.high ? 'high' : 'low'}, which the design does not show: look for it in the source.`), r.notes.join());
 });
 

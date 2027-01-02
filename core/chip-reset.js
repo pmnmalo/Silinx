@@ -321,6 +321,7 @@ function findReset(bits, none, dead, levelOf) {
       ways.push({ size: r.dead.size, set, rst: { ...b, high } });
     }
     const level = ways.length ? levelOf(b.sig, b.bit) : null;
+    // (the level shown sets none of them: no reset here, rather than the other level, #12271)
     if (level != null) ways = ways.filter(w => w.rst.high === level);
     // (an input whose two levels set the same registers, each at its own value, is data: `q <= d`)
     else if (names(b) && ways.length === 2 && ways[0].set.join() === ways[1].set.join()) continue;

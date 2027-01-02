@@ -4,11 +4,12 @@
 // reset pin, and at the wrong level the chip never leaves its reset; its name does not say the level (an active-low `reset`).
 // So the design is simulated with the input held at each level, from several power-ups, the other inputs at the same changing values for
 // both levels. After each clock cycle a level has settled the registers whose value no longer depends on the power-up, and fixed those
-// whose value does not depend on the other inputs either (`q <= 0`). The first cycle in which the two levels differ decides: a reset
-// acts in the first ones, while a design that is out of its reset may settle too, but by running (a one-shot timer that comes to
-// rest, a lockout): later. A register that one level leaves as it is says nothing for the other: it has no reset (a pipeline's, a flag
-// set once the design runs), or the input is an enable. The level is the reset's when it has then settled and fixed all that the other has. Else it is not
-// known. It is what the design suggests, not a proof. Isomorphic (no DOM, no Node APIs).
+// whose value does not depend on the other inputs either (`q <= 0`). A cycle speaks for the level that has settled and fixed all that the
+// other has, and more. A register that one level leaves as it is says nothing for the other: it has no reset (a pipeline's, a flag set once
+// the design runs), or the input is an enable. The level is the reset's when it fixes a register that the other never does in the 40
+// cycles, and no cycle speaks for the other. Registers only settled are no proof: a design that runs settles them too (`q <= d`, at
+// once, while a reset that goes through a glitch filter still waits). Nor are those both levels fix, one sooner: a design that runs may fix some
+// at once (a flag), or by coming to rest (a timer). Else it is not known. It is what the design suggests, not a proof. Isomorphic (no DOM, no Node APIs).
 //
 //   resetLevels(design, { budget }) = [{ name, high }] of the one-bit inputs named as a reset, those whose level is found
 //   levelFinder(design, { budget }) = (sig, bit) => true (high), false (low) or null (not shown): of an input's bit, asked once; the check
@@ -18,7 +19,7 @@ import { copyOf, numbers, powerUp, registersOf, same } from './chip-reset.js';
 import { Simulator } from './simulator.js';
 import * as V from './values.js';
 
-const CYCLES = [4, 40];         // the clock cycles tried: a reset's few, then as many as the check's (one that goes through a synchronizer)
+const CYCLES = 40;              // the clock cycles each level is held, as the check's
 const DRAWN = 6;                // the power-ups drawn, each with its complement: a register of two bits starts at each of its values
 const SETTLE = 3, SEQUENCES = 16;  // the inputs' values, all the power-ups with the first ones, two with each of the others (its own)
 const TRIES = 24;               // those tried at most: an index out of its bounds stops one, and another is drawn
@@ -28,15 +29,16 @@ const NAMED = /rst|reset|clr|clear/i;
 const ones = w => (1n << BigInt(w)) - 1n;
 
 export function levelFinder(design, { budget = BUDGET_MS } = {}) {
-  const { state, procs, inputs, clocks } = registersOf(design), until = Date.now() + budget, free = inputs.filter(s => !clocks.includes(s) && s.t.kind === 'logic');
+  const { state, procs, inputs, clocks } = registersOf(design), free = inputs.filter(s => !clocks.includes(s) && s.t.kind === 'logic');
+  let until = null;   // (the time counted from the first question: the check asks after runs of its own)
   if (!clocks.length || !state.length) return () => null;
   const aims = aimsOf(design, state), most = Math.min(AIMS, Math.max(0, ...aims.map(a => a.length)));
   const drawn = Array.from({ length: TRIES }, (_, k) => ({ seed: ((k >> 1) + 1) * 7919, flip: !!(k & 1) }));
   const starts = [...drawn.slice(0, 2 * DRAWN), ...Array.from({ length: most }, (_, aim) => ({ seed: 7919, flip: false, aim })), ...drawn.slice(2 * DRAWN)], all = 2 * DRAWN + most;
 
-  /** The registers' values before and after each of `cycles` clock cycles from a power-up, the input's bit `b` held at `level`, the other inputs at the values of
+  /** The registers' values before and after each clock cycle from a power-up, the input's bit `b` held at `level`, the other inputs at the values of
    *  the sequence `n`; null: the run stopped. */
-  const run = (b, level, n, { seed, flip, aim = null }, cycles) => {
+  const run = (b, level, n, { seed, flip, aim = null }) => {
     const sim = new Simulator(design, { maxWaveEvents: 0 }), next = numbers(seed + 15485863 * n), values = numbers(104729 * (n + 1)), seen = [];
     const see = () => seen.push(state.map(r => copyOf(r.sig ? r.sig.val : sim.frameOf(r.p)?.[r.i])));
     const set = (s, v) => sim.setSignal(s, V.withSign(V.mk(s.t.w, v), s.t.s));
@@ -55,7 +57,7 @@ export function levelFinder(design, { budget = BUDGET_MS } = {}) {
       at = level;
       others();
     });
-    for (let i = 0; i < cycles && !sim.finished; i++) {
+    for (let i = 0; i < CYCLES && !sim.finished; i++) {
       see();
       step(() => clocks.forEach(c => set(c, 1n)));
       step(() => { clocks.forEach(c => set(c, 0n)); others(); });
@@ -64,15 +66,15 @@ export function levelFinder(design, { budget = BUDGET_MS } = {}) {
     return sim.finished ? null : seen;
   };
   /** What the bit `b` at `level` has done after each cycle: [{ settled, fixed, kept (left as they were) }], the registers' places in `state`; null: not known. */
-  const held = (b, level, cycles) => {
+  const held = (b, level) => {
     const runs = [];   // (of each sequence, those that went to their end)
     for (let n = 0; n < SEQUENCES; n++) {
       const of = [];
-      for (const s of starts) { if (of.length >= (n < SETTLE ? all : 2)) break; if (Date.now() > until) return null; const r = run(b, level, n, s, cycles); if (r) of.push(r); }
+      for (const s of starts) { if (of.length >= (n < SETTLE ? all : 2)) break; if (Date.now() > until) return null; const r = run(b, level, n, s); if (r) of.push(r); }
       if (of.length > 1) runs.push(of);
     }
     if (runs.length < SEQUENCES / 2) return null;
-    return Array.from({ length: cycles }, (_, i) => i + 1).map(c => {
+    return Array.from({ length: CYCLES }, (_, i) => i + 1).map(c => {
       const settled = new Set([...state.keys()].filter(i => runs.every(of => of.every(r => same(r[c][i], of[0][c][i])))));
       return { settled, kept: new Set([...state.keys()].filter(i => runs.every(of => of.every(r => same(r[c][i], r[c - 1][i]))))), fixed: new Set([...settled].filter(i => runs.every(of => same(of[0][c][i], runs[0][0][c][i])))) };
     });
@@ -81,20 +83,22 @@ export function levelFinder(design, { budget = BUDGET_MS } = {}) {
   const has = (a, b) => [...b.settled].every(i => a.settled.has(i) || a.kept.has(i)) && [...b.fixed].every(i => a.fixed.has(i) || a.kept.has(i));
   /** The level of the bit `b`: true, high; false, low; null: the design does not show it. */
   const levelOf = b => {
-    for (const cycles of CYCLES) {
-      const high = held(b, true, cycles), low = high && held(b, false, cycles);
-      if (!low) return null;
-      for (let c = 0; c < cycles; c++) {
-        const h = has(high[c], low[c]), l = has(low[c], high[c]);
-        if (h !== l) return h;
-        if (!h) return null;
-      }
+    const high = held(b, true), low = high && held(b, false), spoke = { high: false, low: false }, fixed = { high: false, low: false };
+    if (!low) return null;
+    const ever = l => new Set(l.flatMap(x => [...x.fixed])), everHigh = ever(high), everLow = ever(low);
+    for (let c = 0; c < CYCLES; c++) {
+      const h = has(high[c], low[c]);
+      if (h === has(low[c], high[c])) continue;
+      const [of, a, o, never] = h ? ['high', high[c], low[c], everLow] : ['low', low[c], high[c], everHigh];
+      spoke[of] = true;
+      fixed[of] ||= [...a.fixed].some(i => !never.has(i) && !o.kept.has(i));
     }
-    return null;
+    return fixed.high && !spoke.low ? true : fixed.low && !spoke.high ? false : null;
   };
 
   const found = new Map();
   return (sig, bit = 0) => {
+    until ??= Date.now() + budget;
     const key = `${inputs.indexOf(sig)}.${bit}`;
     if (!found.has(key)) found.set(key, free.includes(sig) ? levelOf({ sig, mask: 1n << BigInt(bit) }) : null);
     return found.get(key);

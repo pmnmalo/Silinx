@@ -84,7 +84,7 @@ uiTest('#12265 Export Project\'s Tiny Tapeout (chip), a reset whose level its na
     assert.deepEqual(await pin(), ['', 'Choose…'], `asked, time ${times}`);
     for (const [k, v] of [['title', 'A register'], ['author', 'A Student'], ['description', 'It follows']]) await set(k, v);
     await page.dialogButton('Export');
-    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .verify-error').textContent), /^Choose the pin of reset: the design shows a reset active low, its name suggests active high\./);
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .verify-error').textContent), /^Choose the pin of reset: in the design it looks like a reset active low, and its name suggests active high\./);
     if (times === 2) break;
     await set('pin-reset', 'rst_n');
     await page.dialogButton('Export');

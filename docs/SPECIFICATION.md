@@ -4369,13 +4369,15 @@ same with `flow: tinytapeout`.
   which file and which licence, and that Tiny Tapeout asks for terms compatible with Apache-2.0. Silinx does not say whether they are.
 - **The reset:** Tiny Tapeout has one reset pin, `rst_n`. It drives every reset the check found, each at its level; with none found, a
   one-bit input named as a reset is put on it, and can be moved.
-  - **Its level is the design's, not its name's** (#12265, #12271, `core/chip-reset-level.js`): the design is simulated with the input held at each level, the
-    others changing at random, from several power-ups. The first clock cycle in which the two levels differ decides: the reset's has by then set all the
-    registers that the other has. Later cycles do not count, since a design also sets registers by running (a one-shot timer that comes to rest), nor do
-    registers that one level leaves as they are. The check's own search for a reset takes the same level. It is what the design suggests, not a proof.
+  - **Its level is looked for in the design, not in its name alone** (#12265, #12271, `core/chip-reset-level.js`): the design is simulated for 40 clock cycles with
+    the input held at each level, the others changing at random, from several power-ups. A level is shown to be the reset's only when it holds a register at a value
+    that the other level never holds it at whatever the inputs, and when in no cycle the other level has set more. Registers that only take their inputs' values
+    are no evidence, since a design does that by running (`q <= d`), at once while a reset that goes through a glitch filter still waits; nor are those
+    that both levels bring to rest (a one-shot timer). The check's own search for a reset goes by the same level. It is strong evidence, not a proof.
   - **The design and the name disagree** (an active-low `reset`, an active-high `rst_n`): neither is taken. The window leaves that port's pin to be chosen,
-    each time, and the MCP makes no file without it in `pins`, both saying what the design shows and what the name suggests.
-  - **The design does not show the level:** the name's is taken, and the README, the console and the MCP's answer say that it is a guess, and the pin to choose
+    each time, and the MCP makes no file without it in `pins`, both saying what the design shows and what the name suggests. So it is when the
+    check only took the reset at a level that the design does not show, and the name suggests the other: the question says so.
+  - **The design does not show the level**, as often in a design that comes to rest: the name's is taken, and the README, the console and the MCP's answer say that it is a guess, and the pin to choose
     instead. An input the check is not sure of, and not named as a reset, may be data: it is not put on `rst_n`. A port put by hand on the pin of the other
     level than the design shows is said too. Check for a Chip says when the reset it takes is not shown, and so does the LibreLane project's README.
   - **Tiny Tapeout's pages do not say whether `rst_n` is in step with the clock, so this is Silinx's choice:** a button can drive it, so it is taken

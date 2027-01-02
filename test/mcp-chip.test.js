@@ -189,7 +189,7 @@ test('#11129 export_chip of a Tiny Tapeout project: its fields asked for, its pi
     await ok('write_file', { project: 'tt', path: FILE, text: 'module cnt (input clk, input reset, input d, output reg t);\n  always @(posedge clk) if (!reset) t <= 0; else t <= d;\nendmodule\n' });
     const unasked = await call('export_chip', { project: 'tt', path: 'low.zip', flow: 'tinytapeout', ...who });
     assert.equal(unasked.isError, true, unasked.text);
-    assert.match(unasked.text, /no file made:\nChoose the pin of reset: the design shows a reset active low, its name suggests active high\./);
+    assert.match(unasked.text, /no file made:\nChoose the pin of reset: in the design it looks like a reset active low, and its name suggests active high\./);
     const low = await ok('export_chip', { project: 'tt', path: 'low.zip', flow: 'tinytapeout', ...who, pins: { reset: 'rst_n' } });
     assert.deepEqual([low.data.checked, low.data.warnings, low.data.notes[0]], [true, [], 'Port <reset> is a reset active low: at that level it sets registers that it does not set at the other.']);
     const wrong = await ok('export_chip', { project: 'tt', path: 'wrong.zip', flow: 'tinytapeout', ...who, pins: { reset: '!rst_n' } });
