@@ -65,7 +65,7 @@ export async function joinPorts(list, ports, { sys, project, onBytes, onEnd, sig
     })();
     signal?.addEventListener('abort', close, { once: true });
     try { await opening; } catch (e) { forgetPort(project, r.id); throw new Error(`${serialPortText(port.getInfo?.())} did not open: ${e.message}`); }
-    if (mcuBoard(node.board)?.portResets && !shut) await new Promise(ok => { setTimeout(ok, bootMs); signal?.addEventListener('abort', ok, { once: true }); });
+    if (mcuBoard(node.board)?.portResets && !shut) await new Promise(ok => { const t = setTimeout(ok, bootMs); signal?.addEventListener('abort', () => { clearTimeout(t); ok(); }, { once: true }); });
     if (shut) throw new Error(OVER);
     said.push(realText(r, serialPortText(port.getInfo?.())));
     return {

@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { closable } from './server-close.js';
+import { noTimersLeft } from './timers-left.js';
 import { followRoom } from '../core/collab-client.js';
 import { docFile } from '../core/collab-doc.js';
 import { parseFollowLink, relayUrl } from '../core/collab-link.js';
@@ -28,6 +29,7 @@ after(async () => {
   await (await import('../server/mcp-collab.js')).endCollab();
   await closeSrv();
   fs.rmSync(tmp, { recursive: true, force: true });
+  await noTimersLeft();   // (follow_project's limit for the project to arrive, over once it has, #11478)
 });
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');

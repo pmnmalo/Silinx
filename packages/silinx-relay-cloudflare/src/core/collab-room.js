@@ -134,10 +134,10 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
     const hello = me ? null : setTimeout(() => { if (!me) fail(ws, 'no open nor join'); }, limits.helloWait);
     const message = (data, binary) => {
       if (!me) {
+        clearTimeout(hello);   // (a first message, taken or refused: no longer waited for)
         let msg = null;
         if (!binary) { try { msg = JSON.parse(String(data)); } catch { /* below */ } }
         if (!msg || (msg.v !== PROTOCOL && msg.v !== OLDER_PROTOCOL) || clientId(msg.client) === null) return fail(ws, 'not a Silinx participant of this version');
-        clearTimeout(hello);
         if (!(role === 'owner' ? ['open', 'resume'] : ['join']).includes(msg.type)) return fail(ws, 'not a Silinx participant of this version');
         if (msg.type === 'open') {
           if (rooms.size >= limits.rooms) return fail(ws, `this Silinx server shares ${limits.rooms} projects already`);
