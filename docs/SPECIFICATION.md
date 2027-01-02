@@ -4371,9 +4371,10 @@ same with `flow: tinytapeout`.
   one-bit input named as a reset is put on it, and can be moved.
   - **Its level is looked for in the design, not in its name alone** (#12265, #12271, `core/chip-reset-level.js`): the design is simulated for 40 clock cycles with
     the input held at each level, the others changing at random, from several power-ups. A level is shown to be the reset's only when it holds a register at a value
-    that the other level never holds it at whatever the inputs, and when in no cycle the other level has set more. Registers that only take their inputs' values
+    that the other level never holds it at whatever the inputs, when the other holds none of its own so, and when in no cycle the other has set more. Registers that only take their inputs' values
     are no evidence, since a design does that by running (`q <= d`), at once while a reset that goes through a glitch filter still waits; nor are those
-    that both levels bring to rest (a one-shot timer). The check's own search for a reset goes by the same level. It is strong evidence, not a proof.
+    that both levels bring to rest (a one-shot timer). The check's own search for a reset goes by the same level. It is strong evidence, not a proof: a design that works for longer
+    while it is in reset and rests out of it (a memory of 64 words cleared one at a time) misleads it, so the texts say "looks like", and to look in the source.
   - **The design shows one level and the name suggests the other** (an active-low `reset`, an active-high `rst_n`): the window leaves that port's pin to be
     chosen, each time, and the MCP makes no file without it in `pins`, both saying what the design shows and what the name suggests.
   - **The design does not show the level**, as when it comes to rest the same way at both, or its reset goes through a filter: that is never a reason to refuse it, and

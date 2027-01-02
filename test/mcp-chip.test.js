@@ -191,9 +191,9 @@ test('#11129 export_chip of a Tiny Tapeout project: its fields asked for, its pi
     assert.equal(unasked.isError, true, unasked.text);
     assert.match(unasked.text, /no file made:\nChoose the pin of reset: in the design it looks like a reset active low, and its name suggests active high\./);
     const low = await ok('export_chip', { project: 'tt', path: 'low.zip', flow: 'tinytapeout', ...who, pins: { reset: 'rst_n' } });
-    assert.deepEqual([low.data.checked, low.data.warnings, low.data.notes[0]], [true, [], 'Port <reset> is a reset active low: at that level it sets registers that it does not set at the other.']);
+    assert.deepEqual([low.data.checked, low.data.warnings, low.data.notes[0]], [true, [], 'Port <reset> looks like a reset active low: at that level it sets registers that it does not set at the other. Look in the source.']);
     const wrong = await ok('export_chip', { project: 'tt', path: 'wrong.zip', flow: 'tinytapeout', ...who, pins: { reset: '!rst_n' } });
-    assert.equal(wrong.data.notes[0], 'Port <reset> is taken as a reset active high, but the design shows the other level. If it is active low, put it on rst_n; if it is no reset, on another pin. Connected wrongly, the design stays in reset for ever.');
+    assert.equal(wrong.data.notes[0], 'Port <reset> is taken as a reset active high, but in the design it looks like the other level. If it is active low, put it on rst_n; if it is no reset, on another pin. Connected wrongly, the design stays in reset for ever.');
     assert.ok(wrong.text.includes(wrong.data.notes[0]));
   } finally { if (before == null) delete process.env.SILINX_MCP_FOLDER; else process.env.SILINX_MCP_FOLDER = before; }
 });

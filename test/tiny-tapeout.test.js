@@ -220,8 +220,8 @@ const resetLine = p => file(p, 'README.md').split('\n').find(l => l.startsWith('
 const taken = (name, high, why) => `Port <${name}> is taken as a reset active ${high ? 'high' : 'low'}, ${why}. If it is active ${high ? 'low' : 'high'}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}; if it is no reset, on another pin. Connected wrongly, the design stays in reset for ever.`;
 const guess = (name, high) => taken(name, high, 'which the design does not show');
 const ask = (name, high) => `Choose the pin of ${name}: in the design it looks like a reset active ${high ? 'high' : 'low'}, and its name suggests active ${high ? 'low' : 'high'}. Look in the source: active low, it goes on rst_n; active high, on rst_n, inverted. Connected wrongly, the design stays in reset for ever.`;
-const shown = (name, high) => `Port <${name}> is a reset active ${high ? 'high' : 'low'}: at that level it sets registers that it does not set at the other.`;
-const other = (name, high) => taken(name, !high, 'but the design shows the other level');
+const shown = (name, high) => `Port <${name}> looks like a reset active ${high ? 'high' : 'low'}: at that level it sets registers that it does not set at the other. Look in the source.`;
+const other = (name, high) => taken(name, !high, 'but in the design it looks like the other level');
 const nameSays = (name, high) => /_n$/.test(name) !== high;
 const PIN = high => (high ? '!rst_n' : 'rst_n');
 /** The project, its reset's pin chosen at its level when it is asked for: the design and the name disagree. */
@@ -347,6 +347,19 @@ for (const [what, [decl, filter, on]] of Object.entries(LATE)) test(`#12265 a re
     // (d, taken by the check as a second reset, is said too)
     assert.deepEqual([p.errors, p.warnings.filter(w => !(both.length && w.startsWith('Port <d> is taken as a reset active low, which the design does not show.')))], [[], found.length && found[0].sure !== false ? [] : [guess(name, found.length ? high : !/_n$/.test(name))]], label);
     assert.equal(ends(p) === 1, found.length ? true : nameSays(name, high), label);
+  }
+});
+
+// a design that works while it is held in reset, clearing a memory, and rests out of it: each level holds registers of its own
+test('#12265 a reset that clears a memory word by word: its level is not shown; of a memory longer than the cycles simulated, never a fact', () => {
+  const clears = (name, high, words) => { const top = Math.log2(words) - 1; return verilog(`input clk, input ${name}, input we, input [5:0] addr, input [1:0] d, output reg [1:0] q`, `  reg [${top}:0] a; reg [1:0] mem [0:${words - 1}];
+  always @(posedge clk) begin if (${high ? '' : '!'}${name}) begin a <= a + 1; mem[a] <= 0; end else begin a <= 0; if (we) mem[addr[${top}:0]] <= d; end q <= mem[addr[${top}:0]]; end`); };
+  for (const name of ['rst', 'reset', 'rst_n']) for (const high of [true, false]) {
+    const at = `${name}, active ${high ? 'high' : 'low'}`, r = run(clears(name, high, 8), 'm');
+    assert.deepEqual([r.ok, r.plan.resets, r.plan.levels, defaultPins(r.plan).ask, projectOf(r.plan, WHO).warnings], [true, [], [], [], [guess(name, !/_n$/.test(name))]], at);
+    // (64 words: it looks like the level at which it rests. The evidence is no proof, and no text says that it is)
+    const p = projectOf(run(clears(name, high, 64), 'm').plan, WHO), texts = [...p.errors, ...p.notes].filter(t => t.includes(name));
+    assert.ok(texts.length && texts.every(t => /looks like|does not show/.test(t) && /Look in the source|put it on/.test(t)), `${at}: ${texts}`);
   }
 });
 

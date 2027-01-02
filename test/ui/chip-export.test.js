@@ -91,7 +91,7 @@ uiTest('#12265 Export Project\'s Tiny Tapeout (chip), a reset whose level its na
     const zip = await waitDownload(page, 'cnt-tinytapeout.zip', 30000);
     const entries = await readZip(new Uint8Array(await fs.readFile(zip)), { inflate: d => zlib.inflateRawSync(d) });
     assert.match(textOf(entries.find(e => e.path === 'src/project.v')), /\.reset\(reset_n\)/);
-    await page.waitConsole(/Port <reset> is a reset active low: at that level it sets registers that it does not set at the other\./);
+    await page.waitConsole(/Port <reset> looks like a reset active low: at that level it sets registers that it does not set at the other\. Look in the source\./);
   }
   await page.dialogButton('Cancel');
   // (a level the design does not show: the pin proposed says so, and the export goes on, with its warning)

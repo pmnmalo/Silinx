@@ -8,7 +8,7 @@ In detail:
 
 - **The level of a Tiny Tapeout project's reset is found in the design (#12265):** when no register needs its initial value, Check for a Chip
   looks for no reset, and the export took the level from the port's name. The design is now simulated with the input held at each
-  level (`core/chip-reset-level.js`): a level is the reset's when it holds a register that the other never holds, and the other never sets more. When
+  level (`core/chip-reset-level.js`): a level is the reset's when it holds a register that the other never holds, and not the other way round. When
   it is not the one the name suggests, the window and the MCP's `export_chip` ask for the pin. The README, the console and the MCP's answer say when the level
   is not shown, and when a port was put on the pin of the other one.
 - **Check for a Chip finds the reset's level the same way (#12271):** it took the level that leaves the fewest registers unknown,

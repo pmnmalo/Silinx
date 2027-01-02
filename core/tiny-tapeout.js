@@ -79,7 +79,7 @@ function wrong(plan, f, pins, ask) {
  *  the check's guess; the other one than it shows (a pin chosen by hand, or kept from another export). */
 const doubtfulLevels = (plan, pins) => bitsOf(plan).filter(b => RESET_PINS.includes(pins[b.name])).flatMap(b => {
   const high = pins[b.name] === '!rst_n', at = h => (h ? 'high' : 'low'), known = shownLevels(plan).find(r => r.name === b.name);
-  const why = !known ? 'which the design does not show' : known.high !== high ? 'but the design shows the other level' : null;
+  const why = !known ? 'which the design does not show' : known.high !== high ? 'but in the design it looks like the other level' : null;
   return why ? [{ name: b.name, rest: `is taken as a reset active ${at(high)}, ${why}. If it is active ${at(!high)}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}; if it is no reset, on another pin. Connected wrongly, the design stays in reset for ever.` }] : [];
 });
 
@@ -92,7 +92,7 @@ export function projectOf(plan, fields) {
   for (const k of ['title', 'author', 'description']) f[k] = line(f[k]);
   const foreign = plan.licences.filter(l => !isApache(l.licence)), apache = f.licence === 'apache-2.0' && !foreign.length;
   const levels = doubtfulLevels(plan, pins), warnings = [...(plan.unchecked ? [UNCHECKED_NOTE] : []), ...levels.map(l => `Port <${l.name}> ${l.rest}`)];
-  const shown = plan.levels.filter(l => pins[l.name] === (l.high ? '!rst_n' : 'rst_n') && !levels.some(d => d.name === l.name)).map(l => ({ name: l.name, rest: `is a reset active ${l.high ? 'high' : 'low'}: at that level it sets registers that it does not set at the other.` }));
+  const shown = plan.levels.filter(l => pins[l.name] === (l.high ? '!rst_n' : 'rst_n') && !levels.some(d => d.name === l.name)).map(l => ({ name: l.name, rest: `looks like a reset active ${l.high ? 'high' : 'low'}: at that level it sets registers that it does not set at the other. Look in the source.` }));
   const notes = [
     ...warnings, ...shown.map(l => `Port <${l.name}> ${l.rest}`),
     ...foreign.map(l => `"${l.file}" Line ${l.line}: the file names a licence of its own (${l.licence}): the project has no LICENSE file. Tiny Tapeout asks for terms compatible with Apache-2.0; whether they are is for you to find out.`),

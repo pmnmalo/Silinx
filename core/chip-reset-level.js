@@ -7,7 +7,7 @@
 // whose value does not depend on the other inputs either (`q <= 0`). A cycle speaks for the level that has settled and fixed all that the
 // other has, and more. A register that one level leaves as it is says nothing for the other: it has no reset (a pipeline's, a flag set once
 // the design runs), or the input is an enable. The level is the reset's when it fixes a register that the other never does in the 40
-// cycles, and no cycle speaks for the other. Registers only settled are no proof: a design that runs settles them too (`q <= d`, at
+// cycles, no cycle speaks for the other, and the other fixes none of its own (a design that clears a memory in its reset and rests out of it). Registers only settled are no proof: a design that runs settles them too (`q <= d`, at
 // once, while a reset that goes through a glitch filter still waits). Nor are those both levels fix, one sooner: a design that runs may fix some
 // at once (a flag), or by coming to rest (a timer). Else it is not known. It is what the design suggests, not a proof. Isomorphic (no DOM, no Node APIs).
 //
@@ -93,7 +93,9 @@ export function levelFinder(design, { budget = BUDGET_MS } = {}) {
       spoke[of] = true;
       fixed[of] ||= [...a.fixed].some(i => !never.has(i) && !o.kept.has(i));
     }
-    return fixed.high && !spoke.low ? true : fixed.low && !spoke.high ? false : null;
+    // (the other level holds one of its own too, in whatever cycle: a design that works in its reset, clearing a memory, and rests out of it)
+    const own = (l, o, never) => l.some((x, c) => [...x.fixed].some(i => !never.has(i) && !o[c].kept.has(i)));
+    return fixed.high && !spoke.low && !own(low, high, everHigh) ? true : fixed.low && !spoke.high && !own(high, low, everLow) ? false : null;
   };
 
   const found = new Map();
