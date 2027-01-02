@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
-import { projectDoc, publishProject, docFile, editFile, watchDoc } from '../core/collab-doc.js';
+import { putFile, projectDoc, publishProject, docFile, editFile, watchDoc } from '../core/collab-doc.js';
 import { applyEdits, editQueue, generatedFiles, renameFile, deleteFile, sourceChange } from '../core/collab-files.js';
 import { drawingModel, drawingText, drawingPathsOf, putDrawing } from '../core/collab-model.js';
 import { normalizeFsm } from '../core/fsm.js';
@@ -18,12 +18,12 @@ const FSM = normalizeFsm({ name: 'm', clock: 'clk', inputs: [{ name: 'a' }], out
   states: [{ id: 's0', name: 'A', x: 0, y: 0 }, { id: 's1', name: 'B', x: 90, y: 0 }], transitions: [] });
 
 // an owner (its disk, its queue, its keeper) and `n` editors, whose edits wait in `sent` until arrive()
-function room(files, n = 1, { now, kept } = {}) {
+function room(files, n = 1, { now, kept, went } = {}) {
   const doc = projectDoc(), disk = new Map(Object.entries(files)), bases = new Map(), warnings = [], said = [];
   const all = () => ({ project: { name: 'p', files: [...disk.keys()].filter(p => /vhd$/.test(p)).map(path => ({ path, lang: 'vhdl' })) }, files: Object.fromEntries(disk), owner: 'Ana', bases });
   const warn = t => warnings.push(t);
   let write;
-  const late = lateEdits(doc, { bases, write: (...a) => write(...a), warn, say: t => said.push(t), ...(now ? { now } : {}), ...(kept ? { kept } : {}) });
+  const late = lateEdits(doc, { bases, write: (...a) => write(...a), warn, say: t => said.push(t), ...(now ? { now } : {}), ...(kept ? { kept } : {}), ...(went ? { went } : {}) });
   const publish = async fresh => { await null; if (fresh()) { publishProject(doc, all()); late.synced(); } };
   publishProject(doc, all());
   const drawing = async path => {
@@ -39,7 +39,7 @@ function room(files, n = 1, { now, kept } = {}) {
     write: async (p, t) => { disk.set(p, t); }, remove: async p => { disk.delete(p); },
     rename: async (a, b) => { disk.set(b, disk.get(a)); disk.delete(a); }, text: async p => disk.get(p), drawing, alone: fn => fn(),
   };
-  const queue = editQueue(async ev => { const r = await applyEdits(doc, ev, store, { generated: generatedFiles(doc), warn, wrote: late.written }); return !!(r.undone.length || r.gone || r.refused || r.removed.length || r.written.length); }, publish);
+  const queue = editQueue(async ev => { const r = await applyEdits(doc, ev, store, { generated: generatedFiles(doc), warn, wrote: late.written, over: late.typed }); return !!(r.undone.length || r.gone || r.refused || r.removed.length || r.written.length); }, publish);
   watchDoc(doc, ev => queue.push(ev));
   doc.on('afterTransaction', tr => { if (!tr.local) for (const p of drawingPathsOf(tr)) queue.task(() => drawing(p)); });
   write = (path, kind) => { if (kind === 'changed' && drawingModel(doc, path)) queue.task(() => drawing(path)); else queue.push({ changes: [{ path, kind }], project: false }); };
@@ -54,7 +54,7 @@ function room(files, n = 1, { now, kept } = {}) {
   const settle = async () => { await queue.again(); await queue.again(); };
   // (the owner renames on its disk, then publishes it)
   const move = (a, b, text = disk.get(a)) => { disk.set(b, text); disk.delete(a); };
-  return { doc, disk, editors, sent, arrive, settle, move, warnings, said, late, queue, bases };
+  return { doc, disk, store, editors, sent, arrive, settle, move, warnings, said, late, queue, bases };
 }
 const files = r => Object.fromEntries([...r.disk].sort());
 
@@ -272,4 +272,271 @@ test('the path of a change kept apart', () => {
   const none = () => false;
   assert.deepEqual(['src/a.b.vhd', 'm.fsm.json', 'x.circ.json', 'Makefile', 'd.x/README'].map(p => latePath(p, none)), ['src/a.b.late.vhd', 'm.late.fsm.json', 'x.late.circ.json', 'Makefile.late', 'd.x/README.late']);
   assert.equal(latePath('a.vhd', p => p === 'a.late.vhd'), 'a.late-2.vhd');
+});
+
+// (the owner's own change, in the shared document as its editor puts it)
+const own = (r, path, text) => editFile(r.doc, path, text);
+
+test('#12001 an editor renames or deletes a text without having seen a change, the owner\'s or another editor\'s, on the disk already or not: in the renamed one, or kept apart; seen, nothing kept', async () => {
+  for (const by of ['owner', 'editor']) for (const written of [true, false]) for (const renamed of [true, false]) {
+    const r = room({ [A]: TEXT }, 2), text = at(TEXT, 2, 'line two\n');
+    if (renamed) renameFile(r.editors[0], A, B); else deleteFile(r.editors[0], A);
+    const removal = r.sent.splice(0);
+    if (by === 'owner') own(r, A, text); else { editFile(r.editors[1], A, text); r.arrive(); }
+    if (written) { r.disk.set(A, text); r.late.written(A, text); await r.settle(); }
+    r.arrive(removal);
+    await r.settle();
+    const name = `${by}, ${written}, ${renamed}`, whose = by === 'owner' ? 'your change' : 'an editor\'s change';
+    assert.deepEqual(files(r), renamed ? { [B]: text } : { 'src/a.late.vhd': text }, name);
+    assert.deepEqual([r.said, r.warnings], renamed ? [[`${A}: ${whose} made before it was renamed is in ${B}`], []] : [[], [`${A}: ${whose} made before it was deleted is kept in src/a.late.vhd`]], name);
+  }
+  // (deleted by an editor who has it all: let go)
+  const r = room({ [A]: TEXT });
+  own(r, A, at(TEXT, 2, 'line two\n'));
+  Y.applyUpdate(r.editors[0], Y.encodeStateAsUpdate(r.doc), 'remote');
+  deleteFile(r.editors[0], A);
+  r.arrive();
+  await r.settle();
+  assert.deepEqual([files(r), r.said, r.warnings], [{}, [], []]);
+});
+
+test('#12001 what the owner types in a file until its document closes, an editor having renamed or deleted it: put there too; an editor\'s later change of it kept', async () => {
+  for (const renamed of [true, false]) {
+    const r = room({ [A]: TEXT }, 2), to = renamed ? B : 'src/a.late.vhd';
+    if (renamed) renameFile(r.editors[0], A, B); else deleteFile(r.editors[0], A);
+    const removal = r.sent.splice(0);
+    editFile(r.editors[1], A, at(TEXT, 8, 'line eight\n'));
+    r.arrive(removal);
+    r.arrive();
+    r.late.typed(A, at(TEXT, 2, 'line two\n'));   // (its editor, which has not the editor's)
+    r.late.typed(A, at(TEXT, 2, 'line two\n'));   // (once)
+    await r.settle();
+    assert.deepEqual(files(r), { [to]: at(at(TEXT, 2, 'line two\n'), 8, 'line eight\n') });
+    assert.equal(r.said.length + r.warnings.length, 1);
+    r.late.typed('src/none.vhd', 'x');   // (no removal of it: nothing)
+    r.late.typed(A, at(TEXT, 2, 'line two\n'));
+    await r.settle();
+    assert.deepEqual(Object.keys(files(r)), [to]);
+  }
+});
+
+test('#12287 the owner\'s editor of a renamed file, which no longer followed the shared one: what it has of its own is put there, and what an editor typed since is not taken for deleted', async () => {
+  const r = room({ [A]: TEXT }, 1), theirs = at(TEXT, 8, 'line eight\n'), mine = at(TEXT, 2, 'line two\n');
+  editFile(r.editors[0], A, theirs);
+  r.arrive();
+  renameFile(r.editors[0], A, B);
+  r.arrive();
+  r.late.typed(A, TEXT, null, TEXT);
+  await r.settle();
+  assert.deepEqual([files(r), r.said, r.warnings], [{ [B]: theirs }, [], []]);
+  r.late.typed(A, mine, null, TEXT);
+  await r.settle();
+  assert.deepEqual(files(r), { [B]: at(mine, 8, 'line eight\n') });
+});
+
+test('#12001 an editor\'s change and its rename in one message, the connection back: the change stays; what the owner typed in its editor, which has not that change, too', async () => {
+  for (const typed of [false, true]) {
+    const r = room({ [A]: TEXT }), two = at(TEXT, 2, 'line two\n');
+    editFile(r.editors[0], A, two); renameFile(r.editors[0], A, B);
+    r.sent.splice(0);
+    r.arrive([Y.encodeStateAsUpdate(r.editors[0], Y.encodeStateVector(r.doc))]);
+    if (typed) r.late.typed(A, at(TEXT, 8, 'line eight\n'));
+    await r.settle();
+    assert.deepEqual(files(r), { [B]: typed ? at(two, 8, 'line eight\n') : two });
+    assert.deepEqual([r.said, r.warnings], [typed ? [`${A}: your change made before it was renamed is in ${B}`] : [], []]);
+  }
+  // (a drawing)
+  const r = room({ [F]: drawingText(F, FSM) }), ed = r.editors[0], more = normalizeFsm({ ...FSM, inputs: [...FSM.inputs, { name: 'b', width: 1 }] });
+  putDrawing(ed, F, more, { base: FSM, client: ed.clientID }); renameFile(ed, F, G);
+  r.sent.splice(0);
+  r.arrive([Y.encodeStateAsUpdate(ed, Y.encodeStateVector(r.doc))]);
+  await r.settle();
+  assert.deepEqual([JSON.parse(r.disk.get(G)).inputs.map(i => i.name), r.said, r.warnings], [['a', 'b'], [`${F}: an editor's change made before it was renamed is in ${G}`], []]);   // (its copy is the file as last saved)
+});
+
+test('#12001 a file an editor deleted, that editor\'s connection lost and back: what another editor, or the owner, had typed in it is still kept beside it', async () => {
+  for (const by of ['owner', 'editor']) {
+    const r = room({ [A]: TEXT }, 2), eight = at(TEXT, 8, 'line eight\n');
+    if (by === 'editor') editFile(r.editors[1], A, eight);
+    const late = r.sent.splice(0);
+    deleteFile(r.editors[0], A);
+    r.arrive();
+    r.arrive([Y.encodeStateAsUpdate(r.editors[0])]);   // (all it has, every deletion in it)
+    if (by === 'owner') r.late.typed(A, eight); else r.arrive(late);
+    await r.settle();
+    assert.deepEqual(files(r), { 'src/a.late.vhd': eight }, by);
+    assert.deepEqual([r.said, r.warnings], [[], [`${A}: ${by === 'owner' ? 'your' : 'an editor\'s'} change made before it was deleted is kept in src/a.late.vhd`]]);
+  }
+});
+
+test('#12001 an editor renames a drawing\'s HDL, then the drawing, both before the first is written: the renamed drawing names the renamed HDL, nothing said', async () => {
+  const r = room({ [F]: drawingText(F, FSM), 'src/m.vhd': 'entity m is end;\n' });
+  sourceChange(r.editors[0], { action: 'rename', path: 'src/m.vhd', to: 'src/new.vhd' });
+  renameFile(r.editors[0], F, G);
+  r.arrive();
+  await r.settle();
+  assert.deepEqual([[...r.disk.keys()].sort(), JSON.parse(r.disk.get(G)).generatedFile, r.said, r.warnings], [[G, 'src/new.vhd'], 'src/new.vhd', [], []]);
+});
+
+test('#12001 an editor renames a file as the owner renames it, the owner\'s first on the disk: two files, what the editor typed or drew in theirs kept, nothing refused', async () => {
+  const more = normalizeFsm({ ...FSM, inputs: [...FSM.inputs, { name: 'b', width: 1 }] });
+  for (const [from, to, mine, text, changed] of [[A, B, 'src/c.vhd', TEXT, at(TEXT, 2, 'line two\n')], [F, G, 'src/o.fsm.json', drawingText(F, FSM), drawingText(F, more)]]) {
+    const r = room({ [from]: text });
+    renameFile(r.editors[0], from, to);
+    putFile(r.editors[0], to, changed);
+    const store = { ...r.store, text: async () => { r.move(from, mine); throw new Error(`file '${from}' not found`); } };
+    const evs = [], off = watchDoc(r.doc, ev => evs.push(ev));
+    r.arrive();
+    const w = [], got = await applyEdits(r.doc, evs[0], store, { warn: t => w.push(t) });
+    if (typeof off === 'function') off();
+    assert.deepEqual([[...r.disk.keys()].sort(), r.disk.get(to), r.disk.get(mine), got.refused, w], [[mine, to].sort(), changed, text, false, []], from);
+  }
+});
+
+test('#12001 a drawing an editor renames while the owner draws in it: the owner\'s in the renamed one, what is drawn until it closes too; nothing drawn, nothing said', async () => {
+  const text = drawingText(F, FSM);
+  for (const drawn of [true, false]) {
+    const r = room({ [F]: text });
+    renameFile(r.editors[0], F, G);
+    const more = { ...FSM, inputs: [...FSM.inputs, { name: 'b', width: 1 }] };
+    if (drawn) putDrawing(r.doc, F, normalizeFsm(more), { base: FSM });
+    r.arrive();
+    if (drawn) r.late.typed(F, drawingText(F, normalizeFsm({ ...more, states: more.states.map(s => (s.id === 's1' ? { ...s, x: 120 } : s)) })));
+    await r.settle();
+    const m = JSON.parse(r.disk.get(G));
+    assert.deepEqual([Object.keys(files(r)), m.inputs.map(i => i.name), m.states[1].x], [[G], drawn ? ['a', 'b'] : ['a'], drawn ? 120 : 90]);
+    assert.deepEqual([r.said, r.warnings], [drawn ? [`${F}: your change made before it was renamed is in ${G}`] : [], []]);
+  }
+});
+
+test('#12001 a drawing nobody changed, renamed by an editor: its file as it was, a field it leaves out not filled in; its wires\' style kept, drawn in or not', async () => {
+  const fsm = JSON.parse(drawingText(F, { ...FSM, transitions: [{ id: 't1', from: 's0', to: 's1', cond: 'a', outputs: {} }] }));
+  delete fsm.transitions[0].outputs;
+  const text = `${JSON.stringify(fsm, null, 2)}\n`;
+  const r = room({ [F]: text });
+  renameFile(r.editors[0], F, G);
+  r.arrive(); await r.settle();
+  assert.deepEqual([files(r), r.said, r.warnings], [{ [G]: text }, [], []]);
+  const C = 'src/c.circ.json', D = 'src/d.circ.json', circ = JSON.parse(drawingText(C, { version: 1, parts: [{ id: 'U1', type: 'lib', ref: '7400', x: 300, y: 200 }], wires: [], wireStyle: 'curved' }));
+  for (const drawn of [false, true]) {
+    const c = room({ [C]: drawingText(C, circ) });
+    renameFile(c.editors[0], C, D);
+    const now = drawingModel(c.doc, C).model;
+    if (drawn) putDrawing(c.doc, C, { ...now, parts: now.parts.map(x => ({ ...x, x: 360 })) }, { base: now });
+    c.arrive(); await c.settle();
+    const m = JSON.parse(c.disk.get(D));
+    assert.deepEqual([Object.keys(files(c)), m.parts[0].x, m.wireStyle, c.warnings], [[D], drawn ? 360 : 300, 'curved', []], `drawn: ${drawn}`);
+  }
+});
+
+test('#12001 a drawing an editor deletes without having seen the owner\'s last change, saved already or not: kept apart; seen, let go', async () => {
+  const text = drawingText(F, FSM), more = normalizeFsm({ ...FSM, inputs: [...FSM.inputs, { name: 'b', width: 1 }] });
+  for (const how of ['drawn', 'saved', 'seen']) {
+    const r = room({ [F]: text });
+    r.bases.set(F, text);
+    if (how !== 'seen') deleteFile(r.editors[0], F);
+    const removal = r.sent.splice(0);
+    putDrawing(r.doc, F, more, { base: FSM });
+    if (how !== 'drawn') { const t = drawingText(F, more); r.bases.set(F, t); putFile(r.doc, F, t); r.late.written(F, t); }
+    if (how === 'seen') { Y.applyUpdate(r.editors[0], Y.encodeStateAsUpdate(r.doc), 'remote'); r.sent.splice(0); deleteFile(r.editors[0], F); r.arrive(); } else r.arrive(removal);
+    await r.settle();
+    const late = r.disk.get('src/m.late.fsm.json');
+    if (how === 'seen') assert.deepEqual([late, r.warnings], [undefined, []]);
+    else assert.deepEqual([JSON.parse(late).inputs.map(i => i.name), r.warnings.length], [['a', 'b'], 1], how);
+  }
+});
+
+test('#12001 a file renamed to another spelling of its own name (notes.txt, NOTES.txt) is not taken for one that went', async () => {
+  for (const [to, went] of [['src/A.vhd', []], [B, [A]]]) {
+    const told = [], r = room({ [A]: TEXT }, 1, { went: p => told.push(p) });
+    renameFile(r.editors[0], A, to);
+    r.arrive();
+    await r.settle();
+    assert.deepEqual(told, went);
+  }
+});
+
+test('#12139 two people make a file of one name, neither having seen the other\'s: the first to reach the owner keeps it, the other is beside it, whichever Yjs keeps', async () => {
+  const N = 'src/new.vhd', L = 'src/new.late.vhd';
+  for (const high of [true, false]) {   // (Yjs keeps the highest client's)
+    const ids = high ? [5, 9] : [9, 5];
+    // two editors
+    let r = room({ [A]: TEXT }, 2);
+    r.editors.forEach((d, i) => { d.clientID = ids[i]; putFile(d, N, `-- ${i}\n`); });
+    r.arrive(); await r.settle();
+    assert.deepEqual(files(r), { [A]: TEXT, [L]: '-- 1\n', [N]: '-- 0\n' }, `two editors, ${high}`);
+    assert.equal(docFile(r.doc, N), '-- 0\n');
+    assert.deepEqual(r.warnings, [`${N}: an editor's new file, of the name of another just made, is kept in ${L}`]);
+    // the owner's, in the document before the editor's comes; a third one too
+    r = room({ [A]: TEXT }, 2);
+    [r.doc.clientID, r.editors[0].clientID] = ids;
+    r.disk.set(N, '-- owner\n'); await r.settle();
+    r.editors.forEach((d, i) => putFile(d, N, `-- ${i}\n`));
+    r.arrive(); await r.settle();
+    assert.deepEqual(files(r), { [A]: TEXT, 'src/new.late-2.vhd': '-- 1\n', [L]: '-- 0\n', [N]: '-- owner\n' }, `the owner first, ${high}`);
+    // the same text, what the editor deleted in it since no part of it: one file, nothing said
+    r = room({ [A]: TEXT }, 1);
+    [r.doc.clientID, r.editors[0].clientID] = ids;
+    r.disk.set(N, '-- same\n'); await r.settle();
+    r.editors[0].transact(() => { putFile(r.editors[0], N, '-- same, and more\n'); editFile(r.editors[0], N, '-- same\n'); });
+    r.arrive(); await r.settle();
+    assert.deepEqual([files(r), r.warnings], [{ [A]: TEXT, [N]: '-- same\n' }, []], `one text, ${high}`);
+  }
+});
+
+test('#12139 the owner\'s new file on its disk, not in the document yet, as an editor\'s of that name comes: the owner\'s stays, the editor\'s beside it', async () => {
+  const N = 'src/new.vhd', L = 'src/new.late.vhd';
+  for (const same of [false, true]) {
+    const r = room({ [A]: TEXT });
+    putFile(r.editors[0], N, same ? '-- owner\n' : '-- editor\n');
+    r.disk.set(N, '-- owner\n');
+    r.arrive(); await r.settle();
+    assert.deepEqual(files(r), { [A]: TEXT, ...(same ? {} : { [L]: '-- editor\n' }), [N]: '-- owner\n' });
+    assert.equal(docFile(r.doc, N), '-- owner\n');
+    assert.deepEqual(r.warnings, same ? [] : [`${N}: an editor's new file, of the name of another just made, is kept in ${L}`]);
+  }
+  // (the owner's page saving it over the editor's, which is in the document and not on the disk yet)
+  const r = room({ [A]: TEXT });
+  putFile(r.editors[0], N, '-- editor\n');
+  r.arrive();
+  r.disk.set(N, '-- owner\n'); r.late.taken(N, '-- owner\n'); putFile(r.doc, N, '-- owner\n');
+  r.late.taken(A, 'another'); r.late.taken('src/none.vhd', 'x');   // (a shared file, none: nothing)
+  await r.settle();
+  assert.deepEqual(files(r), { [A]: TEXT, [L]: '-- editor\n', [N]: '-- owner\n' });
+  assert.deepEqual(r.warnings, [`${N}: an editor's new file, of the name of another just made, is kept in ${L}`]);
+});
+
+test('#12139 a new drawing of a name just taken is beside it with no HDL file; a file made again by who had seen the one there, or renamed to a name just taken', async () => {
+  const draw = n => drawingText(F, { ...FSM, outputs: [{ name: n }] });
+  let r = room({ [A]: TEXT });
+  r.disk.set(F, draw('own')); await r.settle();
+  putFile(r.editors[0], F, draw('its'));
+  r.arrive(); await r.settle();
+  const late = JSON.parse(r.disk.get('src/m.late.fsm.json'));
+  assert.deepEqual([late.outputs[0].name, late.generatedFile, JSON.parse(r.disk.get(F)).outputs[0].name], ['its', undefined, 'own']);
+  assert.equal(r.warnings.length, 1);
+  // (seen: its own change, as any)
+  r = room({ [A]: TEXT });
+  r.editors[0].transact(() => { r.editors[0].getMap('files').set(A, new Y.Text('new\n')); });
+  r.arrive(); await r.settle();
+  assert.deepEqual([files(r), r.warnings], [{ [A]: 'new\n' }, []]);
+  // (a rename: the file renamed is the one beside)
+  r = room({ [A]: TEXT });
+  r.disk.set(B, '-- owner\n'); await r.settle();
+  renameFile(r.editors[0], A, B);
+  r.arrive(); await r.settle();
+  assert.deepEqual(files(r), { [B]: '-- owner\n', 'src/b.late.vhd': TEXT });
+});
+
+test('#12001 another program writes in a file as an editor deletes it: its version is kept beside, the same one is not', async () => {
+  const changed = drawingText(F, { ...FSM, inputs: [...FSM.inputs, { name: 'prog' }] });
+  for (const [p, was, now, late] of [[F, drawingText(F, FSM), changed, 'src/m.late.fsm.json'], [A, TEXT, at(TEXT, 2, 'theirs\n'), 'src/a.late.vhd']]) for (const same of [false, true]) {
+    const r = room({ [p]: was });
+    deleteFile(r.editors[0], p);
+    if (!same) r.disk.set(p, now);
+    r.arrive(); await r.settle();
+    assert.deepEqual([...r.disk.keys()], same ? [] : [late]);
+    assert.deepEqual(r.warnings, same ? [] : [`${p}: another program's change made before it was deleted is kept in ${late}`]);
+    if (!same) assert.match(r.disk.get(late), /prog|theirs/);
+  }
 });

@@ -205,6 +205,7 @@ export async function flushDoc(doc, opts, again = 0) {
 
 export async function closeDoc(doc, { saved = null } = {}) {   // (`saved`: whether it was, when it was saved just now)
   if (!(saved ?? await flushDoc(doc)) && doc.dirty && !await confirmDlg('Close', `${doc.path || doc.title} could not be saved. Close it and lose the unsaved changes?`)) return false;
+  doc._went?.typed();   // (its file renamed or deleted by an editor of the shared project: what is typed in it, put where the file is, #12001)
   clearTimeout(doc._autosave);
   doc.closed = true;
   doc.destroy?.();
