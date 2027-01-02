@@ -30,7 +30,7 @@ uiTest('#11127 Check for a Chip: a register the reset leaves out, an error with 
   assert.deepEqual([more, row.includes('Register <t> has a known value')], [[], true], row);
   // Portuguese: the message drawn again; the corrected design, its command and its lines
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitConsole(/O registo <t> tem um valor conhecido no início da simulação e um valor desconhecido num chip: o reset rst não o inicializa\./, { timeout: 10000 });
+  await page.waitConsole(/O registo <t> tem um valor conhecido no início da simulação e um valor desconhecido num chip: o reset rst não o inicializa em 40 ciclos de relógio\./, { timeout: 10000 });
   await page.openProject('ChipOk');
   await run(page, 'Verificar para um Chip');
   await page.waitConsole(/"ChipOk"[\s\S]*O reset é rst, ativo a 1\.\n+[^\n]*Verificar para um Chip[^\n]*sucesso/, { timeout: 30000 });
