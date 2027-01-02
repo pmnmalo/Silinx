@@ -150,6 +150,12 @@ export class ExternalNode extends TerminalNode {
     if (!this.stopped && this.waiting >= HIGH) { this.stopped = true; this.channel.flow?.(false); }
   }
 
+  /** `n` bytes written to its channel that the outside did not read, lost: said once. */
+  missed(n) {
+    if (!this.unread) this.log.push({ kind: 'warning', time: this.now, text: 'it does not read what it is sent: bytes lost' });
+    this.unread += n;
+  }
+
   /** The outside is gone (unplugged, ended): said, the bench goes on without it. */
   end(why = 'it ended') {
     if (this.over !== null) return;
@@ -182,10 +188,7 @@ export class ExternalNode extends TerminalNode {
     if (this.stopped && this.waiting <= LOW) { this.stopped = false; this.channel.flow?.(true); }
     const out = super.advanceTo(t);
     const got = this.received.splice(0);
-    if (got.length && this.over === null && this.channel.write(Uint8Array.from(got, b => b.byte)) === false) {
-      if (!this.unread) this.log.push({ kind: 'warning', time: this.now, text: 'it does not read what it is sent: bytes lost' });
-      this.unread += got.length;
-    }
+    if (got.length && this.over === null && this.channel.write(Uint8Array.from(got, b => b.byte)) === false) this.missed(got.length);
     return out;
   }
 
@@ -204,9 +207,9 @@ export const EXTERNAL_FIDELITY = [
   { kind: 'omits', text: 'its other pins' },
 ];
 
-/** An ESP32's in Espressif's QEMU (#5499): what of it reaches the bench. A real board has none. */
+/** An ESP32's or an ESP32-C3's in Espressif's QEMU (#5499): what of it reaches the bench. A real board has none. */
 export const ESP32_QEMU_FIDELITY = [
-  { kind: 'models', text: 'the ESP32\'s processor running the firmware of its flash image, in Espressif\'s QEMU; its UART0\'s bytes, both ways, at its cable\'s baud and frame' },
+  { kind: 'models', text: 'the chip\'s processor running the firmware of its flash image, in Espressif\'s QEMU; its UART0\'s bytes, both ways, at its cable\'s baud and frame' },
   { kind: 'approximates', text: 'the time: QEMU runs at the computer\'s speed, not at the chip\'s, and the bench in real time beside it; its bytes reach the bench some milliseconds after they were sent; a run is not repeated the same' },
   { kind: 'omits', text: 'its pins in the circuit (GPIO, PWM), its ADC, SPI and I²C, its UARTs but UART0, its Wi-Fi and Bluetooth' },
 ];

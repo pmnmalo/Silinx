@@ -112,7 +112,9 @@ export const SYSTEM_PT = {
   'Terminals': 'Terminais',
   // (a terminal joined to a real board over Web Serial, #5449: web/js/bench-serial-ui.js)
   // (a device of the bench simulated or real, #9248: web/js/circuit-node-props.js)
-  'In Simulate Bench': 'Em Simular a Bancada', 'Simulated': 'Simulado', 'Real board': 'Placa real', 'In QEMU': 'No QEMU',
+  'In Simulate Bench': 'Em Simular a Bancada', 'Simulated': 'Simulado', 'Real board': 'Placa real', 'In QEMU': 'No QEMU', 'Flash image': 'Imagem da flash',
+  'In Simulate Bench: simulated, its real board on a USB serial port, or its real firmware in Espressif\'s QEMU, by its UART cable': 'Em Simular a Bancada: simulado, a sua placa real numa porta série USB, ou o seu firmware real no QEMU da Espressif, pelo seu cabo UART',
+  'The firmware it runs in QEMU: a file of the project, one flash image of 2, 4, 8 or 16 MB (esptool.py merge_bin)': 'O firmware que corre no QEMU: um ficheiro do projeto, uma imagem da flash de 2, 4, 8 ou 16 MB (esptool.py merge_bin)',
   'In Simulate Bench: simulated, or its real board on a USB serial port, by its UART cable': 'Em Simular a Bancada: simulado, ou a sua placa real numa porta série USB, pelo seu cabo UART',
   'Real Board…': 'Placa Real…', 'Disconnect': 'Desligar', 'Give the terminal back to the emulation': 'Devolver o terminal à emulação',
   "Join this terminal to a real board's USB serial port (Web Serial), at its link's baud and frame": 'Ligar este terminal à porta série USB de uma placa real (Web Serial), com o baud e a trama da sua ligação',

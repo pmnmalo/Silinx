@@ -98,5 +98,5 @@ test('a machine that ends on its own: an error, the bench on; refused as startQe
   await b.run(() => b.sim.log.length, 'its end said');
   assert.deepEqual(b.sim.log.map(m => [m.node, m.kind, m.text]), [['esp', 'error', 'no longer connected: the machine shut down']]);
   assert.equal(b.sim.finished, null);
-  await assert.rejects(D.qemuChannel({ project: 'q', machine: 'pc', files: {} }), { status: 400, message: 'no QEMU machine \'pc\' (esp32, zynq-7000)' });
+  await assert.rejects(D.qemuChannel({ project: 'q', machine: 'pc', files: {} }), { status: 400, message: 'no QEMU machine \'pc\' (esp32, esp32c3, zynq-7000)' });
 });

@@ -168,6 +168,7 @@ export const PROPERTY_PARITY = {
   'Identify…': { setting: 'usb', tools: ['edit_circuit', 'program_board'] },   // (the board signalled and its serial stored on this computer: program_board's identify and use, #8232)
   'Forget': { setting: 'usb', tools: ['edit_circuit', 'program_board'] },   // (program_board's forget)
   'In Simulate Bench': { simulation: 'real', tools: ['set_process_properties'] },
+  'Flash image': { simulation: 'qemu', tools: ['set_process_properties'] },   // (an ESP32's in QEMU, #9773)
   '+ UART': { setting: 'interfaces', tools: ['edit_circuit'] },
   '+ GPIO': { setting: 'interfaces', tools: ['edit_circuit'] },
   '+ SPI': { setting: 'interfaces', tools: ['edit_circuit'] },

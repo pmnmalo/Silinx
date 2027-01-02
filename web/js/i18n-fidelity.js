@@ -311,8 +311,8 @@ const NOTES = {
   'the times of its bytes: when they reach the bench, some milliseconds after they were sent; the bench runs in real time, and a run is not repeated the same':
     'os tempos dos seus bytes: quando chegam à bancada, alguns milissegundos depois de enviados; a bancada corre em tempo real, e uma execução não se repete igual',
   'its other pins': 'os seus outros pinos',
-  "the ESP32's processor running the firmware of its flash image, in Espressif's QEMU; its UART0's bytes, both ways, at its cable's baud and frame":
-    'o processador do ESP32 a correr o firmware da sua imagem da flash, no QEMU da Espressif; os bytes da sua UART0, nos dois sentidos, ao baud e trama do seu cabo',
+  "the chip's processor running the firmware of its flash image, in Espressif's QEMU; its UART0's bytes, both ways, at its cable's baud and frame":
+    'o processador do chip a correr o firmware da sua imagem da flash, no QEMU da Espressif; os bytes da sua UART0, nos dois sentidos, ao baud e trama do seu cabo',
   "the time: QEMU runs at the computer's speed, not at the chip's, and the bench in real time beside it; its bytes reach the bench some milliseconds after they were sent; a run is not repeated the same":
     'o tempo: o QEMU corre à velocidade do computador, não à do chip, e a bancada em tempo real ao seu lado; os seus bytes chegam à bancada alguns milissegundos depois de enviados; uma execução não se repete igual',
   'its pins in the circuit (GPIO, PWM), its ADC, SPI and I²C, its UARTs but UART0, its Wi-Fi and Bluetooth':

@@ -21,6 +21,7 @@ import { createOpenCodes, tokenProof } from './open-code.js';
 import { launchTarget } from './open-page.js';
 import { tightenConfigFolder, tightenedMessage } from './config-folder.js';
 import { attachRelay } from './collab-relay.js';
+import { qemuSockets } from './qemu-socket.js';
 import { partsScope } from './parts-scope.js';
 import { sendError } from './http-errors.js';
 import { VERSION } from '../core/version.js';
@@ -71,6 +72,25 @@ const isLoopback = host => {
   return net.isIPv4(v4) && v4.startsWith('127.');
 };
 
+// the WebSockets of the app's server `srv`, behind the API's checks of the host (`local(name)`: this server's) and the origin: the
+// relay of shared projects, its origins' pages and its key let in too (server/collab-relay.js), and the QEMUs of the pages'
+// benches, this server's own page and token (`mine(token)`) only (#9773, server/qemu-socket.js)
+function serveSockets(app, srv, { local, relay, mine, relayKeyOk }) {
+  const refusal = (req, origins = []) => {
+    const hostName = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
+    if (hostName && !local(hostName)) return 'forbidden host';
+    if (req.headers.origin) {
+      let oh = '';
+      try { oh = new URL(req.headers.origin).host.toLowerCase(); } catch { /* invalid origin */ }
+      if (oh !== String(req.headers.host || '').toLowerCase() && !origins.includes(req.headers.origin)) return 'cross-origin request refused';
+    }
+    return null;
+  };
+  const qemus = qemuSockets({ allowed: req => refusal(req), tokenOk: mine });
+  srv.on('close', () => qemus.close());
+  app.locals.relay = attachRelay(srv, { allowed: req => refusal(req, relay.origins), tokenOk: t => mine(t) || relayKeyOk(t), elsewhere: qemus.upgrade });
+  return srv;
+}
 
 export async function createApp({ host = '127.0.0.1', token = null, codes = createOpenCodes(), relay = relayConfig(), teachingTab = null } = {}) {
   const app = express();
@@ -130,22 +150,7 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   const listen = app.listen.bind(app);
   app.listen = (...a) => app.locals.serveOn(listen(...a));
   // (an HTTPS server made by startServer, #4739, has the relay too)
-  app.locals.serveOn = srv => {
-    app.locals.relay = attachRelay(srv, {
-      allowed: req => {
-        const hostName = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
-        if (!exposed && hostName && !LOCAL.has(hostName) && hostName !== String(host).toLowerCase()) return 'forbidden host';
-        if (req.headers.origin) {
-          let oh = '';
-          try { oh = new URL(req.headers.origin).host.toLowerCase(); } catch { /* invalid origin */ }
-          if (oh !== String(req.headers.host || '').toLowerCase() && !relay.origins.includes(req.headers.origin)) return 'cross-origin request refused';
-        }
-        return null;
-      },
-      tokenOk: t => !token || tokenOk(t) || relayKeyOk(t),
-    });
-    return srv;
-  };
+  app.locals.serveOn = srv => serveSockets(app, srv, { local: name => exposed || LOCAL.has(name) || name === String(host).toLowerCase(), relay, mine: t => !token || tokenOk(t), relayKeyOk });
   // the open projects watched (#2843): what another process changes in them is told to the page; this server's
   // own changes are not (a request that may write holds its project while it runs, and a run of its own too)
   const watcher = createProjectWatcher({

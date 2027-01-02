@@ -56,7 +56,7 @@ test('#5499 part_info: a device\'s simulation notes whole, an engine at a time; 
   assert.ok(pico.text.split('\n').includes('  CircuitPython:'));
   // (#9232: an ESP32-C3's C too; the ESP32's MicroPython alone, unnamed)
   const c3 = await ok('part_info', { type: 'esp32-c3-devkitm' });
-  assert.deepEqual(c3.data.simulation, [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'C', notes: ESP32C3_FIDELITY }]);
+  assert.deepEqual(c3.data.simulation, [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'C', notes: ESP32C3_FIDELITY }, { name: 'Its real firmware, in QEMU', notes: ESP32_QEMU_FIDELITY }]);
   assert.ok(c3.text.split('\n').includes('  C:'));
   assert.deepEqual((await ok('part_info', { type: 'esp32-s3-devkitc' })).data.simulation, [{ name: null, notes: ESP32_FIDELITY }]);
   const zybo = (await ok('part_info', { type: 'fpga-zybo-z7' })).data.simulation;
