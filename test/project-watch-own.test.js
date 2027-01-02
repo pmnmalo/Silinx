@@ -10,7 +10,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createProjectWatcher } from '../server/project-watch.js';
-import { noteWritten, noteInPlace, noteRemoved, noteMoving, isOwnChange } from '../server/own-writes.js';
+import { noteWritten, noteInPlace, noteRemoved, noteGone, noteMoving, isOwnChange } from '../server/own-writes.js';
 import { scratchEnv, sleep, startApp } from './server-helpers.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -85,6 +85,56 @@ for (const [how, held] of [['no request of the page running', false], ['a reques
   assert.deepEqual(await during(held, () => fs.writeFile(f, 'entity top is end ENTITY;\n')), ['changed src/top.vhd']);   // (as long as its own)
   assert.deepEqual(await during(true, () => fs.writeFile(f, mine)), ['changed src/top.vhd'], 'put back');
   assert.deepEqual(await during(true, () => P.writeFile(N, 'src/top.vhd', `${mine}--\n`)), [], 'its own again');
+  w.close();
+});
+
+test('#12158 own-writes: a file removed, once another process made it again, its deletion is that process\'s; below a removed folder too; not while the removal is under way', async () => {
+  const dir = path.join(tmp, 'again'), f = path.join(dir, 'sub', 'a.txt'), g = path.join(dir, 'sub', 'b.txt');
+  const put = async (x, text) => { await fs.mkdir(path.dirname(x), { recursive: true }); await fs.writeFile(x, text); return isOwnChange(x, 'created'); };
+  const del = async (x) => { await fs.rm(x); return isOwnChange(x, 'deleted'); };
+  await put(f, 'one');
+  // (recorded before it is removed: a change of it seen meanwhile is the one before)
+  const r = noteRemoved(f);
+  assert.equal(await isOwnChange(f, 'changed'), false);
+  assert.equal(await del(f), true, 'its own');
+  noteGone(r);
+  assert.deepEqual([await put(f, 'two'), await del(f)], [false, false], 'made again and deleted by another');
+  noteGone(noteRemoved(f));
+  assert.equal(await isOwnChange(f, 'deleted'), true, 'removed again: its own again');
+  // a folder: each file made again below it, the others still its own
+  await put(f, 'three');
+  const s = noteRemoved(path.join(dir, 'sub'));
+  await fs.rm(path.join(dir, 'sub'), { recursive: true });
+  noteGone(s);
+  assert.deepEqual([await put(f, 'four'), await del(f), await isOwnChange(g, 'deleted')], [false, false, true]);
+  // one this process wrote in the folder it had removed, changed then deleted by another
+  const w = noteWritten(g, 'mine');
+  assert.equal(await put(g, 'mine'), true);
+  noteInPlace(w);
+  await fs.writeFile(g, 'theirs');
+  assert.deepEqual([await isOwnChange(g, 'changed'), await del(g)], [false, false]);
+  // a file moved away, its old path
+  await put(f, 'five');
+  const done = await noteMoving(f, path.join(dir, 'c.txt'));
+  await fs.rename(f, path.join(dir, 'c.txt'));
+  done();
+  assert.equal(await isOwnChange(f, 'deleted'), true);
+  assert.deepEqual([await put(f, 'six'), await del(f)], [false, false], 'its old path made again and deleted by another');
+  await fs.writeFile(path.join(dir, 'c.txt'), 'other');
+  assert.equal(await isOwnChange(path.join(dir, 'c.txt'), 'changed'), false);
+  assert.equal(await put(path.join(dir, 'c.txt'), 'five'), false, 'the moved one changed by another, then put back');
+});
+
+for (const [what, op] of [
+  ['deleted', (N) => P.deleteFile(N, 'src/top.vhd')],
+  ['deleted with its folder', (N) => P.deleteFile(N, 'src')],
+  ['renamed', (N) => P.renameFile(N, 'src/top.vhd', 'src/toplevel.vhd')],
+]) for (const held of [false, true]) test(`#12158 a file the page ${what}, made again by another process with ${held ? 'a' : 'no'} request of the page running, then deleted by it during a request: told both times`, async () => {
+  const N = `Again${what.replace(/\W/g, '')}${held}`, { w, dir, look } = await setup(N), f = path.join(dir, 'src', 'top.vhd');
+  const during = async (yes, fn) => { const release = yes ? w.hold(N, 'A', { known: true }) : () => {}; await tick(); await fn(); const got = await look(); release(); const after = await look(); return [...got.A, ...after.A]; };
+  assert.deepEqual(await during(true, () => op(N)), [], 'its own');
+  assert.deepEqual(await during(held, async () => { await fs.mkdir(path.dirname(f), { recursive: true }); await fs.writeFile(f, '-- another\'s\n'); }), ['created src/top.vhd']);
+  assert.deepEqual(await during(true, () => fs.rm(f)), ['deleted src/top.vhd'], 'deleted by another');
   w.close();
 });
 

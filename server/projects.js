@@ -32,7 +32,7 @@ import { fileEntry } from '../core/project-entries.js';
 import { formatVersion } from '../core/doc-format.js';
 import { noteRewrite } from '../core/text-tag.js';
 import { isBytes, sameEncoding, textOfBytes } from '../core/file-bytes.js';
-import { noteWritten, noteInPlace, noteRemoved, noteMoving } from './own-writes.js';
+import { noteWritten, noteInPlace, noteRemoved, noteGone, noteMoving } from './own-writes.js';
 import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
 import * as backupStore from './backup-store.js';
@@ -773,7 +773,7 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
       keep: async () => {
         if (inBuild) return null;
         const was = await fs.readFile(full).catch(e => { if (['ENOENT', 'ENOTDIR'].includes(e.code)) return null; throw e; });
-        return async () => { if (was) return writeAtomic(full, was, dir); noteRemoved(full); await fs.rm(full, { force: true }); };
+        return async () => { if (was) return writeAtomic(full, was, dir); const own = noteRemoved(full); await fs.rm(full, { force: true }); noteGone(own); };
       },
       write: async () => {
         const out = sameEncoding(data, inBuild ? null : await fs.readFile(full).catch(() => null));   // (in the encoding the file has, #9321)
@@ -824,8 +824,9 @@ export async function renameFile(name, from, to, { checkName = true, kept = fals
         try {
           if (a === fromKey) await note({ op: 'rename', from: fromKey, to: toKey });   // (#11406)
           await fs.mkdir(path.dirname(now), { recursive: true });
-          await noteMoving(was, now);
+          const done = await noteMoving(was, now);
           await moveFlushed(was, now);
+          done();
         } catch (e) { throw await fsHttpError(e, dir, now); }
       },
       project: () => readProject(name),
@@ -856,7 +857,7 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
       hiddenInside: () => hiddenInside(dir, full),
       text: () => fs.readFile(full, 'utf8').catch(() => null),
       remove: async () => {
-        noteRemoved(full);
+        const own = noteRemoved(full);
         try {
           if (await there()) {
             await note({ op: 'delete', path: key });   // (#11406)
@@ -868,6 +869,7 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
             await fs.rm(full, { recursive: true, force: true });   // (nothing to do)
           }
         } catch (e) { throw await fsHttpError(e, dir, full); }
+        noteGone(own);
         return trash ? aside : null;
       },
       project: () => readProject(name),

@@ -7,7 +7,7 @@
 // firmware <id>/build/<id>.hex (a project's files are text), the ELF kept for its debugger, its memory report.
 import fs from 'node:fs/promises';
 import * as P from './projects.js';
-import { noteRemoved } from './own-writes.js';
+import { noteRemoved, noteGone } from './own-writes.js';
 import { nodeRp2040 } from '../core/bench-plan.js';
 import { buildRp2040Node } from '../core/rp2040-device-build.js';
 import { uf2Path } from '../core/bench-program.js';
@@ -26,7 +26,8 @@ export async function compileRp2040Node(job, name, sys, node, run = clangRunner(
   if (!r.ok) throw new Error(r.error);
   const uf2 = P.safeJoin(P.projectDir(name), uf2Path(node.id, prog.hex));
   return keepFirmware(name, node, prog, r, record, { written: async () => {   // (the .uf2 of the build before: Program makes this one's)
-    if (await fs.stat(uf2).then(() => true, () => false)) noteRemoved(uf2);   // (the server's own, never told as another program's, #10113)
+    const own = await fs.stat(uf2).then(() => noteRemoved(uf2), () => null);   // (the server's own, never told as another program's, #10113)
     await fs.rm(uf2, { force: true });
+    if (own) noteGone(own);
   } });
 }
