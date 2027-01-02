@@ -11,8 +11,8 @@ In detail:
   level (`core/chip-reset-level.js`): a level is the reset's when it holds a register that the other never holds, and not the other way round. When
   it is not the one the name suggests, the window and the MCP's `export_chip` ask for the pin. The README, the console and the MCP's answer say when the level
   is not shown, and when a port was put on the pin of the other one.
-- **Check for a Chip finds the reset's level the same way (#12271):** it took the level that leaves the fewest registers unknown,
-  which was the wrong one when the reset goes through a register and another register has none. Some designs accepted so are now
-  refused, with the register that no reset sets. A reset it is not sure of is said so.
+- **Check for a Chip says when the level it holds a reset at is not the one the design suggests (#12271):** it takes the level that leaves the fewest registers
+  unknown, the wrong one when the reset goes through a register and another register has none, and the project was connected so in silence. It accepts
+  and refuses the same designs as before; the export now asks for the pin.
 - **A level that the design does not show refuses nothing:** the export goes on with the level it took before, its pin marked "(level not shown)" in the
   window and warned of. A register refused is said to be one that the reset does not set in 40 clock cycles.

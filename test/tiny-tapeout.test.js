@@ -370,12 +370,17 @@ const STAGED = (name, high) => verilog(`input clk, input ${name}, input [3:0] a,
   always @(posedge clk) if (sy[0]) q0 <= 0; else begin q0 <= a[1]; r1 <= a[3] ^ b[0]; end
   assign q = q0;
   assign y = q0 ^ r1;`);
-test('#12271 a reset through a register, beside a register with none: not accepted at the wrong level; that register reset too, its level is right and the project leaves its reset', () => {
+test('#12271 a reset through a register, beside a register with none: the check holds it at the wrong level, and its pin is asked for, said of the right one; that register reset too, the project leaves its reset', () => {
   for (const name of ['rst', 'rst_n']) for (const high of [true, false]) {
-    const src = STAGED(name, high), none = run(src, 'm');
-    // (the simulation knows r1, loaded while sy is still unknown; a chip does not, and no reset sets it)
-    assert.deepEqual([none.ok, none.plan, said(none).length], [false, null, 1]);
-    assert.match(said(none)[0], /^error chip-no-reset .*Register <r1> has a known value at the start of the simulation, and an unknown one on a chip/);
+    const src = STAGED(name, high), none = run(src, 'm'), at = h => `active ${h ? 'high' : 'low'}`;
+    // (r1 is set by running, not by the reset: more registers are set at the other level. What the design suggests does not refuse it)
+    assert.deepEqual([none.ok, said(none), none.plan.resets], [true, [], [{ name, high: !high, sure: false, looks: high }]]);
+    assert.ok(none.notes.includes(`The reset is taken to be ${name}, ${at(!high)}, but in the design it looks ${at(high)}: look for it in the source.`), none.notes.join());
+    const why = nameSays(name, high) ? `more registers are set with it ${at(!high)}` : `its name suggests ${at(!high)}`;
+    assert.deepEqual(projectOf(none.plan, WHO).errors, [`Choose the pin of ${name}: in the design it looks like a reset ${at(high)}, and ${why}. Look in the source: active low, it goes on rst_n; active high, on rst_n, inverted. Connected wrongly, the design stays in reset for ever.`]);
+    const chosen = projectOf(none.plan, { ...WHO, pins: { [name]: PIN(high) } });
+    assert.deepEqual([chosen.errors, chosen.warnings, inAndOut(chosen)], [[], [taken(name, high, `but more registers are set with it ${at(!high)}`)], [0, 1]]);
+    assert.deepEqual(projectOf(none.plan, { ...WHO, pins: { [name]: PIN(!high) } }).warnings, [other(name, high)]);
     const r = run({ ...src, text: src.text.replace('q0 <= 0;', 'begin q0 <= 0; r1 <= 0; end') }, 'm'), p = answered(r.plan, name, high);
     assert.deepEqual([r.ok, said(r)], [true, []]);
     assert.deepEqual([...r.plan.resets, ...r.plan.levels].map(x => [x.name, x.high, x.sure ?? true]), [[name, high, true]]);

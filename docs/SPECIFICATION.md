@@ -4373,14 +4373,18 @@ same with `flow: tinytapeout`.
     the input held at each level, the others changing at random, from several power-ups. A level is shown to be the reset's only when it holds a register at a value
     that the other level never holds it at whatever the inputs, when the other holds none of its own so, and when in no cycle the other has set more. Registers that only take their inputs' values
     are no evidence, since a design does that by running (`q <= d`), at once while a reset that goes through a glitch filter still waits; nor are those
-    that both levels bring to rest (a one-shot timer). The check's own search for a reset goes by the same level. It is strong evidence, not a proof: a design that works for longer
+    that both levels bring to rest (a one-shot timer). It is evidence, not a proof: a design that works for longer
     while it is in reset and rests out of it (a memory of 64 words cleared one at a time) misleads it, so the texts say "looks like", and to look in the source.
   - **The design shows one level and the name suggests the other** (an active-low `reset`, an active-high `rst_n`): the window leaves that port's pin to be
     chosen, each time, and the MCP makes no file without it in `pins`, both saying what the design shows and what the name suggests.
+  - **What the design suggests never refuses it.** Check for a Chip finds the resets, and accepts or refuses the design, without it; it is added afterwards, to what is said of
+    each reset. So a design that the check accepts is exported: its reset connected, asked for, or connected as a guess with its warning.
+  - **The design suggests one level and the check held the other**, since more registers are set at it, as when a register has no reset and is set by running: the pin is
+    asked for too, both being said, and the pin chosen is warned of.
   - **The design does not show the level**, as when it comes to rest the same way at both, or its reset goes through a filter: that is never a reason to refuse it, and
     never said as known. The export goes on with the level the check took, else the name's. The window marks the pin it proposes "(level not shown)", and the README, the
     console and the MCP's answer say that it is a guess, and which pin to choose instead. When the check took an input not named as a reset, without
-    being sure, the one named so is put on `rst_n` too, and said. Check for a Chip and the LibreLane project's README say when the reset taken is not shown.
+    being sure, the one named so is put on `rst_n` too, and said. Check for a Chip and the LibreLane project's README say when the level taken is not shown, or the design suggests the other.
   - **A port put by hand on the pin of the other level** than the design shows is said.
   - **Tiny Tapeout's pages do not say whether `rst_n` is in step with the clock, so this is Silinx's choice:** a button can drive it, so it is taken
     as coming at any time. It acts at once, and is released through two flip-flops, at the second clock edge after it rises, for synchronous and asynchronous resets alike.

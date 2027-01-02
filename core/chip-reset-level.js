@@ -13,7 +13,7 @@
 //
 //   resetLevels(design, { budget }) = [{ name, high }] of the one-bit inputs named as a reset, those whose level is found
 //   levelFinder(design, { budget }) = (sig, bit) => true (high), false (low) or null (not shown): of an input's bit, asked once; the check
-//     of the reset chooses a level by it too (#12271)
+//     of the reset says with it, once it has decided, whether the design suggests the level it took (#12271)
 import { aimed, aimsOf } from './chip-aim.js';
 import { copyOf, numbers, powerUp, registersOf, same } from './chip-reset.js';
 import { Simulator } from './simulator.js';

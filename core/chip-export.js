@@ -57,7 +57,7 @@ function tinyTapeoutPlan({ input, ports, clock, period, r, sources, refuse }) {
     else if (!p.bits.length) refuse('chip-ports', null, `Port <${p.name}> is not of bits: no pin takes it.`);
   }
   if (flat.length !== ports.length) { if (!r.diags.some(d => d.severity === 'error')) throw new Error(`the flat module has ${flat.length} ports of the design's ${ports.length}`); return null; }
-  return { top: input.top, text: chipText(input.text), clock, period, unchecked: r.unchecked && (r.why ?? r.unchecked), resets: r.resets.map(({ name, high, sure }) => ({ name, high, sure })), levels: r.levels, ports: ports.map((p, i) => ({ ...p, bits: p.bits.slice(0, flat[i].w), flat: flat[i].flat })),
+  return { top: input.top, text: chipText(input.text), clock, period, unchecked: r.unchecked && (r.why ?? r.unchecked), resets: r.resets.map(({ name, high, sure, looks }) => ({ name, high, sure, ...(looks == null ? {} : { looks }) })), levels: r.levels, ports: ports.map((p, i) => ({ ...p, bits: p.bits.slice(0, flat[i].w), flat: flat[i].flat })),
     files: [...new Set(sources.map(s => s.path).filter(p => !p.startsWith('<')))], licences: sourceLicences(sources),
     said: [...r.diags.map(d => `Warning, ${code(d.file)} line ${d.line}: ${code(d.message)}`), ...r.notes.map(code)] };
 }

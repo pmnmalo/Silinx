@@ -10,7 +10,7 @@
 //     at: { file, line } the top's declaration
 //     diags: [{ severity: 'error' | 'warning', file, line, col, message, check: 'chip-…', tool: 'Silinx' }]
 //     notes: [message] what is only said (the reset used, a multiplier's area); reset: { name, high } or null;
-//     resets: [{ name, high, sure, of }] all of them (sure: its first clock cycles show that level), a design with several (core/chip-reset.js)
+//     resets: [{ name, high, sure, looks, of }] all of them (sure: the design suggests that level; looks: it suggests this other one), a design with several (core/chip-reset.js)
 //     clocks: [{ name, w, file, line }] the inputs its clocks come from
 //     ports: [{ name, dir: 'in' | 'out' | 'inout', bits: [name] }] the top's, in order, each bit as its language names it, the lowest first
 //     input: the flat Verilog of an accepted design (core/synth-front.js synthesisInput), else null;
@@ -89,7 +89,7 @@ export function chipCheck(sources, top, { reset = null, budget, evenUnchecked = 
     if (resets.length > 1) add('warning', 'chip-resets', { file: design.top.file, line: design.top.mod?.loc?.line }, `The design has ${resets.length} resets: ${resets.map(x => `${x.name}, active ${x.high ? 'high' : 'low'}, sets ${list(x.of)}`).join('; ')}. Hold ${resets.length > 2 ? 'them all' : 'both'} at power-up; Tiny Tapeout has one reset pin.`);
     else if (used && resets[0].sure) notes.push(`The reset is ${used.name}, active ${used.high ? 'high' : 'low'}.`);
     else if (!used && !r.failed && !r.dead.length && !r.causes.length && !r.outputs.length) notes.push('No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.');
-    for (const x of resets) if (!x.sure) notes.push(`The reset is taken to be ${x.name}, active ${x.high ? 'high' : 'low'}, which the design does not show: look for it in the source.`);
+    for (const x of resets) if (!x.sure) notes.push(`The reset is taken to be ${x.name}, active ${x.high ? 'high' : 'low'}, ${x.looks == null ? 'which the design does not show' : `but in the design it looks active ${x.looks ? 'high' : 'low'}`}: look for it in the source.`);
   }
   if (diags.some(d => d.severity === 'error')) return result(used);
   if (wantLevels && !resets.length) levels = resetLevels(design);

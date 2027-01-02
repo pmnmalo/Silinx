@@ -39,11 +39,15 @@ test('#12265 #12271 designs at random: an accepted one\'s reset is at its level,
   for (const { high, text } of designs(2027, 500)) {
     const r = chipRun([{ path: 'm.v', lang: 'verilog', text }], 'm', { export: { kind: 'tinytapeout', period: 20 } });
     if (!r.plan) { count.refused++; continue; }
-    const { pins, ask } = defaultPins(r.plan), shown = [...r.plan.resets, ...r.plan.levels].filter(x => x.sure !== false), doubt = !shown.some(x => x.name === 'rst');
-    // (an active-low rst is asked about; not shown, it is on the pin the check or its name gives, said to be a guess)
-    if (!doubt) assert.deepEqual([shown.map(x => x.name), pins.rst, ask.map(x => x.high)], [['rst'], high ? '!rst_n' : undefined, high ? [] : [false]], text);
-    else assert.match(projectOf(r.plan, { title: 'A', author: 'B', description: 'C' }).warnings?.join() ?? '', /<rst> is taken as a reset active (high|low), which the design does not show/);
-    count[doubt ? 'doubt' : 'right']++;
+    const { pins, ask, guessed } = defaultPins(r.plan), rst = ask.find(a => a.name === 'rst');
+    // (asked about, the level the design suggests is the right one; else it is connected, and, at the wrong level, said to be a guess)
+    if (rst) assert.equal(rst.high, high, text);
+    else {
+      const ok = pins.rst === (high ? '!rst_n' : 'rst_n'), { warnings } = projectOf(r.plan, { title: 'A', author: 'B', description: 'C', pins: Object.fromEntries(ask.map(a => [a.name, a.high ? '!rst_n' : 'rst_n'])) });
+      assert.ok(ok || guessed.includes('rst'), text);
+      if (guessed.includes('rst')) assert.match(warnings.join('\n'), /<rst> is taken as a reset active (high|low), which the design does not show/, text);
+    }
+    count[guessed.includes('rst') ? 'doubt' : 'right']++;
   }
   // (a doubt said of every design would pass too: many of these come to rest as their reset leaves them, or reset few registers, late)
   assert.ok(count.right > 80 && count.doubt < 300, JSON.stringify(count));
