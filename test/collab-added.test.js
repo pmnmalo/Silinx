@@ -15,6 +15,7 @@ import { projectDoc, publishProject } from '../core/collab-doc.js';
 import { shareRoom, followRoom, KIND } from '../core/collab-client.js';
 import { unseal, keyOf } from '../core/collab-crypto.js';
 import { relayUrl } from '../core/collab-link.js';
+import { noTimersLeft } from './timers-left.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, what, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timed out: ${what}`); await sleep(10); } };
@@ -134,7 +135,9 @@ before(async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${srv.address().port}/`;
 });
-after(() => closeSrv());
+// (every follower closed before the relay: the last test's would try the relay that is gone again, for five minutes, #12303)
+const followers = [];
+after(async () => { await Promise.all(followers.map(f => f.close())); await closeSrv(); await noTimersLeft(); });
 async function share(o = {}) {
   const doc = projectDoc();
   publishProject(doc, { project: { name: 'p', top: 'top', files: [], fileTree: ['a.vhd'] }, files: { 'a.vhd': '-- a\n' }, owner: 'Ana' });
@@ -163,6 +166,7 @@ async function follow(owner, { lose = () => false, ...o } = {}) {
     }
   }
   const f = await followRoom({ url: relayUrl(base, 'follow'), room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Rui' }, WebSocket: Spy, onEvent: e => events.push(e.type === 'activity' ? e.ch : e.type), ...o });
+  followers.push(f);
   await f.ready;
   return { f, frames, events, runs: () => f.activity('runs'), cut: () => sock.terminate() };
 }
