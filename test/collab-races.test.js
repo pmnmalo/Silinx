@@ -203,6 +203,11 @@ test('what the owner types or draws as an editor\'s rename or deletion of the fi
   }
 });
 
+test('a file an editor renamed and the owner deleted, written again by another program and opened at once: what the owner types in it is saved, and no tab is left without its save (#12285)', async () => {
+  const r = await play('c131', sequence('c131', { mix: 'everything' }).filter(a => [1, 2, 6, 9, 10, 11].includes(a.id)), { mix: 'everything' });
+  assert.deepEqual(r.faults, [], told(r).join('\n'));
+});
+
 const TWO = (from, a, b) => `WARNING: ${from} was renamed by two people at once and is two files now: ${a} and ${b}. Delete the one that is not wanted: an HDL module in both is in the project twice.`;
 const twoFiles = (r, who) => r.said[who].map(l => l.text).filter(t => t.includes('renamed by two people'));
 test('a file the owner and an editor rename at once is two files, and everyone is told once, with both names (#12286)', async () => {

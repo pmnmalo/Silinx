@@ -210,7 +210,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   const base = location.origin + location.pathname, pub = hostKey?.pub ?? null;
   // (#4643: the way chosen; a relay of the browser edition's is the Cloudflare one: hosted, Live's choice, or a Worker's)
   const mode = shareMode({ hosted: !!host, relay: other, cloudflare: !!other && (!!host || workersRelay(other)) });
-  share = { name, project, session, doc, theirs: new Set(), waiting: new Map(), unchecked: new Set(), touched: new Set(), left: new Set(), moved: new Map(), out: new Set(), mine: new Map(), refusals: new Map(), made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late, sent: new Map() };
+  share = { name, project, session, doc, theirs: new Set(), waiting: new Map(), unchecked: new Set(), touched: new Set(), left: new Set(), moved: new Map(), out: new Set(), answered: new WeakSet(), mine: new Map(), refusals: new Map(), made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late, sent: new Map() };
   Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), refusals: path => share?.refusals?.get(path)?.n ?? 0, checked: path => (share?.waiting.get(path) && share.unchecked.has(path) ? decided(share, path) : null), pulled, took: (path, text) => { noteDisk(doc, path, text); if (liveDrawing(path) && share) { share.bases.delete(path); syncDrawing(doc, path, withoutSerials(path, text), share.bases); } } });
   share.saves = ownSaves();   // (#11389)
   ({ restore: share.restore, orig: share.orig } = hookApi(project, doc, share));
@@ -390,12 +390,16 @@ const openWent = (late, path) => {
 // (one opened since, that rename or deletion not made in the folder yet: the same, #12285; or made, its tab come just after the others' were closed: closed too)
 function openedLate(s) {
   const open = docsState.docs.filter(d => d.path && docFile(s.doc, d.path) === null && ![...s.doc.getMap('files').keys()].some(f => foldName(f) === foldName(d.path)));
-  for (const ev of open.length ? s.queue.waiting() : []) for (const c of ev.changes) if (c.kind === 'deleted' && open.some(d => d.path === c.path)) openWent(s.late, c.path);
-  for (const { path } of open) if (s.out.has(path) && !filesState.fileTree?.includes(path)) {
-    s.out.delete(path);
-    openWent(s.late, path);
-    import('./project-watch.js').then(m => m.applyChanges({ project: s.project, changes: [{ path, kind: 'deleted' }], by: 'an editor', own: true })).catch(() => {}).finally(() => s.out.add(path));
-  }
+  for (const ev of open.length ? s.queue.waiting().filter(e => !s.answered.has(e)) : []) for (const c of ev.changes) if (c.kind === 'deleted' && open.some(d => d.path === c.path)) openWent(s.late, c.path);
+  for (const { path } of open) if (s.out.delete(path)) closeLate(s, path).catch(() => {});
+}
+async function closeLate(s, path) {
+  const tree = (await asIs(s.project)).fileTree ?? [];
+  if (share !== s || tree.includes(path) || docFile(s.doc, path) !== null) return;   // (there again, another program's: its own)
+  s.out.add(path);
+  if (!docsState.docs.some(d => d.path === path && !d._went)) return;
+  openWent(s.late, path);
+  await (await import('./project-watch.js')).applyChanges({ project: s.project, changes: [{ path, kind: 'deleted' }], by: 'an editor', own: true });
 }
 function track() {
   if (!share) return;
@@ -573,6 +577,7 @@ async function onEdits(s, ev) {
   r.removed.push(...open.filter(c => !tree.includes(c.path) && docFile(s.doc, c.path) === null).map(c => c.path));
   const stay = ev.changes.filter(c => c.kind === 'deleted' && !r.removed.includes(c.path)).map(c => c.path);
   for (const d of docsState.docs) if (d._went && stay.includes(d.path)) { d.save = d._went.save; delete d._went; }   // (not taken: the file stays)
+  s.answered.add(ev);   // (made or not taken: no tab opened from here on is of it, openedLate)
   if (r.refused || r.undone.length) s.refused = new Set([...(s.refused || []), ...ev.changes.map(c => c.path).filter(p => !r.written.includes(p) && !r.held?.includes(p))]);   // (#9491: put back as the disk has them)
   if (r.undone.length) collabLog(`WARNING: An editor's change undone (a file of the project folder that is not shared, or the text of a file an editor does not change as text): ${r.undone.join(', ')}.`, 'warn');
   // (the page's project as the disk has it now: its Design pane, its open documents; said as an owner's change is; the
