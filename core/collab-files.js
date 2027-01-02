@@ -302,7 +302,8 @@ const noAnswer = () => Object.assign(new Error('the Silinx server does not answe
  *  its place, tried again until it is back (#12152). `behind()`: for how long (ms) the oldest change has waited, 0 with none. `ended()`: once
  *  nothing waits, the owner's saves ended too (Stop Sharing's; the server not running is tried once more, no longer): the changes not made.
  *  A server that is there and answers nothing for `silent` ms is then taken for one that is not running, and what it answers later goes no
- *  further (`unanswered()`); one that is only slow is waited for.
+ *  further (`unanswered()`); one that is only slow is waited for
+ *  (a whole `publish` counts as one answer).
  *  `patient(fn, made)`: one request of such a change, `fn()`, made again until the server is back, so that the change goes on where it
  *  stopped; `made()`: whether the folder has it already, the answer alone lost. `own(paths)`: a write of the editors' changes outside the line
  *  (a drawing's), counted as one that waits; ended with an error that says offline, among those not made.
