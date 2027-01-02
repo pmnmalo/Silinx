@@ -13,10 +13,10 @@ architecture a of tb is
 function b(x : string) return string is begin return integer'image(x'left) & ":" & integer'image(x'right) & ":" & boolean'image(x'ascending) & ":" & x; end;
 function same(x : string) return string is begin return x; end;
 `;
-function run(text, said = []) {
-  assert.deepEqual(hdlCheck({ path: 't.vhd', sources: sources(text), lint: false }).diags.map(d => `${d.line} ${d.severity}: ${d.message}`), said);
+function run(text) {
+  assert.deepEqual(hdlCheck({ path: 't.vhd', sources: sources(text), lint: false }).diags.map(d => `${d.line} ${d.severity}: ${d.message}`), []);
   const r = simulate(sources(text), 'tb', { until: 1e7 });
-  assert.deepEqual([(r.errors ?? []).map(e => e.message), r.design.diags.map(d => `${d.line} ${d.severity}: ${d.message}`)], [[], said]);
+  assert.deepEqual([(r.errors ?? []).map(e => e.message), r.design.diags.map(d => `${d.line} ${d.severity}: ${d.message}`)], [[], []]);
   return r.sim.log.map(l => `${l.kind === 'note' ? '' : `${l.kind} `}${l.text.trim()}`);
 }
 
@@ -124,19 +124,135 @@ end;`,
 ];
 for (const [what, text, want] of CASES) test(`#12196 ${what}`, () => assert.deepEqual(run(HEAD + text), want));
 
-test('#12196 one that returns some strings upwards and some downwards: numbered from 1, with a warning, in Portuguese too', () => {
-  const message = "'m' returns strings numbered upwards and downwards, to and downto: its result is numbered from 1";
-  assert.deepEqual(run(`${HEAD}function m(k : integer) return string is variable u : string(3 to 4) := "up"; variable w : string(4 downto 3) := "dn"; begin if k = 0 then return u; end if; return w; end;
+// (one that returns some strings upwards and some downwards: each value keeps its direction too)
+const EITHER = [
+  ["upwards, downwards and a literal of one character, through another function", `function m(k : integer) return string is variable u : string(3 to 5) := "ups"; variable w : string(8 downto 6) := "dwn"; begin if k = 0 then return u; elsif k = 1 then return w; end if; return "z"; end;
 begin
-process variable s : string(1 to 6) := "abcdef"; variable d : string(6 downto 1) := "ABCDEF"; variable n : integer := 3; 
+process variable s : string(1 to 6) := "abcdef"; variable d : string(6 downto 1) := "ABCDEF"; variable n : integer := 3;
 begin
 wait for 1 ns;
 report b(m(0));
 report b(m(1));
+report b(m(2));
+report b(same(m(0)));
+report b(same(m(1)));
+report b(m(n - 2));
+for k in 0 to 2 loop report b(m(k)); end loop;
 wait;
 end process;
-end;`, [`5 warning: ${message}`]), ["1:2:true:up", "1:2:true:dn"]);
-  assert.equal(hdlText(message), "'m' devolve cadeias numeradas a subir e a descer, to e downto: o seu resultado é numerado a partir de 1");
+end;`,
+    ["3:5:true:ups", "8:6:false:dwn", "1:1:true:z", "3:5:true:ups", "8:6:false:dwn", "8:6:false:dwn", "3:5:true:ups", "8:6:false:dwn", "1:1:true:z"]],
+  ["the attributes, the loops over the range, a constant and an alias of it", `function m(k : integer) return string is variable u : string(3 to 5) := "ups"; variable w : string(8 downto 6) := "dwn"; begin if k = 0 then return u; elsif k = 1 then return w; end if; return "z"; end;
+procedure p(x : string) is begin report integer'image(x'low) & integer'image(x'high) & integer'image(x'length); report x(x'left) & x(x'right) & "";
+for i in x'range loop report integer'image(i) & x(i); end loop;
+l : for i in x'reverse_range loop next l when i = 4; exit l when i = 7; report integer'image(i) & x(i); end loop; end;
+function c(x : string) return string is constant y : string := x; alias z : string is x; begin return y(y'left) & z(z'right) & ""; end;
+begin
+process variable s : string(1 to 6) := "abcdef"; variable d : string(6 downto 1) := "ABCDEF"; variable n : integer := 3;
+begin
+wait for 1 ns;
+p(m(0));
+p(m(1));
+p(m(2));
+report c(m(0)) & c(m(1));
+wait;
+end process;
+end;`,
+    ["353", "us", "3u", "4p", "5s", "5s", "3u", "683", "dn", "8d", "7w", "6n", "6n", "111", "zz", "1z", "1z", "usdn"]],
+  ["a part of it, each way", `function m(k : integer) return string is variable u : string(3 to 5) := "ups"; variable w : string(8 downto 6) := "dwn"; begin if k = 0 then return u; elsif k = 1 then return w; end if; return "z"; end;
+function f(x : string) return string is begin if x'ascending then return x(x'left + 1 to x'right); end if; return x(x'left - 1 downto x'right); end;
+begin
+process variable s : string(1 to 6) := "abcdef"; variable d : string(6 downto 1) := "ABCDEF"; variable n : integer := 3;
+begin
+wait for 1 ns;
+report b(f(m(0)));
+report b(f(m(1)));
+report b(f(s(n to 5)));
+report b(f(d(n downto 1)));
+wait;
+end process;
+end;`,
+    ["4:5:true:ps", "7:6:false:wn", "4:5:true:de", "2:1:false:EF"]],
+  ["\"none\" beside the parameter, and a concatenation in one that calls itself: no warning", `function f(x : string) return string is begin if x'length = 0 then return "none"; end if; return x; end; function g(x : string) return string is begin if x'length <= 1 then return x; end if; return g(x(x'left - 1 downto x'right)) & x(x'left); end;
+begin
+process variable s : string(1 to 6) := "abcdef"; variable d : string(6 downto 1) := "ABCDEF"; variable n : integer := 3;
+begin
+wait for 1 ns;
+report f(d);
+report f(d(3 downto 1));
+report b(f(d(n downto 1)));
+report b(f(d(1 downto n)));
+report b(f(d(1 downto 3)));
+report b(f(""));
+report b(g(d));
+report b(g(d(3 downto 1)));
+report b(g(d(1 downto 1)));
+wait;
+end process;
+end;`,
+    ["ABCDEF", "DEF", "3:1:false:DEF", "1:4:true:none", "1:4:true:none", "1:4:true:none", "1:6:true:FEDCBA", "1:3:true:FED", "1:1:false:F"]],
+  ["literals of 0, 1 and x", `function f(k : integer) return string is variable w : string(8 downto 7) := "dn"; begin if k = 0 then return "01"; elsif k = 1 then return "x"; end if; return w; end;
+function g(k : integer; x : string) return string is begin if k = 0 then return "10"; end if; return x; end;
+begin
+process variable s : string(1 to 6) := "abcdef"; begin
+wait for 1 ns;
+report b(f(0));
+report b(f(1));
+report b(f(2));
+report b(g(0, s(3 to 5)));
+report b(g(1, s(3 to 5)));
+wait;
+end process;
+end;`,
+    ["1:2:true:01", "1:1:true:x", "8:7:false:dn", "1:2:true:10", "3:5:true:cde"]],
+];
+for (const [what, text, want] of EITHER) test(`#12196 either way: ${what}`, () => assert.deepEqual(run(HEAD + text), want));
+
+test('#12270 a literal of 0, 1, x, z or - that a string function returns is its text', () => {
+  assert.deepEqual(run(`entity tb is end;
+architecture a of tb is
+function f(k : integer) return string is begin if k = 0 then return "01"; elsif k = 1 then return "x"; elsif k = 2 then return "0" & "1"; end if; return "zz-"; end;
+begin
+process begin
+wait for 1 ns;
+for k in 0 to 3 loop report f(k) & "."; report f(k); end loop;
+if f(0) = "01" then report "eq"; end if;
+wait;
+end process;
+end;`), ["01.", "01", "x.", "x", "01.", "01", "zz-.", "zz-", "eq"]);
+  assert.deepEqual(run(`entity tb is end;
+architecture a of tb is
+function one return string is begin return "1"; end;
+function b(x : bit) return string is begin if x = '1' then return "1"; end if; return "0"; end;
+function c(x : integer) return string is begin return "0" & integer'image(x); end;
+function d(x : bit) return string is begin case x is when '0' => return "00"; when '1' => return "11"; end case; end;
+function e(x : string) return string is begin return "1" & x & '0'; end;
+function g(x : string) return string is begin return "1" & "0" & x; end;
+function h return string is begin return ('1', '0'); end;
+constant k : string := "01"; constant k2 : string := "0" & "1";
+begin
+process begin
+wait for 1 ns;
+report one; report b('1') & b('0'); report c(7); report d('1') & d('0'); report e("01"); report g("01"); report k & k2; report h;
+wait;
+end process;
+end;`), ["1", "10", "07", "1100", "1010", "1001", "0101", "10"]);
+});
+
+test('#12196 a variable with the range of one that goes either way is refused, in Portuguese too', () => {
+  const message = "the range of 'x', a string numbered upwards or downwards as it runs, is not supported here";
+  assert.deepEqual([...new Set(hdlCheck({ path: 't.vhd', sources: sources(HEAD + `function m(k : integer) return string is variable u : string(3 to 5) := "ups"; variable w : string(8 downto 6) := "dwn"; begin if k = 0 then return u; elsif k = 1 then return w; end if; return "z"; end;
+function r(x : string) return string is variable v : string(x'range) := x; begin return v; end;
+begin
+process variable s : string(1 to 6) := "abcdef"; variable d : string(6 downto 1) := "ABCDEF"; variable n : integer := 3;
+begin
+wait for 1 ns;
+report b(r(m(0)));
+report b(r(m(1)));
+wait;
+end process;
+end;`), lint: false }).diags.map(d => `${d.severity}: ${d.message}`))], [`error: ${message}`]);
+  assert.equal(hdlText(message), "a gama de 'x', uma cadeia numerada a subir ou a descer conforme corre, não é suportada aqui");
 });
 
 test('#12196 an index outside the returned bounds stops the simulation, as of any string', () => {

@@ -819,7 +819,7 @@ export function* exec(s, ctx) {
     case 'exit': case 'next':
       if (!s.c || V.truth(evalE(s.c, ctx)) === 1) return { brk: s.k, label: s.label };
       return;
-    case 'ret': { const v = s.value ? evalE(s.value, ctx) : null; return { brk: 'ret', value: s.own ? returned(v, s.value.t) : v }; }   // (own: #12196)
+    case 'ret': { const v = s.value ? evalE(s.value, ctx) : null; return { brk: 'ret', value: s.own ? returned({ ...v, str: toStr(v) }, s.value.t) : v }; }   // (own: #12196)
     case 'null': return;
     case 'delay': {
       const amt = evalE(s.amount, ctx);

@@ -755,6 +755,7 @@ function bindAttr(E, e, loc) {
     return at === 'ascending' ? { k: 'c', val: V.fromBool(!t.sdesc), t: BOOL } : cint(at === 'left' || at === (t.sdesc ? 'high' : 'low') ? left : right);
   }
   if (t.open && node && ['left', 'right', 'low', 'high', 'ascending'].includes(at)) {   // (#12182)
+    if (t.both) return at === 'ascending' ? { k: 'bin', o: '==', a: boundNode(node, at), b: cint(1), t: BOOL } : boundNode(node, at);   // (#12196)
     return at === 'ascending' ? { k: 'c', val: V.fromBool(!t.sdesc), t: BOOL } : boundNode(node, at === 'left' || at === (t.sdesc ? 'high' : 'low') ? 'left' : 'right');
   }
   // the bounds of another string: 'low / 'left 1, 'high / 'right its length

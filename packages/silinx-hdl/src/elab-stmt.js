@@ -274,7 +274,7 @@ function bindReturn(E, s, loc) {
     throw new ElabError(E.inTask ? `procedure '${E.subName}' returns no value` : `a return of function '${E.subName}' has no value`, loc);
   }
   // (an assignment pattern, '{…}, or a queue's {…}: the function's type, as an assignment's target's, #9157)
-  const typed = v => v.op === 'aggregate' || v.op === 'pattern' || (v.op === 'concat' && E.retT.kind === 'queue') || E.retT.char || E.retT.kind === 'enum';
+  const typed = v => v.op === 'aggregate' || v.op === 'pattern' || (v.op === 'concat' && E.retT.kind === 'queue') || E.retT.char || E.retT.kind === 'enum' || ((v.op === 'lit' || v.op === 'concat') && E.lang === 'vhdl' && E.retT.kind === 'str');   // ("01" as a string, #12196)
   const v = s.value ? bindExpr(E, s.value, E.lang === 'vhdl' && (joins(s.value, E.retArray) || (s.value.op === 'aggregate' && E.retArray?.kind === 'array')) ? E.retArray : E.retT && !E.retT.unconstrained && typed(s.value) ? E.retT : null, loc) : null;
   if (v?.t.kind === 'array') return { k: 'ret', value: turnTo(v, E.retT), loc };
   if (v && E.lang === 'vhdl' && E.retArray?.unconstrained) return { k: 'ret', value: withBounds(v, s.value), loc };   // (its own bounds, #11339)
@@ -313,7 +313,18 @@ function bindCase(E, s, loc) {
   return { k: 'case', sel, items, def: s.default ? bindStmt(E, s.default, loc) : null, variant: s.variant || 'case', ...(s.matching ? { match: true } : weakTold(E, loc)), loc };
 }
 
+// for i in x'range, x a string that goes upwards or downwards as it runs (#12196): a loop for each; null: any other
+function eitherWay(E, s, loc) {
+  const { of, reverse } = s.range;
+  if (E.lang !== 'vhdl' || of?.op !== 'ref' || !E.sc.lookup(of.name)?.t?.both) return null;   // (an attribute's prefix is a name)
+  const at = attr => ({ op: 'attr', prefix: of, attr, args: [] }), [left, right] = (reverse ? ['right', 'left'] : ['left', 'right']).map(at);
+  const loop = dir => ({ ...s, range: { left, right, dir } }), [up, down] = reverse ? ['downto', 'to'] : ['to', 'downto'];
+  return bindStmt(E, { kind: 'if', cond: at('ascending'), then: loop(up), else: loop(down), loc }, loc);
+}
+
 function bindForRange(E, s, loc) {
+  const both = eitherWay(E, s, loc);
+  if (both) return both;
   const r = evalRangeDyn(E, s.range, loc);
   const sc = new Scope(E.sc);
   if (!E.fb) throw new ElabError('loop outside of a process', loc);

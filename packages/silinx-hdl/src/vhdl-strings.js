@@ -5,19 +5,25 @@ import { SimError } from './interp.js';
 import { toNum } from './values.js';
 
 // One whose left bound is known only as it runs (#12182), a parameter given the slice s(n to 5), is `open`: its value keeps the bound
-// (left; none: 1), its type the direction. Any other's value may have one left of where it came from: its type's count.
+// (left; none: 1), its type the direction; one that may go either way, a function's result (#12196), is `both`, its value's `desc` the direction. Any other's value may have one left of where it came from: its type's count.
 const leftOf = (t, v) => (t?.open ? v?.left ?? 1 : t?.sleft ?? 1);
 
-/** Where a string of type t, its value v, has its character i, from 0. */
-export const strAt = (t, i, v) => (t?.sdesc ? leftOf(t, v) - i : i - leftOf(t, v));
+const descOf = (t, v) => !!(t?.both ? v?.desc : t?.sdesc);
 
-/** The left or the right bound of a string of type t whose value is v. */
-export const strBound = (t, v, at) => (at === 'left' ? leftOf(t, v) : v.right ?? leftOf(t, v) + (v.str.length - 1) * (t.sdesc ? -1 : 1));
+/** Where a string of type t, its value v, has its character i, from 0. */
+export const strAt = (t, i, v) => (descOf(t, v) ? leftOf(t, v) - i : i - leftOf(t, v));
+
+/** The left, right, low or high bound of a string of type t whose value is v; 'ascending: 1 or 0. */
+export function strBound(t, v, at) {
+  const desc = descOf(t, v);
+  if (at === 'ascending') return desc ? 0 : 1;
+  return at === 'left' || at === (desc ? 'high' : 'low') ? leftOf(t, v) : v.right ?? leftOf(t, v) + (v.str.length - 1) * (desc ? -1 : 1);
+}
 
 /** The characters that a slice of it takes, { from, to }; null: none (a null slice). */
 export function strPart(t, dir, l, r, v) {
   const from = strAt(t, l, v), to = strAt(t, r, v);
-  return dir && ((dir === 'downto') !== !!t?.sdesc || from > to) ? null : { from, to };
+  return dir && ((dir === 'downto') !== descOf(t, v) || from > to) ? null : { from, to };
 }
 const partLength = (t, dir, l, r) => { const p = strPart(t, dir, l, r); return p ? Math.max(0, p.to - p.from + 1) : 0; };
 
@@ -26,9 +32,9 @@ export const strBounds = t => { const left = t.sleft ?? 1; return [left, !t.slen
 
 /** What is said of its slice l dir r, a target, when it is against its direction (of one character: as a vector's, its own); else null. */
 export function strAgainst({ t, name }, dir, l, r, chrs, v) {
-  if (!dir || l === r || (dir === 'downto') === !!t.sdesc) return null;
+  if (!dir || l === r || (dir === 'downto') === descOf(t, v)) return null;
   const [left, right] = t.open ? ['left', 'right'].map(at => strBound(t, v, at)) : strBounds({ ...t, slen: chrs ?? t.slen });
-  return `slice ${l} ${dir} ${r} of '${name ?? 'the value'}' against its direction (${left} ${t.sdesc ? 'downto' : 'to'} ${Number.isNaN(right) ? '?' : right})`;
+  return `slice ${l} ${dir} ${r} of '${name ?? 'the value'}' against its direction (${left} ${descOf(t, v) ? 'downto' : 'to'} ${Number.isNaN(right) ? '?' : right})`;
 }
 
 /** What a string's type keeps of the range r it is declared with. */
@@ -66,14 +72,18 @@ export function strFill(n, len, left) {
 }
 
 /** The type of the result of a function fn that returns a string with no bounds (#12196), by its return statements: each value keeps its own
- *  bounds (IEEE 1076-1993 7.3.3); null: every one is numbered from 1. `mixed`: some to and some downto, which no type here says. `first`: its
- *  calls of itself were bound before its type was known, and say no direction. */
+ *  bounds (IEEE 1076-1993 7.3.3); null: every one is numbered from 1. `first`: its calls of itself were bound before its type was known, and
+ *  say no direction. */
 export function ownResult(rets, fn, first) {
   const own = rets.map(s => s.value).filter(v => v.value !== '' && v.val?.str !== '' && v.fn !== fn);   // (a "" has no direction to keep)
   if (!own.some(v => v.t.open || v.t.sleft !== undefined)) return null;
   const others = first ? own.filter(v => v.fn?.loc !== fn.loc) : own, of = others.length ? others : own, sdesc = !!of[0].t.sdesc;
-  return of.some(v => !!v.t.sdesc !== sdesc) ? { mixed: true } : { open: true, sdesc };
+  return of.some(v => v.t.both || !!v.t.sdesc !== sdesc) ? { open: true, sdesc: false, both: true } : { open: true, sdesc };
 }
 
 /** The value v of type t that such a function returns. */
-export const returned = (v, t) => (v.str || v.right !== undefined || t.open || t.sleft !== undefined ? withLeft(v, t) : { ...v, left: 1, right: 0 });
+export function returned(v, t) {
+  if (!v.str && v.right === undefined && !t.open && t.sleft === undefined) return { ...v, left: 1, right: 0, desc: false };
+  const own = withLeft(v, t);
+  return { ...own, left: own.left ?? 1, desc: descOf(t, v) };
+}

@@ -6,7 +6,7 @@
 import { boundsOf as runtimeBounds, isSlice } from './elab-length.js';
 import { hasLength, lengthOf } from './elab-sign.js';
 import { bindExpr } from './elab-expr.js';
-import { ElabError, INT, STR, defaultValue, diag, elabType, evalRange, fold, isConstNode, stdTypeName, walk } from './elaborate.js';
+import { ElabError, INT, STR, defaultValue, elabType, evalRange, fold, isConstNode, stdTypeName, walk } from './elaborate.js';
 import { bindStmt } from './elab-stmt.js';
 import * as V from './values.js';
 import { ownResult } from './vhdl-strings.js';
@@ -191,6 +191,7 @@ export function openRange(E, r) {
   if (!r?.of || E.lang !== 'vhdl' || !ofObject(E, r.of)) return r;
   const n = bindExpr(E, r.of, null);
   if (n.t.kind !== 'str' || n.t.slen !== undefined || n.k === 'c' || n.k === 'str') return r;
+  if (n.t.both) throw new ElabError(`the range of '${r.of.name ?? 'the value'}', a string numbered upwards or downwards as it runs, is not supported here`, r.of.loc);
   if (n.t.open) {
     const [left, right] = (r.reverse ? ['right', 'left'] : ['left', 'right']).map(attr => ({ op: 'attr', prefix: r.of, attr, args: [] }));
     return { left, right, dir: n.t.sdesc === !r.reverse ? 'downto' : 'to', length: stringLength(n) };
@@ -239,10 +240,9 @@ export function fillOf(length, chars, other, loc) {
 export function stringResult(E, entry, key, fn) {
   if (E.lang !== 'vhdl' || fn.retT?.kind !== 'str' || fn.retT.slen !== undefined || fn.retT.sleft !== undefined || fn.retT.char) return;
   const rets = [], again = fn.recursive && !entry.results?.has(key);
-  walk(fn.body, x => { if (x.k === 'ret' && x.value?.t.kind === 'str') rets.push(x); });
+  walk(fn.body, x => { if (x.k === 'ret' && x.value) rets.push(x); });   // (a "01", bound as bits, too)
   const t = ownResult(rets, fn, again);
   if (!t) return;
-  if (t.mixed) { diag(E, `'${fn.name}' returns strings numbered upwards and downwards, to and downto: its result is numbered from 1`, fn.loc, 'warning'); return; }
   fn.retT = { ...STR, ...t };
   for (const s of rets) s.own = true;
   if (again) { (entry.results ??= new Map()).set(key, fn.retT); fn.again = true; }
