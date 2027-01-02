@@ -43,7 +43,7 @@ before(async () => {
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('#11127 check_chip: a register the reset leaves out, with its file and line; the design as it should be', async () => {
-  const why = 'Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it.';
+  const why = 'Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it in 40 clock cycles.';
   let r = await ok('check_chip', { project: 'c' });
   assert.deepEqual([r.data.ok, r.data.module, r.data.errors.map(d => [d.file, d.line, d.message]), r.data.warnings, r.data.notes, r.data.reset],
     [false, 'cnt', [[FILE, 1, why]], [], ['The reset is rst, active high.'], { port: 'rst', active: 'high' }]);
@@ -107,7 +107,7 @@ test('#11128 export_chip: checked first, an error makes no file; the project\'s 
     await ok('write_file', { project: 'x', path: FILE, text: CNT });
     await ok('set_top', { project: 'x', top: 'cnt' });
     const fails = async (args, re) => { const r = await call('export_chip', { project: 'x', path: 'no.zip', ...args }); assert.equal(r.isError, true, r.text); assert.match(r.text, re); assert.deepEqual(fs.readdirSync(folder), []); };
-    await fails({}, /no file made: <cnt> cannot be made as a chip\n.*Register <t> has a known value.*the reset rst does not set it\./);
+    await fails({}, /no file made: <cnt> cannot be made as a chip\n.*Register <t> has a known value.*the reset rst does not set it in 40 clock cycles\./);
     await ok('write_file', { project: 'x', path: FILE, text: CNT.replace('    t <= ~t;', '    if (rst) t <= 0; else t <= ~t;') });
     await fails({ clock_period: 0 }, /clock_period: the clock period is a number of ns from 1 to 10000/);
     await fails({ module: 'none' }, /none/);
@@ -141,7 +141,25 @@ test('#11128 export_chip: checked first, an error makes no file; the project\'s 
     const u = await call('export_chip', { project: 'nd', module: 'cnt', path: 'u.zip' });
     assert.equal(u.isError, true, u.text);
     assert.match(u.text, /no file made: <cnt>: the reset was not checked to the end, so the design is neither accepted nor refused\n.*Whether the reset sets every register was not checked: /);
+    assert.match(u.text, /\nreset_not_checked: true makes the project all the same, marked "reset not checked": ask the user first\.$/);
     assert.deepEqual(fs.readdirSync(folder).sort(), ['cnt.zip', 'inv.zip']);
+    assert.ok([r, n].every(x => x.data.checked === true && !/not checked/.test(x.text)));
+    // asked for (#11192): made, and said as not checked, in both flows
+    for (const [flow, own] of [['librelane', {}], ['tinytapeout', { title: 'A counter', author: 'A Student', description: 'It counts' }]]) {
+      const m = await ok('export_chip', { project: 'nd', module: 'cnt', path: `${flow}.zip`, flow, reset_not_checked: true, ...own });
+      assert.equal(m.data.checked, false);
+      assert.deepEqual(m.data.warnings.map(d => d.message.split(': ')[0]), ['Whether the reset sets every register was not checked']);
+      assert.ok(m.data.notes[0].startsWith('The project is marked "reset not checked": '), m.data.notes[0]);
+      assert.match(m.text, /\.zip \(\d+ bytes\), reset not checked\.\n/);
+      const files = await readZip(new Uint8Array(fs.readFileSync(path.join(folder, `${flow}.zip`))), { inflate: d => zlib.inflateRawSync(d) });
+      assert.match(textOf(files.find(e => e.path === 'README.md')), /^# .* \(reset not checked\)\n[^]*\n## Reset not checked\n/);
+    }
+    // an error: no file, whatever is asked, and the choice not offered
+    await ok('write_file', { project: 'nd', path: 'src/bad.v', text: src('bad', 'clk').replace('if (rst) q <= 0; else ', '') });
+    const bad = await call('export_chip', { project: 'nd', module: 'bad', path: 'bad.zip', reset_not_checked: true });
+    assert.equal(bad.isError, true, bad.text);
+    assert.ok(/cannot be made as a chip/.test(bad.text) && !/reset_not_checked/.test(bad.text), bad.text);
+    assert.ok(!fs.existsSync(path.join(folder, 'bad.zip')));
   } finally { if (before == null) delete process.env.SILINX_MCP_FOLDER; else process.env.SILINX_MCP_FOLDER = before; }
 });
 
@@ -167,5 +185,15 @@ test('#11129 export_chip of a Tiny Tapeout project: its fields asked for, its pi
     const entries = await readZip(new Uint8Array(fs.readFileSync(path.join(folder, 'cnt.zip'))), { inflate: d => zlib.inflateRawSync(d) });
     assert.deepEqual(entries.map(e => e.path), r.data.files);
     assert.match(textOf(entries.find(e => e.path === 'info.yaml')), /^ {2}uio\[7\]: "t"$/m);
+    // an active-low reset named `reset`, which no register needs (#12265): asked about, since its name suggests the other level; the other pin, said to be wrong
+    await ok('write_file', { project: 'tt', path: FILE, text: 'module cnt (input clk, input reset, input d, output reg t);\n  always @(posedge clk) if (!reset) t <= 0; else t <= d;\nendmodule\n' });
+    const unasked = await call('export_chip', { project: 'tt', path: 'low.zip', flow: 'tinytapeout', ...who });
+    assert.equal(unasked.isError, true, unasked.text);
+    assert.match(unasked.text, /no file made:\nChoose the pin of reset: in the design it looks like a reset active low, and its name suggests active high\./);
+    const low = await ok('export_chip', { project: 'tt', path: 'low.zip', flow: 'tinytapeout', ...who, pins: { reset: 'rst_n' } });
+    assert.deepEqual([low.data.checked, low.data.warnings, low.data.notes[0]], [true, [], 'Port <reset> looks like a reset active low: at that level it sets registers that it does not set at the other. Look in the source.']);
+    const wrong = await ok('export_chip', { project: 'tt', path: 'wrong.zip', flow: 'tinytapeout', ...who, pins: { reset: '!rst_n' } });
+    assert.equal(wrong.data.notes[0], 'Port <reset> is taken as a reset active high, but in the design it looks like the other level. If it is active low, put it on rst_n; if it is no reset, on another pin. Connected wrongly, the design stays in reset for ever.');
+    assert.ok(wrong.text.includes(wrong.data.notes[0]));
   } finally { if (before == null) delete process.env.SILINX_MCP_FOLDER; else process.env.SILINX_MCP_FOLDER = before; }
 });

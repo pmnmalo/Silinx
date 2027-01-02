@@ -43,7 +43,7 @@ export const CHIP_TOOLS = [
   },
   {
     name: 'export_chip', title: 'Export a chip\'s project (.zip)',
-    description: 'Write a module as a project for a chip\'s flow, a .zip in the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER), as Export Project (.zip)…\'s: LibreLane (chip), its flat Verilog, settings and timing constraints; or Tiny Tapeout (chip), its wrapper, pins and Tiny Tapeout\'s own files (title, author, description needed; nothing is submitted). Check Syntax and check_chip run first: with an error, no file. For a design of one clock, or of none.',
+    description: 'Write a module as a project for a chip\'s flow, a .zip in the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER), as Export Project (.zip)…\'s: LibreLane (chip), its flat Verilog, settings and timing constraints; or Tiny Tapeout (chip), its wrapper, pins and Tiny Tapeout\'s own files (title, author, description needed; nothing is submitted). Check Syntax and check_chip run first: with an error, no file; nor when the reset was not checked to the end, but with reset_not_checked. For a design of one clock, or of none.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, module: STR('The module to make a chip of (default: the project\'s top).'), node: STR('The bench\'s FPGA whose module it is, of several (its own of that name).'),
       flow: { type: 'string', enum: Object.keys(FLOWS), description: 'The flow whose project it is (default librelane).' },
@@ -54,10 +54,11 @@ export const CHIP_TOOLS = [
       tiles: { type: 'string', enum: TILES, description: 'Tiny Tapeout: its size, in tiles (default 1x1).' },
       licence: { type: 'string', enum: LICENCES.map(l => l.id), description: 'Tiny Tapeout: the author\'s choice (default apache-2.0); no LICENSE file over a source that names another.' },
       pins: { type: 'object', additionalProperties: { type: 'string' }, description: 'Tiny Tapeout: a port\'s bit and its pin, {"btn(0)": "ui[3]", "rst": "!rst_n"}: ui[0..7] in, uo[0..7] out, uio[0..7] either, rst_n the reset pin, !rst_n its inverse (default: filled in order, the resets on rst_n).' },
+      reset_not_checked: { type: 'boolean', description: 'Make the project even if the check of the reset does not finish, marked "reset not checked": only when the user, told so, asks for it (default false).' },
       path: STR('The .zip to write, in the exchange folder: its name (cnt-librelane.zip), a path in it, or an absolute path inside it; it must not exist yet.'),
     }, required: ['project', 'path'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ project: name, module: mod, node = null, flow = 'librelane', clock_period: period = PERIOD, process: on = PROCESSES[0].id, path: to, ...own }) {
+    async run({ project: name, module: mod, node = null, flow = 'librelane', clock_period: period = PERIOD, process: on = PROCESSES[0].id, reset_not_checked: evenUnchecked = false, path: to, ...own }) {
       if (!Object.hasOwn(FLOWS, flow)) throw toolError(`flow: one of ${Object.keys(FLOWS).join(', ')}`);
       if (periodError(period)) throw toolError(`clock_period: ${periodError(period)}`);
       if (!processOf(on)) throw toolError(`process: one of ${PROCESSES.map(p => p.id).join(', ')}`);
@@ -71,11 +72,15 @@ export const CHIP_TOOLS = [
       let r = { ok: false, diags: view.diags.filter(d => d.severity === 'error'), notes: [] };
       if (!r.diags.length) {
         const { chipInThread } = await import('./chip-thread.js');
-        try { r = await chipInThread(view.srcs, view.top, { export: { kind: flow, period: +period, process: on } }); } catch (e) { throw toolError(e.message); }
+        try { r = await chipInThread(view.srcs, view.top, { export: { kind: flow, period: +period, process: on, evenUnchecked: evenUnchecked === true } }); } catch (e) { throw toolError(e.message); }
       }
       const said = [...r.diags.map(diagLine), ...r.notes];
-      if (!r.ok) throw toolError(`no file made: <${view.top}>${r.diags.some(d => d.severity === 'error') ? ' cannot be made as a chip' : `: ${r.unchecked}`}\n${said.join('\n')}`);
-      let { files } = r, notes = r.clock ? [periodNote(period)] : [];
+      if (!r.files?.length && !r.plan) {
+        const wrong = r.diags.some(d => d.severity === 'error');
+        throw toolError(`no file made: <${view.top}>${wrong ? ' cannot be made as a chip' : `: ${r.unchecked}`}\n${said.join('\n')}${wrong ? '' : '\nreset_not_checked: true makes the project all the same, marked "reset not checked": ask the user first.'}`);
+      }
+      const { MARK, UNCHECKED_NOTE } = await import('../core/chip-unchecked.js');
+      let { files } = r, notes = [...(r.unchecked ? [UNCHECKED_NOTE] : []), ...(r.clock ? [periodNote(period)] : [])];
       if (r.plan) {
         const made = (await import('../core/tiny-tapeout.js')).projectOf(r.plan, own);
         if (made.errors.length) throw toolError(`no file made:\n${made.errors.join('\n')}`);
@@ -85,8 +90,8 @@ export const CHIP_TOOLS = [
       const zip = await createZip(files.map(f => ({ path: f.path, data: f.text })), NODE_CODEC);
       await writeExchange(file, zip, { taken });
       return { untrusted: said.length ? 'the check\'s messages, which quote the design\'s names and files' : undefined,
-        text: [...said, `Exported <${view.top}> of '${name}' as ${FLOWS[flow]}: ${file} (${zip.length} bytes).`, ...notes].join('\n'),
-        data: { project: name, flow, module: view.top, clock: r.clock, path: file, folder: exchangeDir(), bytes: zip.length, files: files.map(f => f.path), warnings: r.diags.map(diagJson), notes } };
+        text: [...said, `Exported <${view.top}> of '${name}' as ${FLOWS[flow]}: ${file} (${zip.length} bytes)${r.unchecked ? `, ${MARK}` : ''}.`, ...notes].join('\n'),
+        data: { project: name, flow, module: view.top, checked: !r.unchecked, clock: r.clock, path: file, folder: exchangeDir(), bytes: zip.length, files: files.map(f => f.path), warnings: r.diags.map(diagJson), notes } };
     },
   },
 ];

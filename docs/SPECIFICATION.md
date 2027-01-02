@@ -4260,7 +4260,7 @@ simulation from the initial values knows its value and the power-ups end with ot
 input's value, needs no reset; a register with no initial value that only a power-up counter resets is refused; and one
 the simulation itself leaves unknown is not reported when the simulation shows it. The reset is the input, or the bit
 of one, that sets the most registers, whatever its name; the check always says which it took and its level, or that no reset was looked
-for since no register needs one.
+for since no register needs one. A register refused is said to be one that the reset does not set in 40 clock cycles: a reset that takes longer to act is not found.
 
 **A reset made by counting** (#11226): when a counter that starts from its initial value makes the reset, the registers it resets are said in
 its one message, not each in its own. They are all those found unknown whose value the counter reaches, by an assignment or a condition
@@ -4318,7 +4318,13 @@ LibreLane. The MCP's `export_chip` (the `verify` set) does the same, into the ex
 - **Its fields:** the top module (the project's top at first), the clock's period in ns (20 at first, from 1 to 10,000, kept per viewer
   and never in the project) and the process. Only a process that was tried is offered: SKY130.
 - **The check first:** Check Syntax, then Check for a Chip on that module, off the page's thread, with its messages in the console. An error
-  makes no file, nor does a reset not checked to the end, whose reason is said; a warning does not stop it otherwise. Two more refusals: a design of several clocks, and a clock that is a bit of a bus.
+  makes no file; a warning does not stop it. Two more refusals: a design of several clocks, and a clock that is a bit of a bus.
+- **A reset not checked to the end** (#11192; the time over, or a simulation that does not run) makes no file unless the user asks for it, each time.
+  The window Reset Not Checked says why the check stopped and asks; Cancel is its first choice and the answer is never kept. The MCP's `export_chip` refuses, with the
+  reason, unless it is given `reset_not_checked: true` (false by default), for a user who was told so and asks for it. The check's verdict stays the same: neither accepted nor refused.
+  The project is then marked **reset not checked**: in its README's title and in the README's first section, with the reason and what may go wrong; in the first line of
+  its Verilog; in the console's lines and in the MCP's answer, whose `checked` is false. Nothing in it says that the design was checked, nor that it has no reset. A
+  design with an error, one the check found before it stopped included, makes no file whatever is asked. A design that was checked carries no mark.
 - **Plain names alone:** the module's name and the clock's go into file names, LibreLane's settings and its Tcl commands, and a project may come
   from someone else. One that is not of letters, digits and `_` alone, not starting with a digit (a Verilog escaped identifier, a VHDL extended one),
   is refused with an error at its line. No other name of the design reaches the commands. The README quotes the resets, the messages and the
@@ -4353,7 +4359,7 @@ layout's size before LibreLane's synthesis.
 of [Tiny Tapeout](https://tinytapeout.com), which puts many small designs on one chip. Silinx submits nothing. The MCP's `export_chip` does the
 same with `flow: tinytapeout`.
 
-- **The check first:** as for LibreLane, with the same fields. Refused besides: a port of both directions, a three-state output, and more bits than there are
+- **The check first:** as for LibreLane, with the same fields and, for a reset not checked to the end, the same question, asked before its window, and the same mark. Refused besides: a port of both directions, a three-state output, and more bits than there are
   pins (8 inputs, 8 outputs, 8 of either). A refused design is told so in the console, before anything is asked for.
 - **Then its window:** the title, the author and the description (each needed, never invented), the top module's name (`tt_um_…`), the tiles,
   the licence and the pin of each port's bit. They are kept per viewer, never in the project, since the author's name is personal.
@@ -4362,9 +4368,26 @@ same with `flow: tinytapeout`.
   licence given to it cannot be withdrawn. When a source file names another licence in a comment, no `LICENSE` is written: the console says
   which file and which licence, and that Tiny Tapeout asks for terms compatible with Apache-2.0. Silinx does not say whether they are.
 - **The reset:** Tiny Tapeout has one reset pin, `rst_n`. It drives every reset the check found, each at its level; with none found, a
-  one-bit input named as a reset is put on it, and can be moved. **Tiny Tapeout's pages do not say whether `rst_n` is in step with the
-  clock, so this is Silinx's choice:** a button can drive it, so it is taken as coming at any time. It acts at once, and is released through
-  two flip-flops, at the second clock edge after it rises, for synchronous and asynchronous resets alike.
+  one-bit input named as a reset is put on it, and can be moved.
+  - **Its level is looked for in the design, not in its name alone** (#12265, #12271, `core/chip-reset-level.js`): the design is simulated for 40 clock cycles with
+    the input held at each level, the others changing at random, from several power-ups. A level is shown to be the reset's only when it holds a register at a value
+    that the other level never holds it at whatever the inputs, when the other holds none of its own so, and when in no cycle the other has set more. Registers that only take their inputs' values
+    are no evidence, since a design does that by running (`q <= d`), at once while a reset that goes through a glitch filter still waits; nor are those
+    that both levels bring to rest (a one-shot timer). It is evidence, not a proof: a design that works for longer
+    while it is in reset and rests out of it (a memory of 64 words cleared one at a time) misleads it, so the texts say "looks like", and to look in the source.
+  - **The design shows one level and the name suggests the other** (an active-low `reset`, an active-high `rst_n`): the window leaves that port's pin to be
+    chosen, each time, and the MCP makes no file without it in `pins`, both saying what the design shows and what the name suggests.
+  - **What the design suggests never refuses it.** Check for a Chip finds the resets, and accepts or refuses the design, without it; it is added afterwards, to what is said of
+    each reset. So a design that the check accepts is exported: its reset connected, asked for, or connected as a guess with its warning.
+  - **The design suggests one level and the check held the other**, since more registers are set at it, as when a register has no reset and is set by running: the pin is
+    asked for too, both being said, and the pin chosen is warned of.
+  - **The design does not show the level**, as when it comes to rest the same way at both, or its reset goes through a filter: that is never a reason to refuse it, and
+    never said as known. The export goes on with the level the check took, else the name's. The window marks the pin it proposes "(level not shown)", and the README, the
+    console and the MCP's answer say that it is a guess, and which pin to choose instead. When the check took an input not named as a reset, without
+    being sure, the one named so is put on `rst_n` too, and said. Check for a Chip and the LibreLane project's README say when the level taken is not shown, or the design suggests the other.
+  - **A port put by hand on the pin of the other level** than the design shows is said.
+  - **Tiny Tapeout's pages do not say whether `rst_n` is in step with the clock, so this is Silinx's choice:** a button can drive it, so it is taken
+    as coming at any time. It acts at once, and is released through two flip-flops, at the second clock edge after it rises, for synchronous and asynchronous resets alike.
 - **Initial values** of the registers are left out of the design's text, as a chip has none, and a constant is given in an `always_comb`: in
   Icarus, which simulates the project on GitHub, the logic that reads them would otherwise stay unknown.
 - **Output:** `<module>-tinytapeout.zip`, downloaded; the MCP server never replaces a file.

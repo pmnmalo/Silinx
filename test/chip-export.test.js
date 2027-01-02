@@ -68,7 +68,7 @@ for (const src of [VHDL, V1]) test(`#11128 a LibreLane project of a ${src.lang} 
 test('#11128 a design with an error makes no file, with its error', () => {
   const r = run({ ...V1, text: V1.text.replace('if (rst) q <= 0; else ', '') }, 'cnt');
   assert.deepEqual([r.ok, r.files], [false, []]);
-  assert.deepEqual(said(r), ['error chip-no-reset src/cnt.v:1 Register <q> has a known value at the start of the simulation, and an unknown one on a chip: the design has no reset input that sets it.']);
+  assert.deepEqual(said(r), ['error chip-no-reset src/cnt.v:1 Register <q> has a known value at the start of the simulation, and an unknown one on a chip: the design has no reset input that sets it in 40 clock cycles.']);
 });
 
 test('#11128 a reset not checked to the end (the time over) makes no file, whatever the design: a warning, no error', () => {

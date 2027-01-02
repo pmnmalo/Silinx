@@ -28,7 +28,7 @@ const verdict = r => [r.ok, r.unchecked, !!r.input];
 const both = (name, V, L, want) => test(name, () => { assert.deepEqual(check(V), want('vhdl')); assert.deepEqual(check(L), want('verilog')); });
 const NONE = 'No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.';
 const HIGH = 'The reset is rst, active high.';
-const noReset = (n, line, why = 'the design has no reset input that sets it.') => `error chip-no-reset ${line}: Register <${n}> has a known value at the start of the simulation, and an unknown one on a chip: ${why}`;
+const noReset = (n, line, why = 'the design has no reset input that sets it in 40 clock cycles.') => `error chip-no-reset ${line}: Register <${n}> has a known value at the start of the simulation, and an unknown one on a chip: ${why}`;
 
 both('#11127 a register with an initial value and no reset is refused',
   vhdl('clk : in std_logic; q : out std_logic_vector(3 downto 0)', '  signal c : unsigned(3 downto 0) := "0101";', '  process (clk) begin if rising_edge(clk) then c <= c + 1; end if; end process;\n  q <= std_logic_vector(c);'),
@@ -50,7 +50,7 @@ both('#11127 the same register, set by a reset: accepted, the reset said',
 both('#11127 a reset active low, asynchronous, through a synchronizer: found; a register it leaves out: refused',
   vhdl('clk, rst_n : in std_logic; q, p : out std_logic', "  signal s1, s2, a, b : std_logic := '0';", "  process (clk, rst_n) begin if rst_n = '0' then s1 <= '0'; s2 <= '0'; elsif rising_edge(clk) then s1 <= '1'; s2 <= s1; end if; end process;\n  process (clk) begin if rising_edge(clk) then b <= not b; if s2 = '0' then a <= '0'; else a <= not a; end if; end if; end process;\n  q <= a; p <= b;"),
   verilog('input clk, input rst_n, output q, output p', "  reg s1 = 0, s2 = 0, a = 0, b = 0;\n  assign q = a, p = b;\n  always @(posedge clk or negedge rst_n) if (!rst_n) begin s1 <= 0; s2 <= 0; end else begin s1 <= 1; s2 <= s1; end\n  always @(posedge clk) begin b <= ~b; if (!s2) a <= 0; else a <= ~a; end"),
-  l => [noReset('b', l === 'vhdl' ? 4 : 2, 'the reset rst_n does not set it.'), 'The reset is rst_n, active low.']);
+  l => [noReset('b', l === 'vhdl' ? 4 : 2, 'the reset rst_n does not set it in 40 clock cycles.'), 'The reset is rst_n, active low.']);
 
 both('#11127 a reset made by a counter from its initial value is refused, with what it resets',
   vhdl('clk : in std_logic; q : out std_logic_vector(3 downto 0)', '  signal boot : unsigned(1 downto 0) := "00";\n  signal c : unsigned(3 downto 0);', '  process (clk) begin if rising_edge(clk) then\n    if boot /= "11" then boot <= boot + 1; c <= "0000"; else c <= c + 1; end if;\n  end if; end process;\n  q <= std_logic_vector(c);'),
@@ -62,7 +62,7 @@ both('#11127 inputs through registers with initial values and no reset: accepted
   verilog('input clk, input d, output q', '  reg a = 0, b = 0;\n  assign q = b;\n  always @(posedge clk) begin a <= d; b <= a; end'), () => [NONE]);
 
 // ------------------------------------------------------------------ an output that hides a register the simulation does not know (#11229)
-const hides = (o, line, of, why = 'the design has no reset input that sets it.') => `error chip-output ${line}: Output <${o}> has a known value in the simulation, and an unknown one on a chip: it depends on ${of.length === 1 ? 'a register' : `${of.length} registers`} with no known value (${of.join(', ')}), and ${why}`;
+const hides = (o, line, of, why = 'the design has no reset input that sets it in 40 clock cycles.') => `error chip-output ${line}: Output <${o}> has a known value in the simulation, and an unknown one on a chip: it depends on ${of.length === 1 ? 'a register' : `${of.length} registers`} with no known value (${of.join(', ')}), and ${why}`;
 const ROM = '  type t is array (0 to 3) of std_logic_vector(3 downto 0);\n  constant rom : t := (x"A", x"6", x"3", x"C");\n  signal a : unsigned(1 downto 0);';
 const COUNT = '  process (clk) begin if rising_edge(clk) then a <= a + 1; end if; end process;\n', COUNT_RST = "  process (clk) begin if rising_edge(clk) then if rst = '1' then a <= \"00\"; else a <= a + 1; end if; end if; end process;\n";
 const OTHERS = "  with a select q <= x\"A\" when \"00\", x\"6\" when \"01\", x\"3\" when \"10\", x\"C\" when others;";
@@ -80,7 +80,7 @@ both('#11229 the same register set by the reset: found, though the simulation sh
 both('#11229 a register the reset leaves out behind an output, others set by it: refused, the reset said',
   vhdl(`clk, rst : in std_logic; p : out std_logic; ${Q4}`, "  signal a : unsigned(1 downto 0);\n  signal b : std_logic := '0';", `${COUNT}  process (clk) begin if rising_edge(clk) then if rst = '1' then b <= '0'; else b <= not b; end if; end if; end process;\n  p <= b;\n${OTHERS}`),
   verilog('input clk, input rst, output p, output reg [3:0] q', `  reg [1:0] a;\n  reg b = 0;\n  assign p = b;\n  always @(posedge clk) begin a <= a + 1'b1; if (rst) b <= 0; else b <= ~b; end\n${CASE}`),
-  l => [hides('q', l === 'vhdl' ? 2 : 1, ['a'], 'the reset rst does not set it.'), HIGH]);
+  l => [hides('q', l === 'vhdl' ? 2 : 1, ['a'], 'the reset rst does not set it in 40 clock cycles.'), HIGH]);
 
 both('#11229 two resets, each with a register that an output hides: accepted, both said',
   vhdl(`clk, rst_a, rst_b : in std_logic; ${Q4}`, '  signal a, b : std_logic;', "  process (clk) begin if rising_edge(clk) then if rst_a = '1' then a <= '0'; else a <= not a; end if; if rst_b = '1' then b <= '0'; else b <= not b; end if; end if; end process;\n  q <= \"10\" & \"01\" when a = '1' else \"0011\" when b = '1' else \"0000\";"),
@@ -118,7 +118,7 @@ test('#11229 a child\'s register that drives a signal with an initial value, hid
 const gated = reset => [vhdl('clk, rst : in std_logic; q : out std_logic', "  signal a : unsigned(1 downto 0);\n  signal b : std_logic := '0';", `${reset ? COUNT_RST : COUNT}  process (clk) begin if rising_edge(clk) then if rst = '1' then b <= '0'; else b <= not b; end if; end if; end process;\n  q <= '0' when rst = '1' else '1' when a = 3 else b;`),
   verilog('input clk, input rst, output reg q', `  reg [1:0] a;\n  reg b = 0;\n  always @(posedge clk) begin ${reset ? 'if (rst) a <= 0; else ' : ''}a <= a + 1'b1; if (rst) b <= 0; else b <= ~b; end\n  always @* if (rst) q = 0; else if (a == 3) q = 1; else q = b;`)];
 both('#11230 an output that the reset holds at one value and that shows an unknown register once it is released: refused, the register named', ...gated(false),
-  l => [hides('q', l === 'vhdl' ? 2 : 1, ['a'], 'the reset rst does not set it.'), HIGH]);
+  l => [hides('q', l === 'vhdl' ? 2 : 1, ['a'], 'the reset rst does not set it in 40 clock cycles.'), HIGH]);
 both('#11230 the same design, its reset setting the register too: accepted', ...gated(true), () => [HIGH]);
 
 // a 16-bit register with no initial value, and an output that shows it for few of its values only (#11230)
@@ -263,7 +263,7 @@ test('#11127 a state machine of an enumeration, its state left out of the reset,
     end if; end if; end process;
   q <= k when s = run else '0';`);
   assert.deepEqual(check(src('s <= idle;')), [HIGH]);
-  assert.deepEqual(check(src(''), { reset: { port: 'rst' } }), [noReset('s', 5, 'the reset rst does not set it.'), HIGH]);
+  assert.deepEqual(check(src(''), { reset: { port: 'rst' } }), [noReset('s', 5, 'the reset rst does not set it in 40 clock cycles.'), HIGH]);
 });
 
 test('#11127 the reset asked for: its bit, its level, either when not said; one the design has not refused', () => {
@@ -271,8 +271,8 @@ test('#11127 the reset asked for: its bit, its level, either when not said; one 
   assert.deepEqual(check(src), ['The reset is b[1], active low.']);
   assert.deepEqual(check(src, { reset: { port: 'b[1]' } }), ['The reset is b[1], active low.']);
   assert.deepEqual(check(src, { reset: { port: 'B(1)', high: false } }), ['The reset is b[1], active low.']);
-  assert.deepEqual(check(src, { reset: { port: 'b[1]', high: true } }), [noReset('q', 1, 'the reset b[1] does not set it.'), 'The reset is b[1], active high.']);
-  assert.deepEqual(check(src, { reset: { port: 'b[0]', high: true } }), [noReset('q', 1, 'the reset b[0] does not set it.'), 'The reset is b[0], active high.']);
+  assert.deepEqual(check(src, { reset: { port: 'b[1]', high: true } }), [noReset('q', 1, 'the reset b[1] does not set it in 40 clock cycles.'), 'The reset is b[1], active high.']);
+  assert.deepEqual(check(src, { reset: { port: 'b[0]', high: true } }), [noReset('q', 1, 'the reset b[0] does not set it in 40 clock cycles.'), 'The reset is b[0], active high.']);
   assert.throws(() => check(src, { reset: { port: 'rst' } }), { message: "reset: the design has no one-bit input 'rst'" });
 });
 
@@ -344,14 +344,14 @@ test('#11127 two resets that together set every register: accepted, a warning na
   // (three: all of them)
   const three = c => verilog('input clk, input r1, input r2, input r3, output reg a = 0, output reg b = 0, output reg c = 0', `  always @(posedge clk) begin a <= !r1 & ~a; b <= !r2 & ~b; c <= ${c}; end`);
   assert.deepEqual(check(three('!r3 & ~c')), ['warning chip-resets 1: The design has 3 resets: r1, active high, sets a; r2, active high, sets b; r3, active high, sets c. Hold them all at power-up; Tiny Tapeout has one reset pin.']);
-  assert.deepEqual(check(three('~c')), [noReset('c', 1, 'the resets r1, r2 do not set it.'), `warning chip-resets 1: ${both2('r1, active high, sets a; r2, active high, sets b')}`]);
+  assert.deepEqual(check(three('~c')), [noReset('c', 1, 'the resets r1, r2 do not set it in 40 clock cycles.'), `warning chip-resets 1: ${both2('r1, active high, sets a; r2, active high, sets b')}`]);
   // (either sets all: one is enough; both needed at once: no reset found)
   assert.deepEqual(check(two(ab, 'rst_a | rst_b', 'rst_a | rst_b')), ['The reset is rst_a, active high.']);
   assert.deepEqual(check(two(ab, 'rst_a & rst_b', 'rst_a & rst_b')), [noReset('a', 1), noReset('b', 1)]);
   // (one asked for is the only one held)
-  assert.deepEqual(check(two(ab, 'rst_a', '!rst_b'), { reset: { port: 'rst_a' } }), [noReset('b', 1, 'the reset rst_a does not set it.'), 'The reset is rst_a, active high.']);
+  assert.deepEqual(check(two(ab, 'rst_a', '!rst_b'), { reset: { port: 'rst_a' } }), [noReset('b', 1, 'the reset rst_a does not set it in 40 clock cycles.'), 'The reset is rst_a, active high.']);
   assert.deepEqual(check(two('input en, input rst', 'rst', 'rst'), { reset: { port: 'en', high: true } }),
-    [noReset('a', 1, 'the reset en does not set it.'), noReset('b', 1, 'the reset en does not set it.'), 'The reset is en, active high.']);
+    [noReset('a', 1, 'the reset en does not set it in 40 clock cycles.'), noReset('b', 1, 'the reset en does not set it in 40 clock cycles.'), 'The reset is en, active high.']);
 });
 
 test('#11127 the answer a Worker posts: chipCheck\'s as plain data, the flat design left out', () => {
@@ -361,7 +361,7 @@ test('#11127 the answer a Worker posts: chipCheck\'s as plain data, the flat des
   const posted = chipResult(src, 'm');
   assert.deepEqual(posted, JSON.parse(JSON.stringify(r)));
   assert.deepEqual(structuredClone(posted), posted);
-  assert.deepEqual(posted.resets, [{ name: 'rst_a', high: true, of: ['a'] }, { name: 'rst_b', high: true, of: ['b'] }]);
+  assert.deepEqual(posted.resets, [{ name: 'rst_a', high: true, sure: true, of: ['a'] }, { name: 'rst_b', high: true, sure: true, of: ['b'] }]);
 });
 
 test('#11127 what the check cannot see (the specification says it): a register with no initial value and no reset, a power-up state too rare to be drawn', () => {
@@ -376,7 +376,7 @@ test('#11127 what the check cannot see (the specification says it): a register w
 const names = (r, c) => r.diags.filter(d => d.check === c).map(d => /<([^>]+)>/.exec(d.message)[1]).sort();
 test('#11127 traffic-fpga: the display\'s two registers alone, the reset sw(0)', () => {
   const r = chipCheck(example('traffic-fpga').design, 'top');
-  assert.deepEqual(said(r), [noReset('u_display.count', 28, 'the reset sw(0) does not set it.'), noReset('u_display.sel', 29, 'the reset sw(0) does not set it.'), 'The reset is sw(0), active high.']);
+  assert.deepEqual(said(r), [noReset('u_display.count', 28, 'the reset sw(0) does not set it in 40 clock cycles.'), noReset('u_display.sel', 29, 'the reset sw(0) does not set it in 40 clock cycles.'), 'The reset is sw(0), active high.']);
   assert.deepEqual(r.diags.map(d => d.file), ['src/sevenseg.v', 'src/sevenseg.v']);
 });
 const start = (n) => noReset(n, 0).slice('error chip-no-reset 0: '.length);

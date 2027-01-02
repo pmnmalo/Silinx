@@ -1,6 +1,6 @@
 // UI: Export Project (.zip)…'s LibreLane (chip) (#11128, web/js/chip-export.js): its fields shown for it alone, a wrong period said
 // beside them; a design with an error makes no file, its message in the console; corrected, its .zip downloaded, the period kept
-// for the next; a project with no HDL module; Portuguese. No warnings.
+// for the next; a project with no HDL module; a reset not checked to the end, asked about each time (#11192); Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
@@ -37,7 +37,7 @@ uiTest('#11128 Export Project\'s LibreLane (chip): its fields, a refused design,
   await setPeriod(page, '25');
   await page.dialogButton('Export');
   await page.waitConsole(/Process "Check for a Chip" failed \(1 error\(s\), 0 warning\(s\)\)/, { timeout: 30000 });
-  assert.match(await page.consoleText(), /Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it\./);
+  assert.match(await page.consoleText(), /Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it in 40 clock cycles\./);
   assert.ok(!/Exported/.test(await page.consoleText()), 'no file');
 
   // a module and a clock whose names would leave the folder, or be a command: refused, no file
@@ -73,6 +73,39 @@ uiTest('#11128 Export Project\'s LibreLane (chip): its fields, a refused design,
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 90000 });
 
+uiTest('#12265 Export Project\'s Tiny Tapeout (chip), a reset whose level its name does not suggest: its pin asked for, each time; the .zip', E, async (page) => {
+  await makeProject(env, { name: 'TinyLow', top: 'cnt', files: { [FILE]: 'module cnt (input clk, input reset, input d, output reg q);\n  always @(posedge clk) if (!reset) q <= 0; else q <= d;\nendmodule\n' } });
+  await page.openProject('TinyLow');
+  const go = async () => { await open(page); await page.click('.dlg-overlay input[data-field=software-tinytapeout]'); await page.dialogButton('Export'); await page.waitDialog('Tiny Tapeout Project', { timeout: 30000 }); };
+  const set = (name, v) => page.eval((n, x) => { const i = document.querySelector(`.dlg-overlay [data-field="tt-${n}"]`); i.value = x; i.dispatchEvent(new Event(i.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, name, v);
+  const pin = () => page.eval(() => { const s = document.querySelector('.dlg-overlay [data-field="tt-pin-reset"]'); return [s.value, s.selectedOptions[0].textContent]; });
+  for (const times of [1, 2]) {
+    await go();
+    assert.deepEqual(await pin(), ['', 'Choose…'], `asked, time ${times}`);
+    for (const [k, v] of [['title', 'A register'], ['author', 'A Student'], ['description', 'It follows']]) await set(k, v);
+    await page.dialogButton('Export');
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .verify-error').textContent), /^Choose the pin of reset: in the design it looks like a reset active low, and its name suggests active high\./);
+    if (times === 2) break;
+    await set('pin-reset', 'rst_n');
+    await page.dialogButton('Export');
+    const zip = await waitDownload(page, 'cnt-tinytapeout.zip', 30000);
+    const entries = await readZip(new Uint8Array(await fs.readFile(zip)), { inflate: d => zlib.inflateRawSync(d) });
+    assert.match(textOf(entries.find(e => e.path === 'src/project.v')), /\.reset\(reset_n\)/);
+    await page.waitConsole(/Port <reset> looks like a reset active low: at that level it sets registers that it does not set at the other\. Look in the source\./);
+  }
+  await page.dialogButton('Cancel');
+  // (a level the design does not show: the pin proposed says so, and the export goes on, with its warning)
+  await makeProject(env, { name: 'TinyTimer', top: 'cnt', files: { [FILE]: 'module cnt (input clk, input rst, output reg [1:0] q);\n  always @(posedge clk) if (rst) q <= 0; else if (q != 3) q <= q + 1;\nendmodule\n' } });
+  await page.openProject('TinyTimer');
+  await go();
+  assert.deepEqual(await page.eval(() => { const s = document.querySelector('.dlg-overlay [data-field="tt-pin-rst"]'); return [s.value, s.selectedOptions[0].textContent]; }), ['!rst_n', 'rst_n, inverted (level not shown)']);
+  for (const [k, v] of [['title', 'A timer'], ['author', 'A Student'], ['description', 'It stops']]) await set(k, v);
+  await page.dialogButton('Export');
+  await waitDownload(page, 'cnt-tinytapeout.zip', 30000);
+  await page.waitConsole(/Port <rst> is taken as a reset active high, which the design does not show\./);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 90000 });
+
 uiTest('#11128 Export Project in a project with no HDL module: LibreLane (chip) disabled, its reason its tip', E, async (page) => {
   await makeProject(env, { name: 'ChipNone', start: 'circuit', files: {} });
   await page.openProject('ChipNone');
@@ -81,6 +114,34 @@ uiTest('#11128 Export Project in a project with no HDL module: LibreLane (chip) 
     [['Silinx', false, ''], ['LibreLane (chip)', true, 'The project has no HDL module to make a chip of.'], ['Tiny Tapeout (chip)', true, 'The project has no HDL module to make a chip of.']]);
   await page.dialogButton('Cancel');
 }, { timeout: 60000 });
+
+// an index out of its range at nearly every power-up: the simulation that checks the reset stops
+const UNRUN = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;\nentity cnt is port (clk, rst : in std_logic; q : out std_logic); end cnt;\narchitecture a of cnt is\n  type t is array (0 to 1) of std_logic;\n  constant k : t := (0 => '1', others => '0');\n  signal c : unsigned(7 downto 0) := x"00";\nbegin\n  process (clk) begin if rising_edge(clk) then if rst = '1' then c <= x"00"; else c <= c; end if; end if; end process;\n  q <= k(to_integer(c));\nend a;\n`;
+uiTest('#11192 Export Project, a reset not checked to the end: asked about each time, Cancel first; exported, its project and the console say so; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'ChipUnrun', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': UNRUN } });
+  await page.openProject('ChipUnrun');
+  const go = async (pt = false) => { await open(page, pt); await page.click('.dlg-overlay input[data-field=software-librelane]'); await page.dialogButton(pt ? 'Exportar' : 'Export'); await page.waitDialog(pt ? 'Reset não verificado' : 'Reset Not Checked', { timeout: 30000 }); };
+  await go();
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .chip-unchecked').textContent), /Check for a Chip did not check the reset of cnt to the end: .*\.\s+Export the project all the same\? It is marked "reset not checked"\./);
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .chip-unchecked .btn.primary').textContent), 'Cancel');
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  assert.ok(!/Exported/.test(await page.consoleText()), 'no file');
+  // asked again: the answer is never kept
+  await go();
+  await page.dialogButton('Export, Not Checked');
+  const zip = await waitDownload(page, 'cnt-librelane.zip', 30000);
+  await page.waitConsole(/Exported cnt-librelane\.zip: LibreLane project of cnt \(\d+ KB\), reset not checked\.\s+The project is marked "reset not checked": /);
+  const entries = await readZip(new Uint8Array(await fs.readFile(zip)), { inflate: d => zlib.inflateRawSync(d) });
+  assert.match(textOf(entries.find(e => e.path === 'README.md')), /^# cnt \(reset not checked\)\n[^]*\n## Reset not checked\n/);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await go(true);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .chip-unchecked').textContent), /Verificar para um Chip não verificou o reset de cnt até ao fim: .*Exportar o projeto mesmo assim\?/s);
+  await page.dialogButton('Cancelar');
+  await page.waitNoDialog();
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 90000 });
 
 uiTest('#11129 Export Project\'s Tiny Tapeout (chip): checked first, then its window; a field missing, a pin twice; the .zip; what is kept, the author never in the project; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TinyBad', top: 'cnt', files: { [FILE]: CNT('t <= ~t;') } });

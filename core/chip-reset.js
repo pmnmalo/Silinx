@@ -7,12 +7,13 @@
 // no register to say, the outputs are compared too (#11229), from power-ups aimed at the values the design compares those
 // registers with as well (#11230, core/chip-aim.js). Isomorphic (no DOM, no Node APIs).
 //
-//   resetCheck(design, { reset, budget }) = { reset, resets, dead, causes, outputs, failed }
+//   resetCheck(design, { reset, budget, levelOf }) = { reset, resets, dead, causes, outputs, failed }
 //     budget: the ms it may take (BUDGET_MS); reset: { port, high } asked ('rst', 'btn(0)', high left out: either); none: the input that sets the most registers
+//     levelOf: (sig, bit) => the level an input suggests as a reset, or null (core/chip-reset-level.js levelFinder): it changes no verdict, only `sure` and `looks`
 //     -> reset: { name, sig, bit, high } used, or null (none sets a register, or none is needed); dead: [{ name, sig?, line, file, mem }] the registers left unknown;
 //        outputs: [{ name, file, line, of: [name] }] with none dead, the outputs the simulation knows and a chip does not, of: the unknown registers they depend on;
 //        causes: [{ name, file, line, of: [name] }] the registers that make the others' reset by counting from their own initial
-//        value; resets: [{ name, high, of: [name] }] the inputs held, `reset` first, each with the registers it sets that those
+//        value; resets: [{ name, high, sure, looks, of: [name] }] the inputs held, `reset` first, each with the registers it sets that those
 //        before it leave (a design with more than one: held together; null for one alone); failed: why the simulation did not run (nothing said of the registers then), or null
 import { Simulator } from './simulator.js';
 import { clocksOf } from './schematic.js';
@@ -20,7 +21,7 @@ import { aimed, aimsOf, back } from './chip-aim.js';
 import { reach } from './chip-reach.js';
 import * as V from './values.js';
 
-const CYCLES = 40;          // the clock cycles the reset is held (a reset's synchronizer, a shift register emptied)
+export const CYCLES = 40;          // the clock cycles the reset is held (a reset's synchronizer, a shift register emptied)
 const PAIRS = 3;            // the power-ups tried, each with its complement (a one-bit register differs in the two)
 const TRIES = 12;           // the pairs drawn at most (a VHDL range or an index out of its bounds stops one)
 const RESETS = 4;           // the reset inputs taken together at most
@@ -30,12 +31,12 @@ const ones = w => (1n << BigInt(w)) - 1n;
 
 // ------------------------------------------------------------------ values
 /** A generator of 32-bit numbers, the same at every run. */
-function numbers(seed) {
+export function numbers(seed) {
   let s = seed >>> 0;
   return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; };
 }
 /** A power-up's value in place of `v`, of type t: random, or (flip) its complement; of an enumeration or a range, one of its values. */
-function powerUp(t, v, next, flip) {
+export function powerUp(t, v, next, flip) {
   if (Array.isArray(v)) return v.map((x, i) => powerUp(t?.fields ? t.fields[i]?.t : t?.elem, x, next, flip));
   if (!v || typeof v !== 'object' || v.v === undefined || !(v.w > 0)) return v;   // (a real, a string: no register)
   let x = 0n;
@@ -45,10 +46,10 @@ function powerUp(t, v, next, flip) {
   x = (x & ones(v.w)) % (hi - lo + 1n);
   return V.mk(v.w, (flip ? hi - x : lo + x) & ones(v.w), 0n, v.s);
 }
-const copyOf = v => (Array.isArray(v) ? v.map(copyOf) : v);
+export const copyOf = v => (Array.isArray(v) ? v.map(copyOf) : v);
 // (a known bit of `ref` is another in v)
 const differs = (ref, v) => (Array.isArray(ref) ? ref.some((x, i) => differs(x, v[i])) : ref?.v === undefined ? !same(ref, v) : (((ref.v ^ v.v) | v.x) & ~ref.x) !== 0n);
-const same = (a, b) => (Array.isArray(a) ? a.every((x, i) => same(x, b[i])) : a === b || (a?.v !== undefined ? a.v === b?.v && a.x === b.x : a?.str !== undefined ? a.str === b?.str : false));
+export const same = (a, b) => (Array.isArray(a) ? a.every((x, i) => same(x, b[i])) : a === b || (a?.v !== undefined ? a.v === b?.v && a.x === b.x : a?.str !== undefined ? a.str === b?.str : false));
 const unknown = v => (Array.isArray(v) ? v.some(unknown) : v?.v !== undefined && v.x !== 0n);
 
 // ------------------------------------------------------------------ the design's registers
@@ -90,7 +91,7 @@ function keptVariables(p) {
 }
 
 /** The clocked processes of a design (its models of primitives apart), its registers and the inputs its clocks come from. */
-function registersOf(design) {
+export function registersOf(design) {
   const regs = new Map(), clocks = new Set(), procs = [], makers = new Map();
   for (const p of design.procs) {
     if (p.mode === 'initial' || p.mode === 'loop') continue;
@@ -120,7 +121,7 @@ export const clockInputsOf = design => registersOf(design).clocks;
 // ------------------------------------------------------------------ the runs
 const known = v => (Array.isArray(v) ? v.some(known) : v?.v !== undefined && v.w > 0 && v.x !== ones(v.w));
 
-export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
+export function resetCheck(design, { reset = null, budget = BUDGET_MS, levelOf = () => null } = {}) {
   const { state, procs, inputs, clocks } = registersOf(design), outs = design.top.ports.filter(p => p.dir !== 'in');
   const until = Date.now() + budget;
   let failure = null;
@@ -268,6 +269,13 @@ export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
     resets.unshift({ name: rst.name, high: rst.high, of: [...was].filter(i => !one.dead.has(i) && !(none.dead.size ? false : one.unset.has(i))).map(i => said(state[i]).name) });
   } else if (rst) resets.push({ name: rst.name, high: rst.high, of: null });
   if (failure === LATE) return failed();   // (a second reset, or what each sets, not looked for to the end: nothing said of the registers)
+  // the level the design itself suggests is said of each reset here, and nowhere else: the resets, what they set and so whether the
+  // design is refused are decided above without it, since it is no proof (#12265, #12271)
+  resets.forEach((x, i) => {
+    const looks = reset ? x.high : levelOf(held[i].sig, held[i].bit);
+    x.sure = looks === x.high;
+    if (looks != null && !x.sure) x.looks = looks;
+  });
   new Simulator(design, { maxWaveEvents: 0 });   // (the design's signals at their initial values again)
   return { reset: rst, resets, dead: [...r.dead].filter(i => !caused.has(i)).map(i => said(state[i])), causes: causes.map(c => ({ ...said(state[c.i]), of: c.of.map(i => said(state[i]).name) })), outputs: [...r.outputs].map(i => hiding(outs[i], r.unset)), failed: null };
 
