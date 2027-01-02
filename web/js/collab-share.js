@@ -282,6 +282,7 @@ export async function stopSharing(why = null) {
   unbindAll(s.bound);
   unbindDrawings(s.drawn);
   s.restore();
+  for (const d of docsState.docs) if (d._went) saveAgain(d);   // (an editor's rename or deletion of its file not made yet)
   for (const o of docsState.docs) o.editor?.setPeers?.([]);
   Object.assign(collab, { role: null, owner: '', project: null, session: null, settled: null, checked: null, refusals: null, pulled: null, took: null, removed: null });
   setPresenceRoles(null);
@@ -388,6 +389,12 @@ const openWent = (late, path) => {
     late.typed(path, now, null, typeof from === 'string' || !from ? from : drawingText(path, from));
     d.followed = now;
   } }; d.save = null; clearTimeout(d._autosave); }
+};
+// (its save given back, and what is not saved in it saved as before; asked about: once that is answered, #12295)
+const saveAgain = d => {
+  d.save = d._mute ? null : d._went.save;
+  delete d._went;
+  if (d.dirty) app.setDirty(d, true, { user: false });
 };
 // (one opened since, that rename or deletion not made in the folder yet: the same, #12285; or made, its tab come just after the others' were closed: closed too)
 function openedLate(s) {
@@ -579,6 +586,7 @@ async function onEdits(s, ev) {
   const trash = !api.standalone || api.keepsTrash;
   let kept = trash;
   const store = {
+    ended: () => share !== s,
     read: async () => { const { fileTree, ...json } = await asIs(s.project); return { json, fileTree }; },
     write: async (path, text, opts) => {
       await quietly(() => s.orig.writeFile(s.project, path, text, opts));
@@ -608,9 +616,8 @@ async function onEdits(s, ev) {
   r.removed.push(...open.filter(c => !tree.includes(c.path) && docFile(s.doc, c.path) === null).map(c => c.path));
   const stay = ev.changes.filter(c => c.kind === 'deleted' && !r.removed.includes(c.path)).map(c => c.path);
   for (const d of docsState.docs) if (d._went && stay.includes(d.path)) {   // (not taken: the file stays, and what is not saved in it is saved as before)
-    d.save = d._mute ? null : d._went.save; delete d._went;   // (asked about: once that is answered, #12295)
+    saveAgain(d);
     if (d.liveBound) d.followed = null;
-    if (d.dirty) app.setDirty(d, true, { user: false });
   }
   s.answered.add(ev);   // (made or not taken: no tab opened from here on is of it, openedLate)
   if (r.refused || r.undone.length) s.refused = new Set([...(s.refused || []), ...ev.changes.map(c => c.path).filter(p => !r.written.includes(p) && !r.held?.includes(p))]);   // (#9491: put back as the disk has them)

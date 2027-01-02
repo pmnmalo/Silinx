@@ -314,6 +314,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S.*): your change is not written, and is put back: the device (\S+) is renamed by the project's owner, its folder with it\.$/, '$1: a sua alteração não é escrita, e é reposta: é o dono do projeto que muda o nome do dispositivo $2, e a pasta com ele.'],
   [/^(\S.*): an editor's change not written: the file is not shared\.$/, '$1: a alteração de um editor não foi escrita: o ficheiro não é partilhado.'],
   [/^(\S.*): an editor's change not written: its HDL would be made in (.+), which is not shared\.$/, '$1: a alteração de um editor não foi escrita: o seu HDL seria feito em $2, que não é partilhado.'],
+  [/^(\S.*): an editor's deletion not made: it was changed after the sharing ended\.$/, '$1: a eliminação feita por um editor não foi feita: o ficheiro foi alterado depois de a partilha terminar.'],
   [/^(\S.*): an editor's deletion undone: the file is not shared\.$/, '$1: a eliminação feita por um editor foi anulada: o ficheiro não é partilhado.'],
   [/^an editor's change came too long after its file was removed: it could not be kept\.$/, 'a alteração de um editor chegou demasiado tarde, depois de o seu ficheiro ser retirado: não pôde ser guardada.'],
   [/^(.+): saved in UTF-8 from now on: it was in Latin-1, which does not have '(.+)'; its accents are kept\.$/u, "$1: guardado em UTF-8 a partir de agora: estava em Latin-1, que não tem '$2'; os seus acentos mantêm-se."],

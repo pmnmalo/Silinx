@@ -2287,6 +2287,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   the file stays, also when both arrive together, the connection back; the same for a file the owner deletes as an editor renames it.
   The same again when the owner opens that file before their folder has the rename or deletion (#12285). An editor's rename not taken (another
   program wrote in the file meanwhile), the file stays under its name with what the editors had changed in it (#12284).
+  The sharing ended while one is under way, the owner's document of that file is saved again as any other, and an editor's deletion does not take a
+  file changed after the sharing ended; the Console says so.
 - **A file that the owner and an editor rename at once, each to a name of their own** (#12286), neither having seen the other's: both names stay, each a
   file with the whole text, and everyone's console says so, with both names, to delete the one not wanted (an HDL module in both would be in the project twice).
 - **Two new files of one name at the same moment** (#12139, `core/collab-twins.js`), neither of the two people having seen the other's: the

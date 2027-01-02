@@ -1,8 +1,8 @@
 // The grid of renames and deletions while the other works in the file (#12001, #12287): who renames or deletes it (an editor, the owner,
-// both), what the other does in it at that moment (types, saves, types again, undoes), in an open tab or one just opened, something typed
+// both), what the other does in it at that moment (types, saves, types again, undoes, stops sharing), in an open tab or one just opened, something typed
 // before by the one who renames, another program writing the file, a text or a drawing; each at moments around the rename. gridRun(cell, i, {
 // moments }): one run, with how many times each word is on the disk. Imported after test/races/env.mjs.
-//   OTHA, OTHB, OTHK: the other's words (OTHK before the one undone); REMA: what the one who renames typed first; GITA: another program's.
+//   OTHA, OTHB, OTHK: the other's words (OTHB after a save or the end of the sharing, OTHK before the one undone); REMA: what the one who renames typed first; GITA: another program's.
 import { Run } from './search.mjs';
 import { drawingModel } from '../../core/collab-model.js';
 
@@ -10,8 +10,8 @@ const WORDS = ['OTHA', 'OTHB', 'OTHK', 'REMA', 'GITA'], REMOVE_AT = 1600, NOT_HD
 
 export const CELLS = [];
 for (const kind of ['text', 'drawing']) for (const act of ['edRename', 'edDelete', 'ownRename', 'ownDelete', 'bothRename'])
-  for (const tab of ['follows', 'opens']) for (const does of ['types', 'saves', 'again', 'undoes']) for (const before of [false, true]) for (const prog of [false, true]) {
-    if ((/^own/.test(act) && /saves|again/.test(does)) || (act === 'bothRename' && /again|undoes/.test(does))) continue;   // (an editor saves nothing; the owner renames after)
+  for (const tab of ['follows', 'opens']) for (const does of ['types', 'saves', 'again', 'undoes', 'stops']) for (const before of [false, true]) for (const prog of [false, true]) {
+    if ((/^own/.test(act) && /saves|again|stops/.test(does)) || (act === 'bothRename' && /again|undoes|stops/.test(does))) continue;   // (an editor saves nothing, and does not stop it; the owner renames after)
     CELLS.push({ kind, act, tab, does, before, prog, id: [kind, act, tab, does, before ? 'typedBefore' : 'plain', prog ? 'program' : 'alone'].join('.') });
   }
 
@@ -71,6 +71,13 @@ async function removal(c, run, { rem, oth, path, gap, r }) {
       return;
     }
     if (!(r.did = put(c, oth, d, 'OTHA', 0))) return;
+    if (c.does === 'stops') {
+      await oth.page.m['collab-share'].stopSharing();
+      await wait(300);
+      r.again = put(c, oth, d, 'OTHB', 2);
+      await oth.page.saveAll().catch(() => {});
+      return;
+    }
     if (c.does !== 'types') {
       const s = oth.page.saveAll().catch(() => {});
       if (c.does === 'again') { await s; await wait(150); r.again = put(c, oth, d, 'OTHB', 2); await oth.page.saveAll().catch(() => {}); }
@@ -109,12 +116,12 @@ export async function gridRun(c, i, { moments = 48, seed = i } = {}) {
       return deleteFile(name, f, ...rest);
     };
     await removal(c, run, { rem, oth, path, gap, r });
-    const words = ['OTHA', c.does === 'undoes' && 'OTHK', c.does === 'again' && 'OTHB', c.before && 'REMA', c.prog && 'GITA'].filter(Boolean), at = await found(c, run, words);
+    const words = ['OTHA', c.does === 'undoes' && 'OTHK', /again|stops/.test(c.does) && 'OTHB', c.before && 'REMA', c.prog && 'GITA'].filter(Boolean), at = await found(c, run, words);
     Object.assign(r, { words: at.words, files: at.files.filter(mine), ghost: ana.page.docs().map(d => d.path).filter(f => f && NOT_HDL(f) && !at.files.includes(f)) });
     r.asked = run.world.dialogs.filter(d => d.title === 'File Changed on Disk').map(d => `${d.page}:${d.answer}`);
     r.said = [ana, rui].map(p => p.page.said.slice(p === ana ? t0 : 0).map(l => l.text.slice(0, 160))
       .filter(t => !/^WARNING: (Project|Sharing) /.test(t) && /^(WARN|ERR)|kept|is in |undone|closed/.test(t) && /notes|m\.(late\.)?fsm|m_\d/.test(t)));
-    await run.check();
+    if (c.does !== 'stops') await run.check();   // (the others follow it no longer)
     if ((own ? ['OTHA', 'OTHK'] : ['REMA']).some(w => at.words[w] > 0) && (await run.world.store.load('lab')).json.trusted !== false) run.world.fault('trust', 'the project is trusted with an editor\'s word');
     r.check = run.world.faults.splice(0).map(f => `${f.kind}: ${f.text.slice(0, 120)}`);
     // (each tab still open typed in and saved once more)

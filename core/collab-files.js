@@ -207,6 +207,7 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
 /** An editor's changes the owner received (core/collab-doc.js watchDoc's: { changes, project, description }), written to its disk:
  *  store { read() -> { json (its description), fileTree (its folder's files) }, write(path, text), remove(path),
  *  saveJson(json), untrust() (the project untrusted, said, once); where it has them, an editor's rename made as one,
+ *  ended() (whether the sharing has ended, a change then under way going on),
  *  #9377: rename(from, to), text(path), drawing(path) (a drawing's file written from its structure), alone(fn) (no
  *  drawing written meanwhile) }; opts { wrote(path, text) (a file's text on the disk now, #9376), over(path, text, had) (what another program
  *  wrote in a file deleted, `had` before: core/collab-late.js typed), generated (its drawings' HDL files: never an
@@ -320,6 +321,8 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     let had, now, k = 0;
     do { had = diskText(doc, c.path); now = follows ? await store.text(c.path).catch(() => undefined) : undefined; } while (now !== undefined && diskText(doc, c.path) !== had && ++k < 5);
     const last = now ?? had;
+    // (the sharing ended meanwhile: what is in it since is nobody else's to delete)
+    if (last !== had && store.ended?.()) { warn(`${c.path}: an editor's deletion not made: it was changed after the sharing ended`); continue; }
     try { await store.remove(c.path); dropFile(doc, c.path); if (last !== had) over(c.path, last, had); out.removed.push(c.path); gone.push(c.path); } catch (e) { warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
   }
   // (a device whose program set as its top is among them: none set, as the owner's own deletion, #11753)
