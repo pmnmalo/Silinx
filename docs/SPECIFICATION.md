@@ -211,7 +211,7 @@ its pins, each with its level, whether it takes 5 V, where it is on them and, a 
 | FPGA | Spartan-3E | Xilinx Spartan-3E Starter Kit (Digilent, rev D); Digilent Basys2; Digilent Nexys2; Pano Logic G1; Gadget Factory Papilio One | VHDL; Verilog | the Silinx toolchain | over JTAG |
 | FPGA | Spartan-3A / 3AN | Xilinx Spartan-3A Starter Kit; Numato Elbert V2 | VHDL; Verilog | — | over JTAG |
 | FPGA | Spartan-3A DSP | — | VHDL; Verilog | — | over JTAG |
-| FPGA | Spartan-6 | Digilent Nexys3; Digilent Atlys; Numato Mimas V2; EDGE Spartan 6 (allaboutfpga.com); Digilent Cmod S6 | VHDL; Verilog | the Silinx toolchain (6 of its 9 parts) | over JTAG |
+| FPGA | Spartan-6 | Pano Logic G2; Digilent Nexys3; Digilent Atlys; Numato Mimas V2; EDGE Spartan 6 (allaboutfpga.com); Digilent Cmod S6 | VHDL; Verilog | the Silinx toolchain (3 of its 11 parts) | over JTAG |
 | FPGA | Virtex-4 | — | VHDL; Verilog | — | over JTAG |
 | FPGA | Virtex-5 | — | VHDL; Verilog | — | over JTAG |
 | FPGA | Virtex-6 | — | VHDL; Verilog | — | over JTAG |
@@ -252,6 +252,16 @@ XC3S1200E and the XC3S1600E (the Pano Logic G1's, #10099) in the FG320, at any s
 grade's whatever the part's: on the 12 examples, on each die, within about 4 % of ISE's (`trce`) at -4, longer or shorter; a
 -5 part, such as the Pano Logic G1's, was not compared at its own grade. The same die in another package is designed and
 simulated only: each process that implements it ends with an error that names the packages whose pads Silinx has.
+
+The XC6SLX100 and the XC6SLX150, the Pano Logic G2's (#12105), are Spartan-6 parts no WebPACK edition of ISE takes: a full edition
+does, and the ISE 14.7 for Windows 10. A project on one is designed and simulated; the Silinx toolchain has no device description of
+them yet (#12100) and refuses them with the message that names its Spartan-6 parts. ISE builds for both, to the bitstream and with
+their timing met, a blink on the G2's clock, button and LEDs, and the 12 FPGA examples on the chip alone: with no warning, but
+micro80-fpga's, the other Spartan-6's (`test/panologic-g2-designs.mjs`). None has run on a real board. The G2 is one board with two variants: `150`,
+revisions A and B (the default), and `100`, revision C. Both are at speed grade -2, as its sources differ on revision C's (-2 or -3)
+and a design that meets its timing at -2 meets it at -3. Its clock is given as 25 MHz, what it is while the Ethernet PHY is in
+reset (`eth_rst_n` low, or not used: bitgen pulls an unused pin down); a design that takes the PHY out of reset has 125 MHz and
+says so in its constraints.
 
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A device is a **folder** of the one project, its label the folder's name, never a sub-project, and the Design pane groups the
@@ -2398,7 +2408,7 @@ are:
     button, a digit: a box over it, ringed when a bit is on it, its tip the pin and the bit) is placed there, and a
     part's right-click menu takes the bit off its pin (`web/js/pinplanner-board.js`). What the drawing has no part for
     is dropped on Board Resources' rows. With no board, or on a board the bench has no drawing of (the Pano Logic G1,
-    #10667), the view's button is disabled, its tip saying why; the Table and Text views are as on any board.
+    #10667, and G2, #12105), the view's button is disabled, its tip saying why; the Table and Text views are as on any board.
   - Board Resources lists the board's pins by group. The LEDs a board has of its own are under "LEDs"; those the examples
     expect on a header or a Pmod, which the board does not have, are under their own heading, "LEDs on J5 (a breadboard)"
     (#8770, the same words on every board: `groupTitle` of `core/pin-board.js`, the resource's `place`).

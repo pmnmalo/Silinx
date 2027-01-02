@@ -102,7 +102,7 @@ export const DEVICES = {
 for (const p of DEVICES.parts) p.family = FAMILY;
 
 // ---------------------------------------------------------------------------------------------
-// Families (only the parts ISE 14.7 WebPACK can implement)
+// Families (the parts ISE 14.7 WebPACK can implement; NOT_WEBPACK's; and, marked `webpack: false`, Vivado's alone)
 // ---------------------------------------------------------------------------------------------
 //
 // WebPACK scope: UG631 (v14.7) "ISE Design Suite 14: Release Notes, Installation, and Licensing",
@@ -167,7 +167,7 @@ export const FAMILIES = [
   },
   {
     id: 'spartan6', name: 'Spartan6', displayName: 'Spartan-6', xiseFamily: 'Spartan6', xiseVerified: true,
-    datasheet: 'DS160 / DS162', webpack: true, webpackParts: 'XC6SLX4 - XC6SLX75T (LX100/LX150/LX100T/LX150T need a full ISE edition)', bitgen: MODERN_BITGEN,
+    datasheet: 'DS160 / DS162', webpack: true, webpackParts: 'XC6SLX4 - XC6SLX75T', bitgen: MODERN_BITGEN,
     speeds: { '-1L': 'Low power (LX only, 1.0V core)', '-2': 'Standard', '-3': 'High performance', '-3N': 'High performance, no memory controller (MCB) support' },
     ioStandards: ['LVTTL', 'LVCMOS33', 'LVCMOS25', 'LVCMOS18', 'LVCMOS15', 'LVCMOS12', 'LVCMOS18_JEDEC', 'LVCMOS15_JEDEC', 'LVCMOS12_JEDEC',
       'PCI33_3', 'PCI66_3', 'I2C', 'SMBUS', 'SDIO', 'MOBILE_DDR',
@@ -367,6 +367,11 @@ const NEW_PARTS = [
     packages: { csg324: pk(218), fgg484: pk(316), csg484: pk(320), fgg676: pk(358) }, speeds: S6_LX }),
   modern('spartan6', 'xc6slx75', { cells: 74637, slices: 11662, ffs: 93296, distKb: 692, bramSize: 18, brams: 172, dsp: 132, dspType: 'DSP48A1', clock: { cmt: 6, dcm: 12, pll: 6 }, maxIo: 408, mcb: 4,
     packages: { fgg484: pk(280), csg484: pk(328), fgg676: pk(408) }, speeds: S6_LX }),
+  // (the Pano Logic G2's, #12105; NOT_WEBPACK)
+  modern('spartan6', 'xc6slx100', { cells: 101261, slices: 15822, ffs: 126576, distKb: 976, bramSize: 18, brams: 268, dsp: 180, dspType: 'DSP48A1', clock: { cmt: 6, dcm: 12, pll: 6 }, maxIo: 480, mcb: 4,
+    packages: { fgg484: pk(326), csg484: pk(338), fgg676: pk(480) }, speeds: S6_LX }),
+  modern('spartan6', 'xc6slx150', { cells: 147443, slices: 23038, ffs: 184304, distKb: 1355, bramSize: 18, brams: 268, dsp: 180, dspType: 'DSP48A1', clock: { cmt: 6, dcm: 12, pll: 6 }, maxIo: 576, mcb: 4,
+    packages: { fgg484: pk(338), csg484: pk(338), fgg676: pk(498), fgg900: pk(576) }, speeds: S6_LX }),
   modern('spartan6', 'xc6slx25t', { cells: 24051, slices: 3758, ffs: 30064, distKb: 229, bramSize: 18, brams: 52, dsp: 38, dspType: 'DSP48A1', clock: { cmt: 2, dcm: 4, pll: 2 }, maxIo: 250, mcb: 2, pcie: 1, gtp: 2,
     packages: { csg324: pk(190, { gts: 2 }), fgg484: pk(250, { gts: 2 }) }, speeds: S6_LXT }),
   modern('spartan6', 'xc6slx45t', { cells: 43661, slices: 6822, ffs: 54576, distKb: 401, bramSize: 18, brams: 116, dsp: 58, dspType: 'DSP48A1', clock: { cmt: 4, dcm: 8, pll: 4 }, maxIo: 296, mcb: 2, pcie: 1, gtp: 4,
@@ -451,11 +456,16 @@ const NEW_PARTS = [
       fbg676: pk(250, { hr: 100, hp: 150, gts: 4, psIo: 128 }), ffg676: pk(250, { hr: 100, hp: 150, gts: 4, psIo: 128 }) }, speeds: ['-1', '-2', '-3'] }),
 ];
 
+/** The parts here of ISE 14.7 that no WebPACK edition takes: a full ISE edition does, and the ISE 14.7 for Windows 10. The one
+ *  place that says so: each gets `webpack: false` (#12105). */
+export const NOT_WEBPACK = ['xc6slx100', 'xc6slx150'];
+
 /** Every part of every WebPACK family (Spartan-3E entries are the same objects as DEVICES.parts). */
 export const PARTS = [...DEVICES.parts, ...NEW_PARTS, ...ICE40_DEVICES, ...ECP5_DEVICES, ...GOWIN_DEVICES_DB, ...GATEMATE_DEVICES, ...MACHXO2_DEVICES, ...NEXUS_DEVICES, ...INTEL_DEVICES];
 for (const p of PARTS) {
   for (const k of Object.keys(p)) if (p[k] === undefined) delete p[k];
   if (p.verified === undefined) p.verified = true;
+  if (NOT_WEBPACK.includes(p.part)) p.webpack = false;
 }
 
 /** Package descriptions for every package key used above. */
@@ -470,7 +480,7 @@ export const PACKAGES = {
   ...DEVICES.packages,
   cp132: '132-ball Chip-Scale Package (CSP)', fg456: '456-ball Fine-Pitch BGA (FBGA)', fg676: '676-ball Fine-Pitch BGA (FBGA)',
   tqg144: '144-pin Thin Quad Flat Pack, Pb-free (TQFP)', ftg256: '256-ball Fine-Pitch Thin BGA, Pb-free',
-  fgg400: '400-ball Fine-Pitch BGA, Pb-free', fgg484: '484-ball Fine-Pitch BGA, Pb-free', fgg676: '676-ball Fine-Pitch BGA, Pb-free',
+  fgg400: '400-ball Fine-Pitch BGA, Pb-free', fgg484: '484-ball Fine-Pitch BGA, Pb-free', fgg676: '676-ball Fine-Pitch BGA, Pb-free', fgg900: '900-ball Fine-Pitch BGA, Pb-free',
   cs484: '484-ball Chip-Scale BGA (0.8 mm)', cpg196: '196-ball Chip-Scale BGA, 0.5 mm, Pb-free', csg225: '225-ball Chip-Scale BGA, 0.8 mm, Pb-free',
   cpg236: '236-ball Chip-Scale BGA, 0.5 mm, Pb-free', csg324: '324-ball Chip-Scale BGA, 0.8 mm, Pb-free', csg484: '484-ball Chip-Scale BGA, 0.8 mm, Pb-free',
   sf363: '363-ball Flip-Chip Fine-Pitch BGA', ff323: '323-ball Flip-Chip BGA', ff324: '324-ball Flip-Chip BGA', ff484: '484-ball Flip-Chip BGA',

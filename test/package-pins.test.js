@@ -147,6 +147,19 @@ test('#8120 every Spartan-6 package by its package file: the datasheet\'s user I
   assert.deepEqual([d.missing, new Set(Object.values(d.locs)).size, d.locs.clk], [[], 28, 'N8']);
 });
 
+test('#12105 the XC6SLX100 and the XC6SLX150: every package, its 32 global clock pins; the FGG484 of the Pano Logic G2, the LX150\'s with the LX100\'s pins', () => {
+  const of = (k) => ({ io: PACKAGE_IO_S6[k].io.split(' '), clock: PACKAGE_IO_S6[k].clock.split(' ') });
+  const names = Object.keys(PACKAGE_IO_S6).filter((k) => /^xc6slx1[05]0-/.test(k));
+  assert.deepEqual(names.map((k) => [k, of(k).io.length, of(k).clock.length]), [['xc6slx100-fgg484', 326, 32], ['xc6slx100-csg484', 338, 32],
+    ['xc6slx100-fgg676', 480, 32], ['xc6slx150-fgg484', 338, 32], ['xc6slx150-csg484', 338, 32], ['xc6slx150-fgg676', 498, 32], ['xc6slx150-fgg900', 576, 32]]);
+  const small = of('xc6slx100-fgg484'), large = of('xc6slx150-fgg484');
+  assert.deepEqual(small.io.filter((p) => !large.io.includes(p)), []);
+  assert.deepEqual(small.clock, large.clock);
+  // (pins of the G2, by its reverse engineering, a source apart from Xilinx's file: its clock, LEDs and button)
+  assert.ok(small.clock.includes('Y13'));
+  for (const pin of ['F13', 'H13', 'E12', 'H12']) assert.ok(small.io.includes(pin), pin);
+});
+
 test('#8120 a package file read: its IO_ pins in natural order, its GCLK pins P first; its power, JTAG and configuration pins not', () => {
   const text = 'Device/Package 6slx4cpg196 Wed Mar 31 17:26:21 2010 \n\nPin\tBank\tBUFIO2\tPin Description \n\n'
     + ['A10\t0\tTR\tIO_L63P_SCP7_0', 'B2\t0\tTL\tIO_L1P_HSWAPEN_0', 'A6\t0\tTL\tIO_L34N_GCLK18_0', 'B6\t0\tTL\tIO_L34P_GCLK19_0',

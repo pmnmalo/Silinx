@@ -9,6 +9,7 @@ import { MACHXO_BOARDS } from './boards-machxo.js';
 import { NEXUS_BOARDS } from './boards-machxo.js';
 import { VIVADO_BOARDS } from './boards-vivado.js';
 import { INTEL_BOARDS } from './boards-intel.js';
+import { PANOLOGIC_G2_BOARDS } from './boards-panologic.js';
 export { ICESTICK_PMOD, ICESTICK_J1, ICESTICK_J3, UPDUINO_J2, UPDUINO_J3 } from './boards-ice40.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -257,6 +258,7 @@ export const BOARDS = [
       { name: 'vga_sda', label: 'VGA DDC SDA', pins: ['G3'], dir: 'inout', iostandard: 'LVCMOS33', group: 'VGA' },
     ],
   },
+  ...PANOLOGIC_G2_BOARDS,   // (#12105)
 
   // ===========================================================================================
   // Boards added with multi-family support. jtagChain is listed in TDI->TDO order (iMPACT

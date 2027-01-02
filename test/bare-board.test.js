@@ -57,7 +57,7 @@ test('#10891 vga-fpga on the boards chosen with their VGA ("+ VGA"): no mark, bu
   assert.deepEqual(plus.filter(id => aloneMark('vga-fpga', id)), ['crosslink-nx-evn-vga']);
   assert.match(aloneMark('vga-fpga', 'crosslink-nx-evn-vga'), /^no picture: its 12 MHz clock/);
   // vga-fpga's mark elsewhere: the boards with no VGA of their own, a VGA module on free Pmods still the user's
-  assert.deepEqual(BOARDS.filter(b => aloneMark('vga-fpga', b.id) === NOTHING_ALONE).map(b => b.id), ['panologic-g1', 'atlys', 'cmod-s6', 'papilio-one', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7',
+  assert.deepEqual(BOARDS.filter(b => aloneMark('vga-fpga', b.id) === NOTHING_ALONE).map(b => b.id), ['panologic-g1', 'panologic-g2', 'atlys', 'cmod-s6', 'papilio-one', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7',
     'arty-z7', 'pynq-z1', 'pynq-z2', 'cora-z7', 'boolean', 'urbana', 'icebreaker', 'icestick', 'upduino', 'ulx3s', 'orangecrab', 'colorlight-i5', 'step-mxo2', 'machxo3-sk', 'crosslink-nx-evn',
     'certus-nx-versa', 'tangnano9k', 'tangnano20k', 'tangprimer20k', 'tangprimer25k', 'tangnano4k', 'tangnano1k', 'gatemate-evb', 'de10-nano', 'de0-nano']);
   // the other examples' marks: the Papilio One's alone, its + VGA's (#10936) other parts still on the headers

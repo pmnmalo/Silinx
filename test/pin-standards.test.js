@@ -32,7 +32,7 @@ const UCF_BOARDS = Object.values(BOARDS).map(b => b.id).filter(id => constraints
 const PINS = {
   basys2: { LVCMOS33: 62 }, nexys2: { LVCMOS33: 72 }, 's3e-starter': { LVCMOS33: 31, LVTTL: 40 }, 'papilio-one': { LVCMOS33: 51 }, 'papilio-one-vga': { LVCMOS33: 51 },
   'panologic-g1': { LVCMOS33: 9 }, 's3-starter': { LVCMOS33: 45 }, 's3a-starter': { LVCMOS33: 112 }, 'elbert-v2': { LVCMOS33: 86 }, nexys3: { LVCMOS33: 122 },
-  atlys: { LVCMOS33: 72, LVCMOS18: 6 }, 'mimas-v2': { LVCMOS33: 79 }, 'edge-spartan6': { LVCMOS33: 92 }, 'cmod-s6': { LVCMOS33: 53 },
+  atlys: { LVCMOS33: 72, LVCMOS18: 6 }, 'panologic-g2': { LVCMOS33: 108, LVCMOS18: 90 }, 'mimas-v2': { LVCMOS33: 79 }, 'edge-spartan6': { LVCMOS33: 92 }, 'cmod-s6': { LVCMOS33: 53 },
 };
 const count = assignments => Object.values(assignments).reduce((c, a) => ({ ...c, [a.iostandard ?? 'none']: (c[a.iostandard ?? 'none'] ?? 0) + 1 }), {});
 const allPorts = b => b.resources.map(r => ({ name: r.name, dir: r.dir, width: r.pins.length, msb: r.pins.length > 1 ? r.pins.length - 1 : null, lsb: r.pins.length > 1 ? 0 : null }));
@@ -58,6 +58,8 @@ test('a new file: every pin of every board of the Spartans at its board\'s stand
     assert.deepEqual(diagnostics(b, r.text, ports), [], id);
     const mixes = bankMixes(b, assignments);
     if (mixes) { graphs.push(id); assert.deepEqual(mixes, [], id); }
+    // (the Pano Logic G2's DDR2 at 1.8 V, its banks 1 and 3 of its own: test/boards-panologic-g2.test.js, #12105)
+    else if (id === 'panologic-g2') assert.deepEqual(Object.entries(assignments).filter(([n, a]) => (vccoOfStandard(a.iostandard) === 1.8) !== /^ddr2/.test(n)), [], id);
     // (no graph of the device: one voltage on the whole board)
     else assert.deepEqual([...new Set(Object.values(assignments).map(a => vccoOfStandard(a.iostandard)))], [3.3], id);
   }
