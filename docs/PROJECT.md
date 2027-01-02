@@ -2247,6 +2247,8 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   made a viewer meanwhile. What is missing not come by then: refused, and it is said.
 - **A name used again** (#12153): a file an editor makes, or renames, to a name the owner deleted or renamed before is a file created, or
   renamed, as any other.
+- **An editor made a viewer** (#12193) is the only one who stops editing, though the editors' link is renewed with it: every other editor keeps
+  editing, one whose network was away, or whose page was being loaded again, at that moment too, and what they typed meanwhile is sent.
 - **A page loaded again after its network went with no word** (#11997) waits for the relay to let its old connection go (a minute at most), says
   so, and comes back in.
 - **The owner's page loaded again** (#12008) loses nothing that is in the shared project: what the editors changed and was not on the owner's

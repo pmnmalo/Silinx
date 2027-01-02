@@ -343,7 +343,13 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   const enrolIn = async (bytes, client) => {
     let req = null;
     try { req = JSON.parse(new TextDecoder().decode(bytes)); } catch { return; }
-    if (!await checkEnrol(verifier, room, req) && !await invitedBefore(req, client)) { await sendRole(cur, client, { role: 'viewer', reason: NOT_INVITED }); return; }
+    if (!await checkEnrol(verifier, room, req) && !await invitedBefore(req, client)) {
+      // (#12193: an editor back after the link was renewed as another was made a viewer: its own key is listed still, and only who
+      // has that key signs an edit with it; nothing is given for the asking)
+      if (listed.has(req?.pub)) return;
+      await sendRole(cur, client, { role: 'viewer', reason: NOT_INVITED });
+      return;
+    }
     if (listed.has(req.pub)) { listed.set(req.pub, client); return; }
     if (listed.size >= MAX_EDITORS) {
       onEvent({ type: 'error', message: `an editor could not join: this shared project has ${MAX_EDITORS} editors already` });
