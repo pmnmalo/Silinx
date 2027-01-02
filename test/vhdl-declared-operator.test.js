@@ -67,3 +67,13 @@ test('#10469 the message in Portuguese, and its help', () => {
   assert.equal(vhdlTypeText(said('+', 'pk.vhd line 4')), 'O operador "+" do projeto, declarado na linha 4 de pk.vhd, não é chamado: o Silinx usaria o do VHDL. Declare-o como uma função com nome, e chame-a.');
   assert.equal(hintFor?.({ message: said('and'), check: 'declared-operator' })?.id, 'declared-operator');
 });
+
+test("#12080 the design's own operator between an aggregate and a literal: the type wanted says that it is the design's", () => {
+  const own = `function "+" (l : words; r : std_logic_vector) return words is variable x : words(l'range); begin for i in l'range loop x(i) := l(i) xor r; end loop; return x; end;
+function "-" (l : words) return words is begin return l; end;`.replace('\n', ' ');
+  const src = x => [{ path: 'e.vhd', lang: 'vhdl', text: unit(own, x) }], found = x => hdlCheck({ path: 'e.vhd', sources: src(x), lint: false }).diags.map(d => `${d.line} ${d.severity} ${d.message}`);
+  for (const [o, x] of [['+', 'k <= ("01", "10") + "11";'], ['+', 'k <= (("01", "10") + "11");'], ['-', 'k <= -("01", "10");']]) {
+    assert.deepEqual([check(own, x), found(x), flowFrontEnd(src(x), 'e').errors], [error(o), [`9 error ${said(o)}`], [`e.vhd:9 ${said(o)}`]], x);
+  }
+  for (const x of ['s <= "0110" + "0011";', 'k <= ("01", "10");']) assert.deepEqual([check(own, x), found(x)], [[], []], x);   // (numeric_std's gives the type wanted)
+});

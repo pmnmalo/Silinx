@@ -716,6 +716,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   function is the one that gives the type wanted of the call (#12047), `q <= nxt(idle)`, and so is it for an aggregate whose choices are such literals and for an
   `&` of vectors, which may be an array of them (#12067); an aggregate's choices are of its array's index type. A condition wants a boolean, `if ready(idle) then`,
   a count, an index and a bound an integer, `to_unsigned(code(idle), 4)`, and the two sides of a comparison the one type that both may be of. Where nothing says which, an error says to write `type'(literal)`.
+  An aggregate whose choices are an enumeration's names, `(run => "011", others => a)`, is of an array indexed by it, one whose choices are numbers of an array indexed by numbers (#12050), and the function is the one that takes it.
   An array indexed by an enumeration takes that type's literals wherever another type with the same ones is declared, before it or after it (#12053).
 * **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
   `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.
@@ -769,6 +770,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,
   whatever its bounds, and a concatenation with a `signed` among its parts are `signed`.
+  What `numeric_std` makes of literals alone is of the type wanted (#12049): `resize("110", 5)`, `shift_right("110", 1)`, `"110" / 2` and `"110" * "110"`
+  are a `signed`'s where a `signed` is assigned, is the other operand, or is the parameter, and an `unsigned`'s elsewhere; `abs` and `-` are always a `signed`'s.
+  In VHDL-2008's logical operators between a vector and a single bit, `'1' and b` is one bit, whatever the result's length (#12048).
   With `std_logic_signed`, the same holds of a `std_logic_vector`, whatever it is made of: `(a & b) < 0`, `(not a) < 0`, `g(a) < 0`
   (#9955), a slice whose length is known at run time only among them (`c(k downto 0)`, #9963).
   A literal, bits joined and a logic operator of them alone, which name no type, are read as signed by its operators too, as GHDL has them
@@ -925,7 +929,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   - **An operator that the design declares** (`function "and" (l, r : words) …`) is not called by Silinx: an expression that
     uses it is an error at its line, with where it is declared (#10469), never VHDL's own operator in its place with no
     message. Declared and not used it is no error; IEEE's packages are as they are. A function with a name does the same,
-    and `-- silinx: ignore declared-operator` keeps a line whose operator does what VHDL's own does.
+    and `-- silinx: ignore declared-operator` keeps a line whose operator does what VHDL's own does. Between an aggregate and a literal,
+    `("01", "10") + "11"`, it is the type wanted that says it is the design's (#12080). This error, and the next rule's, is said in place of what the elaboration makes of the line (#12077).
   - **A function or a procedure with several declarations of its name** (#11989, #11990, #11991) is the one VHDL calls, by the types
     of its arguments and of its result (`core/vhdl-types-called.js`). Where Silinx would call another, since they differ only in
     the result, in `bit` and `std_logic` or in two integer types, since an argument is a vector's literal of no type of its own

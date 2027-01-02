@@ -66,10 +66,14 @@ export function literalAlias(E, entry, result) {
 
 // (an aggregate's choices, the parser's, with a range's bounds)
 const placesOf = choices => choices.flatMap(c => (!c || c === 'others' ? [] : c.range ? [c.range.left, c.range.right] : [c]));
-/** Whether an aggregate's choices may be of an array indexed by type ix, where literals are of several types: each literal is one of ix's (#12067). */
+/** Whether an aggregate's choices may be of an array indexed by type ix: each literal is one of ix's, and a number is of no enumeration (#12067, #12050). */
 export function indexedBy(E, choices, ix) {
   const as = enumOf(ix), lits = x => (x?.op === 'ref' && !x.pkg && E.sc.lookup(x.name)?.lits) || null;
-  return !E.ctx.sharedLits || placesOf(choices).every(x => !lits(x) || (!!as && lits(x).some(l => same(l.t, as))));
+  return placesOf(choices).every((x) => {
+    if (lits(x)) return !!as && lits(x).some(l => same(l.t, as));
+    const t = x?.op === 'int' ? INT : x?.op === 'ref' && !x.pkg ? E.sc.lookup(x.name)?.t : null, own = enumOf(t);   // (a number; a constant's name, #12050)
+    return as ? !t || (!!own && same(own, as)) : !own || !!ix;
+  });
 }
 /** Whether an aggregate has such a literal among its choices: it may be of two arrays. */
 export const sharedChoice = (E, items) => placesOf(items.flatMap(i => i.choices ?? [])).some(x => sharedLiteral(E, x));

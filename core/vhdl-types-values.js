@@ -5,8 +5,8 @@
 //   value(e, scope)             -> [type]: every type e may be of; [ANY] when it is not known, or was reported
 //   expect(e, type, scope, …)   e where a value of `type` is wanted
 import { boundsOfElement, boundsOfField, choiceOutside } from './vhdl-types-static.js';
-import { markBounds } from './vhdl-types-width.js';
-import { declaredOperator } from './vhdl-types-declared.js';
+import { before, markBounds } from './vhdl-types-width.js';
+import { declaredOperator, operatorFor } from './vhdl-types-declared.js';
 import { AGG, ANY, UINT, UREAL, converts, goes, isAny, isDiscrete, isInt, isVector, strOf, unify } from './vhdl-types-ops.js';
 
 const LOGICAL = new Set(['and', 'or', 'xor', 'xnor', 'nand', 'nor']);
@@ -266,6 +266,17 @@ export const valueMethods = {
     const f = declaredOperator(sets, this.operatorsOf(o, sets.length, scope));
     if (f) this.once('declared-operator', at, { o, file: f.file, line: f.node.line, here: this.file });
   },
+  /** The last operator of e, whose value is wanted as a t: the design's own, when no other gives one (#12080). */
+  operatorWanted(e, t, scope) {
+    if ((e.k !== 'chain' && e.k !== 'un') || t.kind === 'any') return;
+    const at = e.k === 'un' ? e : e.ops.at(-1), fns = this.operatorsOf(at.o, e.k === 'un' ? 1 : 2, scope);
+    if (!fns.some(f => f.file)) return;
+    const sets = (e.k === 'un' ? [e.e] : [before(e), at.e]).map(x => this.value(x, scope));
+    if (sets.some(isAny)) return;
+    const own = this.predefined, made = e.k === 'un' ? sets[0].flatMap(a => own.unary(at.o, a)) : sets[0].flatMap(a => sets[1].flatMap(b => own.binary(at.o, a, b)));
+    const f = operatorFor(sets, fns, t, made);
+    if (f) this.once('declared-operator', at, { o: at.o, file: f.file, line: f.node.line, here: this.file });
+  },
   operatorsOf(o, n, scope) {
     const key = `${o} ${n}`;
     let r = (scope.operators ||= new Map()).get(key);
@@ -279,7 +290,7 @@ export const valueMethods = {
     const x = bare(e);
     if (x.k === 'agg' && (t.kind === 'array' || t.kind === 'record')) { this.aggregate(x, t, scope, more.bounds, more.into); return; }
     const set = this.value(e, scope);
-    if (!goes(set, t)) this.report(rule, e, { set, wanted: [t], ...more }); else this.called.settle(e, t, scope);
+    if (!goes(set, t)) this.report(rule, e, { set, wanted: [t], ...more }); else { this.operatorWanted(x, t, scope); this.called.settle(e, t, scope); }
   },
   /** An aggregate where a value of type t is wanted; bounds(): the range of what takes it, `into` its name, when it has one. */
   aggregate(e, t, scope, bounds = null, into = null) {

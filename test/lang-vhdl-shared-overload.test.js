@@ -172,9 +172,9 @@ test('#12047 an operator of the design on an enumeration, which is not called: i
   const D = `type e0 is (wait_a, stop, run); type e1 is (done, wait_a); type e2 is (done, load, stop, wait_a, idle); signal s : e0;
   function c(x : e0) return e2 is begin return idle; end; function c(x : e1) return e0 is begin return run; end; function c(x : e2) return e1 is begin return done; end;
   function "not"(x : e2) return e0 is begin return stop; end; function "and"(x : e0; y : e2) return e0 is begin return stop; end;`;
-  const which = "the call of 'c' fits more than one declaration of it, as its literal is a value of more than one type: write the literal with its type, type'(literal)";
+  const said = o => `The design's operator "${o}", declared at line 6, is not called: Silinx would use VHDL's own. Declare it as a function with a name, and call that.`;   // (the literal's type written gives the same, #12077)
   const got = x => [...new Set(hdlCheck({ path: 't.vhd', sources: source(bench(D, x)), lint: false }).diags.map(d => d.message))];
-  for (const x of ['s <= not c(wait_a);', 's <= s and c(wait_a);', 's <= run and c(wait_a);']) assert.deepEqual(got(x).filter(m => m === which), [which], x);
+  for (const [o, x] of [['not', 's <= not c(wait_a);'], ['and', 's <= s and c(wait_a);'], ['and', 's <= run and c(wait_a);'], ['not', "s <= not c(e0'(wait_a));"]]) assert.deepEqual(got(x), [said(o)], x);
   assert.deepEqual(got('s <= c(wait_a);'), []);
 });
 
@@ -259,4 +259,33 @@ test('#12047 #12053 two state machines with idle, a table, a function and a case
     const out = runCells(readYosysJson(syn.files[`${syn.top}.json`], { top: syn.top }), { clocks: ['clk'], sim: {}, stim, outs: ['led', 'mot', 'busy'] });
     assert.deepEqual(out.map(o => `${b2(o.led)} ${b2(o.mot)} ${o.busy.v}`), GATE);
   }
+});
+
+// ---- an aggregate's choices (#12050)
+const PLACES = `type e0 is (run, idle, wait_a, stop); type e1 is (off, busy); type tc is array (2 to 5) of ${W3}; type te is array (e0) of ${W3}; type tf is array (e1) of ${W3};
+signal a : ${W3} := "001"; constant K : integer := 3; constant KE : e0 := idle; signal c : tc; signal e : te; signal ff : tf;`.replaceAll('\n', ' ');
+const first = t => `function sel(x, y : ${t}) return ${t} is variable r : ${t}; begin r := x; return r; end;`;
+const at = (x, i, j) => [i, j].map(n => [2, 1, 0].map(k => `std_logic'image(${x}(${n})(${k}))(2)`).join(' & ')).join(' & " " & ');
+const CHOSEN = [['e <= sel((run => "011", others => a), (a, a, a, a));', at('e', 'run', 'idle'), '011 001'], ['e <= sel((run to idle => "011", others => a), (a, a, a, a));', at('e', 'run', 'idle'), '011 011'],
+  ['e <= sel((a, a, a, a), (idle => a, others => "100"));', at('e', 'run', 'idle'), '001 001'], ['e <= sel((KE => "011", others => a), (a, a, a, a));', at('e', 'run', 'idle'), '001 011'],
+  ['c <= sel((2 => "011", others => a), (a, a, a, a));', at('c', 2, 3), '011 001'], ['c <= sel((K => "011", others => a), (a, a, a, a));', at('c', 2, 3), '001 011'], ['c <= sel((2 to 3 => "011", others => a), c);', at('c', 2, 3), '011 011'],
+  ['ff <= sel((off => "011", busy => a), (a, a));', at('ff', 'off', 'busy'), '011 001']];
+
+test('#12050 an aggregate with the names of an enumeration, or with numbers, is of the array indexed by them, in every order of the functions', () => {
+  const [c, e, f] = ['tc', 'te', 'tf'].map(first), body = CHOSEN.map(([s, x]) => `${s} ${say(x)}`).join(' ');
+  for (const F of [[c, e, f], [f, e, c], [e, f, c]]) for (const std of ['93', '2008']) assert.deepEqual(said(`${PLACES} ${F.join(' ')}`, body, std), CHOSEN.map(x => x[2]));
+});
+
+test('#12050 the circuit calls the same function, with no message', async () => {
+  const text = `${USE}
+entity t is port (clk : in std_logic; q : out std_logic_vector(3 downto 0)); end;
+architecture a of t is
+  type e0 is (run, idle); type tc is array (2 to 3) of ${W3}; type te is array (e0) of ${W3};
+  function row(x : tc) return std_logic_vector is begin return '0' & x(2); end; function row(x : te) return std_logic_vector is begin return '1' & x(idle); end;
+begin process (clk) begin if rising_edge(clk) then q <= row((run => "011", others => "101")); end if; end process; end;`;
+  assert.deepEqual(hdlCheck({ path: 't.vhd', sources: source(text), lint: false }).diags.map(x => x.message), []);
+  const lines = [], syn = await synthesizeOpen(elaborate(compile(source(text)), 't'), { run: yosysNode, onLine: l => lines.push(l) });
+  assert.deepEqual(lines.filter(l => /warning/i.test(l)), []);
+  const out = runCells(readYosysJson(syn.files[`${syn.top}.json`], { top: syn.top }), { clocks: ['clk'], sim: {}, stim: Array(3).fill({}), outs: ['q'] });
+  assert.equal(out[2].q.v.toString(2), '1101');
 });
