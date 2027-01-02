@@ -150,6 +150,12 @@ export class ExternalNode extends TerminalNode {
     if (!this.stopped && this.waiting >= HIGH) { this.stopped = true; this.channel.flow?.(false); }
   }
 
+  /** `n` bytes written to its channel that the outside did not read, lost: said once. */
+  missed(n) {
+    if (!this.unread) this.log.push({ kind: 'warning', time: this.now, text: 'it does not read what it is sent: bytes lost' });
+    this.unread += n;
+  }
+
   /** The outside is gone (unplugged, ended): said, the bench goes on without it. */
   end(why = 'it ended') {
     if (this.over !== null) return;
@@ -182,10 +188,7 @@ export class ExternalNode extends TerminalNode {
     if (this.stopped && this.waiting <= LOW) { this.stopped = false; this.channel.flow?.(true); }
     const out = super.advanceTo(t);
     const got = this.received.splice(0);
-    if (got.length && this.over === null && this.channel.write(Uint8Array.from(got, b => b.byte)) === false) {
-      if (!this.unread) this.log.push({ kind: 'warning', time: this.now, text: 'it does not read what it is sent: bytes lost' });
-      this.unread += got.length;
-    }
+    if (got.length && this.over === null && this.channel.write(Uint8Array.from(got, b => b.byte)) === false) this.missed(got.length);
     return out;
   }
 

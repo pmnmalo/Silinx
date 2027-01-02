@@ -85,46 +85,70 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null, in
     out.push(field(label, input));
   }
   if (NODE_FIELDS[kind]?.includes('usb')) out.push(...boardFields(p, d, kind, set, field, pinsOf));   // (the node kinds a USB id is a field of)
-  if (rename && inherits) out.push(realField(p, field));
+  if (rename && inherits) out.push(...runFields(p, d, field));
   // (its interfaces, an FPGA's or a microcontroller's, #6656: added, changed, removed, as the System editor's side panel did)
   if (editIface) out.push(...interfaceFields(p, d, editIface, field));
   return out.length ? [h('div', { class: 'circ-lib-title' }, `Device ${p.label || p.id}`), ...out] : [];
 }
 
-// the device simulated, or its real board on a serial port, in the bench's Simulate runs (#9248: core/bench-real.js), kept in
-// the project's Simulation Properties (core/bench-alone.js `real`), as the MCP's set_process_properties keeps it; one the MCP
-// set to run in QEMU says so, until another is chosen (#9773)
-function realField(p, field) {
-  const id = String(p.label || p.id);
-  const sel = h('select', { class: 'circ-node-in circ-node-real', title: 'In Simulate Bench: simulated, or its real board on a USB serial port, by its UART cable' },
+// the device simulated, its real board on a serial port (#9248: core/bench-real.js), or its real firmware in the user's QEMU on
+// the local server (#9773, a device QEMU can run; its flash image's field then), in the bench's Simulate runs, kept in the
+// project's Simulation Properties (core/bench-alone.js `real`, `qemu`), as the MCP's set_process_properties keeps it
+function runFields(p, d, field) {
+  const id = String(p.label || p.id), esp = !!nodeMcuBoard({ board: d.board, mcu: p.mcu })?.qemu;
+  const option = () => h('option', { value: 'qemu' }, 'In QEMU');
+  const sel = h('select', { class: 'circ-node-in circ-node-real', title: esp ? 'In Simulate Bench: simulated, its real board on a USB serial port, or its real firmware in Espressif\'s QEMU, by its UART cable' : 'In Simulate Bench: simulated, or its real board on a USB serial port, by its UART cable' },
     h('option', { value: '' }, 'Simulated'), h('option', { value: 'real' }, 'Real board'));
   sel.dataset.node = id;
-  const tools = async () => ({ ...(await import('./app.js')), ...(await import('./design-bench.js')), ...(await import('/core/bench-alone.js')) });
+  const list = `circ-flash-${id}`, images = h('datalist', { id: list });
+  const flash = h('input', { type: 'text', class: 'circ-node-in circ-node-flash', list, spellcheck: 'false', 'data-no-i18n': 'true', title: 'The firmware it runs in QEMU: a file of the project, one flash image of 2, 4, 8 or 16 MB (esptool.py merge_bin)' });
+  flash.dataset.node = id;
+  const row = esp ? field('Flash image', h('span', {}, flash, images)) : null;
+  if (row) row.hidden = true;
+  const tools = async () => ({ ...(await import('./app.js')), ...(await import('./design-bench.js')), ...(await import('/core/bench-alone.js')), ...(await import('./state-files.js')), api: (await import('./api.js')).api });
+  // (the panel may have been drawn again meanwhile, its field read before the choice was kept: every field of the device's)
+  const show = (now, image) => {
+    for (const e of [sel, ...document.querySelectorAll('.circ-node-real')].filter(x => x.dataset.node === id)) e.value = now;
+    for (const e of [flash, ...document.querySelectorAll('.circ-node-flash')].filter(x => x.dataset.node === id)) { e.value = image ?? ''; const r = e === flash ? row : e.closest('[data-flash-row]'); if (r) r.hidden = now !== 'qemu'; }
+  };
+  if (row) row.dataset.flashRow = '';
   let chosen = false;
-  tools().then(({ S, shownSystem, deviceRun }) => {
+  tools().then(({ S, shownSystem, deviceRun, simulateSettingsOf, api, filesState }) => {
     const sys = shownSystem()?.system;
-    if (chosen || !sys) return;   // (chosen before this was read: the choice stays)
-    const now = deviceRun(S.project, sys, id);
-    if (now === 'qemu') sel.append(h('option', { value: 'qemu' }, 'In QEMU'));
-    sel.value = now;
-  }).catch(() => {});
-  sel.addEventListener('change', async () => {
-    chosen = true;
-    const { S, shownSystem, deviceRun, withDeviceRun } = await tools(), { log, logError } = await import('./console.js');
-    const sys = shownSystem()?.system, on = sel.value === 'real';
     if (!sys) return;
-    const pj = withDeviceRun(S.project, sys, id, on);
-    if (pj.error) { sel.value = deviceRun(S.project, sys, id); logError(`${id}: ${pj.error}`); return; }
+    const now = deviceRun(S.project, sys, id);
+    // (the browser edition has no QEMU: offered there only to a device set so already)
+    if (esp && (api.qemuSocket || now === 'qemu')) sel.append(option());
+    images.append(...imagesOf(filesState).map(f => h('option', { value: f })));
+    if (!chosen) show(now, simulateSettingsOf(S.project, sys).qemu[id]);   // (chosen before this was read: the choice stays)
+  }).catch(() => {});
+  const keep = async how => {
+    const { S, shownSystem, deviceRun, withDeviceRun, simulateSettingsOf } = await tools(), { log, logError } = await import('./console.js');
+    const sys = shownSystem()?.system;
+    if (!sys) return;
+    const pj = withDeviceRun(S.project, sys, id, how);
+    if (pj.error) { show(deviceRun(S.project, sys, id), simulateSettingsOf(S.project, sys).qemu[id]); logError(`${id}: ${pj.error}`); return; }
     S.project = pj;
-    // (the panel may have been drawn again meanwhile, its field read before the choice was kept; In QEMU no longer offered:
-    // its flash image is the MCP's to give)
-    for (const e of [sel, ...document.querySelectorAll('.circ-node-real')].filter(x => x.dataset.node === id)) { e.value = on ? 'real' : ''; e.querySelector('option[value="qemu"]')?.remove(); }
+    show(how?.qemu ? 'qemu' : how, how?.qemu);
     (await import('./bench-real-ports.js')).forgetPort(pj, id);   // (its port asked for again)
     await (await import('./design.js')).saveProjectJson();
-    log(`${id}: ${on ? 'its real board in Simulate Bench, on a serial port chosen when it runs' : 'simulated in Simulate Bench'}`);
+    log(`${id}: ${how?.qemu ? `its real firmware, ${how.qemu}, in QEMU in Simulate Bench` : how === 'real' ? 'its real board in Simulate Bench, on a serial port chosen when it runs' : 'simulated in Simulate Bench'}`);
+  };
+  sel.addEventListener('change', async () => {
+    chosen = true;
+    if (sel.value !== 'qemu') { await keep(sel.value); return; }
+    // (its flash image named first: the project's one .bin, else the user's to name, nothing kept until then)
+    const found = imagesOf((await tools()).filesState);
+    if (found.length === 1) { await keep({ qemu: found[0] }); return; }
+    row.hidden = false;
+    flash.focus();
+    (await import('./console.js')).log(`${id}: In QEMU: name its flash image`);
   });
-  return field('In Simulate Bench', sel);
+  flash.addEventListener('change', () => { chosen = true; if (flash.value.trim()) keep({ qemu: flash.value.trim() }); });
+  return [field('In Simulate Bench', sel), ...(row ? [row] : [])];
 }
+// (the project's files that may be a flash image, not what is built)
+const imagesOf = filesState => (filesState?.fileTree || []).filter(f => /\.bin$/i.test(f) && !f.startsWith('build/'));
 
 // a Zynq's PS's GPIO lines over EMIO (#9245, core/zynq-ps-map.js): each line's number, its board's pin and its Remove; + EMIO
 // Line adds the lowest free one on the first free pin

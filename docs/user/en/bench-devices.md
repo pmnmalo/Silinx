@@ -501,6 +501,23 @@ The bench then runs in real time, and the console says how far behind the board 
 one UART cable: its other pins are not connected to the simulation. A project that came from outside asks for no port until
 you trust it. An exercise is always graded with every device simulated, a real board's too.
 
+### An ESP32 with its real firmware, in QEMU
+
+An ESP32 DevKitC of the bench can run its real firmware (ESP-IDF's, Arduino's, MicroPython's own) with no board: Silinx's
+local server runs it in Espressif's QEMU. You install that QEMU yourself, once: `idf_tools.py install qemu-xtensa`, from
+ESP-IDF; its release 20261109 or a newer one, as an older one can crash. Silinx on the Web has none, and it does not run on
+Windows yet.
+
+1. Make one flash image of your firmware, of 2, 4, 8 or 16 MB (`esptool.py merge_bin` with `--fill-flash-size 4MB`), and copy
+   it into the project's folder.
+2. Select the ESP32 on the bench. In its Properties, choose **In Simulate Bench: In QEMU**, and its **Flash image**.
+3. In **Simulation Properties…**, give the run time enough for the firmware to boot: a few seconds, not 100 ms.
+4. Run **Simulate Bench**.
+
+Only its UART0 reaches the bench, by its one UART cable, its boot messages too: QEMU does not simulate its pins, its sensors
+nor its Wi-Fi. What it is sent while it boots is lost. The bench runs in real time, and a project that came from outside runs
+no QEMU until you trust it.
+
 ## On the real boards
 
 In the **Implementation** tab, each FPGA has the same processes as when it is alone in a project, under its top module's row:

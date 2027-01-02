@@ -10,24 +10,28 @@ import { statusLine } from './status-line.js';
 import { readBenchModel } from '/core/bench-doc.js';
 import { runName, runnableNodes, simulateSettingsOf } from '/core/bench-alone.js';
 import { qemuNotHere } from '/core/bench-real.js';
+import { isTrusted, untrustedMessage } from '/core/trust.js';
 import { shownSystem } from './design-bench.js';
 
 const docTitle = (sys, nodes) => (nodes?.length === 1 ? `Simulate (${sys.name}: ${nodes[0]})` : `Simulate (${sys.name})`);
 
-// the serial ports of the real boards a run of `nodes` (undefined: the Simulation Properties') has: { ports, build (the
-// devices whose program is built: not theirs; null: every one) }; null: refused, said, or none chosen. A device set to run
-// in QEMU is simulated here: said (#9773)
+// the serial ports of the real boards a run of `nodes` (undefined: the Simulation Properties') has: { ports, qemu ({ id: flash
+// image }: its devices in a QEMU of the local server, #9773), build (the devices whose program is built: not theirs; null:
+// every one) }; null: refused, said, or none chosen. In the browser edition, which has no QEMU, one set so is simulated: said
 async function realPorts(nodes) {
   const sys = shownSystem()?.system, set = sys && simulateSettingsOf(S.project, sys);
-  if (!set) return { ports: new Map(), build: null };
+  if (!set) return { ports: new Map(), qemu: {}, build: null };
   const ran = nodes ?? set.nodes ?? runnableNodes(sys);
-  for (const id of Object.keys(set.qemu).filter(x => ran.includes(x))) uiLog(`WARNING: ${runName('Simulate', nodes)}: ${qemuNotHere(id)}`, 'warn');
-  const ids = set.real.filter(id => ran.includes(id));
-  if (!ids.length) return { ports: new Map(), build: null };
+  let qemu = Object.fromEntries(Object.entries(set.qemu).filter(([id]) => ran.includes(id)));
+  if (!api.qemuSocket) { for (const id of Object.keys(qemu)) uiLog(`WARNING: ${runName('Simulate', nodes)}: ${qemuNotHere(id)}`, 'warn'); qemu = {}; }
+  const ids = set.real.filter(id => ran.includes(id)), inQemu = Object.keys(qemu);
+  if (inQemu.length && !isTrusted(S.project)) { logError(`${runName('Simulate', nodes)}: ${untrustedMessage(S.project.name, 'a QEMU on the bench', S.project)}`); return null; }
+  const build = ids.length || inQemu.length ? ran.filter(id => !ids.includes(id) && !inQemu.includes(id)) : null;
+  if (!ids.length) return { ports: new Map(), qemu, build };
   const r = await (await import('./bench-real-ports.js')).choosePorts(sys, ids, { project: S.project });
   if (!r) return null;
   if (r.error) { logError(`${runName('Simulate', nodes)}: ${r.error}`); return null; }
-  return { ports: r.ports, build: ran.filter(id => !ids.includes(id)) };
+  return { ports: r.ports, qemu, build };
 }
 
 /** The System of `path` simulated, its nodes `nodes` (undefined: the Simulation Properties'); its view, or null. `mark`: makes
@@ -58,7 +62,7 @@ async function openRun(path, { nodes, first, real, mark }) {
     d.sim?.destroy();
     d.marks?.closed();
     d.marks = mark?.opened();
-    d.sim = mountSimulation(d.host, { lost, system: () => sys, nodes: () => nodes, status: d.status, ports: real.ports, onRunStart: d.marks?.onRunStart, onRunEnd: d.marks?.onRunEnd });
+    d.sim = mountSimulation(d.host, { lost, system: () => sys, nodes: () => nodes, status: d.status, ports: real.ports, qemu: real.qemu, onRunStart: d.marks?.onRunStart, onRunEnd: d.marks?.onRunEnd });
     d.title = docTitle(sys, nodes);
     const label = d.tab?.querySelector('.tlabel');
     if (label) label.textContent = d.title;

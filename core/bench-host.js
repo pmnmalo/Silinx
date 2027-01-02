@@ -35,19 +35,21 @@ const KEEP = 50_000;
 /** The host: a System's run driven by the messages of `port` (a worker's self, a MessagePort). */
 export function hostSystemRun(port) {
   let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [], since = reportState(), seqEnd = {}, looks = {}, clock = null, buses = null;
-  const real = new Map();   // (its real boards' engines, their ports the page's, #9248)
-  const post = m => port.postMessage(m);
+  const real = new Map(), qemus = new Set();   // (its real boards' engines, their ports the page's, #9248; those in a QEMU, #9773)
+  const post = m => port.postMessage(m), tell = (node, m) => post({ type: 'tell', node, tell: m });
   const fpgaBoard = node => { const b = boards?.find(x => x.id === node && x.wiring); if (!b) throw new Error(`no FPGA board '${node}'`); return b; };
   const handle = {
     init({ system, inputs, emulate = false, stimulus = null, triggers = [] }) {
       disposeSystem(run);   // (the last run's resources: an ESP32's Worker, #5495)
       // (a stimulus that sets a board's controls: the boards emulated, #5581)
       boards = emulate || setsControls(stimulus) ? emulationBoards(system, inputs) : null;
-      // (a real board's channel: its port the page's, its bytes messages both ways)
-      real.clear();
+      // (a real board's channel: its port the page's, its bytes messages both ways; a QEMU's, the local server's (#9773), told
+      // too to wait or go on, held with the bench, and what is taken of it)
+      real.clear(); qemus.clear();
       clock = inputs.plan?.real?.length ? new RealTimeClock() : null;
-      const channel = node => ({ write: bytes => post({ type: 'real', node, bytes }), close() {}, join(engine) { real.set(node, engine); } });
-      const channels = Object.fromEntries((inputs.plan?.real ?? []).map(x => [x.id, channel(x.id)]));
+      const channel = ({ id: node, qemu }) => ({ write: bytes => post({ type: 'real', node, bytes }), close() {}, join(engine) { real.set(node, engine); if (qemu) qemus.add(node); },
+        ...(qemu ? { flow: on => tell(node, { flow: on }), hold: on => tell(node, { hold: on }) } : {}) });
+      const channels = Object.fromEntries((inputs.plan?.real ?? []).map(x => [x.id, channel(x)]));
       const r = systemFromInputs(system, boards ? withBoards(inputs, boards) : inputs, { record: !emulate, real: channels, clock });   // (a Simulate run's FPGA nodes' every output, #6651)
       if (r.error) { run = null; post({ type: 'failed', error: r.error }); return; }
       try { steps = stimulus ? stimulusSteps(stimulus, { boards: boards || [], terminals: [...r.terminals.keys()], nodes: r.sim.nodes }) : []; }
@@ -109,8 +111,8 @@ export function hostSystemRun(port) {
     // (a breakpoint by address, this run's, #4690)
     breakAt({ id, node, addr, on }) { post({ type: 'brokeAt', id, error: run?.sim.breakAt(node, addr, on)?.error ?? null }); },
     pause({ id }) { post({ type: 'paused', id, node: run?.sim.pause() ?? null }); },
-    // (the run paused: its real boards' wall clock held, #9248)
-    hold() { clock?.hold(); },
+    // (the run paused: its real boards' wall clock held, #9248, and its QEMUs, #9773)
+    hold() { clock?.hold(); for (const e of real.values()) e.hold(); },
     // (an FPGA board's serial terminal's baud rate, #8051 phase 3a: its decoder's)
     baud({ node, baud }) { engineOf(run?.sim.nodes.get(node))?.board?.setBaud?.(baud); },
     send({ node, bytes }) {
@@ -144,7 +146,10 @@ export function hostSystemRun(port) {
   const onMessage = e => {
     const m = e.data;
     // (a real board's bytes, its port gone: at once, not after the run they are for, #9248)
-    if (m.type === 'heard') { real.get(m.node)?.receive(m.bytes); return; }
+    // (what a QEMU sent said taken once its device has it, after what that made it say: the server sends no more than its
+    // window before)
+    if (m.type === 'heard') { real.get(m.node)?.receive(m.bytes); if (qemus.has(m.node)) tell(m.node, { took: m.bytes.length }); return; }
+    if (m.type === 'unread') { real.get(m.node)?.missed(m.bytes); return; }
     if (m.type === 'gone') { real.get(m.node)?.end(m.why); return; }
     const starts = m.type === 'init' || m.type === 'grade';
     if (starts && m.jspi) setEsp32JspiBase(m.jspi);   // (#7784)

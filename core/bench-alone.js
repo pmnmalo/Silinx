@@ -171,6 +171,8 @@ const realNodes = sys => (sys?.nodes || []).filter(n => DEVICE_NODES.includes(n.
 
 // the devices QEMU can run: those whose board says its machine (core/bench-doc.js MCU_BOARDS' `qemu`)
 const qemuNodes = sys => (sys?.nodes || []).filter(n => mcuBoard(n.board)?.qemu).map(n => n.id);
+/** Whether the device `id` of `sys` can run its real firmware in QEMU (#9773). */
+export const canQemu = (sys, id) => qemuNodes(sys).includes(id);
 const okImage = p => typeof p === 'string' && !!p.trim();
 
 /** Why the devices in a QEMU `qemu` ({ id: flash image }) cannot be, or null. */
@@ -245,8 +247,9 @@ export function deviceRun(pj, sys, id) {
   const { real, qemu } = simulateSettingsOf(pj, sys);
   return real.includes(id) ? 'real' : qemu[id] ? 'qemu' : '';
 }
-/** The project `pj` with its device `id` made real (`real`), or simulated: no longer in QEMU either way (#9773); or { error }. */
-export function withDeviceRun(pj, sys, id, real) {
+/** The project `pj` with its device `id` made `how`: 'real' (its board), { qemu: its flash image } (#9773) or '' (simulated), one
+ *  of them alone; or { error }. */
+export function withDeviceRun(pj, sys, id, how) {
   const now = simulateSettingsOf(pj, sys), { [id]: _, ...qemu } = now.qemu, others = now.real.filter(x => x !== id);
-  return withSimulateSettings(pj, sys, { real: real ? [...others, id] : others, qemu });
+  return withSimulateSettings(pj, sys, { real: how === 'real' ? [...others, id] : others, qemu: how?.qemu !== undefined ? { ...qemu, [id]: how.qemu } : qemu });
 }

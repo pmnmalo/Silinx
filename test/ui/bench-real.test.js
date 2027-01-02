@@ -3,11 +3,12 @@
 // Simulate Bench: a project not trusted refused before a port is asked for; trusted, the port asked for (the Uno's USB
 // ids) and opened at the cable's settings, the board's byte echoed by the simulated FPGA, the lag said; run again, the
 // port not asked for; unplugged, an error, the bench going on; simulated again. The exact lines; Portuguese.
-// And a device the MCP set to run in QEMU (#9773).
+// And an ESP32 in QEMU (#9773).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
@@ -110,12 +111,16 @@ uiTest('#9773 regression: Real board chosen at once, as its field appears: kept'
   assert.deepEqual(await problems(page), []);
 });
 
-// an ESP32 the MCP set to run in QEMU (#9773): its Properties say it, not Simulated; Simulate Bench warns that it is
-// simulated here; its real board chosen, its QEMU left, then simulated, no word more; Portuguese
-uiTest('#9773 a device set to run in QEMU by the MCP: In QEMU in its Properties, its simulation here warned of; Real board, then Simulated in its place', E, async (page) => {
+// an ESP32 in QEMU (#9773), with the small program that stands for QEMU (test/fake-qemu.mjs): In QEMU offered to it alone; its
+// flash image named, then one that is the project's only .bin taken; Simulate Bench runs it on the local server, its boot
+// message on its cable; not trusted, refused; its image gone, why; Real board, then Simulated in its place; Portuguese
+uiTest('#9773 an ESP32 set to run in QEMU in its Properties: its flash image, its run on the local server, its refusals; Real board, then Simulated in its place', E, async (page) => {
   await makeProject(env, { name: 'QemuEsp', template: 'uart-fpga-esp32' });
-  const file = path.join(env.server.workspace, 'QemuEsp', 'silinx.json'), pj = JSON.parse(fs.readFileSync(file, 'utf8'));
-  fs.writeFileSync(file, JSON.stringify({ ...pj, system: { ...pj.system, simulate: { qemu: { esp: 'esp/flash.bin' } } } }, null, 2));
+  const dir = path.join(env.server.workspace, 'QemuEsp'), file = path.join(dir, 'silinx.json'), log = path.join(env.server.workspace, '..', 'fake-qemu.log');
+  const flash = path.join(dir, 'esp', 'flash.bin'), q = s => `'${s.replaceAll('\'', '\'\\\'\'')}'`, bin = path.join(env.server.workspace, '..', 'fake-qemu');
+  fs.writeFileSync(bin, `#!/bin/sh\nexec ${[process.execPath, fileURLToPath(new URL('../fake-qemu.mjs', import.meta.url)), 'ok', '9.2.2 (esp_develop_9.2.2_20261109)', log].map(q).join(' ')} "$@"\n`, { mode: 0o755 });
+  const config = path.join(env.server.configDir, 'config.json'), was = fs.existsSync(config) ? fs.readFileSync(config, 'utf8') : null, cfg = was ? JSON.parse(was) : {};
+  fs.writeFileSync(config, JSON.stringify({ ...cfg, paths: { ...cfg.paths, 'qemu-system-xtensa': bin } }));
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -124,29 +129,63 @@ uiTest('#9773 a device set to run in QEMU by the MCP: In QEMU in its Properties,
   const saved = () => JSON.parse(fs.readFileSync(file, 'utf8')).system?.simulate ?? null;
   const kept = async want => { for (let k = 0; k < 100 && JSON.stringify(saved()) !== JSON.stringify(want); k++) await new Promise(r => setTimeout(r, 100)); assert.deepEqual(saved(), want); };
   const field = () => page.eval(s => { const e = document.querySelector(s); return [e.value, ...[...e.options].map(o => o.textContent)]; }, REAL);
-  await page.eval(async () => { const { shownSystem } = await import('/js/design-bench.js'); await (await import('/js/device-menu.js')).deviceProperties(shownSystem().system.nodes.find(n => n.id === 'esp')); });
-  await page.waitFor(s => document.querySelector(s)?.value === 'qemu', [REAL], { what: 'its field, In QEMU' });
-  assert.deepEqual(await field(), ['qemu', 'Simulated', 'Real board', 'In QEMU']);
-  // run: simulated here, said once, nothing else wrong
+  const FLASH = '.doc:not([hidden]) .circ-node-flash', image = () => page.eval(s => { const e = document.querySelector(s); return e && [e.value, e.getBoundingClientRect().height > 0]; }, FLASH);
+  const props = id => page.eval(async i => { const { shownSystem } = await import('/js/design-bench.js'); await (await import('/js/device-menu.js')).deviceProperties(shownSystem().system.nodes.find(n => n.id === i)); }, id);
+  await props('esp');
+  await page.waitFor(s => document.querySelector(s)?.options.length === 3, [REAL], { what: 'its field' });
+  assert.deepEqual(await field(), ['', 'Simulated', 'Real board', 'In QEMU']);
+  assert.deepEqual(await image(), ['', false]);
+  // no .bin in the project: its image to be named, nothing kept until then
+  await choose(page, 'qemu');
+  await page.waitConsole(/^esp: In QEMU: name its flash image$/m);
+  assert.deepEqual([await image(), saved()], [['', true], null]);
+  await page.eval(s => { const e = document.querySelector(s); e.value = 'esp/flash.bin'; e.dispatchEvent(new Event('change', { bubbles: true })); }, FLASH);
+  await kept({ qemu: { esp: 'esp/flash.bin' } });
+  await page.waitConsole(/^esp: its real firmware, esp\/flash\.bin, in QEMU in Simulate Bench$/m);
   const simulate = async () => {
     await page.click('#task-switch .task-btn[data-task="sim"]');
     await page.waitFor(b => [...document.querySelectorAll(`${b} .lbl`)].some(l => l.textContent === 'Simulate Bench'), [TREE], { what: 'the tree' });
     await run(page, 'Simulate Bench');
-    await page.waitFor(d => document.querySelector(d)?.closest('.doc')?.querySelector('.doc-status')?.textContent === 't = 100 ms', [DOC], { what: 'its run', timeout: 60000 });
   };
+  const errors = n => page.waitFor(k => [...document.querySelectorAll('#console-log .ln')].filter(l => /^ERROR/.test(l.textContent)).length === k, [n], { what: `error ${n}`, timeout: 20000 });
+  // not trusted: refused in the page
+  await page.eval(() => { const { S } = window.SilinxApp; window.__pj = S.project; S.project = { ...S.project, trusted: false }; });
   await simulate();
-  const WARNED = 'WARNING: Simulate Bench: esp: set to run its firmware in QEMU, which only the MCP server\'s simulate does: its MicroPython is simulated here';
-  assert.deepEqual(await problems(page), [WARNED]);
-  assert.equal(await page.eval(async () => { const i = await import('/js/i18n.js'); i.setLanguage('pt'); try { return i.t('In QEMU'); } finally { i.setLanguage('en'); } }), 'No QEMU');
-  // its real board in its place: its QEMU left, no longer offered; simulated: nothing kept, no warning more
-  await page.eval(async () => { const { shownSystem } = await import('/js/design-bench.js'); await (await import('/js/device-menu.js')).deviceProperties(shownSystem().system.nodes.find(n => n.id === 'esp')); });
+  await errors(1);
+  const REFUSED = 'ERROR: Simulate Bench: project \'QemuEsp\' came from outside (imported): a QEMU on the bench runs only once you trust it (Trust Project, in the console when the project opens)';
+  assert.deepEqual(await problems(page), [REFUSED]);
+  await page.eval(() => { window.SilinxApp.S.project = window.__pj; });
+  // its image not there: why, the server's words
+  await simulate();
+  await errors(2);
+  const NONE = 'ERROR: Simulate Bench: esp: flash image esp/flash.bin: no such file';
+  assert.deepEqual(await problems(page), [REFUSED, NONE]);
+  assert.equal(fs.existsSync(log), false, 'no QEMU started');
+  fs.writeFileSync(flash, '');
+  fs.truncateSync(flash, 4 << 20);
+  // run: its QEMU on the local server, said; ended with its view
+  await simulate();
+  await page.waitFor(d => document.querySelector(d)?.closest('.doc')?.querySelector('.doc-status')?.textContent === 't = 100 ms', [DOC], { what: 'its run', timeout: 60000 });
+  const said = await lines(page);
+  assert.ok(said.some(l => /^Simulate Bench: esp runs esp\/flash\.bin in QEMU 9\.2\.2, its UART0 on the cable \S+ \(\d+ baud, 8N1\): the bench runs in real time\.$/.test(l)), said.join('\n'));
+  assert.deepEqual((await problems(page)).filter(l => !/esp: the bench is slower than real time/.test(l)), [REFUSED, NONE]);
+  const { pid } = JSON.parse(fs.readFileSync(log, 'utf8')), up = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  assert.equal(up(), true);
+  assert.deepEqual(await page.eval(async () => { const i = await import('/js/i18n.js'); i.setLanguage('pt'); try { return ['In QEMU', 'Flash image', 'esp: In QEMU: name its flash image', 'esp: its real firmware, a.bin, in QEMU in Simulate Bench'].map(x => i.t(x)); } finally { i.setLanguage('en'); } }),
+    ['No QEMU', 'Imagem da flash', 'esp: No QEMU: indique a sua imagem da flash', 'esp: o seu firmware real, a.bin, no QEMU em Simular a Bancada']);
+  // its real board in its place, its image's field gone; simulated: nothing kept
+  await props('esp');
   await page.waitFor(s => document.querySelector(s)?.value === 'qemu', [REAL], { what: 'its field again' });
+  assert.deepEqual(await image(), ['esp/flash.bin', true]);
   await choose(page, 'real');
   await kept({ real: ['esp'] });
-  assert.deepEqual(await field(), ['real', 'Simulated', 'Real board']);
+  assert.deepEqual([await field(), await image()], [['real', 'Simulated', 'Real board', 'In QEMU'], ['', false]]);
   await choose(page, '');
   await kept(null);
   await page.waitConsole(/^esp: simulated in Simulate Bench$/m);
-  assert.deepEqual(await problems(page), [WARNED]);
+  await page.eval(async () => { const { findDoc, closeDoc } = window.SilinxApp; await closeDoc(findDoc('syssim:bench.circ.json')); });
+  for (let k = 0; k < 200 && up(); k++) await new Promise(r => setTimeout(r, 50));
+  assert.equal(up(), false, 'its QEMU ended with its view');
   assert.deepEqual(page.console.filter(c => ['warning', 'warn', 'error'].includes(c.type)).map(c => c.text), []);
+  if (was === null) fs.rmSync(config); else fs.writeFileSync(config, was);
 });

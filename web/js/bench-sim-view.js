@@ -91,6 +91,7 @@ export function mountSystemSim(host, opts) {
       if (lost.length) say(`${NAME()}: its breakpoints by address (${lost.map(a => `0x${a.toString(16)}`).join(', ')}) were the last run's alone: none in this one.`);
       lost = [];
       for (const l of r.said ?? []) say(`${NAME()}: ${l}.`);   // (its real boards, on their ports, #9248)
+      for (const l of r.warned ?? []) say(`WARNING: ${NAME()}: ${l}`, 'warn');   // (an older QEMU, #11695)
       report = (await r.run(0)).report;
       r.hold?.();   // (its clock from the run's start)
       layout();

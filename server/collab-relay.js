@@ -35,9 +35,10 @@ const ROLES = { [`${RELAY_PATH}/share`]: 'owner', [`${RELAY_PATH}/follow`]: 'fol
 
 /**
  * The relay on an HTTP server: `allowed(req)` says why an upgrade is refused (null: accepted, the API's checks of
- * its host and origin); `tokenOk(token)`, whether a token opens a room. Returns { rooms (Map), close() }.
+ * its host and origin); `tokenOk(token)`, whether a token opens a room; `elsewhere(req, socket, head)`, true for an upgrade
+ * that is another endpoint's (server/qemu-socket.js), taken there. Returns { rooms (Map), close() }.
  */
-export function attachRelay(server, { allowed = () => null, tokenOk = () => true, limits = RELAY_LIMITS } = {}) {
+export function attachRelay(server, { allowed = () => null, tokenOk = () => true, elsewhere = () => false, limits = RELAY_LIMITS } = {}) {
   const handleProtocols = ps => (ps.has(SUBPROTOCOL) ? SUBPROTOCOL : false);
   const servers = {
     owner: new WebSocketServer({ noServer: true, maxPayload: limits.ownerFrame, perMessageDeflate: false, handleProtocols }),
@@ -50,6 +51,7 @@ export function attachRelay(server, { allowed = () => null, tokenOk = () => true
   servers.peer = new WebSocketServer({ noServer: true, maxPayload: MEET_LIMITS.peerFrame + 64, perMessageDeflate: false, handleProtocols });
 
   server.on('upgrade', (req, socket, head) => {
+    if (elsewhere(req, socket, head)) return;
     let pathname = '', topic = null;
     try { const u = new URL(req.url, 'http://relay'); pathname = u.pathname; topic = u.searchParams.get('topic'); } catch { /* a bad address */ }
     const role = Object.hasOwn(ROLES, pathname) ? ROLES[pathname] : null;

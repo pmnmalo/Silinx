@@ -71,10 +71,11 @@ const environment = dir => ({ ...Object.fromEntries(['PATH', 'HOME', 'LANG', 'LC
 /**
  * A QEMU started for a device of the project `project`: its machine (QEMU_MACHINES' id), its files ({ role: path }), what
  * its UART sends given to onBytes(Uint8Array). It starts paused, its UART joined, then runs: nothing it says is lost.
- * startMs: how long it may take to answer; stopMs: to end by itself once asked. Returns its handle (above); throws why
+ * startMs: how long it may take to answer; stopMs: to end by itself once asked; signal: whoever asked for it gone while it
+ * starts, ended at once. Returns its handle (above); throws why
  * it cannot run (nothing left behind).
  */
-export async function startQemu({ project, machine, files = {}, onBytes = () => {}, startMs = 10000, stopMs = 2000, platform = process.platform }) {
+export async function startQemu({ project, machine, files = {}, onBytes = () => {}, startMs = 10000, stopMs = 2000, signal = null, platform = process.platform }) {
   const m = Object.hasOwn(QEMU_MACHINES, machine) ? QEMU_MACHINES[machine] : null;
   if (!m) throw refuse(`no QEMU machine '${machine}' (${Object.keys(QEMU_MACHINES).join(', ')})`);
   const pj = await P.readProject(project);
@@ -87,12 +88,12 @@ export async function startQemu({ project, machine, files = {}, onBytes = () => 
   if (running >= MAX_QEMUS) throw refuse(`${MAX_QEMUS} QEMUs run already: stop one first`, 409);
   running++;
   let run;
-  try { run = await launch({ m, machine, found, paths, onBytes, startMs, stopMs }); } catch (e) { running--; throw e; }
+  try { run = await launch({ m, machine, found, paths, onBytes, startMs, stopMs, signal }); } catch (e) { running--; throw e; }
   run.ended.then(() => { running--; });
   return run;
 }
 
-async function launch({ m, machine, found, paths, onBytes, startMs, stopMs }) {
+async function launch({ m, machine, found, paths, onBytes, startMs, stopMs, signal }) {
   const dir = await privateFolder(), serial = path.join(dir, 'uart');
   let child = null, uart = null, asked = false, why = null, stderr = '';
   // (what its UART sends given on; a taker that throws ends this QEMU, said, never the server)
@@ -133,10 +134,13 @@ async function launch({ m, machine, found, paths, onBytes, startMs, stopMs }) {
     try { return await Promise.race([p, ended.then(e => { throw new Error(e.why); })]); }
     catch (e) { kill(); const end = await ended; throw new Error(`${m.name}: ${/closed|EPIPE|ECONNRESET/.test(e.message) ? end.why : e.message}`); }
   };
+  const leave = () => { why ??= 'no longer wanted'; kill(); };
+  if (signal?.aborted) leave(); else signal?.addEventListener('abort', leave, { once: true });
   let late;
   await orEnd(qmp.start());
   await orEnd(Promise.race([joined, new Promise((ok, fail) => { late = setTimeout(() => fail(new Error(`QEMU did not open its serial port in ${startMs / 1000} s`)), startMs); })]).finally(() => clearTimeout(late)));
   await orEnd(qmp.execute('cont'));
+  signal?.removeEventListener('abort', leave);
   // (its UART read once whoever started it has its handle, and can hold it back: a program may flood it before QEMU's
   // answer that it runs is read)
   let taken = true;

@@ -5,6 +5,7 @@ import { ownTexts } from '../../core/text-tag.js';
 import { revisionedSaves } from '../../core/project-desc-merge.js';
 import { VERSION } from '../../core/version.js';
 import { toBase64 } from '../../core/base64.js';
+import { QEMU_PATH, QEMU_PROTOCOL } from '../../core/qemu-wire.js';
 
 // The server answers only with its token, made at every start (#2564) and given in the address it
 // prints (…/#token=…); the address a launcher opens has a one-time code instead (…/#code=…, #2955: not the token,
@@ -147,6 +148,8 @@ export const api = {
   // shared projects (#3181): this server's relay (server/collab-relay.js) opens a room with the token
   collab: true,
   collabToken: async () => { await READY; return TOKEN; },
+  // the QEMU of a device of the bench (#9773, server/qemu-socket.js): its socket; the browser edition has none, nor this
+  qemuSocket: async () => { await READY; return new WebSocket(new URL(QEMU_PATH, location.href.replace(/^http/, 'ws')), [QEMU_PROTOCOL, ...(TOKEN ? [`token.${TOKEN}`] : [])]); },
   // (the other relays its pages may use: config.json's relay.relays, #3227)
   collabRelays: async () => (await req('GET', '/api/collab/relays')).relays,
   projects: () => req('GET', '/api/projects'),

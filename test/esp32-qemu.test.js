@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import './ui/core-hooks.js';
 import { scratchEnv, writeConfig, POSIX_ONLY } from './server-helpers.js';
 import { mcpTools } from './mcp-tools.js';
-import { simulateSettingsOf, withSimulateSettings, deviceRun, withDeviceRun } from '../core/bench-alone.js';
+import { simulateSettingsOf, withSimulateSettings, deviceRun, withDeviceRun, canQemu } from '../core/bench-alone.js';
 import { withRealDevices, realPlan, qemuText, qemuOldText, qemuNotHere, controlsWithReal } from '../core/bench-real.js';
 import { prepareSystem } from '../core/bench-run.js';
 
@@ -46,12 +46,16 @@ test('#9773 a device\'s choice in its Properties: its QEMU left for its real boa
   const sys = bench({ nodes: [PC, ESP, { ...ESP, id: 'esp2' }, { ...ESP, id: 'uno', board: 'arduino-uno' }] });
   const pj = withSimulateSettings({}, sys, { qemu: { esp: IMAGE, esp2: 'b.bin' }, real: ['uno'], ms: 50 });
   assert.deepEqual(['esp', 'esp2', 'uno', 'pc'].map(id => deviceRun(pj, sys, id)), ['qemu', 'qemu', 'real', '']);
-  const real = withDeviceRun(pj, sys, 'esp', true), off = withDeviceRun(pj, sys, 'esp', false);
+  const real = withDeviceRun(pj, sys, 'esp', 'real'), off = withDeviceRun(pj, sys, 'esp', '');
   assert.deepEqual(real, { system: { simulate: { ms: 50, real: ['esp', 'uno'], qemu: { esp2: 'b.bin' } } } });
   assert.deepEqual(off, { system: { simulate: { ms: 50, real: ['uno'], qemu: { esp2: 'b.bin' } } } });
-  assert.deepEqual(withDeviceRun(real, sys, 'esp', false), off);
-  assert.deepEqual(withDeviceRun(withSimulateSettings({}, sys, { qemu: { esp: IMAGE } }), sys, 'esp', false), {});
-  assert.equal(pt(qemuNotHere('esp')), 'esp: definido para correr o seu firmware no QEMU, o que só o simulate do servidor MCP faz: aqui é simulado o seu MicroPython');
+  assert.deepEqual(withDeviceRun(real, sys, 'esp', ''), off);
+  assert.deepEqual(withDeviceRun(real, sys, 'esp', { qemu: 'c.bin' }), { system: { simulate: { ms: 50, real: ['uno'], qemu: { esp: 'c.bin', esp2: 'b.bin' } } } });
+  assert.deepEqual(withDeviceRun(pj, sys, 'esp', { qemu: ' ' }), { error: 'qemu: esp: its flash image\'s path' });
+  assert.deepEqual(withDeviceRun(pj, sys, 'uno', { qemu: IMAGE }), { error: 'qemu: the ESP32s that run in QEMU: uno is not one of esp, esp2' });
+  assert.deepEqual(['esp', 'uno', 'pc'].map(id => canQemu(sys, id)), [true, false, false]);
+  assert.deepEqual(withDeviceRun(withSimulateSettings({}, sys, { qemu: { esp: IMAGE } }), sys, 'esp', ''), {});
+  assert.equal(pt(qemuNotHere('esp')), 'esp: definido para correr o seu firmware no QEMU, o que precisa do servidor local do Silinx: aqui é simulado o seu MicroPython');
   // a stimulus of a board's controls beside them
   assert.equal(controlsWithReal('s.txt', ['uno']), 's.txt: it sets a board\'s controls, in a run with real boards (uno): not together yet');
   assert.equal(pt(controlsWithReal('s.txt', ['uno'])), 's.txt: define os controlos de uma placa, numa execução com placas reais (uno): ainda não em conjunto');
