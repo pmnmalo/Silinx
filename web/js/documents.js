@@ -16,7 +16,7 @@ import { refreshSteps } from './menus.js';
 import { docEditorItems } from './open-editor.js';
 import { placeSplit, splitClosed, splitItems, tabInSight, tabTip } from './split-view.js';
 import { saveViewState } from './view-state.js';
-import { following, sharedLive } from './collab-state.js';
+import { editChecked, editRefusals, following, sharedLive } from './collab-state.js';
 import { docsState } from './state-docs.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
@@ -143,21 +143,25 @@ function heldSave(doc, opts) {
   return true;
 }
 // opts: auto, the autosave's; user, Ctrl+S; keep, the editor's version chosen over the disk's (a bench's save, #9296)
-export async function flushDoc(doc, opts) {
+// again: how many times made again
+export async function flushDoc(doc, opts, again = 0) {
   clearTimeout(doc._autosave);
   if (heldSave(doc, opts)) return false;
   if (doc._asked) { doc._asked = false; if (opts?.auto) opts = { user: true }; }
   // one save at a time per document: two at once could reach the server in the wrong order (its whole flush awaited, its
   // work after the save too: its save's promise, already resolved, awaited again and again starved the page, #6686)
   while (doc._flush) await doc._flush;
+  // (made again, a shared drawing with an editor's change that is not allowed: once that change is put back, #3355)
+  for (let check, end = Date.now() + 5000; again && Date.now() < end && (check = editChecked(docPath(doc)));) { await check; while (doc._flush) await doc._flush; }
   if (!doc.dirty || !doc.save) return true;
   // never write a document into another project (e.g. a retry after the project was switched)
   if (doc.project && S.project?.name !== doc.project) return false;
   if (doc._diskHeld) return false;   // (its file changed outside, told and not shown or asked yet: web/js/project-watch.js, #9301)
   const edits = doc._edits;
-  let flushed;
+  let flushed, stale = false;
   doc._flush = new Promise((r) => { flushed = r; });
   try {
+    doc._refusals = editRefusals(docPath(doc));
     doc._saving = history.unrecorded(() => doc.save(opts));
     // (a save refused, said already: nothing written, nothing after it, #6686: a bench changed meanwhile, its If-Match; still
     // to save: closing asks, a process does not start, #9296; not tried again by itself)
@@ -180,19 +184,23 @@ export async function flushDoc(doc, opts) {
       } catch { /* read later */ }
     }
   } catch (e) {
-    // keep the changes and retry; report once until it works again
-    // (its file changed outside, #9301: told at the same time, the question which to keep coming)
-    // (its first save, its module not loaded yet: the server not there, not a fault of the page's, #11445)
-    if (api.notRunning && /dynamically imported module|module script failed/i.test(e.message)) e.message = api.notRunning;
-    // (another reason: said too, #11445: the server not running, then started again)
-    if (doc._saveFailed !== e.message && !doc._diskHeld) uiLog(`ERROR: cannot save ${doc.path || doc.title}: ${e.message}. Your changes are kept and saved as soon as it is possible again.`, 'err');
-    doc._saveFailed = e.message;
-    doc.dirty = true; doc.tab.classList.add('dirty');
-    clearTimeout(doc._autosave);
-    doc._autosave = setTimeout(() => flushDoc(doc, opts), 3000);
-    return false;
+    // (its text had an editor's change that was not allowed, put back since or now: saved as it is then, #3355)
+    if (e.uncheckedEdit && again < 3) stale = true;
+    else {
+      // keep the changes and retry; report once until it works again
+      // (its file changed outside, #9301: told at the same time, the question which to keep coming)
+      // (its first save, its module not loaded yet: the server not there, not a fault of the page's, #11445)
+      if (api.notRunning && /dynamically imported module|module script failed/i.test(e.message)) e.message = api.notRunning;
+      // (another reason: said too, #11445: the server not running, then started again)
+      if (doc._saveFailed !== e.message && !doc._diskHeld) uiLog(`ERROR: cannot save ${doc.path || doc.title}: ${e.message}. Your changes are kept and saved as soon as it is possible again.`, 'err');
+      doc._saveFailed = e.message;
+      doc.dirty = true; doc.tab.classList.add('dirty');
+      clearTimeout(doc._autosave);
+      doc._autosave = setTimeout(() => flushDoc(doc, opts), 3000);
+      return false;
+    }
   } finally { doc._saving = null; doc._flush = null; flushed(); }
-  return true;
+  return stale ? flushDoc(doc, opts, again + 1) : true;
 }
 
 export async function closeDoc(doc, { saved = null } = {}) {   // (`saved`: whether it was, when it was saved just now)

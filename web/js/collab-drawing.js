@@ -94,7 +94,14 @@ function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () =
     const { renamed } = putDrawing(doc, path, modelOf(ed), { base: last, client: doc.clientID, origin });
     apply({ renamed });
   };
-  return { unbind, flush };
+  // (what was drawn here put again over the disk's, an editor's change put back: a step of its own, undone as any)
+  const put = (model, base) => {
+    um.stopCapturing();
+    putDrawing(doc, path, model, { base, client: doc.clientID, origin });
+    um.stopCapturing();
+    apply();
+  };
+  return { unbind, flush, put };
 }
 
 /** The open drawings kept bound, those `editable(path)` says, each to its structure (`bound`: d -> { ymap, unbind });

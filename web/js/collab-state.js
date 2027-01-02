@@ -11,6 +11,8 @@ export const collab = {
   project: null,   // the project shared or followed
   session: null,   // core/collab-client.js's room
   settled: null,   // (an owner's: () => the editors' changes received so far written, web/js/collab-share.js, #9516)
+  checked: null,   // (an owner's: path => a promise while an editor's change of that drawing waits to be checked and written, else null, #3355)
+  refusals: null,  // (an owner's: path => how many editors' changes of that drawing were not written so far, #3355)
   pulled: null,    // (an owner's: path => a drawing's file as it is on the disk now, in the shared one: its text, #11985)
   took: null,      // (an owner's: (path, text) => its editor has the file's text of the disk now, #9516)
   editor: false,   // (a follower whose link edits the project's text files, #3182)
@@ -18,6 +20,10 @@ export const collab = {
 export const following = () => collab.role === 'follower';
 /** Whether the project is shared live, this page its owner's or a follower's: the sharing joins its texts (#11868). */
 export const sharedLive = () => !!collab.role;
+/** The owner's: a promise while an editor's change of that drawing waits to be checked and written; else null (#3355). */
+export const editChecked = path => collab.checked?.(path) ?? null;
+/** The owner's: how many editors' changes of that drawing were not written so far: a save whose text was made before one may have it (#3355). */
+export const editRefusals = path => collab.refusals?.(path) ?? 0;
 /** Whether this page edits a file of the project it follows (an editor's link, a text file: its editor bound live). */
 export const editsHere = path => following() && collab.editor && editablePath(path);
 /** Whether this page edits a drawing of the project it follows (an editor's link, a drawing edited live, #3183: its
