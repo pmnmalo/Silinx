@@ -70,6 +70,7 @@ const FRONT_END = new Set([
   'verilog/parser-assert.js', 'verilog/parser-items.js', 'verilog/parser-nesting.js', 'verilog/parser-stmts.js', 'verilog/parser.js',   // (parser-nesting.js: #3490)
   'verilog/parser-refuse.js', 'verilog/sv-interfaces.js', 'verilog/sv-interfaces-lazy.js',   // (#8034)
   'verilog/parser-cover.js',   // (the covergroups' parser, loaded with SystemVerilog's lazy modules: #9104)
+  'vhdl/characters.js',   // (the control characters' names: #12091)
   'vhdl/actual.js', 'vhdl/interface-refs.js', 'vhdl/labels.js', 'vhdl/lexer.js', 'vhdl/math-real.js', 'vhdl/nodes.js',
   'vhdl/parse-concurrent.js', 'vhdl/parse-decls.js', 'vhdl/parse-defs.js', 'vhdl/parse-expr.js',
   'vhdl/parse-helpers.js', 'vhdl/parse-nesting.js', 'vhdl/parse-seq.js', 'vhdl/parser.js', 'vhdl/purity.js',   // (parse-nesting.js: #3490; interface-refs.js: #3744)
@@ -149,7 +150,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 129);
+  assert.equal(FRONT_END.size, 130);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710): an old path in core/, where one is left (#11032), re-exports its module
   for (const f of FRONT_END) { const old = `core/${f.slice(HDL.length)}`; assert.equal(moved(old), fs.existsSync(path.join(ROOT, old)) ? f : old); }

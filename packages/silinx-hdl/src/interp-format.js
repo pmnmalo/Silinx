@@ -1,5 +1,6 @@
 // Silinx simulator - strings and formatting (#405: out of core/interp.js): a value as a string or an image, a
 // time, $display's format, a string as a value.
+import { CONTROLS } from './vhdl/characters.js';
 import * as V from './values.js';
 import {
   evalE, isStr
@@ -13,12 +14,13 @@ export function toStr(v, t) {
   return imageOf(v, t);
 }
 
+const NAMES = new Map(CONTROLS.map(([n, code]) => [code, n]));
 export function imageOf(v, t) {
   if (isStr(v)) return v.str;
   if (!t) return V.toDec(v);
   switch (t.kind) {
     case 'enum':
-      if (t.char) return v.x ? "'?'" : `'${String.fromCharCode(Number(v.v))}'`;
+      if (t.char) return v.x ? "'?'" : NAMES.get(Number(v.v)) ?? `'${String.fromCharCode(Number(v.v))}'`;   // (LF's: lf, #12091)
       return v.x ? 'U' : (t.names[Number(v.v)] ?? V.toDec(v));
     case 'bool': return v.x ? 'X' : (v.v ? 'true' : 'false');
     case 'int': return V.toDec(v, true);

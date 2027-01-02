@@ -1,4 +1,5 @@
 // The VHDL type pass's messages (#9697): what is wrong and how to correct it, short, with the design's own names.
+import { CONTROLS } from '../packages/silinx-hdl/src/vhdl/characters.js';
 import { isAny, isInt, isVector } from './vhdl-types-ops.js';
 
 const MAX = 32;
@@ -49,6 +50,13 @@ const RELATION = new Set(['=', '/=', '<', '<=', '>', '>=']);
 const LOGICAL = new Set(['and', 'or', 'xor', 'xnor', 'nand', 'nor']);
 const SHIFT = new Map([['sll', 'shift_left'], ['sla', 'shift_left'], ['srl', 'shift_right'], ['sra', 'shift_right'], ['rol', 'rotate_left'], ['ror', 'rotate_right']]);
 
+const CONTROL = new Set(CONTROLS.map(([n]) => n));
+/** Of a name that is one of VHDL's characters, si, so, can, ack (#12091), where a character does not go: a signal not declared, most often. */
+function controlHint(...es) {
+  const e = es.map(x => (x?.k === 'paren' ? x.e : x)).find(x => x?.k === 'id' && CONTROL.has(x.n));
+  return e && `'${written(e)}' is not declared, and VHDL has a character of that name`;
+}
+
 function operatorHint({ o, l, r, left, right }) {
   const has = f => l.some(f) || (r || []).some(f);
   const [vec, other] = l.some(vectorOf) ? [left, right] : [right, left];
@@ -72,6 +80,7 @@ function operatorHint({ o, l, r, left, right }) {
   if (has(isBool) && has(t => logic(t) || isVector(t))) return `compare the ${has(logic) ? "std_logic, as in a = '1'" : 'vector, as in v = "0000"'}`;
   if (has(vectorOf) && has(numeric)) return `convert one to the other's type, as in std_logic_vector(${written(l.some(numeric) ? left : right) || 'u'})`;
   if (has(isInt) && (LOGICAL.has(o) || o === 'not')) return 'it is for std_logic, vectors and booleans; a number is compared first, as in n = 1';
+  if (has(t => t.name === 'character') && controlHint(left, right)) return controlHint(left, right);
   if (!r) return 'convert it to a type that has it';
   return 'convert one of them to the type of the other';
 }
@@ -103,7 +112,7 @@ function convertHint(set, e, [to]) {
     if (got(numeric)) return `write to_integer(${w || 'u'})`;
   }
   if (to.name === 'string') return `write ${isInt(set[0]) ? 'integer' : set[0].name}'image(${w || '…'})`;
-  return 'convert it';
+  return (set.some(t => t.name === 'character') && controlHint(e)) || 'convert it';
 }
 function conditionHint(set, e) {
   while (e.k === 'paren' && e.e.k === 'char') e = e.e;

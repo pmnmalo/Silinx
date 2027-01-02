@@ -266,7 +266,7 @@ export function evalE(n, ctx) {
       const t = n.it || n.a.t;
       // to_string of a scalar std_logic / bit: the character alone (no quotes, unlike 'image)
       if (n.ts && t && t.kind === 'logic' && t.scalar && !isStr(v) && !Array.isArray(v)) return { str: V.toLogic(v) };
-      return { str: imageOf(v, t) };
+      return { str: n.ts && t?.char && !isStr(v) && !v.x ? String.fromCharCode(Number(v.v)) : imageOf(v, t) };
     }
     case 'strcat': return { str: n.parts.map(p => toStr(evalE(p, ctx), p.t)).join('') };
     case 'svs': return evalSvs(n, x => evalE(x, ctx));   // (SystemVerilog's string, #8782)

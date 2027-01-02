@@ -546,6 +546,7 @@ function taskNode(E, s, decl, fn, args, sigActuals, loc) {
 
 export function bindTrigger(E, expr, edge, loc) {
   const n = bindExpr(E, expr, null, loc);
+  if (n.control) throw notDeclared(n.name, loc);   // (a sensitivity list's si, no si declared: VHDL's character, #12091)
   if (n.k === 'sig') return [{ sig: n.sig, edge, pos: null }];   // pos null: the whole signal
   if (n.k === 'svc' && (n.op === 'cbref' || n.op === 'vifcb')) return svClasses(ElabError, loc).clockingTriggers(n, edge, loc);   // (@(cb), #8836)
   // (a virtual interface's signal, #8836: the one it has when it waits)

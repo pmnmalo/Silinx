@@ -18,6 +18,7 @@ const FIXES = [
   [/^convert it to a vector first, as in (.+)$/, 'converta-o primeiro para um vetor, como em $1'],
   [/^leave the index out$/, 'tire o índice'],
   [/^convert it$/, 'converta-o'],
+  [/^'(.+)' is not declared, and VHDL has a character of that name$/, "'$1' não está declarado, e o VHDL tem um carácter com esse nome"],
   [/^convert one to the other's type, as in (.+)$/, 'converta um para o tipo do outro, como em $1'],
   [/^convert one of them to the type of the other$/, 'converta um deles para o tipo do outro'],
   [/^compare it, as in (.+)$/, 'compare-o, como em $1'],
