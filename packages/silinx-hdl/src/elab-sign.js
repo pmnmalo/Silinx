@@ -56,6 +56,20 @@ export function lengthsDiffer(a, b) {
   return a.w !== b.w && !!(own(a) || own(b));
 }
 
+/** VHDL-2008's minimum or maximum (name) of a and b. Vectors compared as numbers (numeric: unsigned, signed, numeric_std_unsigned's) give one as
+ *  long as the longer, an integer beside one its type and length; those compared from the left give one of the two, whose length would
+ *  be the values' to choose: two lengths are refused (#12262). */
+export function extremeOf(name, a, b, numeric, loc) {
+  const c = { k: 'bin', o: name === 'minimum' ? '<' : '>', a, b, t: BOOL, meta: true };
+  const vectors = [a, b].filter(n => n.t.kind === 'logic' && !n.t.scalar), w = Math.max(...vectors.map(n => n.t.w));
+  if (vectors.length && !vectors.some(n => n.t.moving || hasLength(n))) {
+    if (!numeric && vectors.some(n => n.t.w !== w)) throw new ElabError(`'${name}' of vectors of different lengths, ${a.t.w} and ${b.t.w}: its result's length would depend on their values; give both the same length`, loc);
+    const t = { ...vecT(w, !!vectors[0].t.s), ...markOf(vectors[0].t) };
+    [a, b] = [a, b].map(n => (vectors.includes(n) && n.t.w === w ? n : fold({ k: 'conv', a: n, ext: !!n.t.s, t })));
+  }
+  return fold({ k: 'cond', c, a, b, t: a.t });
+}
+
 /** A VHDL concatenation of the vectors and bits `parts`: of its parts' type, signed with a signed one; bare when none names a type. */
 export function concatNode(parts) {
   const typed = parts.filter(p => !p.t.scalar && !untyped(p));
