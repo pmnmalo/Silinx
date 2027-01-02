@@ -94,7 +94,6 @@ export const HDL_SYNTAX_PT = {
   "'use configuration' is not supported: name the entity and its architecture": "'use configuration' não é suportado: indique a entidade e a sua arquitetura",
   "a configuration's generic map or port map is not supported: write it in the instance": "o 'generic map' ou 'port map' de uma configuração não é suportado: escreva-o na instância",
   'unsupported formal in association': 'formal não suportado numa associação',
-  'multi-element waveform in conditional assignment: only the first element is used': 'forma de onda com vários elementos numa atribuição condicional: só o primeiro elemento é usado',
   'unsupported alias declaration (ignored)': 'declaração de alias não suportada (ignorada)',
   'subprogram instantiation is not supported': 'a instanciação de subprogramas não é suportada',
   'allocators (new) are not supported': 'a reserva de memória (new) não é suportada',
