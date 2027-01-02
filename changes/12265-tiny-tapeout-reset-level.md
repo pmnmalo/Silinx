@@ -1,8 +1,8 @@
 In short:
 
 - **Tiny Tapeout (chip):** the level of a reset is looked for in the design, not in its name alone; when the two disagree Silinx asks for
-  the pin, and when it is not sure it says so. An active-low reset named `reset`, an active-high one named `rst_n`, or one that goes through a register first could be connected
-  the wrong way round, and the chip then never left its reset: look at the reset of a project made before.
+  the pin, and when it is not sure it says so. An active-low reset named `reset`,
+  an active-high one named `rst_n`, or one that goes through a register first could be connected the wrong way round, and the chip then never left its reset: look at the reset of a project made before.
 
 In detail:
 
@@ -14,3 +14,5 @@ In detail:
 - **Check for a Chip finds the reset's level the same way (#12271):** it took the level that leaves the fewest registers unknown,
   which was the wrong one when the reset goes through a register and another register has none. Some designs accepted so are now
   refused, with the register that no reset sets. A reset it is not sure of is said so.
+- **A level that the design does not show refuses nothing:** the export goes on with the level it took before, its pin marked "(level not shown)" in the
+  window and warned of. A register refused is said to be one that the reset does not set in 40 clock cycles.

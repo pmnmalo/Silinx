@@ -40,10 +40,9 @@ test('#12265 #12271 designs at random: an accepted one\'s reset is at its level,
     const r = chipRun([{ path: 'm.v', lang: 'verilog', text }], 'm', { export: { kind: 'tinytapeout', period: 20 } });
     if (!r.plan) { count.refused++; continue; }
     const { pins, ask } = defaultPins(r.plan), shown = [...r.plan.resets, ...r.plan.levels].filter(x => x.sure !== false), doubt = !shown.some(x => x.name === 'rst');
-    // (an active-low rst is asked about; not shown, it is its name's, active high, said to be a guess, or asked about as the check took it)
+    // (an active-low rst is asked about; not shown, it is on the pin the check or its name gives, said to be a guess)
     if (!doubt) assert.deepEqual([shown.map(x => x.name), pins.rst, ask.map(x => x.high)], [['rst'], high ? '!rst_n' : undefined, high ? [] : [false]], text);
-    else if (pins.rst === undefined) assert.deepEqual(ask, [{ name: 'rst', high: false, shown: false }], text);
-    else assert.match(projectOf(r.plan, { title: 'A', author: 'B', description: 'C' }).warnings?.join() ?? '', /<rst> is taken as a reset active high, which the design does not show/);
+    else assert.match(projectOf(r.plan, { title: 'A', author: 'B', description: 'C' }).warnings?.join() ?? '', /<rst> is taken as a reset active (high|low), which the design does not show/);
     count[doubt ? 'doubt' : 'right']++;
   }
   // (a doubt said of every design would pass too: many of these come to rest as their reset leaves them, or reset few registers, late)

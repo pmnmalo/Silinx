@@ -23,7 +23,7 @@ import { designChecks, eachStmt, exprsOf, hasEdgeOf, targetBits } from './lint.j
 import { primitiveSources } from './unisim.js';
 import { synthesisInput } from './synth-front.js';
 import { synthesisSources } from './translate-off.js';
-import { bitName, clockInputsOf, nameOf, resetCheck } from './chip-reset.js';
+import { CYCLES, bitName, clockInputsOf, nameOf, resetCheck } from './chip-reset.js';
 import { levelFinder, resetLevels } from './chip-reset-level.js';
 
 /** What the figures are of, and the bits of written memories a design may have in all: 1 KB, the most the study measured (0.31 mm2). */
@@ -120,7 +120,7 @@ function primitivesOf(top) {
 
 /** The registers a chip starts without, the counters that make a reset, the memories whose first contents are lost, the outputs that hide an unknown register. */
 function registers({ resets, dead, causes, outputs }, add) {
-  const why = resets.length > 1 ? `the resets ${resets.map(x => x.name).join(', ')} do not set it.` : resets.length ? `the reset ${resets[0].name} does not set it.` : 'the design has no reset input that sets it.';
+  const why = resets.length > 1 ? `the resets ${resets.map(x => x.name).join(', ')} do not set it in ${CYCLES} clock cycles.` : resets.length ? `the reset ${resets[0].name} does not set it in ${CYCLES} clock cycles.` : `the design has no reset input that sets it in ${CYCLES} clock cycles.`;
   for (const c of causes) add('error', 'chip-power-up', c, `Register <${c.name}> makes the reset of ${c.of.length === 1 ? 'a register' : `${c.of.length} registers`} (${list(c.of)}) by counting from its initial value, which a chip does not have: reset them from an input.`);
   for (const r of dead) {
     if (r.mem) add('error', 'chip-memory-contents', r, `Memory <${r.name}> is written and has first contents, which a chip loses: make it a constant, or have the design write them after its reset.`);

@@ -9,7 +9,7 @@ export const CHIP_PT = {
   'Top module:': 'Módulo de topo:', 'Clock period (ns):': 'Período do relógio (ns):', 'Process:': 'Processo:',
   // (its Tiny Tapeout project, #11129: web/js/chip-tiny-tapeout.js)
   'Tiny Tapeout (chip)': 'Tiny Tapeout (chip)', 'Tiny Tapeout Project': 'Projeto Tiny Tapeout', 'Title:': 'Título:', 'Author:': 'Autor:', 'Tiles:': 'Blocos (tiles):', 'Licence:': 'Licença:',
-  'None, I choose later': 'Nenhuma, escolho depois', 'rst_n, inverted': 'rst_n, invertido',
+  'None, I choose later': 'Nenhuma, escolho depois', 'rst_n, inverted': 'rst_n, invertido', 'rst_n (level not shown)': 'rst_n (nível não mostrado)', 'rst_n, inverted (level not shown)': 'rst_n, invertido (nível não mostrado)',
   'A project for Tiny Tapeout, which makes chips of many small designs: one module of the design in its wrapper, with its pins. Check for a Chip runs first; then you give the title, the author and the pins. Silinx submits nothing.':
     'Um projeto para o Tiny Tapeout, que faz chips de muitos circuitos pequenos: um módulo do circuito no invólucro dele, com os seus pinos. Verificar para um Chip corre primeiro; depois dá o título, o autor e os pinos. O Silinx não submete nada.',
   'A design submitted to Tiny Tapeout is published, and the licence given to Tiny Tapeout cannot be withdrawn.': 'Um circuito submetido ao Tiny Tapeout é publicado, e a licença dada ao Tiny Tapeout não pode ser retirada.',
@@ -26,7 +26,7 @@ export const CHIP_PT = {
     'Exportar o projeto mesmo assim? Fica marcado "reset not checked" (reset não verificado). Um registo que o reset não inicializa começa num chip com um valor qualquer, e as ferramentas que fazem o chip não o dizem.',
   'The project is marked "reset not checked": whether its reset sets every register is not known, and the tools that make the chip do not say it. Look for a register that the reset does not set before you make a chip of it.':
     'O projeto está marcado "reset not checked" (reset não verificado): não se sabe se o seu reset inicializa todos os registos, e as ferramentas que fazem o chip não o dizem. Procure um registo que o reset não inicialize antes de fazer um chip dele.',
-  'the design has no reset input that sets it.': 'o circuito não tem uma entrada de reset que o inicialize.',
+  'the design has no reset input that sets it in 40 clock cycles.': 'o circuito não tem uma entrada de reset que o inicialize em 40 ciclos de relógio.',
   'the reset was not checked to the end, so the design is neither accepted nor refused': 'o reset não foi verificado até ao fim, por isso o circuito não é aceite nem recusado',
   'it takes too long': 'demora demasiado', 'the simulation ended': 'a simulação terminou',
 };
@@ -45,8 +45,8 @@ export const CHIP_PT_PATTERNS = [
     (m, p, l) => `O porto <${p}> é um reset ativo a ${l === 'high' ? '1' : '0'}: nesse nível inicializa registos que no outro não inicializa.`],
   [/^Port <(.*)> is taken as a reset active (high|low), (which|but) the design .*\. If it is active (?:high|low), put it on (?:rst_n|rst_n, inverted); if it is no reset, on another pin\. Connected wrongly, the design stays in reset for ever\.$/,
     (m, p, l, why) => `O porto <${p}> é tomado como um reset ativo a ${l === 'high' ? '1' : '0'}, ${{ which: 'o que o circuito não mostra', but: 'mas o circuito mostra o outro nível' }[why]}. Se for ativo a ${l === 'high' ? '0' : '1'}, ponha-o em ${l === 'high' ? 'rst_n' : 'rst_n, invertido'}; se não for um reset, noutro pino. Mal ligado, o circuito fica em reset para sempre.`],
-  [/^Choose the pin of (.*): (in the design it looks like|the design does not show its level, the check took it as) a reset active (high|low), and its name suggests active (?:high|low)\. Look in the source: active low, it goes on rst_n; active high, on rst_n, inverted\. Connected wrongly, the design stays in reset for ever\.$/,
-    (m, p, how, l) => `Escolha o pino de ${p}: ${how.startsWith('in') ? 'no circuito parece' : 'o circuito não mostra o nível, a verificação tomou-o como'} um reset ativo a ${l === 'high' ? '1' : '0'}, e o nome sugere ativo a ${l === 'high' ? '0' : '1'}. Veja no código: ativo a 0, fica em rst_n; ativo a 1, em rst_n, invertido. Mal ligado, o circuito fica em reset para sempre.`],
+  [/^Choose the pin of (.*): in the design it looks like a reset active (high|low), and its name suggests active (?:high|low)\. Look in the source: active low, it goes on rst_n; active high, on rst_n, inverted\. Connected wrongly, the design stays in reset for ever\.$/,
+    (m, p, l) => `Escolha o pino de ${p}: no circuito parece um reset ativo a ${l === 'high' ? '1' : '0'}, e o nome sugere ativo a ${l === 'high' ? '0' : '1'}. Veja no código: ativo a 0, fica em rst_n; ativo a 1, em rst_n, invertido. Mal ligado, o circuito fica em reset para sempre.`],
   [/^The reset is taken to be (\S+), active (high|low), which the design does not show: look for it in the source\.$/, (m, r, l) => `Toma-se ${r} como o reset, ativo a ${l === 'high' ? '1' : '0'}, o que o circuito não mostra: procure-o no código.`],
   [/^Tiny Tapeout keeps the names that begin with (\S+) for itself\.$/, 'O Tiny Tapeout reserva para si os nomes que começam por $1.'],
   [/^The design's own module is named (\S+): give the project's top module another name\.$/, 'O módulo do próprio circuito chama-se $1: dê outro nome ao módulo de topo do projeto.'],
@@ -61,7 +61,7 @@ export const CHIP_PT_PATTERNS = [
   [/^Register <(.*)> has a known value at the start of the simulation, and an unknown one on a chip: (.*)$/, (m, r, why) => `O registo <${r}> tem um valor conhecido no início da simulação e um valor desconhecido num chip: ${t(why)}`],
   [/^Output <(.*)> has a known value in the simulation, and an unknown one on a chip: it depends on (a register|(\d+) registers) with no known value \((.*)\), and (.*)$/,
     (m, o, one, n, names, why) => `A saída <${o}> tem um valor conhecido na simulação e um valor desconhecido num chip: depende de ${n ? `${n} registos` : 'um registo'} sem valor conhecido (${and(names)}), e ${t(why)}`],
-  [/^the reset (\S+) does not set it\.$/, 'o reset $1 não o inicializa.'],
+  [/^the reset (\S+) does not set it in 40 clock cycles\.$/, 'o reset $1 não o inicializa em 40 ciclos de relógio.'],
   [/^Register <(.*)> makes the reset of (a register|(\d+) registers) \((.*)\) by counting from its initial value, which a chip does not have: reset them from an input\.$/,
     (m, r, one, n, names) => `O registo <${r}> faz o reset de ${n ? `${n} registos` : 'um registo'} (${and(names)}) contando a partir do seu valor inicial, que um chip não tem: faça-lhes o reset a partir de uma entrada.`],
   [/^Memory <(.*)> is written and has first contents, which a chip loses: make it a constant, or have the design write them after its reset\.$/,
@@ -81,7 +81,7 @@ export const CHIP_PT_PATTERNS = [
   [/^Whether the reset sets every register was not checked: (.*)\.$/, (m, why) => `Não se verificou se o reset inicializa todos os registos: ${t(why)}.`],
   [/^The reset is (\S+), active (high|low)\.$/, (m, r, l) => `O reset é ${r}, ativo a ${l === 'high' ? '1' : '0'}.`],
   [/^No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too\.$/, 'Não se procurou um reset: não se viu nenhum registo que precise do seu valor inicial; um que não o tenha é desconhecido também na simulação.'],
-  [/^the resets (.*) do not set it\.$/, 'os resets $1 não o inicializam.'],
+  [/^the resets (.*) do not set it in 40 clock cycles\.$/, 'os resets $1 não o inicializam em 40 ciclos de relógio.'],
   [/^The design has (\d+) resets: (.*)\. Hold (both|them all) at power-up; Tiny Tapeout has one reset pin\.$/, (m, n, each, all) => `O circuito tem ${n} resets: ${each.split('; ').map(x => x.replace(/^(.*), active (high|low), sets (.*)$/, (y, r, l, names) => `${r}, ativo a ${l === 'high' ? '1' : '0'}, inicializa ${and(names)}`)).join('; ')}. Mantenha ${all === 'both' ? 'ambos' : 'todos'} ativos ao ligar; o Tiny Tapeout tem um só pino de reset.`],
   [/^"(.*)" Line (\d+): a (\d+) x (\d+) multiplier, about (.*) on (\w+)\.$/, '"$1" Linha $2: um multiplicador de $3 x $4, cerca de $5 em $6.'],
 ];

@@ -21,7 +21,7 @@ uiTest('#11127 Check for a Chip: a register the reset leaves out, an error with 
   await run(page, 'Check for a Chip');
   await page.waitConsole(/Process "Check for a Chip" failed/, { timeout: 30000 });
   assert.deepEqual(await last(page), ['Started : "Check for a Chip" of cnt.',
-    `ERROR:Silinx - "${FILE}" Line 1: Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it.`,
+    `ERROR:Silinx - "${FILE}" Line 1: Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it in 40 clock cycles.`,
     'The reset is rst, active high.', 'Process "Check for a Chip" failed (1 error(s), 0 warning(s))']);
   // (the Errors tab in front, the message its one row)
   await page.waitFor(() => document.querySelector('#console-tabs .tab.active')?.dataset.page === 'errors', [], { what: 'the Errors tab in front' });

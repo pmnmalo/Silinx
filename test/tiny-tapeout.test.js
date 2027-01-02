@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import '../core/c-hdl-ready.js';
 import { chipRun } from '../core/chip-export.js';
+import { leavesReset } from './chip-shapes-lib.mjs';
 import { PINNED, TEMPLATE, TEMPLATE_COMMIT } from '../core/tiny-tapeout-template.js';
 import { LICENCES, PUBLIC_NOTE, TILES, defaultPins, pinsFor, projectOf } from '../core/tiny-tapeout.js';
 import { chipText } from '../core/chip-text.js';
@@ -218,7 +219,7 @@ for (const lang of ['Verilog', 'VHDL']) for (const async_ of [false, true]) test
 const resetLine = p => file(p, 'README.md').split('\n').find(l => l.startsWith('- **Reset:**'));
 const taken = (name, high, why) => `Port <${name}> is taken as a reset active ${high ? 'high' : 'low'}, ${why}. If it is active ${high ? 'low' : 'high'}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}; if it is no reset, on another pin. Connected wrongly, the design stays in reset for ever.`;
 const guess = (name, high) => taken(name, high, 'which the design does not show');
-const ask = (name, high, shown = true) => `Choose the pin of ${name}: ${shown ? 'in the design it looks like' : 'the design does not show its level, the check took it as'} a reset active ${high ? 'high' : 'low'}, and its name suggests active ${high ? 'low' : 'high'}. Look in the source: active low, it goes on rst_n; active high, on rst_n, inverted. Connected wrongly, the design stays in reset for ever.`;
+const ask = (name, high) => `Choose the pin of ${name}: in the design it looks like a reset active ${high ? 'high' : 'low'}, and its name suggests active ${high ? 'low' : 'high'}. Look in the source: active low, it goes on rst_n; active high, on rst_n, inverted. Connected wrongly, the design stays in reset for ever.`;
 const shown = (name, high) => `Port <${name}> is a reset active ${high ? 'high' : 'low'}: at that level it sets registers that it does not set at the other.`;
 const other = (name, high) => taken(name, !high, 'but the design shows the other level');
 const nameSays = (name, high) => /_n$/.test(name) !== high;
@@ -226,9 +227,10 @@ const PIN = high => (high ? '!rst_n' : 'rst_n');
 /** The project, its reset's pin chosen at its level when it is asked for: the design and the name disagree. */
 function answered(plan, name, high, fields = {}) {
   const first = projectOf(plan, { ...WHO, ...fields });
-  if (nameSays(name, high)) { assert.deepEqual(first.errors, []); return first; }
   const isShown = [...plan.resets, ...plan.levels].find(l => l.name === name).sure !== false;
-  assert.deepEqual([first.errors, first.files, defaultPins(plan).ask, defaultPins(plan).pins[name]], [[ask(name, high, isShown)], [], [{ name, high, shown: isShown }], undefined]);
+  // (not shown: the check's own level, as the pin proposed)
+  if (nameSays(name, high) || !isShown) { assert.deepEqual([first.errors, defaultPins(plan).pins[name], defaultPins(plan).guessed.includes(name)], [[], PIN(high), !isShown]); return first; }
+  assert.deepEqual([first.errors, first.files, defaultPins(plan).ask, defaultPins(plan).pins[name]], [[ask(name, high)], [], [{ name, high }], undefined]);
   return projectOf(plan, { ...WHO, ...fields, pins: { ...fields.pins, [name]: PIN(high) } });
 }
 /** A register that follows its input d, and its reset `name`, of either level, in step with the clock or not. */
@@ -301,17 +303,8 @@ const RUNS = {
   'a register beside a memory': ['input d, input w, output reg q, output reg o', 'q <= 0;', 'begin q <= d; if (w) m1[d] <= d; o <= m1[w]; end', 'reg m1 [0:1];'],
   'two registers, one reset through the other': ['input d, output reg q', 'e <= 0;', 'begin e <= 1; end', 'reg e; always @(posedge clk) if (!e) q <= 0; else q <= d;'],
 };
-/** q once rst_n is released for 25 cycles (null: unknown). */
-function ends(project) {
-  const design = elaborate(compile([{ path: 'project.v', lang: 'verilog', text: file(project, 'src/project.v') }]), 'tt_um_m'), sim = new Simulator(design, { maxWaveEvents: 0 }), port = n => design.top.ports.find(x => x.name === n).sig;
-  const set = (n, v) => sim.setSignal(port(n), V.mk(port(n).t.w, BigInt(v))), at = Object.entries({ clk: 0, ena: 1, ui_in: 255, uio_in: 0 });
-  let t = 0;
-  const step = f => { t += 1000; sim.at(t, f); sim.run(t); };
-  sim.run(0);
-  for (let i = 0; i < 35; i++) { step(() => { for (const [n, v] of at) set(n, v); set('rst_n', i < 10 ? 0 : 1); }); step(() => set('clk', 1)); }
-  const v = port('uo_out').val;
-  return v.x & 1n ? null : Number(v.v & 1n);
-}
+/** q once the project's rst_n is released (null: unknown). */
+const ends = p => leavesReset(file(p, 'src/project.v'));
 assert.equal(Object.keys(RUNS).length, 14);
 for (const [what, [ports, reset, runs, more = '', kind = '']] of Object.entries(RUNS)) test(`#12265 ${what}: its project leaves its reset, of either level; never connected at the wrong one as if it were known`, () => {
   for (const name of ['rst', 'rst_n']) for (const high of [true, false]) {
@@ -351,7 +344,8 @@ for (const [what, [decl, filter, on]] of Object.entries(LATE)) test(`#12265 a re
     assert.deepEqual(found.filter(l => l.sure !== false && l.high !== high), [], label);
     const pins = { q: 'uo[0]', ...Object.fromEntries([0, 1, 2, 3].map(i => [`c[${i}]`, `uo[${i + 1}]`])) };
     const p = found.length ? answered(r.plan, name, high, { pins }) : projectOf(r.plan, { ...WHO, pins });
-    assert.deepEqual([p.errors, p.warnings], [[], found.length && found[0].sure !== false ? [] : [guess(name, found.length ? high : !/_n$/.test(name))]], label);
+    // (d, taken by the check as a second reset, is said too)
+    assert.deepEqual([p.errors, p.warnings.filter(w => !(both.length && w.startsWith('Port <d> is taken as a reset active low, which the design does not show.')))], [[], found.length && found[0].sure !== false ? [] : [guess(name, found.length ? high : !/_n$/.test(name))]], label);
     assert.equal(ends(p) === 1, found.length ? true : nameSays(name, high), label);
   }
 });
@@ -385,8 +379,8 @@ test('#12271 a level the check cannot tell is said as a doubt, by the check and 
   always @(posedge clk) if (sy[0]) st <= 0; else begin st <= 1; r1 <= a[3] ^ b[0]; end
   assign y = st ^ r1;`), 'm');
   assert.equal(r.ok, true);
-  // (the check took the other level than the name's: asked, without saying that the design shows it)
-  assert.deepEqual([defaultPins(r.plan).ask, projectOf(r.plan, WHO).errors], [[{ name: 'rst', high: false, shown: false }], [ask('rst', false, false)]]);
+  // (the check took the other level than the name's: its pin is the one proposed, and it is said to be a guess)
+  assert.deepEqual([defaultPins(r.plan).ask, defaultPins(r.plan).guessed, projectOf(r.plan, WHO).warnings], [[], ['rst'], [guess('rst', false)]]);
   assert.deepEqual(projectOf(r.plan, { ...WHO, pins: { rst: '!rst_n' } }).warnings, [guess('rst', true)]);
   for (const x of r.plan.resets) assert.ok(!x.sure && r.notes.includes(`The reset is taken to be ${x.name}, active ${x.high ? 'high' : 'low'}, which the design does not show: look for it in the source.`), r.notes.join());
 });

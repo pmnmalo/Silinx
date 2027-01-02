@@ -62,7 +62,7 @@ test('#11130 its test bench finds what is wrong: a time that runs too fast, a bu
 
 test('#11130 without the state\'s reset, as the guide has the reader try: refused; without that of the digit lit, accepted, the simulation showing it unknown', () => {
   const r = chipCheck(edited('timer', '                state  <= IDLE;\n', ''), 'reaction');
-  assert.deepEqual([r.ok, r.diags.map(said), r.notes], [false, ['error src/timer.vhd:23 Register <u_timer.state> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it.'], [HIGH]]);
+  assert.deepEqual([r.ok, r.diags.map(said), r.notes], [false, ['error src/timer.vhd:23 Register <u_timer.state> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it in 40 clock cycles.'], [HIGH]]);
   const free = edited('display', "                sel   <= '0';\n", '');
   assert.deepEqual([chipCheck(free, 'reaction').ok, bench(free)[0]], [true, 'error: ERROR: after the reset: one of the digits is never lit']);
 });

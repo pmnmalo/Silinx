@@ -37,7 +37,7 @@ uiTest('#11128 Export Project\'s LibreLane (chip): its fields, a refused design,
   await setPeriod(page, '25');
   await page.dialogButton('Export');
   await page.waitConsole(/Process "Check for a Chip" failed \(1 error\(s\), 0 warning\(s\)\)/, { timeout: 30000 });
-  assert.match(await page.consoleText(), /Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it\./);
+  assert.match(await page.consoleText(), /Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it in 40 clock cycles\./);
   assert.ok(!/Exported/.test(await page.consoleText()), 'no file');
 
   // a module and a clock whose names would leave the folder, or be a command: refused, no file
@@ -94,6 +94,15 @@ uiTest('#12265 Export Project\'s Tiny Tapeout (chip), a reset whose level its na
     await page.waitConsole(/Port <reset> is a reset active low: at that level it sets registers that it does not set at the other\./);
   }
   await page.dialogButton('Cancel');
+  // (a level the design does not show: the pin proposed says so, and the export goes on, with its warning)
+  await makeProject(env, { name: 'TinyTimer', top: 'cnt', files: { [FILE]: 'module cnt (input clk, input rst, output reg [1:0] q);\n  always @(posedge clk) if (rst) q <= 0; else if (q != 3) q <= q + 1;\nendmodule\n' } });
+  await page.openProject('TinyTimer');
+  await go();
+  assert.deepEqual(await page.eval(() => { const s = document.querySelector('.dlg-overlay [data-field="tt-pin-rst"]'); return [s.value, s.selectedOptions[0].textContent]; }), ['!rst_n', 'rst_n, inverted (level not shown)']);
+  for (const [k, v] of [['title', 'A timer'], ['author', 'A Student'], ['description', 'It stops']]) await set(k, v);
+  await page.dialogButton('Export');
+  await waitDownload(page, 'cnt-tinytapeout.zip', 30000);
+  await page.waitConsole(/Port <rst> is taken as a reset active high, which the design does not show\./);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 90000 });
 

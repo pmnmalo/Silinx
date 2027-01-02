@@ -21,7 +21,7 @@ import { aimed, aimsOf, back } from './chip-aim.js';
 import { reach } from './chip-reach.js';
 import * as V from './values.js';
 
-const CYCLES = 40;          // the clock cycles the reset is held (a reset's synchronizer, a shift register emptied)
+export const CYCLES = 40;          // the clock cycles the reset is held (a reset's synchronizer, a shift register emptied)
 const PAIRS = 3;            // the power-ups tried, each with its complement (a one-bit register differs in the two)
 const TRIES = 12;           // the pairs drawn at most (a VHDL range or an index out of its bounds stops one)
 const RESETS = 4;           // the reset inputs taken together at most

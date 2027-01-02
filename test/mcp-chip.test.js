@@ -43,7 +43,7 @@ before(async () => {
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('#11127 check_chip: a register the reset leaves out, with its file and line; the design as it should be', async () => {
-  const why = 'Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it.';
+  const why = 'Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it in 40 clock cycles.';
   let r = await ok('check_chip', { project: 'c' });
   assert.deepEqual([r.data.ok, r.data.module, r.data.errors.map(d => [d.file, d.line, d.message]), r.data.warnings, r.data.notes, r.data.reset],
     [false, 'cnt', [[FILE, 1, why]], [], ['The reset is rst, active high.'], { port: 'rst', active: 'high' }]);
@@ -107,7 +107,7 @@ test('#11128 export_chip: checked first, an error makes no file; the project\'s 
     await ok('write_file', { project: 'x', path: FILE, text: CNT });
     await ok('set_top', { project: 'x', top: 'cnt' });
     const fails = async (args, re) => { const r = await call('export_chip', { project: 'x', path: 'no.zip', ...args }); assert.equal(r.isError, true, r.text); assert.match(r.text, re); assert.deepEqual(fs.readdirSync(folder), []); };
-    await fails({}, /no file made: <cnt> cannot be made as a chip\n.*Register <t> has a known value.*the reset rst does not set it\./);
+    await fails({}, /no file made: <cnt> cannot be made as a chip\n.*Register <t> has a known value.*the reset rst does not set it in 40 clock cycles\./);
     await ok('write_file', { project: 'x', path: FILE, text: CNT.replace('    t <= ~t;', '    if (rst) t <= 0; else t <= ~t;') });
     await fails({ clock_period: 0 }, /clock_period: the clock period is a number of ns from 1 to 10000/);
     await fails({ module: 'none' }, /none/);
