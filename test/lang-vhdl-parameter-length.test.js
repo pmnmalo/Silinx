@@ -161,10 +161,19 @@ architecture a of t is
 function w9(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin r(9) := '0'; return r; end w9;
 function w3(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin r(3) := '0'; return r; end w3;
 function r9(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin r(0) := v(9); return r; end r9;
+function n1(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin for i in v'range loop r(i + 1) := v(i); end loop; return r; end n1;
+function n2(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin for i in v'range loop r(i) := v(i + 1); end loop; return r; end n2;
+function n3(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin if v'length > 0 then r(v'length) := '0'; end if; return r; end n3;
+function n5(v : std_logic_vector) return std_logic_vector is variable r : std_logic_vector(v'range) := v; begin for i in v'range loop r(i) := v(v'left + v'right - i); end loop; return r; end n5;
 begin y <= ${expr}; end a;` }]), 't').diags.map((d) => `${d.severity} ${d.line}: ${d.message}`);
   const wide = (x) => `std_logic_vector(resize(unsigned(${x}), 6))`;
   assert.deepEqual(said(wide('w9(c(k downto 0))')), ["error 4: index 9 out of range for 'r'"]);
   assert.deepEqual(said(wide('r9(c(k downto 0))')), ["error 6: index 9 out of range for 'v'"]);   // (not r(0), outside with no bits alone)
+  // (a null slice has none of them outside: its loop has no turn)
+  assert.deepEqual(said(wide('n1(c(k downto 0))')), ["error 7: index 5 out of range for 'r'"]);
+  assert.deepEqual(said(wide('n2(c(k downto 0))')), ["error 8: index 5 out of range for 'v'"]);
+  assert.deepEqual(said(wide('n3(c(k downto 0))')), ["error 9: index 5 out of range for 'r'"]);
+  assert.deepEqual(said(wide('n5(c(k downto 0))')), []);
   assert.deepEqual(said(wide('w3(c(k downto 0))')), []);
   assert.deepEqual(said(wide('w3(c(k downto 0)) & w3(c(1 downto 0))')), ["error 5: index 3 out of range for 'r'"]);
 });

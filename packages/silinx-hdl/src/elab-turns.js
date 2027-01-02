@@ -80,18 +80,21 @@ export function markOutside(E, n, text, loc, diag) {
 /** The errors of a design: each index outside its vector that is reached. */
 export function outsideErrors(design) {
   const entered = new Set(), known = new Map();
+  // of those bound for each length of an actual, the longest's are said, where they all have such an index (which lengths it has is not known,
+  // #12310): all but a null slice's, in which a loop has no turn
+  const empty = fn => fn.params.some(p => p.t?.kind === 'logic' && p.t.w === 0);
+  const everyOne = oneOf => { const all = [...oneOf], some = all.filter(fn => !empty(fn)); return (some.length ? some : all).every(outside); };
   const call = (fn, oneOf) => {
-    if (entered.has(fn) || (oneOf && !(fn === [...oneOf][0] && [...oneOf].every(outside)))) return;
+    if (entered.has(fn) || (oneOf && !(fn === [...oneOf][0] && everyOne(oneOf)))) return;
     entered.add(fn);
     enter(fn.body, fn.file);
   };
-  // whether fn, or one it calls, has such an index: of those bound for each length of an actual, the longest's are said, where they all have one
-  // (which lengths it has is not known, #12310)
+  // whether fn, or one it calls, has such an index
   const has = new Map();
   const outside = fn => {
     if (!has.has(fn)) {
       has.set(fn, false);
-      if (fn.body && suspect(fn.body, known)) follow(fn.body, () => has.set(fn, true), (f, oneOf) => { if (oneOf ? [...oneOf].every(outside) : outside(f)) has.set(fn, true); });
+      if (fn.body && suspect(fn.body, known)) follow(fn.body, () => has.set(fn, true), (f, oneOf) => { if (oneOf ? everyOne(oneOf) : outside(f)) has.set(fn, true); });
     }
     return has.get(fn);
   };
