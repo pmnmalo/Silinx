@@ -320,6 +320,20 @@ test('#12001 what the owner types in a file until its document closes, an editor
   }
 });
 
+test('#12287 the owner\'s editor of a renamed file, which no longer followed the shared one: what it has of its own is put there, and what an editor typed since is not taken for deleted', async () => {
+  const r = room({ [A]: TEXT }, 1), theirs = at(TEXT, 8, 'line eight\n'), mine = at(TEXT, 2, 'line two\n');
+  editFile(r.editors[0], A, theirs);
+  r.arrive();
+  renameFile(r.editors[0], A, B);
+  r.arrive();
+  r.late.typed(A, TEXT, null, TEXT);
+  await r.settle();
+  assert.deepEqual([files(r), r.said, r.warnings], [{ [B]: theirs }, [], []]);
+  r.late.typed(A, mine, null, TEXT);
+  await r.settle();
+  assert.deepEqual(files(r), { [B]: at(mine, 8, 'line eight\n') });
+});
+
 test('#12001 an editor\'s change and its rename in one message, the connection back: the change stays; what the owner typed in its editor, which has not that change, too', async () => {
   for (const typed of [false, true]) {
     const r = room({ [A]: TEXT }), two = at(TEXT, 2, 'line two\n');

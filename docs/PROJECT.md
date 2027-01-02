@@ -2285,6 +2285,10 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   document of that file is saved no more, which would make the file again; what the owner types or draws in it until it closes goes the
   same way, and nothing is asked; so does what another program had just written in the file. What that editor typed itself before renaming
   the file stays, also when both arrive together, the connection back; the same for a file the owner deletes as an editor renames it.
+  The same again when the owner opens that file before their folder has the rename or deletion (#12285). An editor's rename not taken (another
+  program wrote in the file meanwhile), the file stays under its name with what the editors had changed in it (#12284).
+- **A file that the owner and an editor rename at once, each to a name of their own** (#12286), neither having seen the other's: both names stay, each a
+  file with the whole text, and everyone's console says so, with both names, to delete the one not wanted (an HDL module in both would be in the project twice).
 - **Two new files of one name at the same moment** (#12139, `core/collab-twins.js`), neither of the two people having seen the other's: the
   first to reach the owner keeps the name, the other is kept whole in `<name>.late.<ext>`, as above, and it is said. Two with the same text are
   one. A file an editor renames to a name just taken is kept so too.

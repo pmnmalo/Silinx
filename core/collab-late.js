@@ -276,9 +276,10 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
     waiting: () => [...dirty],
     /** Whether an editor changed anything since the project is shared: a text that waits may be theirs, under another name too (#12008). */
     edited: () => edited,
-    /** What the owner's editor of a file an editor removed has now: what was typed or drawn in it until it closes, put where the file is. Another program's too, `had` its file before. */
-    typed(path, text, had = null) {
-      const g = removals.findLast(x => x.entries.has(path)), was = had ?? g?.entries.get(path).was;   // (as it was when it was removed: the editors' since stay)
+    /** What the owner's editor of a file an editor removed has now: what was typed or drawn in it until it closes, put where the file is. Another program's too, `had` its file before.
+     *  `from`: what that editor had when it followed the shared file last (what came after is not taken off for not being in it, #12287). */
+    typed(path, text, had = null, from = null) {
+      const g = removals.findLast(x => x.entries.has(path)), was = had ?? from ?? g?.entries.get(path).was;   // (as it was when it was removed: the editors' since stay)
       if (!g) return;
       if (typeof was !== 'string' || was === text) return;
       const yt = g.ghost.getMap('files').get(path);
