@@ -3630,6 +3630,9 @@ including file's messages name the including file.
 - **VHDL-2008's `?=` and `?/=` translated to Verilog** (#12190): the `-` bits of a literal or of a constant are left out of the comparison, `v ?= "01--"` as
   `(v & 4'b1100) == 4'b0100`. A `-` known only as it runs (a table's row, a signal given one), an `X`, `Z`, `W` or `U` in the literal, and `numeric_std` operands of
   different lengths are refused.
+- **A comparison with a `-`, an `X`, a `Z`, a `W` or a `U` translated to Verilog** (#12194, IEEE 1076-1993 7.2.2): VHDL compares the characters as they are, so
+  `v /= "01--"` is true for every `v` of 0 and 1; in Verilog it is an `x`, taken as false. `=`, `/=`, `<`, `<=`, `>` and `>=` with one in a literal, an aggregate, a constant or a constant
+  table's row are refused; for a `-`, the message names the `?=` or `?/=` that takes it as any value.
 - **What UVM's run needs** (#8665, IEEE 1800-2017 21.3, 7.8, 9.3.2, 15.5, 6.19): `$sscanf(s, fmt, v, …)` reads `s` by
   `fmt`'s conversions, `%d` (its sign too), `%b`, `%o`, `%h` / `%x` (an x or z digit kept), `%s` (a word, up to white
   space) and `%c`, into the variables in turn, white space in `fmt` skipping any; its value the number of variables

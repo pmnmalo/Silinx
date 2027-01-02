@@ -82,3 +82,23 @@ export function matchingV(cx, e, a, b, typeOfExpr) {
   const constant = (s) => leaf({ c: `${s.length}'b${s}`, p: ATOM, t: 'vec' }, bits(s.length), null);
   return binaryOf(e.o, binaryOf('&', readAs(x, false), constant(lit.replace(/[^-]/g, '1').replace(/-/g, '0')), 'vec'), constant(lit.replace(/[-L]/g, '0').replace(/H/g, '1')), 'bool');
 }
+
+// the first character that is neither 0, 1, L nor H of what a value is written with: its literals, an aggregate's, a constant's; null: none
+function otherThanBits(cx, x, depth = 0) {
+  if (!x || depth > 50) return null;
+  if (x.op === 'lit') return written(x).match(/[-XZWU]/)?.[0] ?? null;
+  const of = x.op === 'qualified' ? [x.expr] : x.op === 'concat' ? x.parts : x.op === 'aggregate' ? x.items.map((i) => i.value) : [];
+  const d = x.op === 'ref' || x.op === 'apply' ? dashesOf(cx) : null, value = d?.consts.get(d.of(x));
+  // (a constant's element k(i): a table's row may be any; of a vector's bits and slices nothing is said)
+  const rows = x.op === 'apply' && !(value?.op === 'aggregate' && value.items.some((i) => i.value?.op === 'lit' && written(i.value).length > 1));
+  for (const y of d ? [rows ? null : value] : of) { const c = otherThanBits(cx, y, depth + 1); if (c) return c; }
+  return null;
+}
+
+/** Refuses the comparison e, of =, /=, <…, with a '-', an X, a Z, a W or a U (#12194): VHDL compares the characters as they are, `v /= "01--"`
+ *  true for every v of 0 and 1, and Verilog's gives an x, taken as false. */
+export function plainCompare(cx, e) {
+  if (!COMPARES.test(e.o)) return;
+  const c = otherThanBits(cx, e.a) ?? otherThanBits(cx, e.b), o = { '==': '=', '!=': '/=' }[e.o] ?? e.o;
+  if (c) cannot(c === '-' && OPERATOR[e.o] ? `a ${o} with a '-', which only ${OPERATOR[e.o]} takes as any value,` : `a ${o} with a '${c}'`, e);
+}

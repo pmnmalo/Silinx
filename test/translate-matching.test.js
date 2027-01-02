@@ -77,3 +77,23 @@ test('#12190 a name is its own scope\'s: two processes each with an x, one of a 
   const made = unit("constant k : std_logic_vector(3 downto 0) := (3 => '1', others => '-');", "r <= '0'; q <= '1' when v ?= k else '0';");
   assert.deepEqual(made.errors.map(e => e.message), ["a ?= with a constant whose '-' is not in a literal cannot be translated to Verilog"]);
 });
+
+test('#12194 =, /=, < with a -, an X, a Z, a W or a U are refused: VHDL compares the characters, and Verilog\'s == gives an x', () => {
+  const unit = (value, decls = '') => `${LIB}entity t is port (v, w : in std_logic_vector(3 downto 0); b : in std_logic; u : in unsigned(3 downto 0); q : out std_logic); end;\narchitecture a of t is constant k : std_logic_vector(3 downto 0) := "1--0"; ${decls} begin q <= '1' when ${value} else '0'; end;`;
+  const said = (value, decls) => { const r = toVerilog(unit(value, decls)); assert.deepEqual(r.warnings ?? [], []); return r.errors.map(e => `${e.line}: ${e.message}`).join('; '); };
+  const dash = op => `3: a ${op} with a '-', which only ?${op} takes as any value, cannot be translated to Verilog`, other = (op, c) => `3: a ${op} with a '${c}' cannot be translated to Verilog`;
+  for (const [value, want] of [['v /= "01--"', dash('/=')], ['v = "01--"', dash('=')], ['"01--" = v', dash('=')], ['v = k', dash('=')], ['u /= "1-01"', dash('/=')], ["not (b = '-')", dash('=')], ["v = (3 downto 0 => '-')", dash('=')],
+    ['v(1 downto 0) & b /= "1-" & \'0\'', dash('/=')], ['v = std_logic_vector\'("0--1")', dash('=')], ["b = 'Z'", other('=', 'Z')], ["b /= 'X'", other('/=', 'X')], ['v /= "0U00"', other('/=', 'U')], ['v = "W000"', other('=', 'W')], ['v < "01--"', other('<', '-')]]) assert.equal(said(value), want, value);
+  const table = 'type m is array (0 to 1) of std_logic_vector(3 downto 0); constant t2 : m := ("0000", "01--");';
+  assert.equal(said('v /= t2(to_integer(u(0 downto 0)))', table), dash('/='));
+  // the simulation, which the Verilog did not follow: always true
+  assert.deepEqual(notes(vhdl(`${unit('v /= "01--"')}\n${LIB}entity b is end;\narchitecture a of b is signal v : std_logic_vector(3 downto 0) := "0101"; signal q : std_logic; begin u : entity work.t port map (v, v, '0', unsigned(v), q); process begin wait for 1 ns; report std_logic'image(q); wait; end process; end;`)), ["'1'"]);
+});
+
+test('#12194 what has 0, 1, L and H alone, a constant\'s own bits, a case\'s choice and a value given are translated as before', () => {
+  const v = toVerilog(`${LIB}entity t is port (v : in std_logic_vector(3 downto 0); q : out std_logic_vector(0 to 3); z : out std_logic); end;
+architecture a of t is constant k : std_logic_vector(3 downto 0) := "1--0"; begin q(0) <= '1' when v = "HL01" else '0'; q(1) <= '1' when v(3) = k(3) else '0'; z <= 'Z' when v /= "0000" else '-';
+process (all) begin case v is when "01--" => q(2) <= '1'; when others => q(2) <= '0'; end case; end process; q(3) <= '1' when v > "0011" else '0'; end;`);
+  assert.deepEqual([v.errors, v.warnings ?? []], [[], []]);
+  for (const s of ["v == 4'b1001 ?", 'v[3] == k[3] ?', "v != 4'b0000 ?", "v > 4'b0011 ?"]) assert.ok(v.text.includes(s), `${s}\n${v.text}`);
+});
