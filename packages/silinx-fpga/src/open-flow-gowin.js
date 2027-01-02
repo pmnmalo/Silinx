@@ -7,7 +7,7 @@
 // not place or keep (gowin-checks.js, #4352). A differential pair's N port takes the second pin of its P port's IO_LOC ("p" 62,61:
 // Gowin's convention, #4351). A dual-port block RAM with both output registers on is given to nextpnr with port B's made of flip-flops
 // (gowin-dual-port.js, #9864), a narrow one read with an enable with its OCE joined to its CE (gowin-read-enable.js, #10551),
-// and every one with its unused address bits at 1 (gowin-unused-address.js). In nextpnr's routed design, a carry chain's carry in from
+// and every one with its unused address bits at 1 (gowin-unused-address.js); every LUT is a LUT4, the only one it times (gowin-lut-timing.js, #12073). In nextpnr's routed design, a carry chain's carry in from
 // the logic is corrected (gowin-carry-in.js, #11824).
 import { scriptSynthesis } from './synth-script.js';
 import { PAD_CELLS } from './pad-cells.js';
@@ -22,6 +22,7 @@ import { gowinReadEnables } from './gowin-read-enable.js';
 import { gowinMixedWidths } from './gowin-mixed-widths.js';
 import { gowinUnusedAddresses } from './gowin-unused-address.js';
 import { gowinWriteData } from './gowin-write-data.js';
+import { gowinTimedLuts } from './gowin-lut-timing.js';
 import { gowinCarryIns } from './gowin-carry-in.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS } from './open-flow-steps.js';
@@ -161,7 +162,7 @@ function mountGowin(ctx) {
     const args = seed => ['--device', dev.device, '--vopt', `family=${dev.family}`, ...(dev.vopts || []).flatMap(v => ['--vopt', v]), '--vopt', 'cst=design.cst', '--json', 'netlist.json', '--write', 'routed.json',
       '--report', 'report.json', '--seed', String(seed), ...(mhz ? ['--freq', String(+mhz.toFixed(6))] : []),
       ...(sdc.sdc ? ['--sdc', 'design.sdc'] : [])];
-    const nextpnr = tool(), netlist = [gowinMixedWidths, gowinDualPortRegisters, gowinBlockSelects, gowinReadEnables, gowinUnusedAddresses, gowinWriteData].reduce((t, fix) => fix(t, dev.family, StepError), netlistText());
+    const nextpnr = tool(), netlist = [gowinMixedWidths, gowinDualPortRegisters, gowinBlockSelects, gowinReadEnables, gowinUnusedAddresses, gowinWriteData, gowinTimedLuts].reduce((t, fix) => fix(t, dev.family, StepError), netlistText());
     const files = { 'netlist.json': netlist, 'design.cst': CST.write(cst), ...(sdc.sdc && { 'design.sdc': sdc.sdc }) };
     // (Optimization Speed: several seeds, the fastest routed one kept, #9536; Maximum: up to 40, #9522; else one)
     const { run: { out, lines, clocks: fmax }, seed, seeds } = await bestOfSeeds({

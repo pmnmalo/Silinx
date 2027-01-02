@@ -1,12 +1,12 @@
 {
   "apicula": "2b32dffbbb0c",
-  "note": "Of the designs whose reference is Apicula 0.32's (apicula-0.32*.json), the bits of the .fs that Silinx writes otherwise for #11454 and #11463, each as Apicula's gowin_pack at that commit (2026-12-22, its published data 0.0.0.dev) writes it from the same routed design: \"line,bit\", the lines after the header, the bits from the right",
+  "note": "Of the designs whose reference is Apicula 0.32's (apicula-0.32*.json), the bits of the .fs that Silinx writes otherwise for #11454 and #11463, each as Apicula's gowin_pack at that commit (2026-12-22, its published data 0.0.0.dev) writes it from the same routed design: \"line,bit\", the lines after the header, the bits from the right. Three of the block RAMs of stopwatch-fpga have another place since #12073 (the Tang Nano 4K's, the Tang Nano 20K's, the Tang Primer 25K's): the same bits of the tile, moved with it by its width, not by another run of that Apicula",
   "designs": {
     "tangnano9k stopwatch-fpga": {"chip": "GW1N-9C", "set": ["244,361", "244,363"], "clear": []},
-    "tangnano20k stopwatch-fpga": {"chip": "GW2A-18C", "set": ["1120,361", "1120,363"], "clear": []},
+    "tangnano20k stopwatch-fpga": {"chip": "GW2A-18C", "set": ["1120,541", "1120,543"], "clear": []},
     "tangprimer20k stopwatch-fpga": {"chip": "GW2A-18C", "set": ["682,2521", "682,2523"], "clear": []},
-    "tangprimer25k stopwatch-fpga": {"chip": "GW5A-25A", "set": ["4986,122", "4988,122"], "clear": []},
-    "tangnano4k stopwatch-fpga": {"chip": "GW1NS-4", "set": ["244,721", "244,723"], "clear": []},
+    "tangprimer25k stopwatch-fpga": {"chip": "GW5A-25A", "set": ["6786,122", "6788,122"], "clear": []},
+    "tangnano4k stopwatch-fpga": {"chip": "GW1NS-4", "set": ["244,901", "244,903"], "clear": []},
     "tangnano1k stopwatch-fpga": {"chip": "GW1NZ-1", "set": ["148,901", "148,903"], "clear": []},
     "oddrt": {"chip": "GW1N-9C", "set": [], "clear": ["699,2830", "701,2830"]}
   }

@@ -71,7 +71,7 @@ const CST_TEXT = name => `// CST for top 'top' on ${name} (gw5a-25a-1-mg121), ge
   + `${io('btn_dock', OWN.btn_dock, 'LVCMOS33 PULL_MODE=DOWN')}${io('led_dock', OWN.led_dock, 'LVCMOS33')}${io('led', J4.slice(0, 1), 'LVCMOS33')}// create_clock -name clk -period 20.000 [get_ports {clk}]\n`;
 // (the .fs Apicula's gowin_pack 0.32 writes for the routed design, -d GW5A-25A --sspi_as_gpio --cpu_as_gpio --ready_as_gpio
 // --done_as_gpio; without the last two its READY and DONE stay the configuration's, the .fs another)
-const ROUTED = 'a1fe75910fc13b6ed8db32b6e494e898ce7b2ffcf5a619f98498d50cb898b421', APICULA = '9050fce6b5123c74f083ac3911d807be19bad158d082dbd3637573f70fe2727a';
+const ROUTED = 'e115109424e59cde403f4b2784b1f998ea2e8a2c55799a64c52ba19747952c23', APICULA = '6ad5dbb74afc008533027af585b37d3663294b94fe4403acb568a80263068a6f';
 
 test('a board\'s constraints as a CST on the Tang Primer 25K, its keys pulled down; read back the same', () => {
   const r = resolveBoard('tangprimer25k');

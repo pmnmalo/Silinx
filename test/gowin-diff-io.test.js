@@ -17,6 +17,8 @@ import { gowinPack } from '../packages/silinx-fpga/src/fpga/gowin/pack.js';
 const UNUSED = { tlvdsi: [11, 47, ['13,62', '23,63']], elvdsi: [1, 12, ['0,48', '3,5']] };
 // (#11454) the outputs' bank voltage, 1.2 V in Apicula 0.32: with the fuses that say so put back (Apicula 2b32dffb's reference), its own
 const VENDOR = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-2b32dffb-fuses.json', import.meta.url), 'utf8')).designs;
+// (one of them 0.32 sets too in these, whose bank has two outputs: its voltage as the cells are in order, #12073)
+const BOTH = { elvds: ['R29C1', '18,5'], elvdst: ['R29C1', '18,5'], elvdsio: ['R29C1', '18,5'] };
 async function checkOutput(name, d) {
   const { r, log, files } = await build(name, d), routed = files['open/routed.json'], db = await database();
   assert.ok(r.ok, r.error);
@@ -26,7 +28,8 @@ async function checkOutput(name, d) {
   let text = files[`${name}.fs`];
   for (const [tile, { set, clear }] of Object.entries(VENDOR[name].tiles)) {
     const [, row, col] = /^R(\d+)C(\d+)$/.exec(tile).map(Number);
-    if (set.length) text = withFuses(text, db, row, col, set, '0');
+    const own = set.filter(f => !(BOTH[name]?.[0] === tile && BOTH[name][1] === f));
+    if (own.length) text = withFuses(text, db, row, col, own, '0');
     if (clear.length) text = withFuses(text, db, row, col, clear);
   }
   assert.equal(sha(text), REF[name].fs, `${name}: the .fs is not Apicula's but for the bank's voltage`);
