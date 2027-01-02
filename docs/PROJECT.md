@@ -611,6 +611,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     what only an HDL test bench takes (signals, model, pause, forces…) refused.
 * **The positions of `std_logic`, `std_ulogic` and `bit`** (#11438, `packages/silinx-hdl/src/elab-position.js`): `'pos`, `'val`, `'succ`, `'pred`, `'leftof`, `'rightof` and the type's bounds are those of its values,
   U X 0 1 Z W L H - from 0 to 8 (IEEE 1164), and 0 and 1 for `bit`; past the type's ends, an error that stops the simulation. A U is an X here, of position 1. The synthesis has the values 0 and 1 alone.
+* **VHDL-2008's `minimum` and `maximum` of two vectors of different lengths** (#12262): of `unsigned` or `signed`, compared as numbers, the result is as long as
+  the longer, a slice's whose length is known at run time only (`b(n downto 0)`) too, and an integer beside one is first cut to its length, as numeric_std does:
+  `maximum(20, b)` of four bits compares 4. Of `std_logic_vector` or `bit_vector` they are an error, and so is such a slice: the language gives back one of the two,
+  whose length would depend on the values. With `numeric_std_unsigned`, a `std_logic_vector`'s are as an `unsigned`'s.
+* **VHDL-2008's `numeric_std_unsigned`** (#12267): a `std_logic_vector` is a number to `=` and `/=`, as an `unsigned` is to numeric_std's: two of different lengths are
+  equal when their numbers are (`"10" = "0010"`), and none is equal to one with an unknown bit. A `bit_vector` is not: two of different lengths are never equal.
 * **numeric_std's `/`, `mod` and `rem` of a vector and an integer** (#11206, `packages/silinx-hdl/src/elab-division.js`)
   are the package's when the integer does not fit the vector: computed at the wider of the two widths, the result then
   of the vector's (a signed one keeps its sign bit, as `resize`), so `e(1 downto 0) mod 5` is `e(1 downto 0)`, not 0.
@@ -944,6 +950,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     project with such code, which Silinx simulated before, is refused until it is corrected.
   - The MCP's `run_process` runs the top's Check Syntax before `synthesize`, `implement`, `bitstream` and the others of an
     FPGA's flow, as the interface does, and gives its errors as the process's.
+  - **VHDL-2008's `minimum` and `maximum`** of two values (#12256) are also each scalar type's, and each array's of one, as the language declares them: `minimum(4, 3)`
+    of two integers beside those of `numeric_std` (#12256).
 * **The synthesis's log says the design's warnings** (#11158): those of its elaboration (an input left unconnected, an
   implicit net, an index out of range…), each once, with its file and line, `WARNING:Silinx - "src/top.v" line 5: …`, before
   Yosys's own, and its report counts them: the bench's devices' built together (Implement Bench, Build All), the MCP's `run_process`, the grader's and the

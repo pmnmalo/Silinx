@@ -35,7 +35,7 @@ function boundsOf(E, e, n) {
     case 'binary':
       if (LOGIC.has(e.o)) return leftOwn(e.a);
       // (std_logic_unsigned's and std_logic_signed's vector + 1, + a bit: the vector's; of two vectors, n - 1 downto 0)
-      if ((e.o === '+' || e.o === '-') && E.slvArith && AT.has(e.a) !== AT.has(e.b)) { const x = of(AT.has(e.a) ? e.a : e.b); return x?.mark || x?.from !== undefined ? x : null; }
+      if ((e.o === '+' || e.o === '-') && E.slvArith && E.slvArith !== 'numeric' && AT.has(e.a) !== AT.has(e.b)) { const x = of(AT.has(e.a) ? e.a : e.b); return x?.mark || x?.from !== undefined ? x : null; }
       return null;
     default: {
       const a = converted(E, e);

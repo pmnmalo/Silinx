@@ -467,10 +467,11 @@ class Parser {
     return { kind: isBody ? 'package_body' : 'package', name, loc: this.loc(tok), decls, uses: pkgUses, ...(components.length ? { components } : {}) };
   }
 
-  /** Unit u uses std_logic_signed / std_logic_unsigned (std_logic_vector arithmetic); its unsigned and signed are std_logic_arith's (#11109). */
+  /** Unit u uses std_logic_signed / std_logic_unsigned, or VHDL-2008's numeric_std_unsigned (std_logic_vector arithmetic, 'numeric' by numeric_std's rules, #12267); its unsigned and signed are std_logic_arith's (#11109). */
   stdFlags(u) {
     if (u && this.stdUses.has('std_logic_signed')) u.slvArith = 'signed';
     else if (u && this.stdUses.has('std_logic_unsigned')) u.slvArith = 'unsigned';
+    else if (u && this.stdUses.has('numeric_std_unsigned')) u.slvArith = 'numeric';
     if (u && this.stdUses.has('std_logic_arith') && !this.stdUses.has('numeric_std')) u.arith = true;
     this.stdUses = new Set();
     return u;

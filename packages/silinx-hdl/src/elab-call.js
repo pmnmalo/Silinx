@@ -18,7 +18,7 @@ import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, elementsFit, ofParts, sameSize, settled, withBounds } from './elab-bounds.js';
 import { argumentType, boundType, enumOf, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
-import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
+import { besideSigned, castSlice, extremeOf, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -143,7 +143,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     // std_logic_arith's, std_logic_unsigned's and std_logic_signed's (#11149): the count unsigned, whatever its type; shr of a signed
     // value, or of a std_logic_vector in std_logic_signed, brings in its leftmost bit
     case 'shl': case 'shr': {
-      if (!E.arith && !E.slvArith) throw new ElabError(`'${name}' is not declared`, loc);
+      if (!E.arith && (!E.slvArith || E.slvArith === 'numeric')) throw new ElabError(`'${name}' is not declared`, loc);
       const a = A(0), b = A(1), s = a.t.s || ((!!a.t.mark || openSigned(a)) && E.slvArith === 'signed'), t = { ...vecT(a.t.w, s), ...(a.t.mark ? { mark: a.t.mark } : {}) };
       if (a.t.kind !== 'logic' || b.t.kind !== 'logic') throw new ElabError(`${name}: the value and the count are vectors`, loc);
       if (hasLength(a) || hasLength(b)) noLength(name, loc);
@@ -176,9 +176,8 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     }
     case 'minimum': case 'maximum': {
       const as = boundType(E, args[0], args[1], null, loc), B = i => (as ? bindExpr(E, given(args, i, name, loc), as, loc) : A(i));
-      const a = besideSigned(B(0), B(1)), b = besideSigned(B(1), a);
-      const c = { k: 'bin', o: name === 'minimum' ? '<' : '>', a, b, t: BOOL, meta: true };
-      return fold({ k: 'cond', c, a, b, t: a.t });
+      const l = strAsLogic(B(0), B(1)), r = strAsLogic(B(1), l), a = besideSigned(l, r);
+      return extremeOf(name, a, besideSigned(r, a), !!vectorRule(E, l, r), loc);
     }
     case 'now': return { k: 'now', t: TIME, unit: 1 };
     // a '-' of either operand is a don't care (#9708)
@@ -380,7 +379,7 @@ export function argType(n) {
 export function vectorRule(E, a, b) {
   const t = [a, b].filter(x => x.t.kind === 'logic' && !untyped(x)).map(argType).find(Boolean);
   if (!t && E.slvArith === 'signed' && [a, b].some(x => x.t.kind === 'logic' && x.t.s)) return 'arith';   // (a literal beside an integer, #11670)
-  return !t || (t.mark && !E.slvArith) ? null : t.mark || E.arith ? 'arith' : true;
+  return !t || (t.mark && !E.slvArith) ? null : (t.mark && E.slvArith !== 'numeric') || E.arith ? 'arith' : true;
 }
 
 export const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');

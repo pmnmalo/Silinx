@@ -96,6 +96,7 @@ const HDL_PT_PATTERNS = [
   [/^(\S*) requires a signal$/, '$1 precisa de um sinal'],
   [/^cannot convert an integer with (.*)\(\); use to_unsigned\(x, n\)$/, 'não é possível converter um inteiro com $1(); use to_unsigned(x, n)'],
   [/^'(.*)' takes one or two real arguments$/, "'$1' recebe um ou dois argumentos reais"],
+  [/^'(.*)' of vectors of different lengths, (.*) and (.*), is not supported; give both the same length$/, "'$1' de vetores de comprimentos diferentes, $2 e $3, não é suportado; dê a ambos o mesmo comprimento"],
   [/^function '(.*)' is not declared$/, "a função '$1' não está declarada"],
   [/^task\/procedure '(.*)' is not declared$/, "a tarefa / o procedimento '$1' não está declarado"],
   [/^'(.*)' is not declared$/, "'$1' não está declarado"],
