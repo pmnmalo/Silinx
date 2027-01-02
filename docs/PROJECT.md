@@ -791,7 +791,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   signal's value and the subprograms that they call. What the loops' variables, the generics, the constants and the signals' subtypes decide is
   followed (`if i > 0`, `next when i = 0`, a `case` of i). One that is a constant and is not reached (`if W > 4 then … z(W + 3)` with W = 4, or in a
   function that only such a branch calls), or that a variable or a parameter decides, is a warning; one of a loop is then not said. In Verilog a
-  constant one is a warning, and reads x, as the language has it.
+  constant one is a warning, and reads x, as the language has it. In a subprogram given a slice whose length is known at run time only, one that is
+  outside with some of the lengths and not with others is no error (#12310); outside with every one but that of no bits, it is.
   A slice or an index of such a slice (`g(h downto l)(5 downto 3)`, #11434), read or written, keeps the indexes of its prefix, as one of constant bounds does; it is in the bounds of the slice it is of,
   and a parameter's slice in the parameter's own (#11435), or the simulation stops with that error.
   **What is made of a slice whose length is known at run time only** (#9963) has the length VHDL gives it: `not`, `-`,

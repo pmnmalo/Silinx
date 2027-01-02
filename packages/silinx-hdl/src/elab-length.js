@@ -263,9 +263,17 @@ export function bindTurns(E, args, bind, exact, diags, loc) {
   return plain;
 }
 
+// call(x), its call of x.fn told the subprograms `all` bound for the lengths, one of which is the one called (elab-turns.js, #12310; a Set, which no walk of the code goes into)
+const fnsOf = lengths => lengths.flatMap(x => (x.lengths ? fnsOf(x.lengths) : [x.fn]));
+function oneOf(x, call, all) {
+  const n = call(x);
+  walk(n, y => { if ((y.k === 'call' || y.k === 'task') && y.fn === x.fn) y.oneOf = all; });
+  return n;
+}
+
 /** The value of a call bound so: call(one) for each length, the one of its actual's. */
-export function chooseLength({ lengths }, call) {
-  const each = lengths.map(x => ({ is: x.is, n: x.lengths ? chooseLength(x, call) : call(x) }));
+export function chooseLength({ lengths }, call, all = new Set(fnsOf(lengths))) {
+  const each = lengths.map(x => ({ is: x.is, n: x.lengths ? chooseLength(x, call, all) : oneOf(x, call, all) }));
   const pick = (of, t) => each.slice(1).reduce((e, x) => fold({ k: 'cond', c: x.is, a: of(x.n), b: e, t, vh: true }), of(each[0].n));
   const t = each[0].n.t;
   if (each.some(x => x.n.t.kind !== 'logic') || each.every(x => x.n.t.w === t.w && !hasLength(x.n))) return pick(n => n, t);
@@ -274,5 +282,7 @@ export function chooseLength({ lengths }, call) {
 }
 
 /** A procedure's call bound so: call(one), a statement, for each length. */
-export const chooseCall = ({ lengths }, call, loc) => lengths.slice(1).reduce((s, x) => ({ k: 'if', c: x.is, then: x.lengths ? chooseCall(x, call, loc) : call(x), else: s, loc }),
-  lengths[0].lengths ? chooseCall(lengths[0], call, loc) : call(lengths[0]));
+export function chooseCall({ lengths }, call, loc, all = new Set(fnsOf(lengths))) {
+  const [first, ...rest] = lengths.map(x => (x.lengths ? chooseCall(x, call, loc, all) : oneOf(x, call, all)));
+  return rest.reduce((s, then, k) => ({ k: 'if', c: lengths[k + 1].is, then, else: s, loc }), first);
+}
