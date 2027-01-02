@@ -1,3 +1,0 @@
-In detail:
-
-- **Every pull request runs the short tests that read the sources from their folders (#11750):** 16 more in `REPO_WIDE` (`scripts/related-tests.mjs`), some 9 s in all: the translations of the front end's, the parsers' and the synthesis's messages, of the devices' notes, of the grader's and of the Collaboration tab's lines, the texts that say device, the modules loaded on first use, the release's zip, the served modules and four packages' boundaries. They import none of what they check, so a change to it did not run them: the synthesis's messages of #11339 had no Portuguese on main, its pull request's check green (#11745). Test: related-tests.
