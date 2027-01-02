@@ -83,15 +83,26 @@ export function matchingV(cx, e, a, b, typeOfExpr) {
   return binaryOf(e.o, binaryOf('&', readAs(x, false), constant(lit.replace(/[^-]/g, '1').replace(/-/g, '0')), 'vec'), constant(lit.replace(/[-L]/g, '0').replace(/H/g, '1')), 'bool');
 }
 
+// an integer of literals and of constants, k(N - 1); null: one with a generic, a loop's parameter or a signal
+function numberOf(cx, x, depth = 0) {
+  const d = x?.op === 'ref' && depth < 50 ? dashesOf(cx) : null;
+  if (d) return numberOf(cx, d.consts.get(d.of(x)), depth + 1);
+  const sides = x?.op === 'binary' ? [x.a, x.b].map((y) => numberOf(cx, y, depth + 1)) : x?.op === 'unary' ? [numberOf(cx, x.a, depth + 1)] : [];
+  if (!sides.length || sides.includes(null)) return intOf(x);
+  const [a, b] = sides.map((v) => ({ op: 'int', value: String(v) }));
+  return intOf({ ...x, a, ...(b && { b }) });
+}
+
 // What is read at the place i of a constant's value v, of the type R: a table's row or an aggregate's bit, its node; a literal's character, its
 // text; undefined: not known here
-function placeOf(R, v, i) {
-  const left = intOf(R?.range?.left), right = intOf(R?.range?.right);
-  if (left == null || right == null || i == null) return undefined;
-  const k = R.range.dir === 'to' ? i - left : left - i;
-  if (v.op === 'lit') return written(v)[k];
+function placeOf(cx, R, v, i) {
+  const number = (x) => numberOf(cx, x), chars = charsOf(cx, v), free = R?.k === 'vec' && !R.range && chars != null;   // (free: with no bounds in its type, from 0 upwards)
+  const left = free ? 0 : number(R?.range?.left);
+  if (left == null || i == null) return undefined;
+  const k = free || R.range.dir === 'to' ? i - left : left - i;
+  if (chars != null) return chars[k];
   if (v.op !== 'aggregate') return undefined;
-  const spans = (it) => it.choices.map((c) => (c === 'others' ? [-Infinity, Infinity] : c.range ? [intOf(c.range.left), intOf(c.range.right)] : [intOf(c), intOf(c)]));
+  const spans = (it) => it.choices.map((c) => (c === 'others' ? [-Infinity, Infinity] : c.range ? [number(c.range.left), number(c.range.right)] : [number(c), number(c)]));
   const placed = v.items.filter((it) => !it.choices), named = v.items.filter((it) => it.choices && !it.choices.includes('others'));
   if (named.some((it) => spans(it).flat().includes(null))) return undefined;
   return (placed[k] ?? named.find((it) => spans(it).some(([a, b]) => i >= Math.min(a, b) && i <= Math.max(a, b))) ?? v.items.find((it) => it.choices?.includes('others')))?.value;
@@ -111,12 +122,12 @@ function otherThanBits(cx, x, typeOfExpr, depth = 0) {
   if (!value || x === base) return of(value);
   const R = typeOfExpr(cx, base);
   if (x.op === 'slice') {
-    const [l, r] = [x.left, x.right].map((y) => intOf(y)), ends = l == null || r == null ? null : [Math.min(l, r), Math.max(l, r)];
+    const [l, r] = [x.left, x.right].map((y) => numberOf(cx, y)), ends = l == null || r == null ? null : [Math.min(l, r), Math.max(l, r)];
     if (!ends || ends[1] - ends[0] > 4096) return of(value);
-    for (let i = ends[0]; i <= ends[1]; i++) { const p = placeOf(R, value, i); if (p === undefined) return of(value); const c = typeof p === 'string' ? other(p) : of(p); if (c) return c; }
+    for (let i = ends[0]; i <= ends[1]; i++) { const p = placeOf(cx, R, value, i); if (p === undefined) return of(value); const c = typeof p === 'string' ? other(p) : of(p); if (c) return c; }
     return null;
   }
-  const arg = x.op === 'index' ? x.index : x.args?.[0], p = placeOf(R, value, intOf(arg?.named !== undefined ? arg.value : arg));
+  const arg = x.op === 'index' ? x.index : x.args?.[0], p = placeOf(cx, R, value, numberOf(cx, arg?.named !== undefined ? arg.value : arg));
   return p === undefined ? of(value) : typeof p === 'string' ? other(p) : of(p);
 }
 
