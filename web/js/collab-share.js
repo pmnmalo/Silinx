@@ -610,7 +610,23 @@ async function onEdits(s, ev) {
     drawing: path => writeMerged(s, path, { edited: true }),
     alone: fn => { const p = s.drawing.then(fn); s.drawing = p.catch(() => {}); return p; },
   };
-  const r = await applyEdits(s.doc, ev, store, { generated: new Set(Object.keys(designState.hdlToSch || {})), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), wrote: s.late.written, over: s.late.typed });
+  const back = d => {
+    d.save = d._mute ? null : d._went.save; delete d._went;   // (asked about: once that is answered, #12295)
+    if (d.liveBound) d.followed = null;
+    if (d.dirty) app.setDirty(d, true, { user: false });
+  };
+  // (renamed by its case alone: one file here, whose text is the shared one, in the shared project too from now under the name that
+  // stays; the editor's here, older, never saved over it, what is typed in it put in that one, and written, #12231)
+  const spelled = path => {
+    for (const d of docsState.docs) if (d._went && d.path === path && !liveDrawing(path)) {
+      const now = respelled(s.doc, path);
+      if (now && docFile(s.doc, path) === null) moveFile(s.doc, now, path);
+      d._went.typed(); d.editor?.markClean?.(); d.dirty = false; app.setDirty(d, false);
+      s.queue.push({ changes: [{ path, kind: 'changed' }], project: false });
+      back(d);
+    }
+  };
+  const r = await applyEdits(s.doc, ev, store, { generated: new Set(Object.keys(designState.hdlToSch || {})), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), wrote: s.late.written, over: s.late.typed, respelled: spelled });
   for (const p of r.gone ?? []) s.theirs.add(p);
   twoNames(s, ev.renames ?? [], r.written);
   for (const p of r.removed) { s.out.add(p); s.gone.add(p); }   // (gone from the folder: openedLate, a save then on its way)
@@ -620,16 +636,8 @@ async function onEdits(s, ev) {
   r.removed.push(...open.filter(c => !tree.includes(c.path) && docFile(s.doc, c.path) === null).map(c => c.path));
   const stay = ev.changes.filter(c => c.kind === 'deleted' && !r.removed.includes(c.path)).map(c => c.path);
   for (const d of docsState.docs) if (d._went && stay.includes(d.path)) {   // (not taken: the file stays, and what is not saved in it is saved as before)
-    // (renamed by its case alone: one file here, whose text is the shared one; its editor's, older, never saved over it, #12231)
-    // (its name here the one that stays, in the shared project too from now: what is typed in it goes in that one, and is written)
-    const now = respelled(s.doc, d.path);
-    if (now && !liveDrawing(d.path)) {
-      if (docFile(s.doc, d.path) === null) moveFile(s.doc, now, d.path);
-      d._went.typed(); d.editor?.markClean?.(); d.dirty = false; app.setDirty(d, false);
-      s.queue.push({ changes: [{ path: d.path, kind: 'changed' }], project: false });
-    }
-    saveAgain(d);
-    if (d.liveBound) d.followed = null;
+    if (respelled(s.doc, d.path)) spelled(d.path);
+    if (d._went) back(d);
   }
   s.answered.add(ev);   // (made or not taken: no tab opened from here on is of it, openedLate)
   if (r.refused || r.undone.length) s.refused = new Set([...(s.refused || []), ...ev.changes.map(c => c.path).filter(p => !r.written.includes(p) && !r.held?.includes(p))]);   // (#9491: put back as the disk has them)

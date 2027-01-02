@@ -65,3 +65,30 @@ test('#12231 a text renamed by its case alone that the owner has not open: every
     for (const p of [ana, rui]) assert.deepEqual(notes(p.doc().getMap('files').keys()), ['notes.txt']);
   } finally { run.world.close(); }
 });
+
+test('#12255 another program changes the text as an editor renames it by its case alone: both are in the file, or, in the same line, the editor\'s beside it, said', async () => {
+  const A = 'notes.txt', B = 'NOTES.txt';
+  for (const open of [false, true]) for (const [gap, line] of [[0, 'end'], [300, 'end'], [700, 'end'], [1200, 'end'], [700, 'notes']]) {
+    const run = new Run(`g${open}${gap}${line}`, [], {}), at = `${open ? 'open' : 'closed'}, ${gap} ms after, the line ${line}`;
+    try {
+      await run.start();
+      const ana = run.people.get('Ana').page, rui = run.people.get('Rui').page;
+      if (open) await run.go(() => run.editorOn({ page: ana }, A));
+      else for (const d of [...ana.docs()]) await run.go(() => ana.m.documents.closeDoc(d));
+      const e = await run.go(() => run.editorOn({ page: rui }, A));
+      await run.go(null, 2500);
+      e.editor.type(0, 0, 'RUIKEY ');
+      const renamed = rui.api.renameFile(PROJECT, A, B).catch(() => {});
+      await run.go(null, gap);
+      await run.go(async () => run.world.write(A, (await run.world.disk())[A].replace(line, 'GITKEY')));
+      await run.go(() => renamed); await run.go(null, 15000);
+      const disk = Object.entries(await run.world.disk()).filter(([f]) => /notes/i.test(f));
+      const warned = ana.said.filter(s => /^WARNING/.test(s.text) && !/was changed by an editor/.test(s.text)).map(s => s.text);
+      if (line === 'end') { assert.deepEqual(disk, [[A, 'RUIKEY notes\nhere\nGITKEY\n']], at); assert.deepEqual(warned, [], at); } else {
+        assert.deepEqual(disk, [[A, 'GITKEY\nhere\nend\n'], ['notes.late.txt', 'RUIKEY notes\nhere\nend\n']], at);
+        assert.deepEqual(warned, [`WARNING: ${A}: an editor's change, in the same lines as another program's, is kept in notes.late.txt.`], at);
+      }
+      assert.deepEqual(run.world.faults, [], at);
+    } finally { run.world.close(); }
+  }
+});

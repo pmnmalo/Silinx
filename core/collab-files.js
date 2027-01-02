@@ -11,7 +11,7 @@
 // What the owner never takes: a new file over one of its folder's that is not shared (too large, unreadable), a change of
 // such a file (core/collab-shared.js: a text's and a drawing's one rule), a change of
 // a file an editor does not change as text (a drawing's generated HDL, a drawing edited live), what the gate refuses.
-import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, descriptionText, editKey, baseKey, shareable, FILE_MAX } from './collab-doc.js';
+import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, descriptionText, editKey, baseKey, shareable, FILE_MAX, moveFile } from './collab-doc.js';
 import { liveDrawing, VIEW_RE, drawingText } from './drawing-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel, putDrawing, sameDrawing } from './collab-model.js';
@@ -217,7 +217,7 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
  *  caller publishes the project again from the disk), gone (when there are: paths changed that the disk no longer has: published again
  *  too, core/collab-late.js putting the change where the file is now), apart (when there are: the files made of the changes in
  *  the same lines as another program's, core/collab-disk.js), held (when there are: left to the owner's choice), refused (the gate refused one) }. */
-export async function applyEdits(doc, { changes = [], renames = [], project = false, description = null, proposals = null }, store, { generated = new Set(), warn = () => {}, wrote = () => {}, over = () => {} } = {}) {
+export async function applyEdits(doc, { changes = [], renames = [], project = false, description = null, proposals = null }, store, { generated = new Set(), warn = () => {}, wrote = () => {}, over = () => {}, respelled = () => {} } = {}) {
   const out = { written: [], removed: [], project: false, undone: [], refused: false };
   let disk = await store.read();
   const onDisk = new Set(disk.fileTree || []);
@@ -286,8 +286,11 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     // (a drawing whose HDL would be made over a file that is not shared)
     const why = whyNotWritten(doc, path, text, { files: onDisk, was: diskText(doc, path) });
     if (why) { warn(`${c.path}: an editor's change not written: ${why}`); out.refused = true; continue; }
+    // (under another spelling: back under the disk's in the document, then a change of it as any other, #12255)
+    const back = !!same && !!store.text && docFile(doc, same) === null;
+    if (back) { moveFile(doc, c.path, same); respelled(same); kept.add(same); (out.gone ||= []).push(c.path); }
     // (#9516: a file of the disk that another program changed, Git's pull, and the document has not yet: never written over)
-    if (c.kind === 'changed' && !same && store.text) {
+    if ((back || (c.kind === 'changed' && !same)) && store.text) {
       try {
         const r = await overDisk(doc, path, store, { warn, has: p => onDisk.has(p) || docFile(doc, p) !== null });
         if (r.gone) (out.gone ||= []).push(path);
