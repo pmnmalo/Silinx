@@ -164,6 +164,45 @@ for (const early of [400, 240, 80, -400]) test(`a drawing the owner opens ${Math
   } finally { run.world.close(); }
 });
 
+test('what the owner types or draws as an editor\'s rename or deletion of the file reaches them, at any moment of it, is in the renamed file or kept beside it, once (#12287)', async () => {
+  for (const how of ['rename', 'deletion']) for (const kind of ['text', 'drawing']) for (const gap of how === 'rename' ? [-200, 100, 300, 500, 700, 900, 1500] : [15, 80]) {
+    const run = new Run(`own${how}${kind}${gap}`, [], {}), at = `${how}, ${kind}, ${gap} ms after`;
+    const A = kind === 'text' ? 'notes.txt' : 'src/m.fsm.json', B = how === 'deletion' ? (kind === 'text' ? 'notes.late.txt' : 'src/m.late.fsm.json') : kind === 'text' ? 'third.txt' : 'src/third.fsm.json';
+    try {
+      await run.start();
+      const ana = run.people.get('Ana').page, rui = run.people.get('Rui').page;
+      const on = async page => (await run.go(() => run.editorOn({ page }, A)), page.docs().find(d => d.path === A));
+      const mine = await on(ana), theirs = await on(rui);
+      await run.go(null, 2500);
+      const change = (page, d, mark, n) => {
+        if (kind === 'text') { d.editor.type(6, 6, `${mark} `); return; }
+        const ed = page.m['collab-editor'].editorOf(d), m = ed.current();
+        m.states[n].name = mark;
+        ed.commit(m);
+      };
+      const own = () => change(ana, mine, 'OWNERKEY', 0);
+      if (gap < 0) { own(); await run.go(null, -gap); }
+      if (how === 'rename') change(rui, theirs, 'RUIKEY', 1);
+      const renamed = how === 'rename' ? rui.api.renameFile('lab', A, B) : rui.api.deleteFile('lab', A);
+      // (a deletion's moments: from the one it reaches the owner's page)
+      for (let k = 0; how === 'deletion' && k < 2000 && ana.doc().getMap('files').has(A); k++) await run.go(null, 2);
+      if (gap >= 0) { await run.go(null, gap); own(); }
+      await run.go(() => renamed);
+      await run.go(null, 20000);
+      const disk = await run.world.disk();
+      assert.deepEqual([A in disk, B in disk], [false, true], at);
+      // (a drawing's, both of one thing: kept beside it, and said)
+      const has = w => Object.keys(disk).filter(f => /^(notes|third|src\/(m|third))\.(late\.)?(txt|fsm\.json)$/.test(f) && disk[f].includes(w));
+      for (const w of how === 'rename' ? ['OWNERKEY', 'RUIKEY'] : ['OWNERKEY']) {
+        const where = has(w), late = 'src/m.late.fsm.json';
+        assert.ok(where.includes(B) || (kind === 'drawing' && where.includes(late) && ana.said.some(l => l.text.includes(`kept in ${late}`))), `${w}, ${at}: in ${where.join(', ') || 'no file'}`);
+        if (kind === 'text') assert.equal(disk[B].split(w).length, 2, `${w}, ${at}: once`);
+      }
+      assert.deepEqual(run.world.faults, [], at);
+    } finally { run.world.close(); }
+  }
+});
+
 const TWO = (from, a, b) => `WARNING: ${from} was renamed by two people at once and is two files now: ${a} and ${b}. Delete the one that is not wanted: an HDL module in both is in the project twice.`;
 const twoFiles = (r, who) => r.said[who].map(l => l.text).filter(t => t.includes('renamed by two people'));
 test('a file the owner and an editor rename at once is two files, and everyone is told once, with both names (#12286)', async () => {

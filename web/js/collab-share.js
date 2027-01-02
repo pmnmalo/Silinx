@@ -382,8 +382,8 @@ const openWent = (late, path) => {
     if (!t && !e) return;
     // (one that no longer follows the shared file, or did not yet: what it has of its own, from there on, #12287)
     const now = t ? t.getValue() : drawingText(path, modelOf(e));
-    const from = d.followed ?? d.editor?.cleanText() ?? d.had ?? null;
-    late.typed(path, now, null, d.liveBound ? null : typeof from === 'string' || !from ? from : drawingText(path, from));
+    const from = d.followed ?? (d.liveBound ? null : d.editor?.cleanText() ?? d.had ?? null);
+    late.typed(path, now, null, typeof from === 'string' || !from ? from : drawingText(path, from));
     d.followed = now;
   } }; d.save = null; clearTimeout(d._autosave); }
 };
