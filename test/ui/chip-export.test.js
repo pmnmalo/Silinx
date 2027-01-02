@@ -73,6 +73,30 @@ uiTest('#11128 Export Project\'s LibreLane (chip): its fields, a refused design,
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 90000 });
 
+uiTest('#12265 Export Project\'s Tiny Tapeout (chip), a reset whose level its name does not suggest: its pin asked for, each time; the .zip', E, async (page) => {
+  await makeProject(env, { name: 'TinyLow', top: 'cnt', files: { [FILE]: 'module cnt (input clk, input reset, input d, output reg q);\n  always @(posedge clk) if (!reset) q <= 0; else q <= d;\nendmodule\n' } });
+  await page.openProject('TinyLow');
+  const go = async () => { await open(page); await page.click('.dlg-overlay input[data-field=software-tinytapeout]'); await page.dialogButton('Export'); await page.waitDialog('Tiny Tapeout Project', { timeout: 30000 }); };
+  const set = (name, v) => page.eval((n, x) => { const i = document.querySelector(`.dlg-overlay [data-field="tt-${n}"]`); i.value = x; i.dispatchEvent(new Event(i.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, name, v);
+  const pin = () => page.eval(() => { const s = document.querySelector('.dlg-overlay [data-field="tt-pin-reset"]'); return [s.value, s.selectedOptions[0].textContent]; });
+  for (const times of [1, 2]) {
+    await go();
+    assert.deepEqual(await pin(), ['', 'Choose…'], `asked, time ${times}`);
+    for (const [k, v] of [['title', 'A register'], ['author', 'A Student'], ['description', 'It follows']]) await set(k, v);
+    await page.dialogButton('Export');
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .verify-error').textContent), /^Choose the pin of reset: the design shows a reset active low, its name suggests active high\./);
+    if (times === 2) break;
+    await set('pin-reset', 'rst_n');
+    await page.dialogButton('Export');
+    const zip = await waitDownload(page, 'cnt-tinytapeout.zip', 30000);
+    const entries = await readZip(new Uint8Array(await fs.readFile(zip)), { inflate: d => zlib.inflateRawSync(d) });
+    assert.match(textOf(entries.find(e => e.path === 'src/project.v')), /\.reset\(reset_n\)/);
+    await page.waitConsole(/Port <reset> is a reset active low: at that level it sets registers that it does not set at the other\./);
+  }
+  await page.dialogButton('Cancel');
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 90000 });
+
 uiTest('#11128 Export Project in a project with no HDL module: LibreLane (chip) disabled, its reason its tip', E, async (page) => {
   await makeProject(env, { name: 'ChipNone', start: 'circuit', files: {} });
   await page.openProject('ChipNone');

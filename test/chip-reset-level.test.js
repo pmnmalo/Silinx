@@ -31,13 +31,15 @@ endmodule
   return out;
 }
 
-test('#12265 #12271 designs at random: an accepted one\'s reset is at its level, or its level is said to be a doubt', () => {
+test('#12265 #12271 designs at random: an accepted one\'s reset is at its level, or its level is asked for or said to be a guess', () => {
   const count = { right: 0, doubt: 0, refused: 0 };
   for (const { high, text } of designs(2027, 500)) {
     const r = chipRun([{ path: 'm.v', lang: 'verilog', text }], 'm', { export: { kind: 'tinytapeout', period: 20 } });
     if (!r.plan) { count.refused++; continue; }
-    const { warnings } = projectOf(r.plan, { title: 'A', author: 'B', description: 'C' }), doubt = warnings.some(w => w.includes('which the design does not show'));
-    if (!doubt) assert.equal(defaultPins(r.plan).pins.rst, high ? '!rst_n' : 'rst_n', text);
+    const { pins, ask } = defaultPins(r.plan), shown = [...r.plan.resets, ...r.plan.levels].filter(x => x.sure !== false), doubt = !shown.length;
+    // (an active-low rst is asked about, with the level the design shows; not shown, it is its name's, active high)
+    if (!doubt) assert.deepEqual([shown.map(x => x.name), pins.rst, ask.map(x => x.high)], [['rst'], high ? '!rst_n' : undefined, high ? [] : [false]], text);
+    else assert.match(projectOf(r.plan, { title: 'A', author: 'B', description: 'C' }).warnings.join(), /<rst> is taken as a reset active high, which the design does not show/);
     count[doubt ? 'doubt' : 'right']++;
   }
   // (a doubt said of every design would pass too)

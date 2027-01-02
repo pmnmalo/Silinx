@@ -3,7 +3,8 @@
 // every reset, and the files of Tiny Tapeout's own template (core/tiny-tapeout-template.js). Silinx submits nothing.
 //
 //   tinyTapeoutPlan({ design, ... }) (core/chip-export.js): what a design's project is made from, once it is checked; plain data
-//   defaultPins(plan) = { pins: { 'btn[0]': 'ui[0]', … } }, or { error } a design with more ports than there are pins
+//   defaultPins(plan) = { pins: { 'btn[0]': 'ui[0]', … }, ask: [{ name, high }] the resets with no default pin (the level the design shows, high, is
+//     not the one the name suggests: the user chooses, #12265) }, or { error } a design with more ports than there are pins
 //   projectOf(plan, { title, author, description, name, tiles, licence, pins }) = { errors: [message], notes: [message], warnings, files: [{ path, text }] }
 //     warnings: the notes that say what may not work
 //     name: the wrapper's module, tt_um_…; licence: LICENCES' id; pins: a bit of a port -> its pin (the default's for those left out)
@@ -31,25 +32,29 @@ export const bitsOf = plan => plan.ports.filter(p => p.name !== plan.clock).flat
 const RESET_NAME = /^(n_?)?a?(rst|reset|clr|clear)(_?n)?(_i)?$/i;
 /** What a reset's name says of its level: rst_n, resetn, nreset are active low. */
 const lowByName = n => /(_n|rstn|resetn|clrn)$|^n_?(rst|reset|clr)/i.test(n);
+/** The resets whose level the design shows. */
+const shownLevels = plan => [...plan.resets.filter(r => r.sure), ...plan.levels];
 /** The pins filled in order: the inputs on ui, the outputs on uo, what is left of each on uio; the resets the check found on
  *  rst_n. With none found (a design whose registers need no initial value), a one-bit input named as a reset, at the level the
- *  design shows (plan.levels, #12265), else its name's, which is a guess and is said. */
+ *  design shows (plan.levels, #12265), else its name's, which is a guess and is said. Where the two disagree, none: it is asked. One the check is not
+ *  sure of, and not named as a reset, may be data: on a pin as any other. */
 export function defaultPins(plan) {
-  const pins = {}, bits = bitsOf(plan), found = new Map(plan.resets.map(r => [r.name, r.high]));
+  const pins = {}, bits = bitsOf(plan), found = new Map(plan.resets.filter(r => r.sure || RESET_NAME.test(r.name)).map(r => [r.name, !r.sure && RESET_NAME.test(r.name) ? !lowByName(r.name) : r.high]));
+  const ask = shownLevels(plan).filter(r => RESET_NAME.test(r.name) && lowByName(r.name) === r.high);
   if (!found.size && plan.clock) for (const b of bits) if (b.dir === 'in' && b.port.bits.length === 1 && RESET_NAME.test(b.name)) found.set(b.name, plan.levels.find(l => l.name === b.name)?.high ?? !lowByName(b.name));
   const ins = bits.filter(b => b.dir === 'in' && !found.has(b.name)), outs = bits.filter(b => b.dir !== 'in');
   const spare = Math.max(0, ins.length - 8) + Math.max(0, outs.length - 8);
   if (spare > 8) return { error: `The design has ${ins.length} input bits and ${outs.length} output bits besides its clock and its reset: Tiny Tapeout has 8 input pins, 8 output pins and 8 of either.` };
-  for (const b of bits) if (found.has(b.name)) pins[b.name] = found.get(b.name) ? '!rst_n' : 'rst_n';
+  for (const b of bits) if (found.has(b.name) && !ask.some(r => r.name === b.name)) pins[b.name] = found.get(b.name) ? '!rst_n' : 'rst_n';
   const uio = [...UIO];
   ins.forEach((b, i) => { pins[b.name] = UI[i] ?? uio.shift(); });
   outs.forEach((b, i) => { pins[b.name] = UO[i] ?? uio.shift(); });
-  return { pins };
+  return { pins, ask };
 }
 
 const line = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 /** What is wrong with the fields, each with its message. */
-function wrong(plan, f, pins) {
+function wrong(plan, f, pins, ask) {
   const out = [];
   for (const k of ['title', 'author', 'description']) if (!line(f[k])) out.push(`Give the project's ${k}.`);
   if (!NAME.test(f.name)) out.push('The top module is named tt_um_ and letters, digits or _.');
@@ -60,8 +65,9 @@ function wrong(plan, f, pins) {
   const bits = bitsOf(plan), on = new Map();
   for (const n of Object.keys(f.pins || {})) if (!bits.some(b => b.name === n)) out.push(`The design has no port ${n} to place.`);
   for (const b of bits) {
-    const pin = pins[b.name];
-    if (!pinsFor(b.dir).includes(pin)) out.push(`${b.name} is an ${b.dir === 'in' ? 'input' : 'output'}: ${pin} is not a pin for it.`);
+    const pin = pins[b.name], asked = !pin && ask.find(r => r.name === b.name);
+    if (asked) out.push(`Choose the pin of ${b.name}: the design shows a reset active ${asked.high ? 'high' : 'low'}, its name suggests active ${asked.high ? 'low' : 'high'}. Active low, it goes on rst_n; active high, on rst_n, inverted. Connected wrongly, the design stays in reset for ever.`);
+    else if (!pinsFor(b.dir).includes(pin)) out.push(`${b.name} is an ${b.dir === 'in' ? 'input' : 'output'}: ${pin} is not a pin for it.`);
     else if (RESET_PINS.includes(pin)) { if (b.port.dir !== 'in') out.push(`${b.name} is not an input.`); }
     else if (on.has(pin)) out.push(`${on.get(pin)} and ${b.name} are both on ${pin}.`);
     else on.set(pin, b.name);
@@ -70,10 +76,10 @@ function wrong(plan, f, pins) {
 }
 
 /** The ports on the reset pin that may hold the chip in reset for ever, each with why: a level the design does not show, its name's or
- *  the check's guess; one it shows, against its name; the other one than it shows (a pin chosen by hand, or kept from another export). */
+ *  the check's guess; the other one than it shows (a pin chosen by hand, or kept from another export). */
 const doubtfulLevels = (plan, pins) => bitsOf(plan).filter(b => RESET_PINS.includes(pins[b.name])).flatMap(b => {
-  const high = pins[b.name] === '!rst_n', at = h => (h ? 'high' : 'low'), known = [...plan.resets.filter(r => r.sure), ...plan.levels].find(r => r.name === b.name);
-  const why = !known ? 'which the design does not show' : known.high !== high ? 'but the design shows the other level' : RESET_NAME.test(b.name) && lowByName(b.name) === high ? 'as the design shows, though its name suggests the other level' : null;
+  const high = pins[b.name] === '!rst_n', at = h => (h ? 'high' : 'low'), known = shownLevels(plan).find(r => r.name === b.name);
+  const why = !known ? 'which the design does not show' : known.high !== high ? 'but the design shows the other level' : null;
   return why ? [{ name: b.name, rest: `is taken as a reset active ${at(high)}, ${why}. If it is active ${at(!high)}, put it on ${high ? 'rst_n' : 'rst_n, inverted'}; if it is no reset, on another pin. Connected wrongly, the design stays in reset for ever.` }] : [];
 });
 
@@ -81,7 +87,7 @@ export function projectOf(plan, fields) {
   const f = { tiles: '1x1', licence: LICENCES[0].id, name: `tt_um_${plan.top}`, ...fields };
   const first = defaultPins(plan);
   if (first.error) return { errors: [first.error], notes: [], files: [] };
-  const pins = { ...first.pins, ...f.pins }, errors = wrong(plan, f, pins);
+  const pins = { ...first.pins, ...f.pins }, errors = wrong(plan, f, pins, first.ask);
   if (errors.length) return { errors, notes: [], files: [] };
   for (const k of ['title', 'author', 'description']) f[k] = line(f[k]);
   const foreign = plan.licences.filter(l => !isApache(l.licence)), apache = f.licence === 'apache-2.0' && !foreign.length;

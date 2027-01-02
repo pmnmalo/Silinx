@@ -83,5 +83,6 @@ Silinx submits nothing: unzip the project, put it in a GitHub repository of your
 - **It becomes public:** Tiny Tapeout publishes the designs it receives, and the licence you give it cannot be withdrawn.
 - **You write the datasheet**, `info.md` in its folder `docs`: Silinx leaves its three parts empty.
 - **Too many ports:** there are 8 input pins, 8 output pins and 8 that can be either. A display of four digits may not fit.
-- **The reset** of your design is on the pin `rst_n`, whatever its level. Silinx looks for the level in the design. When it is
-  not sure, or the level is not the one its name suggests, it says so: look in your source, since with the wrong level the chip never leaves its reset.
+- **The reset** of your design is on the pin `rst_n`, whatever its level. Silinx looks for the level in the design. When the
+  port's name suggests the other one, it asks you to choose the pin; when it is not sure, it says so. Look in your source: with the wrong level the chip
+  never leaves its reset.

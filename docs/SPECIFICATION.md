@@ -4373,9 +4373,11 @@ same with `flow: tinytapeout`.
     others changing at random, from several power-ups. The first clock cycle in which the two levels differ decides: the reset's has by then set all the
     registers that the other has. Later cycles do not count, since a design also sets registers by running (a one-shot timer that comes to rest), nor do
     registers that one level leaves as they are. The check's own search for a reset takes the same level. It is what the design suggests, not a proof.
-  - **A doubt is said**, in the README, the console and the MCP's answer, with the pin to choose instead: when the design does not show the level (the
-    name's, or the check's, is then taken); when it shows the one its name does not suggest; and when a port is put on the pin of the other level than it
-    shows. Check for a Chip says too when the reset it takes is not shown, and so does the LibreLane project's README.
+  - **The design and the name disagree** (an active-low `reset`, an active-high `rst_n`): neither is taken. The window leaves that port's pin to be chosen,
+    each time, and the MCP makes no file without it in `pins`, both saying what the design shows and what the name suggests.
+  - **The design does not show the level:** the name's is taken, and the README, the console and the MCP's answer say that it is a guess, and the pin to choose
+    instead. An input the check is not sure of, and not named as a reset, may be data: it is not put on `rst_n`. A port put by hand on the pin of the other
+    level than the design shows is said too. Check for a Chip says when the reset it takes is not shown, and so does the LibreLane project's README.
   - **Tiny Tapeout's pages do not say whether `rst_n` is in step with the clock, so this is Silinx's choice:** a button can drive it, so it is taken
     as coming at any time. It acts at once, and is released through two flip-flops, at the second clock edge after it rises, for synchronous and asynchronous resets alike.
 - **Initial values** of the registers are left out of the design's text, as a chip has none, and a constant is given in an `always_comb`: in

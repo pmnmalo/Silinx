@@ -30,7 +30,9 @@ export async function tinyTapeoutDialog(plan) {
   const choice = (name, options, value) => { const el = select(options, options.some(([v]) => v === value) ? value : options[0][0]); el.dataset.field = `tt-${name}`; return el; };
   const title = text('title', old.title), author = text('author', all.author), description = text('description', old.description), name = text('name', old.name ?? `tt_um_${plan.top}`, { spellcheck: 'false' });
   const tiles = choice('tiles', TILES.map(x => [x, x]), old.tiles), licence = choice('licence', LICENCES.map(l => [l.id, l.label]), all.licence);
-  const bits = bitsOf(plan), pins = new Map(bits.map(b => [b.name, choice(`pin-${b.name}`, pinsFor(b.dir).map(p => [p, PIN_LABEL[p] ?? p]), pinsFor(b.dir).includes(old.pins?.[b.name]) ? old.pins[b.name] : first.pins[b.name])]));
+  // (a reset to ask about has no pin at first, nor the one kept: chosen each time, #12265)
+  const bits = bitsOf(plan), asked = new Set(first.ask.map(r => r.name)), pins = new Map(bits.map(b => [b.name, choice(`pin-${b.name}`, [...(asked.has(b.name) ? [['', 'Choose…']] : []), ...pinsFor(b.dir).map(p => [p, PIN_LABEL[p] ?? p])],
+    asked.has(b.name) ? '' : pinsFor(b.dir).includes(old.pins?.[b.name]) ? old.pins[b.name] : first.pins[b.name])]));
   const row = (label, input) => { const [l, i] = field(label, input); l.dataset.noI18n = ''; return [l, i]; };
   let made = null;
   const values = () => ({ title: title.value, author: author.value, description: description.value, name: name.value.trim(), tiles: tiles.value, licence: licence.value, pins: Object.fromEntries([...pins].map(([b, el]) => [b, el.value])) });
