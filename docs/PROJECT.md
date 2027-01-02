@@ -2249,6 +2249,9 @@ What a build makes is not shared (the project's `build/`, a device's `<device>/b
   renamed, as any other.
 - **A page loaded again after its network went with no word** (#11997) waits for the relay to let its old connection go (a minute at most), says
   so, and comes back in.
+- **A page loaded again that the relay asks to wait** (#12213: many of one address starting at once, or too many joins of the project) tries again,
+  at times that grow and are spread so that a class does not come back all together, for five minutes at most, and says so. What its person had
+  changed is kept until it is in; not in by then, it is kept for the page's next load. Any other refusal (the project no longer shared) ends it at once.
 - **The owner's page loaded again** (#12008) loses nothing that is in the shared project: what the editors changed and was not on the owner's
   disk yet (a text, a drawing, a file created, renamed or deleted, the project's description) is taken up when it is back, before the disk
   is read, through the same checks. What the owner typed or drew in a shared document and had not saved is everyone's already: it is saved

@@ -13,8 +13,8 @@ import { EditorState, Transaction, Compartment, EditorSelection } from '@codemir
 import { history as undoHistory, undo, redo, undoDepth, redoDepth } from '@codemirror/commands';
 import { EditorView } from './view.mjs';
 import { browserStore, projectOps } from '../../web/js/project-store.js';
-import { collabRooms } from '../../core/collab-room.js';
-import { RELAY_LIMITS } from '../../server/collab-relay.js';
+import { collabRooms, fail } from '../../core/collab-room.js';
+import { RELAY_LIMITS, BUSY } from '../../server/collab-relay.js';
 import { ownTexts, textTag, rewriteOf } from '../../core/text-tag.js';
 import { revisionedSaves } from '../../core/project-desc-merge.js';
 
@@ -25,7 +25,7 @@ export { P as PROJECT };
 const delays = r => { const x = r(); return x < 0.75 ? 4 + r() * 70 : x < 0.95 ? 80 + r() * 500 : 600 + r() * 2500; };
 
 export class World {
-  constructor(seed, files, { json, wild = 1 } = {}) {
+  constructor(seed, files, { json, wild = 1, limits = {} } = {}) {
     this.seed = seed; this.wild = wild;
     this.pages = []; this.faults = []; this.notes = []; this.dialogs = []; this.external = [];
     this.storage = memStorage();
@@ -35,6 +35,8 @@ export class World {
     this.streams = new Map();
     this.sockets = 0;
     this.lost = 0;
+    this.limits = { ...RELAY_LIMITS, ...limits };
+    this.starting = 0; this.busy = 0; this.perAddress = Infinity;   // (the connections waiting for their first message, those refused, how many may wait)
   }
   /** A stream of random numbers of its own, the same whatever else the sequence holds. */
   rand(name) { if (!this.streams.has(name)) this.streams.set(name, rng(`${this.seed}/${name}`)); return this.streams.get(name); }
@@ -43,7 +45,7 @@ export class World {
 
   async open() {
     begin(this.seed);
-    this.relay = collabRooms({ limits: { ...RELAY_LIMITS } });
+    this.relay = collabRooms({ limits: this.limits });
     // (read once by each session: its sockets are its own page's, so that what still runs of a page loaded again opens none for the new one)
     const Socket = this.socketClass();
     Object.defineProperty(globalThis, 'WebSocket', { configurable: true, get: () => class extends Socket { static page = null; } });
@@ -104,7 +106,20 @@ export class World {
         up(() => {
           if (!page || page.offline || page.gone) { dead = true; pageEnd(1006, ''); return; }
           joined = true;
-          peer = world.relay.welcome(room, /share/.test(u.pathname) ? 'owner' : 'follower');
+          const role = /share/.test(u.pathname) ? 'owner' : 'follower';
+          // (the server's rule, server/collab-relay.js welcome: `perAddress` connections of one address at most wait for their first message;
+          // here everybody is at one)
+          if (role === 'follower' && world.starting >= world.perAddress) {
+            world.busy++; joined = false; peer = { message() {}, close() {} };
+            down(() => { this.readyState = 1; event('open'); });
+            fail(room, BUSY);
+            return;
+          }
+          const real = world.relay.welcome(room, role);
+          let first = role === 'follower';
+          const started = () => { if (first) { first = false; world.starting--; } };
+          if (first) world.starting++;
+          peer = { message: (...a) => { started(); return real.message(...a); }, close: () => { started(); return real.close(); } };
           down(() => { this.readyState = 1; event('open'); });
         });
         if (page?.offline) later(200, () => { dead = true; pageEnd(1006, ''); });

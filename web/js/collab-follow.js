@@ -44,6 +44,7 @@ import { keepWireStyles } from './collab-wire-view.js';
 import { TRACK_MS, soon, trackOnEvents } from '/core/collab-pace.js';
 import { collabLog } from './collab-log.js';
 import { followerRecord, restoredDoc } from '/core/collab-resume.js';
+import { askedAgain, askedWait } from '/core/collab-wire.js';
 import { keepOnReload, forgetRecord } from './collab-resume.js';
 import { docsState } from './state-docs.js';
 import { STUDENT_HASH, takeStudent } from './collab-class-tab.js';
@@ -121,13 +122,16 @@ async function joined(link, WS, name, sign, resumed, ms) {
   return session;
 }
 
+const ASKED_MS = 5 * 60_000;   // (how long a page loaded again tries while the relay asks it to, #12213: within its record's age)
 /** A follow resumed after its page was reloaded (#4850): the record taken back at start-up (collab-resume.js): the
  *  same link, the name given then, no dialog; the document as it was, its client id the same (an editor's changes
  *  neither lost nor sent twice); the project's name once it arrived as it is now (null: not resumed, said). */
 export async function resumeFollowing(rec) {
-  try { return await resumeIt(rec); } finally { forgetRecord(); }
+  // (the relay asking to try again all along: the record stays for the page's next load, #12213)
+  let kept = false;
+  try { return await resumeIt(rec, () => { kept = true; }); } finally { if (!kept) forgetRecord(); }
 }
-async function resumeIt(rec) {
+async function resumeIt(rec, keep) {
   const no = why => { collabLog(`WARNING: Following the shared project did not resume after the page was reloaded (${why}): open its link again.`, 'warn'); return null; };
   let link;
   try { link = parseFollowLink(rec.hash); } catch (e) { return no(e.message); }
@@ -137,15 +141,25 @@ async function resumeIt(rec) {
   let WS;
   if (link.via === 'host') { try { WS = await (await import('./collab-meet.js')).ownerFound(link, RESUME_MS); } catch (e) { return no(e.message); } }
   // (the relay may not have seen the page's old connection end yet: its client id still in the room, tried again)
-  let session = null, last = null, told = false, clock = rec.session.clock;
-  for (const t0 = Date.now(); !session && Date.now() - t0 < GONE_MS;) {
+  let session = null, last = null, told = false, asked = 0, clock = rec.session.clock;
+  for (const t0 = Date.now(); !session && Date.now() - t0 < (asked ? ASKED_MS : GONE_MS);) {
     try { session = await joined(link, WS, rec.name, rec.session.sign, { ...rec.session, clock, doc: restoredDoc(rec.session) }, RESUME_MS); } catch (e) {
       last = e;
       clock += 100;   // (its presence of this try is known there: the next one's is later, #12008)
+      if (askedAgain(e.message)) {
+        if (!asked) collabLog('Many are joining at once and the relay asks to wait: this page tries again until it is in the shared project (what you changed is kept)…', 'info');
+        await new Promise(r => setTimeout(r, askedWait(asked++)));
+        continue;
+      }
       if (!/has this client id|^the connection to the relay ended$/.test(e.message)) break;   // (or ended with it, #12008)
       if (Date.now() - t0 > 3000 && !told) { told = true; collabLog('The shared project resumes once its relay sees that the connection of the page before was lost (a minute at most)…', 'info'); }
       await new Promise(r => setTimeout(r, 500));
     }
+  }
+  if (!session && askedAgain(last?.message)) {
+    keep();
+    collabLog('WARNING: The relay asks to wait still: load this page again in a while to try again (what you changed is kept for a few minutes).', 'warn');
+    return null;
   }
   if (!session) return no(last?.message || 'the project did not arrive');
   return followed(session, { hash: rec.hash, link, name: rec.name, resumed: rec });

@@ -36,7 +36,7 @@
 // before the owner's page that hosts the room loaded again) goes no further after it: `keepSeen(room, [[session, n],
 // …])` after each edit it forwards (null once the room ended), given back as `seen` (a Map: room -> those) when the
 // rooms are made again.
-import { KIND, PROTOCOL, OLDER_PROTOCOL, NOT_SHARED, NOT_PROVEN, fromFrame, senderOf } from './collab-wire.js';
+import { KIND, PROTOCOL, OLDER_PROTOCOL, NOT_SHARED, NOT_PROVEN, JOINS_REFUSED, fromFrame, senderOf } from './collab-wire.js';
 import { b64url } from './collab-crypto.js';
 import { verifierOf, verifyFrame, editsSeen, PUB_RE } from './collab-sign.js';
 import { isList, checkList, editorKeys, verifyEdit } from './collab-editors.js';
@@ -57,7 +57,7 @@ export const READ_ONLY = 'read only: a follower cannot change the shared project
  *  (its connection closed, #4736). */
 export const EDITS_REFUSED = 'too many edits too fast, or not signed with the room\'s key: this connection is closed';
 /** A follower joining a room that more joins came to than its rate lets (#6933), as it is told. */
-export const JOINS_REFUSED = 'too many joins of this shared project at once: try again in a moment';
+export { JOINS_REFUSED };
 /** A follower of an older version joining a room whose editors the owner lists (#4745), as it is told. */
 export const NEWER_NEEDED = 'this shared project needs a newer Silinx: load the page again';
 

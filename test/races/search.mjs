@@ -81,7 +81,7 @@ export class Run {
   async start() {
     const { opts } = this, { files, json, kinds } = await fixture(this.setup, opts);
     this.base = files;
-    const w = this.world = new World(this.seed, files, { json });
+    const w = this.world = new World(this.seed, files, { json, limits: opts.limits });
     w.kinds = KINDS;
     this.kinds = kinds;
     await w.open();

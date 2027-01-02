@@ -122,3 +122,10 @@ test('a line whose reason has no Portuguese stays whole in English, never half o
   assert.equal(collabText('WARNING: Merge Contribution: x.bin: not merged (not a project file).'), 'WARNING: Juntar Contribuição: x.bin: não juntado (não é um ficheiro do projeto).');
   for (const x of ['Merge Contribution: a reason nobody translated.', 'Undo Merge: a reason nobody translated']) assert.equal(t(x), x);
 });
+
+test('#12213 a page loaded again that the relay asks to wait: what it says, in Portuguese', () => {
+  assert.deepEqual(['Many are joining at once and the relay asks to wait: this page tries again until it is in the shared project (what you changed is kept)…',
+    'WARNING: The relay asks to wait still: load this page again in a while to try again (what you changed is kept for a few minutes).'].map(collabText),
+  ['Estão a entrar muitos ao mesmo tempo e o retransmissor pede para esperar: esta página volta a tentar até entrar no projeto partilhado (o que alterou está guardado)…',
+    'WARNING: O retransmissor continua a pedir para esperar: carregue esta página de novo daqui a pouco para voltar a tentar (o que alterou fica guardado durante alguns minutos).']);
+});

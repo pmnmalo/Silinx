@@ -290,6 +290,9 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Try it (\S+): (.+)$/, (m, f, l) => `Experimentar ${f}: ${t(l)}`],
   // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
   [/^(\S+) saved\.$/, '$1 guardado.'],
+  // (a page loaded again that the relay asks to wait, #12213: web/js/collab-follow.js)
+  [/^Many are joining at once and the relay asks to wait: this page tries again until it is in the shared project \(what you changed is kept\)…$/, 'Estão a entrar muitos ao mesmo tempo e o retransmissor pede para esperar: esta página volta a tentar até entrar no projeto partilhado (o que alterou está guardado)…'],
+  [/^The relay asks to wait still: load this page again in a while to try again \(what you changed is kept for a few minutes\)\.$/, 'O retransmissor continua a pedir para esperar: carregue esta página de novo daqui a pouco para voltar a tentar (o que alterou fica guardado durante alguns minutos).'],
   // (what was changed in a shared project, not saved before the owner's page was loaded again, #12008: web/js/collab-share.js)
   [/^(\S.*): changed in the shared project and not saved before the page was loaded again: saved now\.$/, '$1: alterado no projeto partilhado e não guardado antes de a página ser carregada de novo: guardado agora.'],
   [/^(\S.*): changed before the page was loaded again, and not saved: (.+)\.$/, (m, p, why) => `${p}: alterado antes de a página ser carregada de novo, e não guardado: ${t(why)}.`],

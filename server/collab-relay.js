@@ -16,6 +16,7 @@
 // server's token, as an owner's) and /api/collab/meet/peer (a follower), each with its topic (`?topic=`).
 import { WebSocketServer } from 'ws';
 import { SUBPROTOCOL } from '../core/collab-client.js';
+import { BUSY } from '../core/collab-wire.js';
 import { collabRooms, fail, ROOM_LIMITS } from '../core/collab-room.js';
 import { collabMeetings, MEET_LIMITS, TOPIC_RE } from '../core/collab-meeting.js';
 
@@ -26,7 +27,7 @@ export { SUBPROTOCOL };
 // perAddress: those of one remote address, #6924)
 export const RELAY_LIMITS = Object.freeze({ ownerFrame: 16 << 20, followerFrame: 64 << 10, ...ROOM_LIMITS, ping: 30_000, grace: 120_000, waiting: 256, perAddress: 16 });
 /** What a connection is told when too many wait for their first message (#4736). */
-export const BUSY = 'this relay has too many connections starting: try again';
+export { BUSY };
 // the token an owner's upgrade carries in its subprotocols (`token.<token>`), or null
 const tokenOfUpgrade = req => String(req.headers['sec-websocket-protocol'] || '').split(',').map(s => s.trim()).find(s => s.startsWith('token.'))?.slice(6) || null;
 /** A request's remote address, an IPv4-mapped IPv6 one as its IPv4 (#6924). */
