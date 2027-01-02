@@ -951,8 +951,8 @@ export function lroot(L) {
 export function checkAssignable(E, target, value, loc) {
   if (target.konst || target.t.kind === 'class' || value.t.kind === 'class' || value.t.kind === 'null' || target.t.kind === 'vif' || value.t.kind === 'vif') svClasses(ElabError, loc).checkHandle(target.t, value.t, loc, target, E);   // (#8804)
   if (E.lang !== 'vhdl') return;
-  const tw = target.t.w, vw = value.t.w;
-  if (target.t.kind === 'logic' && value.t.kind === 'logic' && tw !== vw && !value.t.scalar && !target.t.scalar && value.k !== 'c' && !target.t.moving && !value.t.moving)   // (moving: no length known here, #10628)
+  const tw = target.t.w, vw = value.t.w, none = value.len?.lengths && !value.len.lengths.includes(tw);   // (none: of the few lengths a function's result can have, #10517)
+  if (target.t.kind === 'logic' && value.t.kind === 'logic' && tw !== vw && !value.t.scalar && !target.t.scalar && value.k !== 'c' && !target.t.moving && (!value.t.moving || none))   // (moving: no length known here, #10628)
     diag(E, `width mismatch: target is ${tw} bits, value is ${vw} bits`, loc, 'warning');
   elementsFit(target.t, value.t, 'the target', loc);   // (#11966)
 }

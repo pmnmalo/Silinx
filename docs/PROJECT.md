@@ -800,6 +800,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `to_integer` read it so. A rotation of one is refused, with its line. A function that takes a slice of its parameters'
   bounds (`return v(n downto 0)`) reads and writes it so, and its result has the length of what it returns (#10547); the
   result of one that writes a signal or an outer variable is compared by its value.
+  A function whose returned values have different lengths, constant ones (`if b then return "01"; end if; return "1000";`, #10517), gives each
+  its own, whatever its arguments: the result of a call whose arguments say which is a vector of that length, with its bounds; another's has
+  the length it has as it runs, can be rotated too, and warns of a width mismatch only where its target has none of these lengths. A `return` that a
+  constant condition (`v'length = 4`) never reaches does not count. One that calls itself has its turns' lengths, as below.
   A function or procedure given a value of a run-time length knows it (#10694): its parameter's `'length`, its bounds, its
   `'range`, its indexes and what is made of it are the slice's. In the synthesis a loop over them goes over every index the
   parameter can have, its body where the slice has it; a body that needs the length as a constant (a variable of

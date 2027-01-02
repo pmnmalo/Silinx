@@ -18,7 +18,7 @@ import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, elementsFit, ofParts, sameSize, settled, withBounds } from './elab-bounds.js';
 import { argumentType, boundType, enumOf, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
-import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
+import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, perLength, resultOf, resultType, returnsOf, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -144,16 +144,17 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     // value, or of a std_logic_vector in std_logic_signed, brings in its leftmost bit
     case 'shl': case 'shr': {
       if (!E.arith && !E.slvArith) throw new ElabError(`'${name}' is not declared`, loc);
-      const a = A(0), b = A(1), s = a.t.s || ((!!a.t.mark || openSigned(a)) && E.slvArith === 'signed'), t = { ...vecT(a.t.w, s), ...(a.t.mark ? { mark: a.t.mark } : {}) };
-      if (a.t.kind !== 'logic' || b.t.kind !== 'logic') throw new ElabError(`${name}: the value and the count are vectors`, loc);
-      if (hasLength(a) || hasLength(b)) noLength(name, loc);
+      const v = A(0), b = A(1), moved = a => { const s = a.t.s || ((!!a.t.mark || openSigned(a)) && E.slvArith === 'signed'), t = { ...vecT(a.t.w, s), ...(a.t.mark ? { mark: a.t.mark } : {}) };
       const x = s === !!a.t.s ? a : { k: 'conv', a, ext: s, t: vecT(a.t.w, s) };
       const r = fold({ k: 'bin', o: name === 'shl' ? '<<' : s ? '>>>' : '>>', a: x, b, t: { ...t, s }, moved: true });
-      return s === !!a.t.s ? r : slv(fold({ k: 'conv', a: r, ext: s, t: vecT(a.t.w, a.t.s) }));
+      return s === !!a.t.s ? r : slv(fold({ k: 'conv', a: r, ext: s, t: vecT(a.t.w, a.t.s) })); };
+      if (v.t.kind !== 'logic' || b.t.kind !== 'logic') throw new ElabError(`${name}: the value and the count are vectors`, loc);
+      if (hasLength(b) && !b.len?.lengths) noLength(name, loc);
+      return hasLength(v) ? perLength(v, moved, name, loc) : moved(v);
     }
     case 'shift_left': case 'shift_right': case 'rotate_left': case 'rotate_right': {
       const a = A(0), b = A(1);
-      if (hasLength(a) && /^rot/.test(name)) noLength(name, loc);
+      if (hasLength(a) && /^rot/.test(name)) return perLength(a, x => fold({ k: 'bin', o: name === 'rotate_left' ? 'rol' : 'ror', a: x, b, t: x.t, moved: true }), name, loc);
       const o = name === 'shift_left' ? '<<' : name === 'shift_right' ? (a.t.s ? '>>>' : '>>') : name === 'rotate_left' ? 'rol' : 'ror';
       return withLength(o, fold({ k: 'bin', o, a, b, t: a.t, moved: true }), loc);
     }
@@ -575,8 +576,7 @@ export function bindCall(E, entry, rawArgs, name, loc, expect = null) {
   // are assigned when it returns
   const outs = decl.params.map((p, k) => (p.dir === 'out' || p.dir === 'inout') && argExprs[k] && isLvalueExpr(argExprs[k]) ? bindLvalue(E, argExprs[k], loc) : null);
   if (outs.some(Boolean)) return { k: 'call', fn, args, t: resultType(fn, args), outTargets: outs, loc };
-  const len = fn.lengthFn && fold({ k: 'call', fn: fn.lengthFn, args, t: INT });   // (its result's length, #10547)
-  return fold({ k: 'call', fn, args, t: resultType(fn, args), ...(len && { len }) });
+  return resultOf(fn, args);
 }
 
 // a VHDL function's call with an actual of a run-time length, which its parameter knows (#10694)
@@ -586,8 +586,7 @@ function withLengthsOf(E, entry, args, loc) {
   const call = ({ fn, args: as }) => {
     if (decl.kind === 'task' || !fn.retT) throw new ElabError(`'${decl.name}' is a procedure/task, not a function`, loc);
     const own = as.map((a, k) => turnTo(a, fn.params[k]?.t));
-    const len = fn.lengthFn && fold({ k: 'call', fn: fn.lengthFn, args: own, t: INT });
-    return fold({ k: 'call', fn, args: own, t: resultType(fn, own), ...(len && { len }) });
+    return resultOf(fn, own);
   };
   return bound.lengths ? chooseLength(bound, call) : call(bound);
 }
@@ -725,7 +724,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
       if (retOpen) {
         // unconstrained return type (VHDL): the width of the returned values, when they agree, with the declared type's sign and mark (#9955)
         const ws = new Set();
-        walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) open.push(x.value), ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
+        for (const v of returnsOf(fn.body, fn.recursive || FE.turn)) open.push(v), ws.add(v.t.kind === 'logic' ? v.t.w : -1);
         // (its calls of itself had the provisional width)
         if (fn.recursive && (ws.size > 1 || !ws.has(fn.retT.w))) fn.differs = true;
         if (ws.size === 1 && !ws.has(-1)) fn.retT = { ...vecT([...ws][0], !!FE.retArray.s), ...commonBounds(open.filter(x => x.fn !== fn)), ...markOf(open.some(x => x.t.moving) ? { moving: true } : FE.retArray) };
@@ -739,7 +738,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
         for (const x of rets) x.value = turnTo(x.value, fn.retT);
       }
       finishFn(fn, fb, fail);
-      if (open.some(hasLength) && open.every(x => x.t.kind === 'logic')) movingResult(fn, open, FE.retArray);
+      if (open.every(x => x.t.kind === 'logic') && (open.some(hasLength) || (!fn.recursive && !FE.turn && new Set(open.map(x => x.t.w)).size > 1))) movingResult(fn, open, FE.retArray);   // (values of two lengths too, #10517; one that calls itself has its turns', #10695)
     };
     if (callDepth > DEFER_DEPTH && DE.lang === 'verilog' && !sigActuals && !consts) {
       fn.pending = fn.impure = true;   // (folded by no constant expression while it waits)
