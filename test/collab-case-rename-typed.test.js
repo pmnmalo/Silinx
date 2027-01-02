@@ -83,7 +83,7 @@ test('#12255 another program changes the text as an editor renames it by its cas
       await run.go(async () => run.world.write(A, (await run.world.disk())[A].replace(line, 'GITKEY')));
       await run.go(() => renamed); await run.go(null, 15000);
       const disk = Object.entries(await run.world.disk()).filter(([f]) => /notes/i.test(f));
-      const warned = ana.said.filter(s => /^WARNING/.test(s.text) && !/was changed by an editor/.test(s.text)).map(s => s.text);
+      const warned = ana.said.filter(s => /^WARNING/.test(s.text) && s.text.includes(A)).map(s => s.text);
       if (line === 'end') { assert.deepEqual(disk, [[A, 'RUIKEY notes\nhere\nGITKEY\n']], at); assert.deepEqual(warned, [], at); } else {
         assert.deepEqual(disk, [[A, 'GITKEY\nhere\nend\n'], ['notes.late.txt', 'RUIKEY notes\nhere\nend\n']], at);
         assert.deepEqual(warned, [`WARNING: ${A}: an editor's change, in the same lines as another program's, is kept in notes.late.txt.`], at);

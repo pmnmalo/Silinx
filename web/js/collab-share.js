@@ -623,7 +623,7 @@ async function onEdits(s, ev) {
       if (now && docFile(s.doc, path) === null) moveFile(s.doc, now, path);
       d._went.typed(); d.editor?.markClean?.(); d.dirty = false; app.setDirty(d, false);
       s.queue.push({ changes: [{ path, kind: 'changed' }], project: false });
-      back(d);
+      d._went.spelled = true;   // (given back once written: a save on its way, older, is not made over it)
     }
   };
   const r = await applyEdits(s.doc, ev, store, { generated: new Set(Object.keys(designState.hdlToSch || {})), warn: text => collabLog(`WARNING: ${text}.`, 'warn'), wrote: s.late.written, over: s.late.typed, respelled: spelled });
@@ -636,8 +636,8 @@ async function onEdits(s, ev) {
   r.removed.push(...open.filter(c => !tree.includes(c.path) && docFile(s.doc, c.path) === null).map(c => c.path));
   const stay = ev.changes.filter(c => c.kind === 'deleted' && !r.removed.includes(c.path)).map(c => c.path);
   for (const d of docsState.docs) if (d._went && stay.includes(d.path)) {   // (not taken: the file stays, and what is not saved in it is saved as before)
-    if (respelled(s.doc, d.path)) spelled(d.path);
-    if (d._went) back(d);
+    if (d._went.spelled || respelled(s.doc, d.path)) spelled(d.path);   // (again: what was typed meanwhile)
+    back(d);
   }
   s.answered.add(ev);   // (made or not taken: no tab opened from here on is of it, openedLate)
   if (r.refused || r.undone.length) s.refused = new Set([...(s.refused || []), ...ev.changes.map(c => c.path).filter(p => !r.written.includes(p) && !r.held?.includes(p))]);   // (#9491: put back as the disk has them)
