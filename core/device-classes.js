@@ -82,10 +82,10 @@ export const DEVICE_CLASSES = {
       // (its C by Silinx's XC16, #11044; its drawings' C, #11169; no I²C bus of its board's)
       dspic33: { text: 'a dsPIC33', type: 'dsPIC33', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (XC16\'s)',
         builds: ['xc16'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header', ...CPU_DRAWINGS], imports: ['.c', '.h', '.hex', DRAWING] },
-      // (its C by GNU GCC in WebAssembly, #11103, or a .hex made elsewhere, XC32's, #5506; its drawings' C not made yet; its I²C modules not
+      // (its C and assembly, #12186, by GNU GCC in WebAssembly, #11103, or a .hex made elsewhere, XC32's, #5506; its drawings' C not made yet; its I²C modules not
       // in its engine yet)
       pic32: { text: 'a PIC32', type: 'PIC32', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (its Build\'s or XC32\'s)',
-        builds: ['pic32'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
+        builds: ['pic32'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly'], imports: [...GCC], exts: GNU_ASM },
       // (its C by Silinx's own compiler, #10325, or a .hex made elsewhere, XC8's, #5506; no SPI in its engine yet)
       pic16: { text: 'a PIC16', type: 'PIC16', buses: ['i2c'], firmware: 'firmware: a .hex of the project (its Build\'s or XC8\'s)',
         builds: ['pic16'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },

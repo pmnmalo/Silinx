@@ -157,7 +157,7 @@ export const TRY_IT_TOOLS = [
       ngspice: { type: 'boolean', description: 'A circuit\'s analog parts run by ngspice too.' },
       routine: STR('A program\'s routine label or function name.'),
       arguments: { type: 'array', items: { type: ['number', 'string'] }, description: 'A function\'s arguments: numbers (C), texts or numbers (.py).' },
-      registers: { type: 'object', description: 'A routine\'s input registers: { r24: 200 } (AVR), { W0: 5 } (PIC24), { R12: 5 } (MSP430), { r0: 5 } (STM32).' },
+      registers: { type: 'object', description: 'A routine\'s input registers: { r24: 200 } (AVR), { W0: 5 } (PIC24), { R12: 5 } (MSP430), { r0: 5 } (STM32), { a0: 5 } (PIC32).' },
       max_cycles: { type: 'integer', description: `Most cycles (default ${TRY_CYCLES}).` },
       max_ms: { type: 'integer', description: `A .py function's most ms (default ${TRY_PY_MS}).` },
       controls: { type: 'array', items: { type: 'object' }, description: '[{ node, control (btn0, sw3, S1, U1 °C, R6 0-1, D2 0|1|z, micro:bit ACCEL_X mg, MAG_X nT, SHAKE, LOGO, LIGHT, SOUND, TEMP; FPGA\'s rot: value detents; rx: value a line, baud; power: on; xadc: input temp|vp|vaux6, value), on | value, at_ns }].' },

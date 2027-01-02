@@ -39,6 +39,12 @@ const STM32 = {
   flags: ['N', 'Z', 'C', 'V'],   // (xPSR's bits 31..28)
 };
 
+// a PIC32's (#12186): its registers by their o32 names, no flags (a MIPS has none); its program built by GNU as and ld
+// (core/try-asm-pic32.js), its RAM the chip's
+export const PIC32_REGS = { v0: 2, v1: 3, a0: 4, a1: 5, a2: 6, a3: 7, t0: 8, t1: 9, t2: 10, t3: 11, t4: 12, t5: 13, t6: 14, t7: 15, t8: 24, t9: 25,
+  s0: 16, s1: 17, s2: 18, s3: 19, s4: 20, s5: 21, s6: 22, s7: 23 };
+const PIC32 = { regs: Object.keys(PIC32_REGS), max: 0xffffffff, digits: 8, example: 'a0=5 a1=0x1F', flags: [] };
+
 /** The routine `label` of the assembly program `source` (`file` its name) of a processor board `board` called with the
  *  registers `regs` ({ r16: 5 } | { W0: 5 } | { R12: 5 } | an STM32's { r0: 5 }, any case): { label, cycles, returned, regs: { name: [before,
  *  after] }, changed (registers), flags: { name: 0 | 1 }, memory: [{ addr, name, before, after }], pins: [{ pin, before,
@@ -47,7 +53,7 @@ const STM32 = {
 export async function tryRoutine({ board, source, file = '', label, regs = {}, maxCycles = TRY_CYCLES, build }) {
   const b = mcuBoard(board);
   const cpu = CPUS[b?.arch];
-  if (!cpu) return { error: `a routine is tried on an Arduino's, a PIC24's, an MSP430's or an STM32's assembly program (not ${board})` };
+  if (!cpu) return { error: `a routine is tried on an Arduino's, a PIC24's, an MSP430's, an STM32's or a PIC32's assembly program (not ${board})` };
   const spec = cpu.spec, given = {};
   for (const [k, v] of Object.entries(regs)) {
     const n = spec.regs.find(x => x.toLowerCase() === k.toLowerCase());
@@ -73,7 +79,7 @@ const codeLabels = r => { const data = new Set((r.data ?? []).map(v => v.name));
 /** The routines Try it offers in the assembly program `source` of the board `board`: its code labels, or { error }. */
 export async function routinesOf(board, source, file = '') {
   const cpu = CPUS[mcuBoard(board)?.arch];
-  if (!cpu) return { error: `not an Arduino's, a PIC24's, an MSP430's or an STM32's (${board})` };
+  if (!cpu) return { error: `not an Arduino's, a PIC24's, an MSP430's, an STM32's or a PIC32's (${board})` };
   const r = await cpu.program(source, file, { device: mcuBoard(board).chip, board: mcuBoard(board) });
   return r.error ? r : { routines: codeLabels(r), registers: cpu.spec.regs, example: cpu.spec.example };
 }
@@ -82,8 +88,9 @@ export async function routinesOf(board, source, file = '') {
 export function parseRegisters(text) {
   const regs = {};
   for (const part of String(text ?? '').split(/[\s,;]+/).filter(Boolean)) {
-    const m = /^([rRwW]\d{1,2})=(0x[0-9a-f]+|0b[01]+|\d+)$/i.exec(part);
+    const m = /^([rRwW]\d{1,2}|[vatsVATS]\d)=(0x[0-9a-f]+|0b[01]+|\d+)$/i.exec(part);
     if (!m) return { error: `${part}: a register and its value (r24=200, W0=0x1F)` };
+    if (/^[vats]/i.test(m[1])) { regs[m[1].toLowerCase()] = Number(m[2]); continue; }   // (a PIC32's, #12186)
     regs[m[1][0] === 'r' || m[1][0] === 'R' ? `r${m[1].slice(1)}` : `W${m[1].slice(1)}`] = Number(m[2]);
   }
   return { regs };
@@ -184,7 +191,7 @@ function tryLines(label, run, w, data = []) {
   return [
     run.returned ? `${label} returned after ${run.cycles} cycle(s).` : `${label} did not return within ${run.cycles} cycles: stopped.`,
     `Registers changed: ${changed.map(([n, [a, b]]) => `${n} ${hex(a, w)} → ${hex(b, w)}`).join(', ') || 'none'}.`,
-    `Flags: ${Object.entries(run.flags).map(([f, v]) => `${f}=${v}`).join(' ')}.`,
+    ...(Object.keys(run.flags).length ? [`Flags: ${Object.entries(run.flags).map(([f, v]) => `${f}=${v}`).join(' ')}.`] : []),
     `Memory changed: ${run.memory.map(x => `${named(x.addr)} ${hex(x.before, 2)} → ${hex(x.after, 2)}`).join(', ') || 'none'}.`,
     `Pins changed: ${run.pins.map(p => `${p.pin} ${lv(p.before)} → ${lv(p.after)}`).join(', ') || 'none'}.`,
   ];
@@ -195,6 +202,7 @@ const CPUS = {
   avr: { spec: AVR, program: avrProgram, call: callAvr }, pic24: { spec: PIC24, program: pic24Program, call: callPic24 },
   msp430: { spec: MSP430, program: async (...a) => (await import('./try-asm-msp430.js')).msp430Program(...a), call: async (...a) => (await import('./try-asm-msp430.js')).callMsp430(...a) },
   stm32: { spec: STM32, program: async (...a) => (await import('./try-asm-stm32.js')).stm32AsmProgram(...a), call: async (...a) => (await import('./try-asm-stm32.js')).callStm32(...a) },
+  pic32: { spec: PIC32, program: async (...a) => (await import('./try-asm-pic32.js')).pic32AsmProgram(...a), call: async (...a) => (await import('./try-asm-pic32.js')).callPic32(...a) },
   // (an Arduino Uno R4's, #10124: a Cortex-M4 too, its program by clang, its SRAM at the same place)
   ra4m1: { spec: STM32, program: async (...a) => (await import('./try-asm-stm32.js')).stm32AsmProgram(...a), call: async (...a) => (await import('./try-asm-stm32.js')).callStm32(...a) },
 };

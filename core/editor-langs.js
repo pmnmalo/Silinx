@@ -21,6 +21,8 @@ export const EDITOR_LANGS = {
   'asm-pic24': { name: 'PIC24 Assembly', line: ';', block: null, indent: 2 },
   // (an MSP430 LaunchPad's, the GNU assembler's for the MSP430: msp430-elf-as, #6648)
   'asm-msp430': { name: 'MSP430 Assembly', line: ';', block: ['/*', '*/'], indent: 2 },
+  // (a PIC32's, the GNU assembler's for MIPS, #12186)
+  'asm-mips': { name: 'PIC32 Assembly', line: '#', block: ['/*', '*/'], indent: 2 },
   // (a Zynq PS's, the GNU assembler's for ARM)
   'asm-arm': { name: 'ARM Assembly', line: '@', block: ['/*', '*/'], indent: 2 },
   python: { name: 'Python', line: '#', block: null, indent: 4 },
@@ -61,6 +63,7 @@ export function editorLangOf(path, { cpu = null } = {}) {
   if (!lang.startsWith('asm-')) return lang;
   if (cpu === 'pic24') return 'asm-pic24';
   if (cpu === 'msp430') return /\.asm$/i.test(p) ? 'text' : 'asm-msp430';   // (#6648)
+  if (cpu === 'pic32') return /\.asm$/i.test(p) ? 'text' : 'asm-mips';   // (#12186)
   if (cpu === 'ps' || cpu === 'stm32' || cpu === 'ra4m1') return /\.asm$/i.test(p) ? 'text' : 'asm-arm';   // (an STM32's GNU as Thumb, #6647)
   if (cpu === 'avr') return /\.asm$/i.test(p) ? 'asm-avr' : /\.S$/.test(p) ? 'asm-avr-gnu' : 'text';   // (a .s: not compiled, #6094)
   return lang;

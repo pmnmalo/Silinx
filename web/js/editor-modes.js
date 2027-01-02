@@ -19,7 +19,9 @@ const stream = (lang, mode) => StreamLanguage.define({ ...mode, name: lang, lang
 // ------------------------------------------------------------------ assembly
 // One statement a line: a label (name:), its mnemonic (the statement's first word: a keyword), its operands (registers,
 // numbers, names), ';' comments; a GNU assembler's .S its /* */ and // comments and its preprocessor's # lines too.
-function asmMode({ registers, gnu = false }) {
+// (where # is a comment too, MIPS's: the preprocessor's own words alone, #12186)
+const CPP_LINE = /^#\s*(include|define|undef|if|ifdef|ifndef|elif|else|endif|error|warning|pragma|line)\b/;
+function asmMode({ registers, gnu = false, comment = ';' }) {
   return {
     startState: () => ({ block: false, op: false }),
     token(stream, st) {
@@ -30,11 +32,14 @@ function asmMode({ registers, gnu = false }) {
         return 'comment';
       }
       if (stream.eatSpace()) return null;
-      if (stream.match(';') || (gnu && stream.match('//'))) { stream.skipToEnd(); return 'comment'; }
-      if (gnu && stream.sol() && stream.match(/^#\s*\w+/)) return 'meta';
+      if ((comment === ';' && stream.match(';')) || (gnu && stream.match('//'))) { stream.skipToEnd(); return 'comment'; }
+      if (gnu && stream.sol() && stream.match(comment === '#' ? CPP_LINE : /^#\s*\w+/)) return 'meta';
+      if (comment === '#' && stream.match(comment)) { stream.skipToEnd(); return 'comment'; }
+      if (comment === '#' && stream.match(';')) { st.op = false; return null; }   // (MIPS's: the next statement)
       if (stream.match(/^"(?:[^"\\]|\\.)*"?/) || stream.match(/^'(?:[^'\\]|\\.)'/)) return 'string';
       if (!st.op && stream.match(/^[A-Za-z_.$][\w.$]*:/)) return 'def';
       if (stream.match(/^\.[A-Za-z_]\w*/)) { st.op = true; return 'meta'; }
+      if (comment === '#' && stream.match(registers)) return 'builtin';   // ($4: a register, not a number)
       if (stream.match(/^(0x[\da-f_]+|0b[01_]+|\$[\da-f]+|\d+(\.\d+)?)\b/i)) return 'number';
       if (stream.match(registers)) return 'builtin';
       if (stream.match(/^[A-Za-z_][\w.]*/)) { if (st.op) return null; st.op = true; return 'keyword'; }
@@ -47,6 +52,8 @@ const AVR_REGS = /^(r(3[01]|[12]?\d)|[XYZ][LH]?|SREG|SP[LH]?)\b/i;
 const PIC24_REGS = /^(W(1[0-5]|\d)|WREG|SP|SR|PC)\b/i;
 // (an MSP430's: R0..R15, PC, SP, SR, CG, #6648)
 const MSP430_REGS = /^(R(1[0-5]|\d)|PC|SP|SR|CG)\b/i;
+// (a PIC32's: $0..$31 and their o32 names, #12186)
+const MIPS_REGS = /^\$(zero|at|v[01]|a[0-3]|t\d|s[0-8]|k[01]|gp|sp|fp|ra|[12]?\d|3[01])\b/;
 
 // ------------------------------------------------------------------ constraints
 // A line's command (its keywords), its options (-name) and properties (NAME=), its strings, numbers and comments.
@@ -102,6 +109,7 @@ const LOADERS = {
   'asm-avr-gnu': async () => stream('asm-avr-gnu', asmMode({ registers: AVR_REGS, gnu: true })),
   'asm-pic24': async () => stream('asm-pic24', asmMode({ registers: PIC24_REGS })),
   'asm-msp430': async () => stream('asm-msp430', asmMode({ registers: MSP430_REGS, gnu: true })),
+  'asm-mips': async () => stream('asm-mips', asmMode({ registers: MIPS_REGS, gnu: true, comment: '#' })),
   ...Object.fromEntries(Object.entries(CONSTRAINTS).map(([k, m]) => [k, async () => stream(k, constraintsMode(m))])),
   csv: async () => stream('csv', csvMode),
 };

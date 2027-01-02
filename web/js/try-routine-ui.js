@@ -183,6 +183,24 @@ const MSP430_ASM = {
   },
 };
 
+// a PIC32's assembly (#12186): as an MSP430's, its program built by @silinx/mips-gcc in the page's worker
+const PIC32_ASM = {
+  title: ASM.title,
+  list: ASM.list,
+  async call(d, node, path, name, text) {
+    const p = parseRegisters(text);
+    if (p.error) return p;
+    const { nodePic32 } = await import('/core/bench-plan.js'), { buildPic32Asm } = await import('/core/try-asm-pic32.js');
+    const prog = nodePic32(node, filesState.diskTree || filesState.fileTree || []);
+    if (prog.error) return prog;
+    const files = {}, source = d.editor.getValue();
+    for (const f of prog.sources) files[relInNode(f, node.id)] = f === path ? source : await api.readFile(S.project.name, f);
+    const { browserMipsGcc } = await import('./mips-gcc-browser.js'), gcc = browserMipsGcc({ log: l => uiLog(l) });
+    uiLog(`Try it ${path}: ${name} built by mipsel-elf-gcc…`);
+    return tryRoutine({ board: node.board, source, file: path, label: name, regs: p.regs, build: () => buildPic32Asm(gcc, { files, device: prog.device, file: relInNode(path, node.id), label: name }) });
+  },
+};
+
 // a MicroPython file's: its functions, their arguments (Python's), one called on its node as Simulate runs it
 const PY = {
   title: ['The function called: one of this file\'s', 'Its arguments, as Python\'s, separated by commas', 'Call the function on its device, as Simulate runs it'],
@@ -211,7 +229,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor's folder`); return; }
   const build = mcuBoard(node.board)?.build;
-  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' || build === 'ra4m1' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isXc16(node) ? PIC24_C : build === 'stm32' || build === 'ra4m1' ? STM32_C : build === 'rp2040' ? RP2040_C : build === 'esp32c3' ? ESP32C3_C : build === 'msp430' ? MSP430_C : C;
+  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'pic32' ? PIC32_ASM : build === 'stm32' || build === 'ra4m1' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isXc16(node) ? PIC24_C : build === 'stm32' || build === 'ra4m1' ? STM32_C : build === 'rp2040' ? RP2040_C : build === 'esp32c3' ? ESP32C3_C : build === 'msp430' ? MSP430_C : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });

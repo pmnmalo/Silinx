@@ -60,7 +60,7 @@ uiTest('#11103 the browser edition: a PIC32 board\'s project made, its C built i
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Mips' && !!document.querySelector('#hier .row'), [], { what: 'Mips open' });
   const good = await built(page, 'Build', 'completed successfully|Process failed');
-  assert.ok(good.includes(`pic32: its program (1 C file(s) of pic32/) for the PIC32MX360F512L (Explorer 16/32 (PIC32MX360F512L)), by Silinx's mipsel-elf-gcc 16.2.0 (GNU GCC in WebAssembly, @silinx/mips-gcc ${MIPS_GCC.version}).`), good.join('\n'));
+  assert.ok(good.includes(`pic32: its program (1 C and assembly file(s) of pic32/) for the PIC32MX360F512L (Explorer 16/32 (PIC32MX360F512L)), by Silinx's mipsel-elf-gcc 16.2.0 (GNU GCC in WebAssembly, @silinx/mips-gcc ${MIPS_GCC.version}).`), good.join('\n'));
   assert.ok(good.some((l) => /^pic32: its firmware pic32\/build\/pic32\.hex, \d+ bytes of the flash\.$/.test(l)), good.join('\n'));
   assert.deepEqual(good.filter((l) => /WARNING|ERROR/.test(l)), []);
   // Try it, on the bench
@@ -82,7 +82,7 @@ uiTest('#11103 the browser edition: a PIC32 board\'s project made, its C built i
   if (await page.eval(() => window.Silinx.project?.name !== 'Mips')) await page.eval(() => window.SilinxApp.openProject('Mips'));
   await page.waitFor(() => window.Silinx.project?.name === 'Mips', [], { what: 'Mips' });
   const pt = await built(page, 'Construir', 'bytes da flash|falhou');
-  assert.ok(pt.some((l) => l.startsWith('pic32: o seu programa (1 ficheiro(s) C de pic32/) para o PIC32MX360F512L')), pt.join('\n'));
+  assert.ok(pt.some((l) => l.startsWith('pic32: o seu programa (1 ficheiro(s) C e assembly de pic32/) para o PIC32MX360F512L')), pt.join('\n'));
   assert.deepEqual(pt.filter((l) => /WARNING|ERROR|AVISO|ERRO/.test(l)), []);
   await page.eval(() => localStorage.removeItem('silinx.lang'));
 }, { url: () => 'about:blank', timeout: 600000 });

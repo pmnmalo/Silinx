@@ -159,6 +159,7 @@ export function nodePic16(node, files) {
 // a PIC32 node's program (#11103: the Explorer 16/32 with its PIC32MX360F512L; MCU_BOARDS' build 'pic32'): the C and headers
 // of its folder (its build/ left out) built by @silinx/mips-gcc (core/pic32-device-build.js) into <id>/build/<id>.hex, or a
 // firmware given (XC32's)
+const PIC32_SOURCE = /\.(c|h|s)$/i;   // (a .S: preprocessed; #12186)
 /** Whether the node (a System's) is on a PIC32 board. */
 export const isPic32 = node => C_PROGRAMS[mcuBoard(node?.board)?.build] === nodePic32;
 
@@ -166,8 +167,8 @@ export const isPic32 = node => C_PROGRAMS[mcuBoard(node?.board)?.build] === node
  *  node's own .hex) } or { error }. */
 export function nodePic32(node, files) {
   if (!isPic32(node)) return { error: `${node?.id}: its board ${node?.board} is not a PIC32 board` };
-  const sources = files.filter(f => f.startsWith(`${node.id}/`) && C_SOURCE.test(f) && !f.startsWith(`${node.id}/build/`)).sort();
-  if (!sources.some(f => /\.c$/i.test(f))) return { error: `${node.id}: no C in its folder ${node.id}/ (its main.c: write one)` };
+  const sources = files.filter(f => f.startsWith(`${node.id}/`) && PIC32_SOURCE.test(f) && !f.startsWith(`${node.id}/build/`)).sort();
+  if (!sources.some(f => /\.(c|s)$/i.test(f))) return { error: `${node.id}: no C or assembly in its folder ${node.id}/ (its main.c: write one)` };
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
   return { device: mcuBoard(node.board).mcu.toLowerCase(), sources, hex: fw || builtFirmwarePath(node.id, node.id) };
 }

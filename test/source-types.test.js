@@ -65,6 +65,7 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   assert.equal(importAcceptOf('nrf52840'), '.py,.txt,.csv');   // (#10124)
   assert.equal(importAcceptOf('stm32'), '.c,.h,.s,.S,.hex,.json');   // (#6647; its drawings, #7842)
   assert.equal(importAcceptOf('msp430'), '.c,.h,.s,.S,.hex,.json');
+  assert.equal(importAcceptOf('pic32'), '.c,.h,.s,.S,.hex');   // (#12186)
   assert.equal(importAcceptOf('pic24'), '.c,.h,.s,.asm,.hex,.json');
   assert.equal(importAcceptOf('dspic33'), '.c,.h,.hex,.json');   // (#11169)
   assert.deepEqual(importsOf('terminal'), []);

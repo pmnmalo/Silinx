@@ -383,9 +383,9 @@ MCP server's `edit_circuit` and `check_drawing` on the bench and `simulate` (a b
 
 ## Try it a routine
 
-In the code editor of an Arduino's or a PIC24's assembly program, **Try it** (its toolbar) opens the green Try it
+In the code editor of an Arduino's, a PIC24's, an MSP430's, an STM32's or a PIC32's assembly program, **Try it** (its toolbar) opens the green Try it
 panel under the code: choose a routine (one of the program's labels), type its input registers (`r24=200 r22=100`, a
-PIC24's `W0=5 W1=0x1F`) and **Call**. The routine is called on the emulated processor until it returns, nothing else to
+PIC24's `W0=5 W1=0x1F`, a PIC32's `a0=5 a1=0x1F`) and **Call**. The routine is called on the emulated processor until it returns, nothing else to
 set up, and the panel says what it did: its cycles, the registers and flags it changed, the memory it wrote (by its
 label), the pins it changed. The AI assistant does the same with the MCP server's `try_it`.
 
