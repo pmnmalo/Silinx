@@ -18,7 +18,7 @@ import { isPart } from './elab-aggregate.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, elementsFit, ofParts, sameSize, settled, withBounds } from './elab-bounds.js';
 import { argumentType, boundType, enumOf, indexedBy, oneResult, sharedCall, sharedChoice, sharedLiteral } from './elab-literal.js';
-import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
+import { besideSigned, castSlice, extremeOf, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -176,9 +176,8 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     }
     case 'minimum': case 'maximum': {
       const as = boundType(E, args[0], args[1], null, loc), B = i => (as ? bindExpr(E, given(args, i, name, loc), as, loc) : A(i));
-      const a = besideSigned(B(0), B(1)), b = besideSigned(B(1), a);
-      const c = { k: 'bin', o: name === 'minimum' ? '<' : '>', a, b, t: BOOL, meta: true };
-      return fold({ k: 'cond', c, a, b, t: a.t });
+      const l = strAsLogic(B(0), B(1)), r = strAsLogic(B(1), l), a = besideSigned(l, r);
+      return extremeOf(name, a, besideSigned(r, a), !!vectorRule(E, l, r), loc);
     }
     case 'now': return { k: 'now', t: TIME, unit: 1 };
     // a '-' of either operand is a don't care (#9708)

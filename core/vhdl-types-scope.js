@@ -6,6 +6,9 @@
 import { ANY, isInt } from './vhdl-types-ops.js';
 
 const overloads = d => d.d === 'fn' || d.d === 'lit';
+// (VHDL-2008's functions of every scalar type, and of an array of one, declared with the type: IEEE 1076-2008, 5.2.6 and 5.3.2)
+const EXTREMES = new Set(['minimum', 'maximum']), SCALAR = new Set(['enum', 'int', 'real', 'phys']);
+const ofScalars = t => SCALAR.has(t.kind) || (t.kind === 'array' && t.index.length === 1 && SCALAR.has(t.elem.kind));
 
 export class Scope {
   constructor(parent, world) {
@@ -29,7 +32,10 @@ export class Scope {
   lookup(name) {
     let r = this.found.get(name);
     if (!r) this.found.set(name, r = this.find(name));
-    return r;
+    // (beside those that a package or the design declares; with none of these, nothing is said of the call)
+    if (!EXTREMES.has(name) || !r.length || !r.every(d => d.d === 'fn')) return r;
+    return [...r, ...this.world.ordered.filter(t => !r.some(f => f.params.length === 2 && f.params.every(p => p.t === t)))
+      .map(t => ({ d: 'fn', name, params: ['l', 'r'].map(n => ({ name: n, t, opt: false })), ret: t, file: null, own: true }))];
   }
   find(name) {
     const out = [];
@@ -137,6 +143,7 @@ export class Declarer {
       case 'file': t.kind = 'file'; break;
       default: t.kind = 'any';
     }
+    if (this.w.std === '2008' && ofScalars(t)) this.w.ordered.push(t);
   }
 
   /** A use clause: lib.pkg, lib.pkg.all, lib.pkg.name. */
