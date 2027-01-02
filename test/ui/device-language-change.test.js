@@ -29,9 +29,10 @@ uiTest('#7192 a single device\'s language changed to Verilog in its Properties: 
   await openBench(page, 'F1');
   await setLang(page, 'verilog');
   for (let t = Date.now(); !(await tree('TrLang')).includes('basys2/src/traffic.v'); await new Promise((r) => setTimeout(r, 200))) if (Date.now() - t > 20000) assert.fail('traffic.v made');
+  // (the files are on the server before the page has the project again, #12290)
+  await page.waitFor(() => window.SilinxApp.S.project.preferredLanguage === 'verilog', [], { what: 'the page\'s language Verilog' });
   assert.ok(!(await tree('TrLang')).includes('basys2/src/traffic.vhd'));
   assert.equal(await readWs(env, 'TrLang', 'basys2/src/top.vhd'), top0, 'its HDL written by hand as it was');
-  assert.equal(await page.eval(() => window.SilinxApp.S.project.preferredLanguage), 'verilog');
 });
 
 const langOf = (page, id) => page.eval((i) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === i).lang, id);
