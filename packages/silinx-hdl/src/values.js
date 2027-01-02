@@ -259,9 +259,9 @@ export function cmp(o, a, b) {
 
 // VHDL-2008's ?= of two std_logic values (IEEE 1076-2008 9.2.3, #9708): a '-' of either matches anything; a bit that
 // differs makes it 0, else an X, a Z, a W or a U makes it X
-export function matchEq(A, B) {
+export function matchEq(A, B, strict = false) {
   const care = mask(Math.max(A.w, B.w)) & ~((A.d || 0n) | (B.d || 0n)), x = (A.x | B.x) & care;
-  return (A.v ^ B.v) & care & ~x ? ZERO : x ? X1 : ONE;
+  return (A.v ^ B.v) & care & ~x && !(strict && x) ? ZERO : x ? X1 : ONE;
 }
 
 // casez / casex matching

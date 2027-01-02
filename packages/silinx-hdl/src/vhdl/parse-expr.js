@@ -33,7 +33,7 @@ export const expressionMethods = {
     if (tok.type === 'op' && RELATIONAL[tok.value]) {
       this.next();
       const e = bin(RELATIONAL[tok.value], left, this.parseShift());
-      if (tok.value === '?=' || tok.value === '?/=') Object.defineProperty(e, 'match', { value: true });
+      if (tok.value[0] === '?') Object.defineProperty(e, 'match', { value: true });   // (?= and the others: a std_ulogic's, #11992)
       return e;
     }
     return left;

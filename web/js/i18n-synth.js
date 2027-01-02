@@ -28,7 +28,7 @@ export const SYNTH_PT = {
   "a loop's parameter over the nine values of std_logic cannot be synthesized: a circuit has '0' and '1' alone (write: in std_logic range '0' to '1')":
     "o parâmetro de um ciclo pelos nove valores de std_logic não pode ser sintetizado: um circuito só tem '0' e '1' (escreva: in std_logic range '0' to '1')",
   'real arithmetic cannot be synthesized': 'a aritmética de números reais não pode ser sintetizada',
-  'std_match / matching comparison not supported by synthesis': 'std_match / comparação com valores indiferentes não suportada pela síntese',
+  "a comparison with a '-' chosen as it runs (?=, ?/=, std_match) cannot be synthesized": "uma comparação com um '-' escolhido ao correr (?=, ?/=, std_match) não pode ser sintetizada",
   '** with a non-constant base other than 2': '** com uma base que não é constante nem 2',
   'a string value cannot be synthesized': 'um valor string não pode ser sintetizado',
   'a real value cannot be synthesized': 'um valor real não pode ser sintetizado',

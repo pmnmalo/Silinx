@@ -3377,6 +3377,9 @@ including file's messages name the including file.
 - **A real printed** (#10558, IEEE 1800 21.2.1): with no format of its own, in every radix's task, and with `%p` it is
   written as `%g`; `%g`, `%f` and `%e` write what C's do (six digits when none are said, a value just between two to the
   even one); `%d` writes the nearest integer, a half away from 0.
+- **VHDL-2008's `?=`, `?/=`, `?<`, `?<=`, `?>`, `?>=`** (#11992, IEEE 1076-2008 9.2.3) give a `std_ulogic` (a `bit`, of bits): `'1'`, `'0'`, or `'X'` with an unknown bit,
+  so `q <= v ?= "01--";` is taken, and a condition takes it. Synthesis leaves the `-` bits of a constant operand out of the comparison, `std_match`'s too, and refuses a `-`
+  chosen as it runs. One given to a boolean is an error, `write (v ?= w) = '1'`.
 - **An associative array printed whole** (#10563), by `$display`, `%p` or `$sformatf`, is its pattern, `'{1:5, 3:7}`, in its
   keys' order, strings quoted.
 - **The array methods** (IEEE 1800 7.12), of queues, dynamic arrays, fixed arrays (low index first) and associative

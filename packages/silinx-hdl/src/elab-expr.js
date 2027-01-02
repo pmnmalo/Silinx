@@ -460,6 +460,13 @@ function fixedWidth(E, left, right, dir) {
   return w;
 }
 
+// ?= ?/= ?< ?<= ?> ?>= (IEEE 1076-2008 9.2.3, #11992): a std_ulogic, '1', '0' or 'X'. num: numeric_std's ?= and ?/=, 'X' with any unknown bit,
+// where std_logic_1164's tell two values by a bit known in both
+function matching(o, a, b) {
+  const num = [a, b].every(n => !n.t.mark) && !a.t.scalar && !b.t.scalar;
+  return { k: 'bin', o, a, b, t: BIT, ...(o === '==' || o === '!=' ? { vh: true, match: num ? 'num' : true } : {}) };
+}
+
 export function sliceNode(E, base, leftE, rightE, loc, dir) {
   if (base.t.kind === 'queue') return svClasses(ElabError, loc).queueSlice(E, base, leftE, rightE, loc);   // (#8782)
   const ix = boundType(E, leftE, rightE, base.t.ix, loc), left = vsize(E, bindExpr(E, leftE, ix, loc)), right = vsize(E, bindExpr(E, rightE, ix, loc));
@@ -672,12 +679,13 @@ function bindBinary1(E, e, expect, loc, a) {
         !oneMoving(a, b) && lengthsDiffer(a.t, b.t)) return { k: 'c', val: V.fromBool(o === '!='), t: BOOL };
     // VHDL '=' / '/=' compare the enumeration values exactly ('X' = 'X' is true, 'U' /= '1' too);
     // the matching ?= / ?/= treat the '-' bits as don't cares
+    if (e.match && (a.t.kind === 'logic' || b.t.kind === 'logic')) return matching(o, a, b);
     if (E.lang === 'vhdl') {
-      const eq = o === '==' || o === '!=', n = { k: 'bin', o, a, b, t: BOOL, vh: eq, ...(e.match && a.t.kind === 'logic' ? { match: true } : {}) };
-      const rule = vectorRule(E, a, b); if (!eq || (!n.match && rule)) n.meta = rule ?? true;   // (a boolean, never unknown: interp.js unknownCompare, #11109)
+      const eq = o === '==' || o === '!=', n = { k: 'bin', o, a, b, t: BOOL, vh: eq };
+      const rule = vectorRule(E, a, b); if (!eq || rule) n.meta = rule ?? true;   // (a boolean, never unknown: interp.js unknownCompare, #11109)
       if (n.meta === 'arith') cutInteger(E, n, loc);
-      if (!n.match && !rule && a.t.kind === 'logic') Object.assign(n, weakTold(E, loc));
-      return n.vh && !n.match && !E.slvArith && oneMoving(a, b) ? equalLengths(n) : n;
+      if (!rule && a.t.kind === 'logic') Object.assign(n, weakTold(E, loc));
+      return n.vh && !E.slvArith && oneMoving(a, b) ? equalLengths(n) : n;
     }
     return { k: 'bin', o, a, b, t: BIT };
   }
