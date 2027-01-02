@@ -3627,6 +3627,13 @@ including file's messages name the including file.
   A slice against the direction that the parameter was given ("slice 3 downto 0 of 'v' against its direction (0 to 3)") is an error where
   it is reached: it stops the simulation and refuses the synthesis, as XST for the Spartan-6 does (HDLCompiler:787; for the Spartan-3E it takes it); one in a branch that a constant condition (`v'ascending`) never
   takes says nothing. The translation to Verilog refuses a function that reads its parameter's bounds when its calls give it different ones.
+- **VHDL-2008's `?=` and `?/=` translated to Verilog** (#12190): the `-` bits of a literal or of a constant are left out of the comparison, `v ?= "01--"` as
+  `(v & 4'b1100) == 4'b0100`. A `-` known only as it runs (a table's row, a signal given one), an `X`, `Z`, `W` or `U` in the literal, and `numeric_std` operands of
+  different lengths are refused.
+- **A comparison with a `-`, an `X`, a `Z`, a `W` or a `U` translated to Verilog** (#12194, IEEE 1076-1993 7.2.2): VHDL compares the characters as they are, so
+  `v /= "01--"` is true for every `v` of 0 and 1; in Verilog it is an `x`, taken as false. `=`, `/=`, `<`, `<=`, `>` and `>=` with one in a literal, an aggregate or a constant are refused; of a constant, the bit,
+  the slice or the table's row that is read counts alone, or all of it when its place is not made of constants
+  (a signal, a generic, a loop's parameter); for a `-`, the message names the `?=` or `?/=` that takes it as any value.
 - **What UVM's run needs** (#8665, IEEE 1800-2017 21.3, 7.8, 9.3.2, 15.5, 6.19): `$sscanf(s, fmt, v, …)` reads `s` by
   `fmt`'s conversions, `%d` (its sign too), `%b`, `%o`, `%h` / `%x` (an x or z digit kept), `%s` (a word, up to white
   space) and `%c`, into the variables in turn, white space in `fmt` skipping any; its value the number of variables
