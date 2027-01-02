@@ -35,6 +35,9 @@ test('#12267 a bit_vector is no number to it, nor to std_logic_unsigned: two len
   for (const uses of [...PACKAGES, 'ieee.std_logic_unsigned.all']) {
     assert.deepEqual(said(uses, bool('bv = bw')), ['false'], uses);
     assert.deepEqual(said(uses, bool('bv /= bw')), ['true'], uses);
+    // (a slice whose length is known at run time only)
+    for (const [e, value] of [['bw(n downto 0) = bw', 'false'], ['bw(n downto 0) /= bw', 'true'], ['bw = bw(n downto 0)', 'false'], ['bw(n + 1 downto 0) = bw', 'true'], ['bw(n - 1 downto 0) = bv', 'true']])
+      assert.deepEqual(said(uses, bool(e)), [value], `${uses}: ${e}`);
   }
 });
 

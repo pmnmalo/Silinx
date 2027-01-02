@@ -666,9 +666,10 @@ function bindBinary1(E, e, expect, loc, a) {
     if (E.lang === 'vhdl' && o !== '==' && o !== '!=' && (a.t.kind === 'array' || b.t.kind === 'array')) return orderedArrays(o, a, b, loc);
     if (a.t.kind === 'array' || a.t.kind === 'queue') b = turnTo(b, a.t); else if (E.lang === 'vhdl' && a.t.kind === 'enum' && b.k === 'c') b = { ...b, t: a.t };
     if (E.lang === 'vhdl') { a = strAsLogic(a, b); b = strAsLogic(b, a); [a, b] = mixedSign(a, b); }
+    if (E.slvArith && (a.t.mark === 'bit_vector' || b.t.mark === 'bit_vector')) E = { ...E, slvArith: null };   // (no number to those packages, #12267)
     // std_logic_1164 '=' on std_logic_vector (no std_logic_unsigned / _signed): arrays of
     // different lengths are never equal (IEEE 1076 §9.2.3)
-    if (E.lang === 'vhdl' && (!E.slvArith || a.t.mark === 'bit_vector' || b.t.mark === 'bit_vector') && (o === '==' || o === '!=') && a.t.kind === 'logic' && b.t.kind === 'logic' &&
+    if (E.lang === 'vhdl' && !E.slvArith && (o === '==' || o === '!=') && a.t.kind === 'logic' && b.t.kind === 'logic' &&
         !oneMoving(a, b) && lengthsDiffer(a.t, b.t)) return { k: 'c', val: V.fromBool(o === '!='), t: BOOL };
     // VHDL '=' / '/=' compare the enumeration values exactly ('X' = 'X' is true, 'U' /= '1' too);
     // the matching ?= / ?/= treat the '-' bits as don't cares
