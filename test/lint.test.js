@@ -408,9 +408,10 @@ endmodule
 // ===================================================================================== case / integer
 test('case without others in VHDL (std_logic_vector selector) / without default in a Verilog combinational block', () => {
   const r = lint({ 't.vhd': VH('', "process (a, b) begin\n  y <= '0';\n  case std_logic_vector'(a & b) is\n    when \"00\" => y <= '1';\n    when \"11\" => y <= '1';\n  end case;\nend process;") }, 't');
-  assert.deepEqual(only(r, 'case-default').map(d => d.line), [8]);
-  assert.match(only(r, 'case-default')[0].message, /^Case statement without 'when others' choice$/);
-  // default assignment first: no latch, only the case warning
+  // (an error in VHDL, #11789, with no warning of the same beside it)
+  assert.deepEqual(only(r, 'case-choices').map(d => `${d.severity} ${d.line} ${d.message}`), [`error 8 The case does not cover "01", "10", nor the values of std_logic other than '0' and '1': add a choice for each value, or when others.`]);
+  assert.deepEqual(only(r, 'case-default'), []);
+  // default assignment first: no latch, only the case's error
   assert.deepEqual(only(r, 'latch'), []);
   const ok = lint({ 't.vhd': VH('', "process (a, b) begin\n  case std_logic_vector'(a & b) is\n    when \"00\" => y <= '1';\n    when others => y <= '0';\n  end case;\nend process;") }, 't');
   assert.deepEqual(ids(ok), []);

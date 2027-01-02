@@ -32,6 +32,7 @@ import * as V from './values.js';
 import { bitpos, psliceLo, exec, evalE, sameDeep } from './interp.js';
 import { writeModule } from './synth-module.js';
 import { unusedPads } from './pad-attrs.js';
+import { ownStatics } from './synth-static.js';
 import { mountStatements } from './synth-stmts.js';
 import { mountTables } from './synth-tables.js';
 import { mountOperators } from './synth-operators.js';
@@ -134,6 +135,10 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   const fail = (msg, n, file) => { throw new SynthError(msg + where(n), n?.loc, file); };
 
   const warn = (msg, n) => { const m = msg + where(n); if (!warnings.includes(m)) warnings.push(m); };
+  // (what a static task or function keeps from one call to the next: its process's, #11907, #12099)
+  design = { ...design, procs: ownStatics(design.procs, (fn, v) => warn(fn.was
+    ? `function ${fn.name}: its ${v.name === fn.name ? 'result' : `variable '${v.name}'`} keeps its value from one call to the next, and more than one always block or continuous assignment calls it: in the circuit each has its own`
+    : `task ${fn.name}: its ${fn.params.some(p => p.i === v.i) ? 'output' : 'variable'} '${v.name}' keeps its value from one call to the next, and more than one always block calls it: in the circuit each block has its own`, fn), fail) };
 
   // ---------------- primitives instantiated by name
   // An instance of a module of Silinx's own UNISIM library (core/unisim.js, file <silinx>/…) is a
@@ -237,6 +242,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
 
   // ---------------- expressions of few input bits, as tables (synth-tables.js)
   const { call, romRef, tabulate, untabled } = mountTables({
+    decls,
     apart,
     name, tables, recursive, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt: (...a) => stmt(...a),
     uniq, wOf

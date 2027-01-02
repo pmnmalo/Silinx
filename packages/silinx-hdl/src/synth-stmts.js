@@ -10,6 +10,7 @@ import { ownArguments } from './synth-arguments.js';
 import { mountCase } from './synth-case.js';
 import { leaveFlags, leaves, mountLeave } from './synth-leave.js';
 import { lit, sameExpr, sized, sumWidth, within } from './synth-verilog.js';
+import { elementOf } from './synth-values.js';
 
 // A chain of more than CHAIN_SPLIT branches (#3374: an if … else if, an elsif chain, a case of ranges): Yosys's front
 // end nests an else if per branch and overflowed its stack from 250 branches ("memory access out of bounds"), and its
@@ -262,6 +263,8 @@ export function mountStatements(ctx) {
     const left = leave.procedure(f, ctx, ind);   // (its returns, #10732)
     const sub = { proc: ctx.proc, keeps: ctx.keeps, fn: ctx.fn, locals: new Map(), base: `${ctx.base}_${(f.name || 'proc').replace(/[^\w]/g, '_')}${taskN++}`, flags: ctx.flags, subst: new Map(), parent: ctx, level: f.level, ret: left.ret };
     let pre = left.pre, post = '';
+    // what an out parameter starts at, its type's first value (none where no value is known): not a static task's, which keeps its last call's
+    const init0 = f.frameInit ? f.frameInit() : [], firstOf = (p, name) => (p.dir === 'out' && !f.static ? startWords(name, init0[p.i], p.t) : []);
     // (an argument that is a variable of its own, copied in and out in the order of the arguments, #11893)
     const own = ownArguments(s, ctx.level ?? 0, { wOf, wired: x => !!wiredDrv.get(x)?.has(ctx.proc) }), outTargets = s.outTargets?.slice();
     f.params.forEach((p, k) => {
@@ -272,24 +275,35 @@ export function mountStatements(ctx) {
         const v = e(a, ctx);
         const name = localName(sub, p.i, p.t);
         pre += `${ind}${name} = ${fit(v.x, v.w, v.s, wOf(p.t))};\n`;
-      } else if (out && isMem(p.t) && opposed(p.t, out.t)) {
-        // an array whose actual has the opposite direction (#10271): an array of its own, copied back turned (and in, an inout's)
+      } else if (out && isMem(p.t) && (own.get(k) || opposed(p.t, out.t) || firstOf(p, '').length)) {
+        // an array whose actual has the opposite direction (#10271), that the body reaches another way too, or that starts at a value
+        // (#11899): an array of its own, copied back, turned if it must be (and in, an inout's)
         const own = { k: 'loc', i: p.i, t: p.t, lvl: f.level, name: p.name }, T = memWords(out, ctx, true), O = memWords(own, sub, true);
+        if (!T && !opposed(p.t, out.t)) {   // (a row of an array of arrays, whose words are parts of one: element by element)
+          const w = wOf(p.t.elem), word = { kind: 'vec', w }, mine = `${sub.base}_${p.i}_w`, parts = Array.from({ length: p.t.len }, (_, k) => ({ ...elementOf(out, k), t: isMem(p.t.elem) ? word : p.t.elem }));
+          if (p.dir === 'inout') parts.forEach((x, k) => { const v = e(x, ctx); pre += `${ind}${O.name}[${k}] = ${fit(v.x, v.w, v.s, w)};\n`; });
+          parts.forEach((x, k) => {
+            const from = { k: 'loc', i: `${mine}${k}`, t: x.t, name: p.name };
+            post += `${ind}${localName(ctx, from.i, x.t)} = ${O.name}[${k}];\n${stmt({ k: 'asg', target: x, value: from, loc: s.loc }, ctx, ind, mode)}`;
+          });
+          return;
+        }
         if (!T) fail('assignment of an array to a part of an array', s);
         if (p.dir === 'inout') pre += copyWords(O, { ...memWords(out, ctx, false), from: out.t, to: p.t }, p.t.len, '=', ind, wOf);
         post += copyWords(T, { ...O, from: p.t, to: out.t }, p.t.len, '=', ind, wOf);
       } else if (own.has(k) && !isMem(p.t)) {
         const mine = outTargets[k] = { k: 'loc', i: `${sub.base}_${p.i}`, t: p.t, name: p.name };
         if (p.dir === 'inout') { const v = e(a, ctx); pre += `${ind}${localName(ctx, mine.i, p.t)} = ${fit(v.x, v.w, v.s, wOf(p.t))};\n`; }
+        else pre += firstOf(p, localName(ctx, mine.i, p.t)).map(x => `${ind}${x}\n`).join('');   // (read before it is written)
         sub.subst.set(p.i, { lv: mine, rv: mine, ctx });
         post += stmt({ k: 'asg', target: out, value: mine, nb: p.sigNb || false, loc: s.loc }, ctx, ind, mode);
       } else if (out) sub.subst.set(p.i, { lv: out, rv: out, ctx });
     });
-    const init0 = f.frameInit ? f.frameInit() : [];
     pre += leave.starts({ ...s, outTargets }, init0, ctx, ind, mode);
     const body = stmt(f.body, sub, ind, mode);
     // the procedure's own variables start at their declared values on every call
     const params = new Set(f.params.map(p => p.i));
+    for (const p of f.params) if (isMem(p.t) && sub.locals.has(p.i)) pre += firstOf(p, sub.locals.get(p.i).name).map(x => `${ind}${x}\n`).join('');
     for (const [i, l] of sub.locals) {
       if (typeof i === 'number' && !params.has(i)) for (const x of startWords(l.name, init0[i], l.t)) pre += `${ind}${x}\n`;
     }

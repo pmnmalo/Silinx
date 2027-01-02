@@ -67,6 +67,8 @@ const WHOLE = [
   [/^(\S+)\(…\) does not convert (a string literal|an aggregate): write (.+), with an apostrophe$/, (m, t, k, x) => `${t}(…) não converte ${kind(k)}: escreva ${x}, com um apóstrofo`],
   [/^A choice is a constant value, and (.+) is a (signal|variable|loop's parameter): compare it with an if, as in (.+)$/,
     (m, w, k, x) => `Uma escolha é um valor constante, e ${w} é ${{ signal: 'um sinal', variable: 'uma variável' }[k] || 'o parâmetro de um ciclo'}: compare com um if, como em ${x}`],
+  [/^The case does not cover (.+): add a choice for each value, or when others$/, (m, what) => `O case não cobre ${what.replace(/^(\d+) values of its expression/, '$1 valores da sua expressão').replace(/^every value of its expression/, 'todos os valores da sua expressão')
+    .replace(/(^|, nor )the values of std_logic other than '0' and '1'$/, (x, nor) => `${nor ? ', nem ' : ''}os valores de std_logic que não são '0' nem '1'`)}: acrescente uma escolha para cada valor, ou when others`],
   [/^ISE's XST loses the assignment of a with … select when a choice is neither a literal nor a constant with a literal(?:, as (.+))?: write one of the two$/,
     (m, w) => `O XST do ISE perde a atribuição de um with … select quando uma escolha não é um literal nem uma constante com um literal${w ? `, como ${w}` : ''}: escreva um dos dois`],
   [/^ISE's XST stops at a choice with a constant whose value is in the package's body, (.+): write a literal, or give the constant its literal in the package$/,

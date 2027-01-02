@@ -815,6 +815,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **Statements that leave others** (#10732, #10742): a `return` leaves its function or procedure from inside its loops too, an
   `exit` its loop, a `next` its turn, or the loop its label names, with `when` on its condition alone; nothing after them is
   done, nor in the loop's later turns, in the synthesis as in the simulation: a priority encoder gives its first match.
+  SystemVerilog's `return` (a task's too), `break` and `continue` the same. The synthesis refuses `while`, `repeat` and
+  `forever` loops and Verilog's `disable`, with their line.
+  What every path assigns before it leaves, or after the ones that left, is no latch, and none is said (#11774).
   An `out` parameter that a path through its procedure does not assign has its type's first value after the call, as VHDL has
   it, not the variable's value before it; the synthesis warns of it, at the call's line.
 * **A Verilog `for` whose body changes its own variable** (#11780) does in the circuit what it does in the simulation, through a
@@ -822,11 +825,26 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   them. One that the circuit's inputs decide, by its value or a condition, is an error of the synthesis at its line, and so
   are one by a function, one by a variable given its value before the loop and a loop of more than 10000 turns; a change's error
   names the variable. The simulation and Check Syntax take them all. It is so on every family: XST does the same for the Spartan-6, but
-  for the Spartan-3E it ignores such a change without a word, a fault that Silinx does not follow.
+  for the Spartan-3E it ignores such a change without a word, a fault that Silinx does not follow. A bit written at an index of
+  the variable is the bit of that turn, so what the turns give whole is no latch, and none is said (#11936); a task called in the
+  loop that writes at its argument still has the warning, with no latch in the circuit.
 * **A variable that keeps its value** (#10745): in a combinational process, one that some path leaves unassigned is a latch, and
   what reads it after its assignments has the latch's output, in the synthesis as in the simulation, in VHDL and in Verilog
   (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
-  simulation has the value of the process's run before.
+  simulation has the value of the process's run before. The latch is written in a block of its own, with what its value depends on
+  alone, so a warning of the rest is said once (#11928); a process that calls a function has it all in both.
+  A variable given to a procedure or a task as `inout` keeps what the procedure's paths leave as it was, and so what a static Verilog
+  task's `output` gets no value on (#11819), and so does what a task or a procedure, or one it calls, assigns by its name (#11841); an `inout` that the procedure only reads takes the kept value (#11912); a VHDL procedure's `out` is a value of its own, copied back, and keeps nothing.
+  A static Verilog task's own variable that a call may read before it assigns it keeps its value from one call to the next (IEEE 1364-2005,
+  10.2.3), so it is one latch, or one register in a clocked block, for all the calls of an `always` block (#11907). Where more than one block calls the
+  task, each has its own in the circuit, with a warning; the simulation has one for all. A static function's own variables, and its result where
+  a path gives it no value, are kept the same way (10.4.1, #12099): the function is then written at each call, in its block or
+  its continuous assignment, one variable for the calls of each, with the same warnings. Where its call has no place for a statement before it (a `case` item, a loop's condition or step), it is an error. An `automatic` function keeps nothing.
+  A value that a latch and another output both read is the same for both: Yosys took a constant of it for the latch's set or reset
+  and away from the other output (#11855), so what a latch is given is written to Yosys behind a double inversion, `~(~(v))`,
+  which its passes take away. A block with no latch is written as it is. What a variable is given is written so too, where it
+  carries the latch's value and gives it back (`o = {1'b0, z}; if (c) o = {1'b0, v}; z = o[0];`); a constant given to that variable
+  itself can still be lost for another output that reads the variable.
 * **A VHDL subprogram declared first** (#12068): a function or a procedure declared, and given its body later in the same declarative part (an
   architecture's, an entity's, a process's, a subprogram's, a block's, a generate's), is one subprogram, as in a package: overloads by
   their parameters' names and types, two that call each other, a default written in the declaration alone. One never given its body
@@ -839,10 +857,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   latch, whatever the expression. The codes that are no value of the type (the fourth of three states) take its last choice.
   A range of `std_logic` or `bit` as a choice, `'U' to 'X'`, is the values of the type from one to the other, in its order (#12055). A choice
   with an `'X'`, a `'Z'` or a `'-'` is no value of a circuit's, and one of `'L'` or `'H'` is the circuit's 0 or 1 where `'0'` or `'1'` is not chosen.
-  SystemVerilog's `return` (a task's too), `break` and `continue` the same. The synthesis refuses `while`, `repeat` and
-  `forever` loops and Verilog's `disable`, with their line.
-  A variable given to a procedure or a task as `inout` keeps what the procedure's paths leave as it was, and so what a static Verilog
-  task's `output` gets no value on (#11819), and so does what a task or a procedure, or one it calls, assigns by its name (#11841); an `inout` that the procedure only reads takes the kept value (#11912); a VHDL procedure's `out` is a value of its own, copied back, and keeps nothing.
+  Check Syntax asks no `others` of it. One that misses values is an error (#11789, `case-choices`): where that is silenced, a
+  `std_logic_vector`'s 0s and 1s are all its values for the synthesis.
 * **The sign of a Verilog operator's result** is IEEE 1364-2005's (5.5), at one bit too: `~`, `&`, `|` and `^` of `signed`
   operands are signed, and a wider expression extends them with their sign (#9962).
 * **An HDL source translated to the other language** (`core/translate.js`, #2693: the Design pane's read-only view of a
@@ -912,6 +928,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     the other choices that are not locally static (in a `case`, a generic, a constant whose value is not a literal, a
     function call; a generate's or a function's parameter), nor of a range that is not a known number, of an aggregate with no `others`
     (its range is its own) and of one in a conditional generate.
+  - **A `case` that misses values** of its expression, with no `others`, is an error at its line, `case-choices` (#11789, the maintainer's
+    decision, `core/vhdl-types-cover.js`), as IEEE 1076 and ISE have it. A `std_logic` has nine values: `"00"`, `"01"`, `"10"` and `"11"`
+    do not cover a `std_logic_vector(1 downto 0)`; they do a `bit_vector(1 downto 0)`. The values are those of the subtype of
+    the object named (`integer range 0 to 5`, a subtype of an enumeration, a loop's parameter), and of the whole type for another
+    expression (`n + 1`, `to_integer(u)`: every integer). The message names the values missing when they are four or fewer.
+    Nothing is said when a bound or a choice is not a known value (a generic's), but of choices too few whatever they are, nor
+    of a `case?`, a `case … generate` and a `with … select`.
   - The **lengths** of a port map's vectors (#10048, `core/lint-port-lengths.js`): a vector connected to a port of another
     length, longer or shorter, whole or in parts (`p(3 downto 2) => v(0 downto 0)`), of any direction, a literal or a constant
     too, is an error at its place in the port map. For an instance of a component it is the **component's** port that counts, as in
@@ -937,7 +960,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     message says VHDL-2008 accepts it, and is legal in VHDL-2008.
   - What the check does not know it says nothing of; one mistake has one message (a line another check has said an error
     of gets no second); `-- silinx: ignore expression-type`, `operator-brackets`, `static-choice`,
-    `aggregate-range`, `literal-choice` or `port-length` silences a line.
+    `case-choices`, `aggregate-range`, `literal-choice` or `port-length` silences a line.
   - It reads the files the design uses, its packages' too, and is run by Check Syntax, the check as one types, a
     simulation's start, Synthesize and Implement (a bench's devices' too), the labs, the grader (a **CE**), `silinx check`
     and `silinx sim`, and the MCP's `check_syntax`, `simulate` and `run_process`, which build nothing with an error: a

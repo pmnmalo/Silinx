@@ -132,8 +132,8 @@ test('design-check warnings carry their hint: latch, sensitivity (VHDL / Verilog
   assert.equal(vs.hint, 'sensitivity-verilog');
   assert.match(hintText(vs).fix, /always @\*/);
   assert.equal(first(VL('always @(posedge a) y = b;', 'input a, b, output reg y'), 't', 'warning').hint, 'blocking');
-  const cs = diags(V("process (a, b) begin\n  y <= '0';\n  case std_logic_vector'(a & b) is when \"11\" => y <= '1'; end case;\nend process;"), 't').find(d => d.check === 'case-default');
-  assert.equal(cs.hint, 'case-default');
+  const cs = diags(V("process (a, b) begin\n  y <= '0';\n  case std_logic_vector'(a & b) is when \"11\" => y <= '1'; end case;\nend process;"), 't').find(d => d.check === 'case-choices');
+  assert.equal(cs.hint, 'case-choices');
   assert.match(hintText(cs).fix, /when others =>/);
   // no placeholder is left in any text
   for (const d of [latch, vs, cs]) for (const l of ['en', 'pt']) assert.doesNotMatch(JSON.stringify(hintText(d, l)), /\$\d/);
