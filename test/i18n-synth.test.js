@@ -244,3 +244,16 @@ test('#2454 the C synthesis report\'s line on local arrays of vectors, in Portug
   for (const [a, b] of [["about 4 block RAMs, over half the device's 4", '4 block RAMs, mais de metade das 4'], ["about 1 block RAM, over half the device's 0", '1 block RAM, mais de metade das 0'],
     ["about 961 LUTs, over half the device's 1920", '961 LUTs, mais de metade das 1920'], ["about 961 registers, over half the device's 1920", '961 registos, mais de metade dos 1920']]) assert.equal(t(en(a)), pt(b));
 });
+
+test('#11907 the warning of a static task\'s variable that each of two blocks has, in Portuguese, with its line', () => {
+  assert.equal(t("task p: its variable 'q' keeps its value from one call to the next, and more than one always block calls it: in the circuit each block has its own (line 2)"),
+    "tarefa p: a sua variável 'q' mantém o valor de uma chamada para a seguinte, e mais do que um bloco always a chama: no circuito cada bloco tem a sua (linha 2)");
+});
+
+test('#12099 what is said of a static function that keeps a value, in Portuguese, with its line', () => {
+  const rest = 'keeps its value from one call to the next, and more than one always block or continuous assignment calls it: in the circuit each has its own (line 2)';
+  assert.equal(t(`function f: its variable 'q' ${rest}`), "função f: a sua variável 'q' mantém o valor de uma chamada para a seguinte, e mais do que um bloco always ou atribuição contínua a chama: no circuito cada um tem a sua (linha 2)");
+  assert.equal(t(`function f: its result ${rest}`), 'função f: o seu resultado mantém o valor de uma chamada para a seguinte, e mais do que um bloco always ou atribuição contínua a chama: no circuito cada um tem o seu (linha 2)');
+  const own = 'it keeps a value from one call to the next, but the circuit made of this call does not, so the board can differ from the simulation: ', proprio = 'mantém um valor de uma chamada para a seguinte, mas o circuito feito para esta chamada não, por isso a placa pode diferir da simulação: ';
+  for (const [en, pt] of [['call it in a statement before, its result in a variable, and use the variable here', 'chame-a numa instrução antes, com o resultado numa variável, e use aqui a variável'], ['give it a value on every path', 'dê-lhe um valor em todos os caminhos']]) assert.equal(t(`function f: ${own}${en} (line 3)`), `função f: ${proprio}${pt} (linha 3)`);
+});

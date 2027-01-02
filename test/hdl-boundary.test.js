@@ -56,7 +56,7 @@ const FRONT_END = new Set([
   'sim-elements.js',   // (the drivers of a record's and an array's elements: #11176)
   'sim-vhdl-drivers.js',   // (its first drivers, and its ports connected to parts of signals: #11148, #11145)
   'sv-dpi-builtin.js',   // (the DPI functions the simulator gives itself, UVM's command line and regular expressions: #9140)
-  'synth-arguments.js', 'synth-case.js', 'synth-for.js', 'synth-leave.js', 'synth-latch.js', 'synth-module.js', 'synth-operators.js', 'synth-stmts.js', 'synth-tables.js',
+  'synth-arguments.js', 'synth-case.js', 'synth-for.js', 'synth-leave.js', 'synth-latch.js', 'synth-module.js', 'synth-operators.js', 'synth-slice.js', 'synth-static.js', 'synth-static-calls.js', 'synth-static-left.js', 'synth-stmts.js', 'synth-tables.js',
   'synth-values.js', 'synth-verilog.js',
   'unisim-jtag.js', 'unisim-ps7.js', 'unisim-ps7-ports.js', 'unisim-s6.js', 'unisim-xc7.js', 'unisim.js', 'unisim-names.js',   // (unisim-xc7.js: #4362; unisim-ps7.js: #4688; its ports: #6044; its names: #7107)
   'gowin-bsram.js', 'gowin-dsp.js', 'gowin-prims.js', 'native-gowin.js',   // (the Gowin primitives' models: #2299)
@@ -149,7 +149,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 129);
+  assert.equal(FRONT_END.size, 133);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710): an old path in core/, where one is left (#11032), re-exports its module
   for (const f of FRONT_END) { const old = `core/${f.slice(HDL.length)}`; assert.equal(moved(old), fs.existsSync(path.join(ROOT, old)) ? f : old); }

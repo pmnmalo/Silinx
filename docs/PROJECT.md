@@ -815,6 +815,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **Statements that leave others** (#10732, #10742): a `return` leaves its function or procedure from inside its loops too, an
   `exit` its loop, a `next` its turn, or the loop its label names, with `when` on its condition alone; nothing after them is
   done, nor in the loop's later turns, in the synthesis as in the simulation: a priority encoder gives its first match.
+  What every path assigns before it leaves, or after the ones that left, is no latch, and none is said (#11774).
   An `out` parameter that a path through its procedure does not assign has its type's first value after the call, as VHDL has
   it, not the variable's value before it; the synthesis warns of it, at the call's line.
 * **A Verilog `for` whose body changes its own variable** (#11780) does in the circuit what it does in the simulation, through a
@@ -822,11 +823,27 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   them. One that the circuit's inputs decide, by its value or a condition, is an error of the synthesis at its line, and so
   are one by a function, one by a variable given its value before the loop and a loop of more than 10000 turns; a change's error
   names the variable. The simulation and Check Syntax take them all. It is so on every family: XST does the same for the Spartan-6, but
-  for the Spartan-3E it ignores such a change without a word, a fault that Silinx does not follow.
+  for the Spartan-3E it ignores such a change without a word, a fault that Silinx does not follow. A bit written at an index of
+  the variable is the bit of that turn, so what the turns give whole is no latch, and none is said (#11936); a task called in the
+  loop that writes at its argument still has the warning, with no latch in the circuit.
 * **A variable that keeps its value** (#10745): in a combinational process, one that some path leaves unassigned is a latch, and
   what reads it after its assignments has the latch's output, in the synthesis as in the simulation, in VHDL and in Verilog
   (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
-  simulation has the value of the process's run before.
+  simulation has the value of the process's run before. The latch is written in a block of its own, with what its value depends on
+  alone, so a warning of the rest is said once (#11928); a process that calls a function has it all in both.
+  A static Verilog task's own variable that a call may read before it assigns it keeps its value from one call to the next (IEEE 1364-2005,
+  10.2.3), so it is one latch, or one register in a clocked block, for all the calls of an `always` block (#11907). Where more than one block calls the
+  task, each has its own in the circuit, with a warning; the simulation has one for all. A static function's own variables, and its result where
+  a path gives it no value, are kept the same way (10.4.1, #12099): the function is then written at each call, in its block or
+  its continuous assignment, one variable for the calls of each, with the same warnings. A call
+  with no place for a statement before it (a `case` item, a loop's condition or step, the index of a task's output), one that gives a loop's variable in its
+  body, whose turns are then known, and one of a function that calls itself, or that counts a loop by a value (which Yosys knows only with known arguments), are built with nothing kept, with a warning that says that the board can differ from the
+  simulation, and the way round: the call in a statement before, its result in a variable, or a value on every path. An `automatic` function keeps nothing.
+  A value that a latch and another output both read is the same for both: Yosys took a constant of it for the latch's set or reset
+  and away from the other output (#11855), so what a latch is given is written to Yosys behind a double inversion, `~(~(v))`,
+  which its passes take away. A block with no latch is written as it is. What a variable is given is written so too, where it
+  carries the latch's value and gives it back (`o = {1'b0, z}; if (c) o = {1'b0, v}; z = o[0];`); a constant given to that variable
+  itself can still be lost for another output that reads the variable.
 * **A VHDL subprogram declared first** (#12068): a function or a procedure declared, and given its body later in the same declarative part (an
   architecture's, an entity's, a process's, a subprogram's, a block's, a generate's), is one subprogram, as in a package: overloads by
   their parameters' names and types, two that call each other, a default written in the declaration alone. One never given its body
